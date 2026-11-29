@@ -85,31 +85,51 @@ html[style*="--accent"] .customize-wallpaper-dot { background: conic-gradient(fr
 }
 
 /* ------------------------------------------------------------ Christmas Eve
-   The holiday background (scene id "village", painted by
-   scripts/theme-wallpapers.mjs). Icy pearl by day, navy and plum by night,
-   with string lights along the top and bottom edges. */
-html[data-scene="village"] { --accent: #c0392b; --accent-hover: color-mix(in srgb, #c0392b 86%, black); --accent-soft: color-mix(in srgb, #c0392b 13%, transparent); --accent-ring: color-mix(in srgb, #c0392b 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #6d86b8; --scene-sky-top: #e7eef8; --scene-sky-bottom: #f7f4f1; }
-html[data-theme="dark"][data-scene="village"] { --accent: #f87171; --accent-hover: color-mix(in srgb, #f87171 85%, white); --accent-soft: color-mix(in srgb, #f87171 18%, transparent); --accent-ring: color-mix(in srgb, #f87171 42%, transparent); --accent-foreground: color-mix(in srgb, #f87171 14%, #0b0b10); --theme-tint: #ffc874; --scene-sky-top: #060b1c; --scene-sky-bottom: #1a1530; }
+   The holiday background (scene id "village"), an illustrated scene painted
+   by scripts/themes/christmas-eve.js: a snowy village, a dressed tree,
+   lanterns and a snowman, on a bright afternoon by day and at moonlit dusk
+   by night. */
+html[data-scene="village"] { --accent: #c0392b; --accent-hover: color-mix(in srgb, #c0392b 86%, black); --accent-soft: color-mix(in srgb, #c0392b 13%, transparent); --accent-ring: color-mix(in srgb, #c0392b 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #6d86b8; --scene-sky-top: #8fb0dc; --scene-sky-bottom: #fbe0c8; }
+html[data-theme="dark"][data-scene="village"] { --accent: #f87171; --accent-hover: color-mix(in srgb, #f87171 85%, white); --accent-soft: color-mix(in srgb, #f87171 18%, transparent); --accent-ring: color-mix(in srgb, #f87171 42%, transparent); --accent-foreground: color-mix(in srgb, #f87171 14%, #0b0b10); --theme-tint: #ffc874; --scene-sky-top: #070b24; --scene-sky-bottom: #45325f; }
 
 /* Live layer: the frame is cover-fit the way the picture is (scene units,
    --u), so each twinkle sits on a painted light. */
-.xmas-frame { position: absolute; left: 50%; top: 50%; width: calc(1440 * var(--u)); height: calc(900 * var(--u)); transform: translate(-50%, -50%); }
+.xmas-frame { position: absolute; left: 82%; top: 50%; width: calc(1440 * var(--u)); height: calc(900 * var(--u)); transform: translate(-82%, -50%); }
+/* On a narrow screen the picture is cropped from the sides: keep the tree in
+   view rather than the empty middle of the valley. The frame above follows. */
+.scene-backdrop[data-scene="village"] { background-position: 82% 50% !important; }
+.scene-backdrop[data-scene="village"] .scene-picture { object-position: 82% 50%; }
 .scene-backdrop[data-scene-theme="light"] .xmas-sparks-dark,
 .scene-backdrop[data-scene-theme="dark"] .xmas-sparks-light { display: none; }
+.xmas-frame i { position: absolute; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); margin: calc(var(--s) * var(--u) / -2) 0 0 calc(var(--s) * var(--u) / -2); border-radius: 9999px; }
 .xmas-twinkle {
-  position: absolute; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); margin: calc(var(--s) * var(--u) / -2) 0 0 calc(var(--s) * var(--u) / -2);
-  border-radius: 9999px; opacity: 0;
-  background: radial-gradient(closest-side, #fffaf0, rgb(255 228 170 / .75) 30%, rgb(255 200 116 / 0) 100%);
-  animation: xmas-twinkle 4s ease-in-out infinite;
+  opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, #fffaf0, color-mix(in srgb, var(--c) 70%, transparent) 35%, transparent 100%);
+  animation: xmas-twinkle 3.6s ease-in-out infinite;
 }
-.xmas-sparks-light .xmas-twinkle { background: radial-gradient(closest-side, #ffffff, rgb(255 244 224 / .8) 30%, rgb(255 233 204 / 0) 100%); }
 @keyframes xmas-twinkle {
-  0%, 100% { opacity: 0; transform: scale(.6); }
-  45% { opacity: .95; transform: scale(1); }
-  60% { opacity: .7; transform: scale(.92); }
+  0%, 100% { opacity: .15; transform: scale(.7); }
+  45% { opacity: 1; transform: scale(1.1); }
+  60% { opacity: .75; transform: scale(.95); }
 }
+.xmas-flicker {
+  opacity: .5; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgb(255 214 140 / .7), rgb(255 180 90 / 0) 100%);
+  animation: xmas-flicker 6s ease-in-out infinite;
+}
+@keyframes xmas-flicker {
+  0%, 100% { opacity: .45; } 20% { opacity: .7; } 24% { opacity: .5; } 50% { opacity: .8; } 70% { opacity: .55; } 74% { opacity: .72; }
+}
+.xmas-star {
+  mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgb(255 246 214 / .9), rgb(255 214 120 / .35) 40%, rgb(255 214 120 / 0) 100%);
+  animation: xmas-breathe 4.8s ease-in-out infinite;
+}
+@keyframes xmas-breathe { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }
+.xmas-sparks-light :is(.xmas-twinkle, .xmas-flicker, .xmas-star) { mix-blend-mode: normal; }
+.xmas-sparks-light .xmas-flicker { opacity: .3; }
 .xmas-snow-far i { filter: blur(.6px); opacity: .55; }
 .xmas-snow-near i { filter: blur(1.6px); opacity: .8; }
 html[data-perf="lite"] .xmas-snow-far, html[data-perf="lite"] .xmas-snow-near { display: none; }
-@media (prefers-reduced-motion: reduce) { .xmas-twinkle { animation: none; opacity: .5; transform: none; } }
-html[data-calm] .xmas-twinkle { animation: none; opacity: .5; transform: none; }
+@media (prefers-reduced-motion: reduce) { .xmas-frame i { animation: none; opacity: .6; transform: none; } }
+html[data-calm] .xmas-frame i { animation: none; opacity: .6; transform: none; }

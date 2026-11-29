@@ -15,7 +15,7 @@ const pwMod = await import(process.env.PLAYWRIGHT_CORE || "playwright-core").cat
 const pw = pwMod.chromium ? pwMod : pwMod.default;
 const out = path.resolve(process.env.OUT || "public/themes");
 fs.mkdirSync(out, { recursive: true });
-const renderer = fs.readFileSync(path.resolve("scripts/themes/wallpaper-renderer.js"), "utf8");
+const renderer = fs.readFileSync(path.resolve("scripts/themes/wallpaper-renderer.js"), "utf8") + "\n" + fs.readFileSync(path.resolve("scripts/themes/christmas-eve.js"), "utf8");
 const only = process.env.ONLY?.split(",");
 const W = 2560, H = 1600;
 
@@ -23,13 +23,24 @@ const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_
 const page = await browser.newPage();
 await page.setContent(`<canvas id="c" width="${W}" height="${H}"></canvas><script>${renderer}</script>`);
 for (const [id, modes] of Object.entries(LOOKS)) {
+  if (!modes.light) continue;
   if (only && !only.includes(id)) continue;
   for (const mode of ["light", "dark"]) {
-    const dataUrl = await page.evaluate((look) => {
+    // A look is either settings for the shared renderer or, for an
+    // illustrated scene, the name of its own painter (which returns the
+    // points the app's live layer animates).
+    const { dataUrl, points } = await page.evaluate((look) => {
       const c = document.getElementById("c");
-      window.renderWallpaper(c, look);
-      return c.toDataURL("image/png");
+      const points = look.painter ? window[look.painter](c, look.mode) : null;
+      if (!look.painter) window.renderWallpaper(c, look);
+      return { dataUrl: c.toDataURL("image/png"), points };
     }, modes[mode]);
+    if (points) {
+      const file = path.resolve(`src/components/scenes/${modes.pointsFile}`);
+      const all = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+      all[mode] = points;
+      fs.writeFileSync(file, JSON.stringify(all) + "\n");
+    }
     const png = Buffer.from(dataUrl.split(",")[1], "base64");
     const full = path.join(out, `${id}-${mode}.webp`);
     await sharp(png).webp({ quality: 90, smartSubsample: true }).toFile(full);

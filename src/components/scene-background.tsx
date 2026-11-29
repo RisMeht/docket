@@ -9,6 +9,7 @@ import { VB_W, VB_H, ux, uy, ulen, StaticLayer, Stars, SunBody } from "@/compone
 import { Landscape } from "@/components/scenes/landscape";
 import { GodRays, Foreground, DistantBirds, Glow as Emissive } from "@/components/scenes/cinematic";
 import { RacingScene, SynthwaveScene, CityScene } from "@/components/scenes/new-scenes";
+import christmasEvePoints from "@/components/scenes/christmas-eve-points.json";
 
 /*
  * Performance model: an SVG that animates any child gets repainted in full
@@ -507,31 +508,9 @@ export function SceneBackground() {
   );
 }
 
-/** The sparks along the light strands in the Christmas Eve picture, worked
- * out the same way scripts/themes/looks.mjs paints them (holidayBokeh), so
- * the twinkles land on the painted lights. Positions are 0-1 of the frame. */
-function holidaySparks(dark: boolean) {
-  let s = 11;
-  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const out: { x: number; y: number; size: number }[] = [];
-  const strand = (n: number, y0: number, y1: number, depth: number) => {
-    for (let i = 0; i < n; i++) {
-      const x = r();
-      if (Math.abs(x - 0.5) < 0.2 && r() < 0.8) continue;
-      const y = y0 + r() * (y1 - y0);
-      r(); // colour
-      if (depth === 2) out.push({ x, y, size: 0.003 + r() * 0.003 });
-      else r();
-      if (depth < 2 || dark) r();
-    }
-  };
-  strand(14, 0.0, 0.3, 0); strand(24, 0.03, 0.24, 1); strand(30, 0.02, 0.26, 2);
-  strand(10, 0.72, 1.0, 0); strand(16, 0.76, 0.95, 1); strand(20, 0.78, 0.97, 2);
-  return out;
-}
-
-/** Christmas Eve, alive: three depths of gentle snowfall and the string
- * lights twinkling softly. Each spark is its own small element over a frame
+/** Christmas Eve, alive: three depths of gentle snowfall, twinkling
+ * lights, a breathing star and flickering windows (points from
+ * scripts/themes/christmas-eve.js). Each spark is its own small element over a frame
  * cover-fit like the picture, animated with transform and opacity only.
  * Both modes' sparks are here; the layer's data-scene-theme picks one.
  * Reduced motion and calm mode keep it still (see .xmas-* in themes.css). */
@@ -547,18 +526,27 @@ function ChristmasEveLive() {
       {list.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur * k}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
     </div>
   );
-  // Every other spark twinkles, so the strands shimmer rather than flash.
-  const sparks = (mode: "light" | "dark") => (
-    <div className={`xmas-frame xmas-sparks-${mode}`}>
-      {holidaySparks(mode === "dark").filter((_, i) => i % 2 === 0).map((p, i) => (
-        <i
-          key={i}
-          className="xmas-twinkle"
-          style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, ["--s" as string]: (p.size * 1440 * 5.2).toFixed(1), animationDelay: `${-((i * 1.37) % 5)}s`, animationDuration: `${3.6 + (i % 5) * 0.7}s` }}
-        />
-      ))}
-    </div>
-  );
+  // Lights on the tree and the eaves twinkle, the star breathes, and the
+  // windows and lanterns flicker like candlelight.
+  const COLORS = ["#ff7a72", "#ffd86e", "#fff6e0", "#7ee0a4", "#8cc8ff"];
+  const sparks = (mode: "light" | "dark") => {
+    const p = christmasEvePoints[mode] as { lights: number[][]; windows: number[][]; lanterns: number[][]; star: number[] };
+    const at = (x: number, y: number) => ({ left: `${x * 100}%`, top: `${y * 100}%` });
+    return (
+      <div className={`xmas-frame xmas-sparks-${mode}`}>
+        {p.lights.map(([x, y, c], i) => (
+          <i key={`l${i}`} className="xmas-twinkle" style={{ ...at(x, y), ["--s" as string]: 22, ["--c" as string]: COLORS[c], animationDelay: `${-((i * 1.37) % 5)}s`, animationDuration: `${2.8 + (i % 5) * 0.6}s` }} />
+        ))}
+        {p.windows.map(([x, y], i) => (
+          <i key={`w${i}`} className="xmas-flicker" style={{ ...at(x, y), ["--s" as string]: 70, animationDelay: `${-((i * 1.9) % 6)}s`, animationDuration: `${5 + (i % 3)}s` }} />
+        ))}
+        {p.lanterns.map(([x, y], i) => (
+          <i key={`n${i}`} className="xmas-flicker" style={{ ...at(x, y), ["--s" as string]: 60 - i * 8, animationDelay: `${-i * 1.1}s` }} />
+        ))}
+        <i className="xmas-star" style={{ ...at(p.star[0], p.star[1]), ["--s" as string]: 120 }} />
+      </div>
+    );
+  };
   return (
     <div className="xmas-live absolute inset-0">
       {sparks("light")}
