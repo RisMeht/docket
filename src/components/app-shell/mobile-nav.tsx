@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { Sun, Mail, CalendarRange, BookOpen, LayoutGrid } from "@/components/icons";
 import { NAVIGATE_EVENT } from "@/components/motion/page-transition";
+import { warmRoute } from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
@@ -92,7 +93,7 @@ export function MobileNav() {
     const idx = Math.min(ITEMS.length - 1, Math.max(0, Math.floor(lx / itemW.current)));
     drag.current = { id: e.pointerId, startX: e.clientX, moved: false, over: idx };
     setOver(idx);
-    router.prefetch(ITEMS[idx].href);
+    warmRoute(router, ITEMS[idx].href);
     animate(x, idx * itemW.current, GRAB);
     animate(grab, 1, GRAB);
   }
@@ -111,7 +112,7 @@ export function MobileNav() {
     if (idx !== d.over) {
       d.over = idx;
       setOver(idx);
-      router.prefetch(ITEMS[idx].href);
+      warmRoute(router, ITEMS[idx].href);
     }
   }
 
