@@ -1,5 +1,5 @@
 "use client";
-import { CALM_TRANSITION, MOTION, CALM_EASE } from "@/lib/motion";
+import { SPRING, MOTION, CALM_EASE } from "@/lib/motion";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
@@ -212,9 +212,9 @@ export function TimeGrid({
                 )}
               >
                 {!single && selectedDay === d.toISODate() && (
-                  <motion.span layoutId="week-sel" aria-hidden className="pointer-events-none absolute inset-x-1 bottom-0 h-[3px] rounded-full bg-accent" transition={{ ...CALM_TRANSITION }} />
+                  <motion.span layoutId="week-sel" aria-hidden className="pointer-events-none absolute inset-x-1 bottom-0 h-[3px] rounded-full bg-accent" transition={SPRING.default} />
                 )}
-                <span className={cn("flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[18px] font-semibold tabular-nums tracking-tight", isToday ? "bg-accent text-accent-foreground" : "text-foreground")}>{d.day}</span>
+                <span className={cn("flex h-7 min-w-7 items-center justify-center rounded-full px-1 t-num text-[18px] font-semibold tracking-tight", isToday ? "bg-accent text-accent-foreground" : "text-foreground")}>{d.day}</span>
                 <span className={cn("text-[12px] font-semibold", isToday ? "text-accent" : "text-foreground-subtle")}>{single ? d.toFormat("cccc") : d.toFormat("ccc")}</span>
                 {dueCounts && c.open > 0 && (
                   <span
@@ -361,7 +361,7 @@ function EventBlock({ item, style, height, narrow, selected, onOpen, tail }: { i
     <button
       onClick={() => onOpen?.(item)}
       title={`${item.title}\n${(item.whole?.start ?? item.start).toFormat("h:mm a")} – ${(item.whole?.end ?? item.end).toFormat("h:mm a")}${item.location ? `\n${item.location}` : ""}\n${item.source}`}
-      className={cn("cal-event grid-event absolute overflow-hidden rounded-[7px] text-left", narrow ? "py-[2px] pl-2 pr-1" : "py-[3px] pl-2.5 pr-1.5", selected && "is-selected")}
+      className={cn("cal-event grid-event absolute overflow-hidden rounded-[var(--r-xs)] text-left", narrow ? "py-[2px] pl-2 pr-1" : "py-[3px] pl-2.5 pr-1.5", selected && "is-selected")}
       style={{ ...style, ["--tag" as string]: item.color }}
     >
       {short ? (
@@ -390,7 +390,7 @@ function DueBlock({ items, at, style, height, selectedId }: { items: TimelineIte
     <div
       title={items.map((i) => `${i.title} · ${i.source}`).join("\n") + `\nDue ${dueLabel(at)}`}
       className={cn(
-        "cal-event grid-event due-block absolute flex flex-col overflow-hidden rounded-[7px] py-[3px] pl-1.5 pr-1 text-left",
+        "cal-event grid-event due-block absolute flex flex-col overflow-hidden rounded-[var(--r-xs)] py-[3px] pl-1.5 pr-1 text-left",
         items.some((i) => i.id === selectedId) && "is-selected",
         items.every((i) => i.due?.done) && "opacity-55"
       )}
@@ -441,7 +441,7 @@ function LaneChip({ item, onOpenEvent, selected, roomy }: { item: TimelineItem; 
       <button
         onClick={() => onOpenEvent?.(item)}
         title={`${item.title} · ${item.source}`}
-        className={cn("lane-chip grid-event flex w-full min-w-0 items-center gap-1.5 rounded-[6px] px-1.5 py-[3px] text-left", selected && "is-selected")}
+        className={cn("lane-chip grid-event flex w-full min-w-0 items-center gap-1.5 rounded-[var(--r-xs)] px-1.5 py-[3px] text-left", selected && "is-selected")}
         style={{ ["--tag" as string]: item.color }}
       >
         <span className="line-clamp-2 break-normal text-[12px] font-semibold leading-[15px]">{item.title}</span>

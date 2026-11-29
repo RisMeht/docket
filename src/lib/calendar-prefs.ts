@@ -8,7 +8,8 @@ import { useSyncExternalStore } from "react";
  */
 export type CalendarView = "day" | "week" | "month" | "list";
 /** Where assignments go in Day and Week: the Due lane above the hours, or
- * blocks at their due time. "auto" = in the hours until a calendar is linked. */
+ * blocks at their due time, or a list beside the week. "auto" = in the hours
+ * until a calendar is linked, then the list. */
 export type DuePlacement = "auto" | "list" | "lane" | "grid";
 /** Kinds of things the Show menu can turn off. Calendars are turned off by
  * name with a "cal:" prefix. */
@@ -19,11 +20,10 @@ export interface CalendarPrefs {
   dues: DuePlacement;
   off: string[];
   showDone: boolean;
-  collapsedLanes: boolean;
 }
 
 const KEY = "docket-cal-prefs";
-const DEFAULTS: CalendarPrefs = { view: null, dues: "auto", off: [], showDone: true, collapsedLanes: false };
+const DEFAULTS: CalendarPrefs = { view: null, dues: "auto", off: [], showDone: true };
 const listeners = new Set<() => void>();
 let cache: CalendarPrefs | null = null;
 let raw: string | null = null;
@@ -44,7 +44,6 @@ function read(): CalendarPrefs {
       dues: parsed.dues && ["auto", "list", "lane", "grid"].includes(parsed.dues) ? parsed.dues : "auto",
       off: Array.isArray(parsed.off) ? parsed.off.filter((s): s is string => typeof s === "string").slice(0, 60) : [],
       showDone: parsed.showDone !== false,
-      collapsedLanes: parsed.collapsedLanes === true,
     };
   } catch {
     cache = { ...DEFAULTS };

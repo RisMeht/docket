@@ -1,6 +1,6 @@
 "use client";
 import { ContentTransition } from "@/components/motion/content-transition";
-import { MOTION, CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
+import { MOTION, CALM_EASE, SPRING } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
@@ -404,7 +404,7 @@ export default function CalendarPage() {
                         onClick={() => setSelectedId(null)}
                         className="flex shrink-0 items-center gap-1 px-4 pt-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
                       >
-                        <ChevronLeft className="size-4" /> {view === "week" && !pickedDayKey ? "This week" : panelDay.hasSame(today, "day") ? "Today" : panelDay.toFormat("cccc, LLL d")}
+                        <ChevronLeft className="size-4" /> {view === "week" && !pickedDayKey && !duesInGrid ? "This week" : panelDay.hasSame(today, "day") ? "Today" : panelDay.toFormat("cccc, LLL d")}
                       </button>
                       <ItemDetails item={selected} />
                     </>
@@ -412,7 +412,7 @@ export default function CalendarPage() {
                     <DuePanel days={weekDays} today={today} itemsOn={itemsOn} onPickDay={showDay} />
                   ) : (
                     <>
-                      {view === "week" && (
+                      {view === "week" && !duesInGrid && (
                         <button
                           onClick={() => setPanelDayKey(null)}
                           className="flex shrink-0 items-center gap-1 px-4 pt-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
@@ -545,7 +545,7 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
                     layoutId="mini-sel"
                     aria-hidden
                     className="absolute inset-0 rounded-full bg-accent"
-                    transition={{ ...CALM_TRANSITION }}
+                    transition={SPRING.default}
                   />
                 )}
                 <span className="relative">{d.day}</span>
@@ -714,7 +714,7 @@ function MonthView({
                 !isSel && "hover:bg-overlay-hover"
               )}
             >
-              {isSel && <motion.span layoutId="month-sel" aria-hidden className="pointer-events-none absolute inset-0.5 rounded-[10px] bg-accent-soft/70 ring-1 ring-accent/40" transition={{ ...CALM_TRANSITION }} />}
+              {isSel && <motion.span layoutId="month-sel" aria-hidden className="pointer-events-none absolute inset-0.5 rounded-[10px] bg-accent-soft/70 ring-1 ring-accent/40" transition={SPRING.default} />}
               <span
                 className={cn(
                   "relative mb-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums",
