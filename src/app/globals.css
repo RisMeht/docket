@@ -369,113 +369,7 @@
   --scene-mountain-3: #03070c;
 }
 
-/* ============================================================
-   Liquid glass — a frosted, lit material for floating chrome
-   (sidebar, top bar, mobile nav, dialogs, menus, cards). Real
-   backdrop blur + saturation boost, a hairline border, a top
-   specular highlight, and a soft diagonal sheen so it reads as
-   glass catching light rather than a flat tinted panel.
-   ============================================================ */
-
-/* No `position` here on purpose: this is plain unlayered CSS, which beats
-   any of Tailwind's own (layered) utility classes regardless of source
-   order — including `fixed`/`sticky` on the same element. Every consumer
-   must bring its own position utility (`relative`/`fixed`/`sticky`).
-   `isolation: isolate` is safe to set here, though — unlike `position`,
-   it only opens a local stacking context (for the ::before sheen below)
-   and has no effect on layout or offsets. */
-.glass {
-  isolation: isolate;
-  background: var(--surface-glass);
-  -webkit-backdrop-filter: blur(28px) saturate(1.45) brightness(1.02);
-  backdrop-filter: blur(28px) saturate(1.45) brightness(1.02);
-  border: 1px solid transparent;
-  /* Apple-style edge lighting, all static: a crisp bright meniscus on the
-     top edge, a soft lensing glow just inside it, and a faint shadow
-     inside the bottom edge where the glass curves away from the light. */
-  box-shadow:
-    inset 0 1px 0 0 var(--glass-rim-strong),
-    inset 0 14px 22px -18px var(--glass-highlight),
-    inset 0 -1px 0 0 var(--glass-rim-weak),
-    inset 0 -12px 18px -16px var(--glass-depth),
-    var(--glass-shadow);
-}
-/* Surface light: a broad soft highlight across the top (the "dome" of the
-   glass) and a fixed specular glint near the top-left corner. Static. */
-.glass::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background:
-    radial-gradient(120% 70% at 50% -30%, var(--glass-highlight) 0%, transparent 55%),
-    radial-gradient(180px circle at 20% -40%, var(--glass-sheen), transparent 70%);
-  pointer-events: none;
-}
-/* Liquid-glass rim: a gradient border drawn with a mask, brightest at the
-   top-left where light hits and again at the bottom-right where it
-   refracts back out, like the edges of Apple's Liquid Glass. */
-.glass::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    140deg,
-    var(--glass-rim-strong) 0%,
-    var(--glass-rim-mid) 18%,
-    var(--glass-rim-weak) 38%,
-    transparent 55%,
-    var(--glass-rim-weak) 75%,
-    var(--glass-rim-mid) 100%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-@layer components {
-  .glass {
-    position: relative;
-  }
-}
-.glass-edge-r,
-.glass-edge-b,
-.glass-edge-t {
-  border-color: var(--glass-border);
-}
-.glass-edge-r::after,
-.glass-edge-b::after,
-.glass-edge-t::after {
-  display: none;
-}
-.glass-edge-r {
-  border-width: 0 1px 0 0;
-}
-.glass-edge-b {
-  border-width: 0 0 1px 0;
-}
-.glass-edge-t {
-  border-width: 1px 0 0 0;
-}
-
-/* Same frosted surface as .glass, without the border/shadow/sheen — for
-   large scrolling containers (the app shell's <main>) rather than cards.
-   Scene themes render full-bleed behind the whole app; anything in main
-   that isn't its own glass card (bare headers, section labels) would
-   otherwise sit directly on the scene art with unpredictable contrast. */
-/* Every piece of text in the content area sits on its own glass (cards,
-   pills, empty states), so the area itself only needs a light wash and a
-   touch of softening — the scene stays crisp and recognisable. */
-.content-scrim {
-  background: color-mix(in srgb, var(--surface-glass) 22%, transparent);
-  -webkit-backdrop-filter: blur(3px) saturate(1.1);
-  backdrop-filter: blur(3px) saturate(1.1);
-}
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 
 /* ============================================================
    Scene backdrop — full-bleed illustrated background rendered
@@ -1482,103 +1376,7 @@ html:has(.landing-root) {
   }
 }
 
-/* ============================================================
-   Liquid-glass controls — buttons, switches, tabs, inputs.
-   A lighter cousin of .glass: same rim, gloss and depth, but a small
-   blur, so dozens of controls on screen stay cheap on phones.
-   ============================================================ */
-.glass-control {
-  position: relative;
-  isolation: isolate;
-  background: color-mix(in srgb, var(--surface-glass) 72%, transparent);
-  -webkit-backdrop-filter: blur(12px) saturate(1.8);
-  backdrop-filter: blur(12px) saturate(1.8);
-  box-shadow:
-    inset 0 1px 0 0 var(--glass-rim-strong),
-    inset 0 -1px 0 0 var(--glass-rim-weak),
-    inset 0 -6px 10px -8px var(--glass-depth),
-    0 1px 2px rgba(15, 23, 42, 0.06),
-    0 4px 12px -4px rgba(15, 23, 42, 0.1);
-}
-.glass-control::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(160deg, var(--glass-rim-strong), var(--glass-rim-weak) 40%, transparent 60%, var(--glass-rim-mid));
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-/* Tinted glass for primary actions: the accent color as a glossy, lit
-   lozenge — bright top edge, soft inner glow, colored drop shadow. */
-.glass-tint,
-.glass-switch[data-state="checked"],
-.glass-check[data-state="checked"] {
-  position: relative;
-  isolation: isolate;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 48%),
-    linear-gradient(180deg, var(--accent) 0%, var(--accent-hover) 100%);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.12),
-    inset 0 -8px 14px -10px rgba(0, 0, 0, 0.25),
-    0 1px 2px rgba(0, 0, 0, 0.1),
-    0 6px 18px -6px color-mix(in srgb, var(--accent) 65%, transparent);
-}
-.glass-tint::after,
-.glass-switch[data-state="checked"]::after,
-.glass-check[data-state="checked"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(170deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.25));
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-/* Recessed glass for text fields: the well is slightly darker than the
-   surface with an inner shadow at the top, like a pressed-in pane. */
-.glass-field,
-.glass-switch,
-.glass-check {
-  background: color-mix(in srgb, var(--surface-glass) 55%, transparent);
-  box-shadow:
-    inset 0 1px 2px rgba(15, 23, 42, 0.08),
-    inset 0 0 0 1px var(--border),
-    0 1px 0 0 var(--glass-rim-weak);
-}
-input.glass-field:focus,
-textarea.glass-field:focus {
-  box-shadow:
-    inset 0 1px 2px rgba(15, 23, 42, 0.06),
-    inset 0 0 0 1px var(--accent),
-    0 0 0 3px var(--accent-ring);
-}
-
-/* Switch thumb: a glossy white capsule that stretches while pressed,
-   like iOS. */
-.glass-thumb {
-  background:
-    linear-gradient(180deg, #ffffff 0%, #f1f3f6 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.06),
-    0 1px 2px rgba(0, 0, 0, 0.18),
-    0 3px 8px rgba(0, 0, 0, 0.14);
-}
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 
 /* Theme/scene switch: one smooth crossfade of the whole page (see
    crossfade() in theme-provider.tsx) instead of every element animating
@@ -1797,28 +1595,7 @@ textarea.glass-field:focus {
 :root[data-theme="dark"] .dialog-overlay {
   background: rgba(0, 0, 0, 0.6);
 }
-.glass-lite {
-  /* Frosted look without a live backdrop blur — for small labels that sit
-     on scenes (day headings, counts). Dozens of real blurs on one page is
-     what made scrolling and page switches feel heavy. */
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  box-shadow:
-    inset 0 1px 0 0 var(--glass-rim-strong),
-    0 1px 2px rgba(15, 23, 42, 0.06),
-    0 4px 14px -8px rgba(15, 23, 42, 0.18);
-}
-:root[data-theme="dark"] .glass-lite {
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
-}
-.glass.assistant-surface {
-  /* The assistant floats over busy pages: frosted but nearly solid, so the
-     page behind never reads through the conversation. */
-  background: linear-gradient(var(--surface-glass), var(--surface-glass)), var(--background);
-}
-.glass.dialog-surface {
-  /* Nearly solid: what's under a window shouldn't smudge through it. */
-  background: color-mix(in srgb, var(--surface) 97%, transparent);
-}
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 /* The dialog surface owns its entrance. A second blanket child reveal
    used to overwrite nested Motion transforms and re-fade glass controls. */
 /* Instructions that arrive after the window opened rise in softly
@@ -2218,16 +1995,7 @@ html[data-perf="lite"] .page-in {
    animation-play-state at once made Chrome resync them all, so the
    background visibly jumped each time an assignment opened.) */
 
-/* Weaker devices (set in THEME_INIT_SCRIPT): same look, smaller blur. */
-html[data-perf="lite"] .glass {
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
-  backdrop-filter: blur(10px) saturate(1.4);
-}
-html[data-perf="lite"] .glass-control,
-html[data-perf="lite"] .glass-tint {
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 html[data-perf="lite"] .content-scrim {
   background: color-mix(in srgb, var(--surface-glass) 32%, transparent);
   -webkit-backdrop-filter: none;
@@ -4502,33 +4270,7 @@ a.admin-card:hover { border-color: color-mix(in srgb, var(--foreground) 16%, tra
   mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
 }
 
-/* The theme (the scene behind the app) is never blurred: panels sitting on
-   it stay clear. Blur is only for things that float over *content*: windows
-   and their overlay, menus, popovers, the assistant and the phone tab bar.
-   (Write -webkit- first: the compiler drops the unprefixed line otherwise.) */
-.glass,
-.glass-control,
-.glass-tint,
-.glass-lite,
-.content-scrim {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-html .glass.dialog-surface,
-html .glass.assistant-surface,
-html .ai-panel,
-html [data-radix-popper-content-wrapper] .glass,
-html .mobile-tabbar {
-  -webkit-backdrop-filter: blur(24px) saturate(1.7);
-  backdrop-filter: blur(24px) saturate(1.7);
-}
-.dialog-overlay {
-  -webkit-backdrop-filter: blur(10px) saturate(1.3);
-  backdrop-filter: blur(10px) saturate(1.3);
-}
-.mobile-tabbar {
-  background: color-mix(in srgb, var(--background) 95%, transparent);
-}
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 
 /* iOS home-screen app: the system can report the screen a little short,
    leaving a bare strip under the app. Paint the background through it:
@@ -5014,54 +4756,7 @@ html[data-calm] .frame-ambassador::before { animation: none; }
    instead of the small CSS sparks; the ring stays. */
 html[data-fx] .check-burst .check-spark { display: none !important; }
 
-/* ============================================================
-   Polish pass (Oct 22). Same glass, less decoration:
-   - primary buttons are one flat fill with a hairline of light on top,
-     no gloss, gradient or coloured glow;
-   - presses answer with a small scale (scale, not transform, so it never
-     fights framer-motion);
-   - cards cast a faint shadow instead of a big soft one;
-   - headings lose the blurred accent wash (a bought glow still shows,
-     see the Glows block);
-   - nothing bounces in on page load.
-   ============================================================ */
-.glass-tint,
-.glass-switch[data-state="checked"],
-.glass-check[data-state="checked"] {
-  background: var(--accent);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
-    0 1px 2px rgba(15, 23, 42, 0.12);
-}
-.glass-tint {
-  transition:
-    background-color var(--motion-feedback) ease-out,
-    filter var(--motion-feedback) ease,
-    scale var(--motion-feedback) var(--motion-ease),
-    opacity var(--motion-feedback) ease-out;
-}
-.glass-tint:hover {
-  background: var(--accent-hover);
-}
-.glass-tint::after,
-.glass-switch[data-state="checked"]::after,
-.glass-check[data-state="checked"]::after {
-  display: none;
-}
-.glass-control {
-  transition:
-    color var(--motion-feedback) ease-out,
-    background-color var(--motion-feedback) ease-out,
-    filter var(--motion-feedback) ease,
-    scale var(--motion-feedback) var(--motion-ease);
-}
-:is(button, a, [role="button"]).glass-tint:active:not(:disabled),
-:is(button, a, [role="button"]).glass-control:active:not(:disabled) {
-  scale: 0.97;
-}
-:root:not([data-theme="dark"]) {
-  --glass-shadow: 0 1px 2px rgba(15, 15, 15, 0.05), 0 6px 18px -10px rgba(15, 15, 15, 0.14);
-}
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 .new-task-btn {
   animation: none;
 }
@@ -5091,14 +4786,7 @@ html[data-scene="classic"][data-theme="dark"] body {
   background: #121212;
 }
 
-/* Shared press feedback has one owner. Combining Motion's transform scale
-   with CSS scale used to double-shrink buttons, then twitch on release. */
-.ui-button,
-.canvas-signin-button {
-  transition: scale var(--motion-feedback) var(--motion-ease), color var(--motion-feedback) ease, background-color var(--motion-feedback) ease, filter var(--motion-feedback) ease;
-}
-.ui-button:active:not(:disabled),
-.canvas-signin-button:active:not(:disabled) { scale: 0.97; }
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 .canvas-setup-step { animation: canvas-setup-in var(--motion-content) var(--motion-ease); }
 @keyframes canvas-setup-in { from { opacity: 0.7; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) {
@@ -5148,11 +4836,7 @@ html:is([data-scene="ridgeline"],[data-scene="observatory"]) { --accent:#596785;
 html[data-theme="dark"]:is([data-scene="paper"],[data-scene="linen"],[data-scene="dunes"]) { --accent:#c7b392; --accent-hover:#dbcbb0; --accent-soft:#c7b39220; --accent-ring:#c7b39255; --accent-foreground:#201c16; }
 html[data-theme="dark"]:is([data-scene="lagoon"],[data-scene="porcelain"],[data-scene="tidal"],[data-scene="cedar"],[data-scene="cove"],[data-scene="terrace"]) { --accent:#9fcbbf; --accent-hover:#c0e3d9; --accent-soft:#9fcbbf20; --accent-ring:#9fcbbf55; --accent-foreground:#142723; }
 html[data-theme="dark"]:is([data-scene="moonrise"],[data-scene="ridgeline"],[data-scene="observatory"]) { --accent:#bac4e0; --accent-hover:#d6def0; --accent-soft:#bac4e020; --accent-ring:#bac4e055; --accent-foreground:#1b2337; }
-/* Honor system material preferences independently from motion. */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .glass, .glass-control, .reward-glass { background: var(--surface); -webkit-backdrop-filter:none; backdrop-filter:none; }
-  .glass { border-color:var(--border-strong); }
-}
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 .frame-graphite::before { opacity:1; background:linear-gradient(135deg,#b7bdc5,#414850 25%,#717984 70%,#d4d8df); box-shadow:0 0 0 1px #68717b55; }
 .frame-opal::before { opacity:1; background:linear-gradient(135deg,#e2eee8,#bdc1de 30%,#ece2d6 58%,#b6d4cf 80%,#e8e5f1); box-shadow:0 0 0 1px #a0afbe55; }
 .shop-tile[data-equipped] { border-color:var(--accent); }
@@ -5268,78 +4952,7 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 @starting-style { .tooltip-surface[data-state="delayed-open"] { opacity:0; } }
 @media(prefers-reduced-motion:reduce) { .tooltip-surface { transition:none; } .tooltip-surface[data-state="closed"] { animation-duration:1ms; } }
 
-/* Adjustable materials. Floating chrome is lighter than a reading surface;
-   blur is reserved for chrome and overlays, not repeated assignment cards. */
-html[data-material] {
-  --material-ground: 249 250 248;
-  --material-shadow-rgb: 26 35 40;
-  --material-shadow-weight: .24;
-  --material-surface: color-mix(in srgb, rgb(var(--material-ground) / var(--material-opacity)), var(--material-tint) var(--material-tint-strength));
-  --material-reading: color-mix(in srgb, rgb(var(--material-ground) / max(.6, calc(var(--material-opacity) - .04))), var(--material-tint) var(--material-tint-strength));
-  --material-control: color-mix(in srgb, rgb(var(--material-ground) / calc(var(--material-opacity) * .78)), var(--material-tint) var(--material-tint-strength));
-}
-html[data-theme="dark"][data-material] {
-  --material-ground: 26 30 33;
-  --material-shadow-rgb: 0 0 0;
-  --material-shadow-weight: .65;
-}
-html[data-material] :is(.app-frame .glass, .studio-preview .glass, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass) {
-  background: var(--material-reading);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .8)),
-    inset 0 -1px 0 rgb(var(--material-shadow-rgb) / .045),
-    0 1px 3px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * .1)),
-    0 14px 32px -16px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * var(--material-shadow-weight)));
-}
-/* Reading panels blur what's behind them, so they can stay light and clear
-   (Apple's liquid glass) instead of reading as tinted white plastic. A
-   brighter rim and a faint inner edge give the lens its shape. Lite
-   performance mode keeps the cheaper, more solid fill. */
-html[data-material]:not([data-perf="lite"]):not([data-panels="frosted"]) :is(.app-frame .glass, .app-frame .reward-glass) {
-  -webkit-backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.7) brightness(1.03);
-  backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.7) brightness(1.03);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .95)),
-    inset 0 0 0 .5px rgb(255 255 255 / calc(var(--material-reflection) * .4)),
-    inset 0 -12px 22px -18px rgb(255 255 255 / calc(var(--material-reflection) * .45)),
-    0 1px 3px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * .1)),
-    0 14px 32px -16px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * var(--material-shadow-weight)));
-}
-html[data-theme="dark"][data-material]:not([data-perf="lite"]):not([data-panels="frosted"]) :is(.app-frame .glass, .app-frame .reward-glass) {
-  -webkit-backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.5) brightness(.9);
-  backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.5) brightness(.9);
-}
-html[data-material][data-perf="lite"] :is(.app-frame .glass, .app-frame .reward-glass) { background: color-mix(in srgb, rgb(var(--material-ground) / .9), var(--material-tint) var(--material-tint-strength)); }
-/* Never blur twice: glass inside glass already sits on a blurred surface. */
-html[data-material] .app-frame :is(.glass, .reward-glass) :is(.glass, .reward-glass) { -webkit-backdrop-filter:none; backdrop-filter:none; }
-html[data-material] :is(.app-frame .material-chrome, .mobile-tabbar, .studio-preview .glass) {
-  background: var(--material-surface);
-  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(1.35);
-  backdrop-filter: blur(var(--material-blur)) saturate(1.35);
-}
-html[data-material] :is(.dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass) {
-  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(1.35);
-  backdrop-filter: blur(var(--material-blur)) saturate(1.35);
-}
-html[data-material] :is(.app-frame, .dialog-surface, .ai-panel) .glass-control {
-  background: var(--material-control);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .8)),
-    inset 0 0 0 .5px var(--border), 0 3px 10px -6px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * .3));
-}
-html[data-material] :is(.app-frame, .dialog-surface, .ai-panel) :is(.glass-field, .glass-switch, .glass-check):not([data-state="checked"]) {
-  background: var(--material-control);
-}
-html[data-material] :is(.app-frame, .dialog-surface, .ai-panel) :is(.glass::before, .glass-control::after) { opacity:var(--material-reflection); }
-html[data-material] :is(.app-frame, .dialog-surface, .ai-panel) .glass::after { opacity:calc(.2 + var(--material-reflection) * .8); }
-html[data-material] .app-frame .reward-glass {
-  background:var(--material-reading);
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .65)), inset 0 0 0 .5px var(--border), 0 12px 30px -20px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * .4));
-}
-html[data-material] .app-frame .reward-section .reward-glass { background:none; box-shadow:none; }
-html[data-panels="frosted"][data-material] :is(.app-frame .glass, .app-frame .reward-glass, .dialog-surface, .ai-panel, .mobile-tabbar, [data-radix-popper-content-wrapper] .glass, .studio-preview .glass) {
-  background:color-mix(in srgb, var(--surface) 98%, var(--material-tint));
-  -webkit-backdrop-filter:none; backdrop-filter:none;
-}
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 /* The studio is a stable editing sheet; the live preview demonstrates the
    chosen material without making its own controls difficult to read. */
 html[data-material] .dialog-surface.material-studio { background:color-mix(in srgb,var(--surface) 97%,transparent); }
@@ -5349,25 +4962,8 @@ html[data-material] .dialog-surface.material-studio { background:color-mix(in sr
 .studio-range { accent-color:var(--accent); touch-action:pan-y; }
 .studio-setting { display:flex; flex-direction:column; gap:10px; }
 .studio-setting input[type="range"] { width:100%; margin:0; height:24px; cursor:pointer; }
-html[data-perf="lite"][data-material] :is(.app-frame .material-chrome, .dialog-surface, .ai-panel, .mobile-tabbar, .studio-preview .glass, [data-radix-popper-content-wrapper] .glass) { -webkit-backdrop-filter:none; backdrop-filter:none; }
-@media(prefers-reduced-transparency:reduce), (prefers-contrast:more) {
-  html[data-material] :is(.app-frame .glass, .app-frame .reward-glass, .dialog-surface, .ai-panel, .mobile-tabbar, [data-radix-popper-content-wrapper] .glass, .studio-preview .glass) {
-    background:var(--surface); -webkit-backdrop-filter:none; backdrop-filter:none;
-  }
-}
 
-/* Glass belongs to the navigation layer. Reading surfaces stay quiet and
-   opaque enough to read; only floating chrome gets the optical rim. */
-html[data-material] .app-frame .glass:not(.material-chrome) {
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .4)), 0 2px 12px -10px rgb(var(--material-shadow-rgb) / .2);
-}
-html[data-material] .app-frame .glass:not(.material-chrome)::after { opacity:calc(var(--material-reflection) * .28); }
-html[data-material] .app-frame .material-chrome {
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / calc(.18 + var(--material-reflection) * .75)), inset 0 -1px 0 rgb(var(--material-shadow-rgb) / .08), 0 8px 24px -16px rgb(var(--material-shadow-rgb) / calc(.1 + var(--material-depth) * .3));
-}
-html[data-material] .app-frame .material-chrome::before {
-  background:radial-gradient(ellipse at 12% 0%,rgb(255 255 255 / .35),transparent 65%);
-}
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 /* The material is painted on the outer animation wrapper too: both layers
    need the same radius, including the Soft corners preference. */
 .ai-panel { border-radius:calc(var(--radius-xl) + 4px); isolation:isolate; }
@@ -5379,10 +4975,6 @@ html[data-material] .ai-panel > .assistant-surface {
   backdrop-filter:none;
 }
 .ai-panel .ai-glow-ring { border-radius:inherit; }
-/* Keep existing reduced transparency/performance behavior intact. */
-@media (prefers-contrast:more) {
-  html[data-material] .app-frame .material-chrome { box-shadow:inset 0 0 0 1px var(--border-strong); }
-}
 
 /* Pause automatic marketing motion without changing the app's preferences. */
 [data-landing-motion="paused"] *, [data-landing-motion="paused"] *::before, [data-landing-motion="paused"] *::after { animation-play-state:paused!important; }
@@ -6269,26 +5861,7 @@ html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { 
 .pick-toggle[aria-pressed="true"] { scale: 1; }
 @media (prefers-reduced-motion: reduce) { .pick-toggle { transition-duration: 1ms !important; } .pick-toggle:active { scale: 1; } }
 
-/* Controls that sit straight on the scene (a class page's tab bar, a lone
-   segmented switch, a button row) get the same liquid glass as panels, so
-   their text keeps its contrast. Inside a panel they stay as they were
-   (never blur twice). */
-html[data-material] .app-frame :is(.glass-control, [role="tablist"].glass-field):not(:is(.glass, .reward-glass, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper], .material-chrome, .mobile-tabbar, .glass-control, .glass-field, .canvas-alert) *) {
-  background: var(--material-reading);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .95)),
-    inset 0 0 0 .5px rgb(255 255 255 / calc(var(--material-reflection) * .4)),
-    0 1px 3px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * .1)),
-    0 10px 26px -16px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * var(--material-shadow-weight)));
-}
-html[data-material]:not([data-perf="lite"]):not([data-panels="frosted"]) .app-frame :is(.glass-control, [role="tablist"].glass-field):not(:is(.glass, .reward-glass, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper], .material-chrome, .mobile-tabbar, .glass-control, .glass-field, .canvas-alert) *) {
-  -webkit-backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.7) brightness(1.03);
-  backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.7) brightness(1.03);
-}
-html[data-theme="dark"][data-material]:not([data-perf="lite"]):not([data-panels="frosted"]) .app-frame :is(.glass-control, [role="tablist"].glass-field):not(:is(.glass, .reward-glass, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper], .material-chrome, .mobile-tabbar, .glass-control, .glass-field, .canvas-alert) *) {
-  -webkit-backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.5) brightness(.9);
-  backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.5) brightness(.9);
-}
+/* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 /* ============================================================
    Glows (Rewards shop), redesigned Nov 29. A glow is coloured light on
    the glass, not a blob in the corner:
@@ -6442,3 +6015,30 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
 }
 .glow-preview-card .bar + .bar { margin-top: 6px; width: 55%; background: color-mix(in srgb, var(--foreground) 12%, transparent); }
 .glow-preview-card .bar:first-child { width: 72%; height: 8px; background: color-mix(in srgb, var(--foreground) 38%, transparent); }
+
+/* What's next on Today (components/today/whats-next.tsx). The class color
+   (--next-tint) washes the corner of the glass, tints the tile and the
+   reason, and glides when the pick changes. */
+.whats-next .next-wash {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--next-tint) 22%, transparent), transparent);
+  filter: blur(8px);
+  transition: background 600ms var(--motion-ease, ease);
+}
+.whats-next .next-tile {
+  background:
+    linear-gradient(160deg, color-mix(in srgb, white 70%, transparent), color-mix(in srgb, white 20%, transparent)),
+    color-mix(in srgb, var(--next-tint) 14%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 16%, transparent), 0 6px 18px -10px color-mix(in srgb, var(--next-tint) 55%, transparent);
+  transition: background 500ms var(--motion-ease, ease), box-shadow 500ms var(--motion-ease, ease);
+}
+[data-theme="dark"] .whats-next .next-tile {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)),
+    color-mix(in srgb, var(--next-tint) 20%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 24%, transparent);
+}
+.whats-next .next-why {
+  background: color-mix(in srgb, var(--next-tint) 7%, color-mix(in srgb, var(--surface) 55%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 10%, transparent);
+  transition: background 500ms var(--motion-ease, ease);
+}

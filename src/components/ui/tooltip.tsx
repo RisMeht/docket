@@ -18,7 +18,7 @@ export function TooltipContent({
       <TooltipPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          "tooltip-surface z-50 rounded-[var(--radius-sm)] border border-border-strong bg-surface-2 px-2.5 py-1.5 text-[12px] text-foreground shadow-[var(--shadow-md)] data-[state=delayed-open]:animate-fade-in",
+          "tooltip-surface lg-overlay z-50 rounded-[10px] px-2.5 py-1.5 text-[12px] font-medium text-foreground origin-[var(--radix-tooltip-content-transform-origin)] data-[state=delayed-open]:animate-menu-in data-[state=instant-open]:animate-none",
           className
         )}
         {...props}
