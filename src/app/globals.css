@@ -6026,18 +6026,8 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
 .glow-preview-card .bar:first-child { width: 72%; height: 8px; background: color-mix(in srgb, var(--foreground) 38%, transparent); }
 
 /* ============================================================
-   Settings (Nov 29 redesign): inset grouped cards and search jump.
+   Settings (Nov 29 redesign): search jump.
    ============================================================ */
-.grouped-card > .settings-row + .settings-row::before {
-  content: "";
-  position: absolute;
-  top: -0.5px;
-  left: 3.1rem;
-  right: 0.75rem;
-  height: 1px;
-  background: var(--hairline);
-  pointer-events: none;
-}
 .settings-flash {
   animation: settings-flash 1.6s var(--motion-ease, ease) both;
 }
@@ -6106,6 +6096,8 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .class-stat, .workload-bar, .class-meter { animation: none; }
+}
+
 /* What's next on Today (components/today/whats-next.tsx). The class color
    (--next-tint) washes the corner of the glass, tints the tile and the
    reason, and glides when the pick changes. */

@@ -10,7 +10,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
 import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sparkle, Sparkles, Sun, CalendarRange, Users, Star, Palette, X, type IconWeight } from "@/components/icons";
-import { GroupedList, GroupedRow, IconTile } from "@/components/settings/grouped";
+import { SettingsRow, IconTile } from "@/components/settings/grouped";
+import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
 import { Monogram } from "@/components/app-shell/monogram";
 import { SECTIONS, sectionFor, searchSettings, type SectionId } from "@/lib/settings-sections";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
@@ -569,12 +570,19 @@ function SettingsForm() {
           {shownTab === "help" && (
             <>
               <Panel id="set-help" icon={LifeBuoy} title="Get help" description="Not sure where something is? Ask Docket in the corner, or try one of these.">
-                <div className="grouped-card -mx-2 flex flex-col">
-                  <GroupedRow icon={PlayCircle} color="#007AFF" title="Replay the tour" detail="A two minute walk through Docket" chevron onClick={() => startTour()} />
-                  <GroupedRow icon={Bug} color="#E5484D" title="Report a bug" detail="Something broken or confusing" chevron onClick={() => openUi("bug-report")} />
-                  <GroupedRow icon={Lightbulb} color="#F5A524" title="Suggest a feature" detail="Tell us what would help" chevron onClick={() => openUi("feature-request")} />
-                  <GroupedRow icon={Keyboard} color="#64748B" title="Keyboard shortcuts" detail="Move faster on a computer" chevron onClick={() => openUi("shortcuts")} className="max-md:hidden" />
-                </div>
+                <GroupedList className="-mx-1">
+                  {HELP_ROWS.map((r) => (
+                    <GroupedRow
+                      key={r.title}
+                      icon={<IconTile icon={r.icon} color={r.color} />}
+                      title={r.title}
+                      subtitle={r.subtitle}
+                      trailing={<ChevronRight className="size-3.5 shrink-0 text-foreground-subtle" weight="bold" />}
+                      onClick={r.id === "tour" ? () => startTour() : () => openUi(r.id)}
+                      className={r.id === "shortcuts" ? "max-md:hidden" : undefined}
+                    />
+                  ))}
+                </GroupedList>
               </Panel>
               <div id="set-install" className="rounded-[var(--radius-xl)]">
                 <InstallAppPanel index={1} />
@@ -607,6 +615,13 @@ const SECTION_LOOK: Record<SectionId, { icon: ComponentType<{ className?: string
 };
 
 const GROUP_LABELS = ["Connections", "Docket", "Support"] as const;
+
+const HELP_ROWS: { id: "tour" | "bug-report" | "feature-request" | "shortcuts"; icon: ComponentType<{ className?: string; weight?: IconWeight }>; color: string; title: string; subtitle: string }[] = [
+  { id: "tour", icon: PlayCircle, color: "#007AFF", title: "Replay the tour", subtitle: "A two minute walk through Docket" },
+  { id: "bug-report", icon: Bug, color: "#E5484D", title: "Report a bug", subtitle: "Something broken or confusing" },
+  { id: "feature-request", icon: Lightbulb, color: "#F5A524", title: "Suggest a feature", subtitle: "Tell us what would help" },
+  { id: "shortcuts", icon: Keyboard, color: "#64748B", title: "Keyboard shortcuts", subtitle: "Move faster on a computer" },
+];
 
 const EASE = CALM_EASE;
 const SWAP = {
@@ -696,7 +711,7 @@ function SearchSettings({ query, onQuery, onPick }: { query: string; onQuery: (q
                 results.slice(0, 8).map((r) => {
                   const look = SECTION_LOOK[r.section];
                   return (
-                    <GroupedRow
+                    <SettingsRow
                       key={`${r.section}-${r.label}`}
                       icon={look.icon}
                       color={look.color}
@@ -779,11 +794,11 @@ function SettingsSidebar(p: NavProps) {
           <span ref={pillRef} aria-hidden className="segment-pill pointer-events-none left-0 top-0 rounded-[12px] opacity-0" style={{ position: "absolute" }} />
           <ProfileCard me={p.me} onClick={() => p.onSelect("account")} selected={p.tab === "account"} />
           {GROUP_LABELS.map((_, g) => (
-            <GroupedList key={g}>
+            <div key={g} className="flex flex-col gap-0.5">
               {SECTIONS.filter((s) => s.group === g && s.id !== "account").map((s) => {
                 const d = rowDetail(s.id);
                 return (
-                  <GroupedRow
+                  <SettingsRow
                     key={s.id}
                     icon={SECTION_LOOK[s.id].icon}
                     color={SECTION_LOOK[s.id].color}
@@ -795,7 +810,7 @@ function SettingsSidebar(p: NavProps) {
                   />
                 );
               })}
-            </GroupedList>
+            </div>
           ))}
         </div>
       )}
@@ -813,26 +828,27 @@ function SettingsPhoneList(p: NavProps) {
         <h1 className="px-2 pt-1 text-[28px] font-semibold tracking-[-0.03em] text-foreground">Settings</h1>
         <SearchSettings query={p.query} onQuery={p.onQuery} onPick={p.onSelect} />
         {!searching && (
-          <div className="grouped-card flex flex-col">
-            <ProfileCard me={p.me} onClick={() => p.onSelect("account")} />
-          </div>
+          <ProfileCard me={p.me} onClick={() => p.onSelect("account")} />
         )}
       </div>
       {!searching &&
         GROUP_LABELS.map((_, g) => (
-          <GroupedList key={g} card>
+          <GroupedList key={g}>
             {SECTIONS.filter((s) => s.group === g && s.id !== "account").map((s) => {
               const d = rowDetail(s.id);
               return (
                 <GroupedRow
                   key={s.id}
-                  icon={SECTION_LOOK[s.id].icon}
-                  color={SECTION_LOOK[s.id].color}
+                  icon={<IconTile icon={SECTION_LOOK[s.id].icon} color={SECTION_LOOK[s.id].color} />}
                   title={s.label}
-                  detail={d.detail}
-                  chevron
+                  subtitle={d.detail}
                   onClick={() => p.onSelect(s.id)}
-                  trailing={d.dot ? <RowDot dot={d.dot} /> : undefined}
+                  trailing={
+                    <span className="flex shrink-0 items-center gap-2">
+                      {d.dot && <RowDot dot={d.dot} />}
+                      <ChevronRight className="size-3.5 text-foreground-subtle" weight="bold" />
+                    </span>
+                  }
                 />
               );
             })}

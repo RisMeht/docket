@@ -534,7 +534,7 @@ function CourseDetailContent() {
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="min-w-0">
         {/* Five or six tabs don't fit a phone: the lane scrolls sideways. */}
         <div className="scroll-fade-x -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
-        <TabsList className="w-max min-w-full sm:min-w-0">
+        <TabsList className="w-max min-w-full !bg-[color-mix(in_srgb,var(--lg-base)_84%,transparent)] sm:min-w-0">
           <TabsTrigger value="work" className="flex-1 sm:flex-none sm:px-5">
             Work
           </TabsTrigger>
@@ -845,7 +845,7 @@ function ClassStat({
         {onClick && <ChevronRight className="size-3.5 shrink-0 text-foreground-subtle opacity-0 transition-opacity group-hover:opacity-100" />}
       </span>
       <span className="mt-1 flex items-end justify-between gap-2">
-        <span className={cn("whitespace-nowrap text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums", tone === "danger" ? "text-danger" : "text-foreground")}>{value}</span>
+        <span className={cn("t-num whitespace-nowrap text-[24px] font-semibold leading-none tracking-[-0.03em]", tone === "danger" ? "text-danger" : "text-foreground")}>{value}</span>
         {extra}
       </span>
       {meter != null && (
