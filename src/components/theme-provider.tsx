@@ -6,48 +6,38 @@ import { SIDEBAR_INIT_SCRIPT } from "@/lib/sidebar-settings";
 import { DISPLAY_INIT_SCRIPT } from "@/lib/display-settings";
 import { flushSync } from "react-dom";
 
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useEffectEvent, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ATELIER_SCENES } from "@/lib/theme-scenes";
+import { THEMES, THEME_IDS, EARLIER_THEMES, SEASONAL_THEMES, LEGACY_THEME_MAP, type ThemeGroup, type ThemeId } from "@/lib/theme-catalog";
 import type { ExtractedTheme } from "@/lib/image-theme";
 
 export type Theme = "light" | "dark";
-export type Scene = typeof ATELIER_SCENES[number] | "classic" | "ocean" | "forest" | "beach" | "sunset" | "aurora" | "dragon" | "sakura" | "dino" | "space" | "racing" | "synthwave" | "city" | "alpine" | "reef" | "rain" | "garden" | "custom";
+/** What the student picked: a fixed brightness, or follow the device. */
+export type Appearance = Theme | "auto";
+type EarlierId = (typeof EARLIER_THEMES)[number]["id"];
+export type Scene = ThemeId | EarlierId | "village" | "classic" | "custom";
 const STORAGE_KEY = "docket-theme";
+const APPEARANCE_KEY = "docket-appearance";
 const SCENE_STORAGE_KEY = "docket-scene";
 const CUSTOM_THEME_KEY = "docket-custom-theme";
-export type SceneGroup = "Minimal" | "Landscapes" | "Detailed" | "Quiet" | "Cinematic" | "Living";
+export type SceneGroup = ThemeGroup | "Earlier" | "Seasonal" | "Plain";
+/** Every background that can be shown. Customize lists the collection;
+ * earlier themes only for their owners, the village only in season. */
 export const SCENES: { id: Exclude<Scene, "custom">; label: string; group: SceneGroup }[] = [
-  { id: "paper", label: "Paper", group: "Minimal" },
-  { id: "dunes", label: "Dunes", group: "Landscapes" },
-  { id: "lagoon", label: "Lagoon", group: "Landscapes" },
-  { id: "moonrise", label: "Moonrise", group: "Landscapes" },
-  { id: "linen", label: "Linen", group: "Minimal" },
-  { id: "porcelain", label: "Porcelain", group: "Minimal" },
-  { id: "ridgeline", label: "Ridgeline", group: "Landscapes" },
-  { id: "tidal", label: "Tidal", group: "Landscapes" },
-  { id: "cedar", label: "Cedar", group: "Detailed" },
-  { id: "cove", label: "Cove", group: "Detailed" },
-  { id: "observatory", label: "Observatory", group: "Detailed" },
-  { id: "terrace", label: "Terraces", group: "Detailed" },
-  { id: "village", label: "Winter village", group: "Detailed" },
-  { id: "classic", label: "Studio", group: "Quiet" },
-  { id: "ocean", label: "Coast", group: "Quiet" },
-  { id: "alpine", label: "Alpine", group: "Quiet" },
-  { id: "rain", label: "Rainfall", group: "Quiet" },
-  { id: "forest", label: "Woodland", group: "Quiet" },
-  { id: "aurora", label: "Aurora", group: "Quiet" },
-  { id: "sunset", label: "Dusk", group: "Quiet" },
-  { id: "racing", label: "Circuit", group: "Cinematic" },
-  { id: "city", label: "Metropolis", group: "Cinematic" },
-  { id: "synthwave", label: "Night Drive", group: "Cinematic" },
-  { id: "dragon", label: "Ember", group: "Cinematic" },
-  { id: "space", label: "Deep Space", group: "Cinematic" },
-  { id: "garden", label: "Wildflower", group: "Living" },
-  { id: "sakura", label: "Blossom", group: "Living" },
-  { id: "reef", label: "Reef", group: "Living" },
-  { id: "beach", label: "Sol", group: "Living" },
-  { id: "dino", label: "Mesozoic", group: "Living" },
+  ...THEMES.map((t) => ({ id: t.id, label: t.name, group: t.group })),
+  { id: "classic", label: "Plain", group: "Plain" },
+  ...SEASONAL_THEMES.map((t) => ({ id: t.id, label: t.name, group: "Seasonal" as const })),
+  ...EARLIER_THEMES.map((t) => ({ id: t.id, label: t.name, group: "Earlier" as const })),
 ];
+const VALID_SCENES: string[] = [...SCENES.map((s) => s.id), "custom"];
+
+/** A saved scene, brought up to date: a retired free scene becomes its
+ * closest theme; anything unknown becomes the default. */
+export const DEFAULT_SCENE: ThemeId = "bloom";
+export function resolveScene(stored: string | null | undefined): Exclude<Scene, "custom"> | "custom" {
+  if (stored && LEGACY_THEME_MAP[stored]) return LEGACY_THEME_MAP[stored];
+  return stored && VALID_SCENES.includes(stored) ? (stored as Scene) : DEFAULT_SCENE;
+}
 
 function applyCustomTheme(custom: ExtractedTheme) {
   const root = document.documentElement.style;
@@ -80,6 +70,9 @@ export function readStoredCustomTheme(): ExtractedTheme | null {
 interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  /** Light, dark, or follow the device ("auto"). */
+  appearance: Appearance;
+  setAppearance: (appearance: Appearance) => void;
   toggle: () => void;
   scene: Scene;
   setScene: (scene: Scene) => void;
@@ -111,8 +104,13 @@ export const THEME_INIT_SCRIPT = `
   try {
     var t = localStorage.getItem('${STORAGE_KEY}');
     if (t !== 'light' && t !== 'dark') t = 'light';
+    // "Auto" follows the device, decided here so the first frame is right.
+    if (localStorage.getItem('${APPEARANCE_KEY}') === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     var s = localStorage.getItem('${SCENE_STORAGE_KEY}');
-    if (!s || !${JSON.stringify([...SCENES.map((scene) => scene.id), 'custom'])}.includes(s)) s = 'classic';
+    // A retired free scene becomes its closest new theme, once.
+    var moved = ${JSON.stringify(LEGACY_THEME_MAP)}[s];
+    if (moved) { s = moved; localStorage.setItem('${SCENE_STORAGE_KEY}', s); }
+    if (!s || !${JSON.stringify(VALID_SCENES)}.includes(s)) s = '${DEFAULT_SCENE}';
     if (s === 'custom') {
       var raw = localStorage.getItem('${CUSTOM_THEME_KEY}');
       var custom = raw ? JSON.parse(raw) : null;
@@ -124,7 +122,7 @@ export const THEME_INIT_SCRIPT = `
         root.setProperty('--accent-soft', custom.accent + '1a');
         root.setProperty('--accent-ring', custom.accent + '59');
       } else {
-        s = 'classic';
+        s = '${DEFAULT_SCENE}';
       }
     }
     // The marketing page always renders in its own neutral look, never the
@@ -156,7 +154,7 @@ export const THEME_INIT_SCRIPT = `
       var pre = document.createElement('link');
       pre.rel = 'preload';
       pre.as = 'image';
-      pre.href = '/scenes/' + s + '-' + t + (${JSON.stringify(ATELIER_SCENES)}.includes(s) ? '.svg' : '-bg.webp');
+      pre.href = ${JSON.stringify(THEME_IDS)}.includes(s) ? '/themes/' + s + '-' + t + '.webp' : '/scenes/' + s + '-' + t + (${JSON.stringify(ATELIER_SCENES)}.includes(s) ? '.svg' : '-bg.webp');
       pre.setAttribute('fetchpriority', 'high');
       document.head.appendChild(pre);
     }
@@ -177,7 +175,7 @@ export function NeutralThemeScope() {
     // mount: the init script has already neutralized those on "/".
     return () => {
       const storedTheme = localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
-      const storedScene = localStorage.getItem(SCENE_STORAGE_KEY) ?? "classic";
+      const storedScene = resolveScene(localStorage.getItem(SCENE_STORAGE_KEY));
       const custom = readStoredCustomTheme();
       if (storedScene === "custom" && custom) {
         applyCustomTheme(custom);
@@ -185,7 +183,7 @@ export function NeutralThemeScope() {
       } else {
         root.setAttribute("data-theme", storedTheme);
       }
-      root.setAttribute("data-scene", storedScene === "custom" && !custom ? "classic" : storedScene);
+      root.setAttribute("data-scene", storedScene === "custom" && !custom ? DEFAULT_SCENE : storedScene);
     };
   }, []);
   return null;
@@ -211,7 +209,8 @@ const subscribeHydration = () => () => {};
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("light");
-  const [scene, setSceneState] = useState<Scene>("classic");
+  const [scene, setSceneState] = useState<Scene>(DEFAULT_SCENE);
+  const [appearance, setAppearanceState] = useState<Appearance>("light");
   const [customTheme, setCustomThemeState] = useState<ExtractedTheme | null>(null);
 
   const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
@@ -222,12 +221,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setRestored(true);
     try {
       const storedTheme = localStorage.getItem(STORAGE_KEY);
-      setThemeState(storedTheme === "dark" ? "dark" : "light");
+      const resolved = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : storedTheme === "dark" ? "dark" : "light";
+      setThemeState(resolved);
+      setAppearanceState(localStorage.getItem(APPEARANCE_KEY) === "auto" ? "auto" : resolved);
       const stored = readStoredCustomTheme();
       setCustomThemeState(stored);
-      const storedScene = localStorage.getItem(SCENE_STORAGE_KEY);
-      const validScenes = [...SCENES.map((s) => s.id), "custom"];
-      setSceneState(validScenes.includes(storedScene as Scene) && (storedScene !== "custom" || stored) ? (storedScene as Scene) : "classic");
+      const storedScene = resolveScene(localStorage.getItem(SCENE_STORAGE_KEY));
+      setSceneState(storedScene !== "custom" || stored ? storedScene : DEFAULT_SCENE);
     } catch { /* Storage can be unavailable in private browsing. */ }
   }
 
@@ -239,8 +239,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }
 
   function setTheme(next: Theme) {
+    // Picking a brightness by hand stops following the device.
+    try { localStorage.removeItem(APPEARANCE_KEY); } catch {}
+    setAppearanceState(next);
     crossfade(() => applyTheme(next));
   }
+
+  function setAppearance(next: Appearance) {
+    if (next !== "auto") return setTheme(next);
+    try { localStorage.setItem(APPEARANCE_KEY, "auto"); } catch {}
+    setAppearanceState("auto");
+    const device: Theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    if (device !== theme) crossfade(() => applyTheme(device));
+  }
+
+  // On "auto", follow the device as it changes (sunset on a Mac, say).
+  const followDevice = useEffectEvent((dark: boolean) => {
+    const next: Theme = dark ? "dark" : "light";
+    if (next !== theme) crossfade(() => applyTheme(next));
+  });
+  useEffect(() => {
+    if (appearance !== "auto") return;
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    const on = (e: MediaQueryListEvent) => followDevice(e.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [appearance]);
 
   function setScene(next: Scene) {
     crossfade(() => {
@@ -270,6 +294,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       value={{
         theme,
         setTheme,
+        appearance,
+        setAppearance,
         toggle: () => setTheme(theme === "light" ? "dark" : "light"),
         scene,
         setScene,

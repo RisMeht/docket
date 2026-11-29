@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { SCENES, useTheme, type Scene } from "@/components/theme-provider";
+import { resolveScene, useTheme } from "@/components/theme-provider";
 import { setAccent, setStill } from "@/lib/appearance-prefs";
 import { DISPLAY_KEY } from "@/lib/display-prefs";
 import { hasLocalLook, saveLookSoon } from "@/lib/look-client";
@@ -15,7 +15,7 @@ import { useMe } from "@/lib/hooks";
  */
 export function LookSync() {
   const { data } = useMe();
-  const { setTheme, setScene } = useTheme();
+  const { setTheme, setAppearance, setScene } = useTheme();
   const done = useRef(false);
   const user = data?.user;
   useEffect(() => {
@@ -35,8 +35,12 @@ export function LookSync() {
     }
     if (look.accent !== undefined) setAccent(look.accent);
     if (look.still !== undefined) setStill(look.still);
-    if (look.theme) setTheme(look.theme);
-    if (look.scene && SCENES.some((s) => s.id === look.scene)) setScene(look.scene as Scene);
-  }, [user, setTheme, setScene]);
+    if (look.auto) setAppearance("auto");
+    else if (look.theme) setTheme(look.theme);
+    if (look.scene) {
+      const scene = resolveScene(look.scene);
+      if (scene !== "custom") setScene(scene);
+    }
+  }, [user, setTheme, setAppearance, setScene]);
   return null;
 }

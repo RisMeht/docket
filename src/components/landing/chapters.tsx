@@ -383,12 +383,12 @@ function UpdatesTile() {
   );
 }
 
-const SCENES = ["forest", "beach", "city", "alpine"];
+const SCENES = ["bloom", "silk", "alpenglow", "tide"];
 function SceneTile() {
   const { ref, phase } = useLandingSequence([2400, 2400, 2400, 2400]);
   return (
     <div ref={ref} className="lp-dk-scene" aria-hidden>
-      {SCENES.map((s, i) => <Image key={s} src={`/scenes/${s}-light-bg.webp`} alt="" fill sizes="(max-width: 900px) 90vw, 30vw" className={cn("lp-dk-scene-img", i === phase && "is-on")} />)}
+      {SCENES.map((s, i) => <Image key={s} src={`/themes/${s}-light.webp`} alt="" fill sizes="(max-width: 900px) 90vw, 30vw" className={cn("lp-dk-scene-img", i === phase && "is-on")} />)}
       <div className="lp-dk-glass"><b>Good morning, Maya</b><small>12 due this week · 4 done</small></div>
     </div>
   );

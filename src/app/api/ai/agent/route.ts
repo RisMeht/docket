@@ -1,4 +1,4 @@
-import { ATELIER_SCENES } from "@/lib/theme-scenes";
+import { THEMES } from "@/lib/theme-catalog";
 import { NextRequest, NextResponse } from "next/server";
 import { aiAllowed } from "@/lib/ai-limit";
 import { spawnNextRepeat } from "@/lib/task-server";
@@ -37,14 +37,15 @@ export const maxDuration = 60;
 
 type ClientAction =
   | { type: "navigate"; path: string }
-  | { type: "appearance"; mode?: "light" | "dark"; scene?: string; accent?: string | null; still?: boolean }
+  | { type: "appearance"; mode?: "light" | "dark" | "auto"; scene?: string; accent?: string | null; still?: boolean }
   | { type: "ui"; target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour" | "sidebar" | "customize-today" | "shortcuts" | "planner-time" | "planner-study" | "planner-break" | "planner-workload" | "week-recap" | "focus"; path?: string }
   | { type: "open_url"; url: string; title?: string }
   | { type: "open_target"; target: DocketTarget }
   | { type: "focus"; kind?: "assignment" | "task"; id?: string }
   | { type: "refresh" };
 
-const SCENE_IDS = [...ATELIER_SCENES, "classic", "ocean", "forest", "beach", "sunset", "aurora", "dragon", "sakura", "dino", "space", "racing", "synthwave", "city", "alpine", "reef", "rain", "garden"];
+const SCENE_IDS: string[] = [...THEMES.map((t) => t.id), "classic", "village"];
+const SCENE_NAMES: Record<string, string> = { ...Object.fromEntries(THEMES.map((t) => [t.id, t.name])), classic: "Plain", village: "Winter village" };
 
 // Kept terse on purpose: the whole tool list is re-sent on every model
 // round, so every word here is paid for many times over.
@@ -194,9 +195,9 @@ const TOOLS: ToolDef[] = [
     section: { type: "string", enum: ["assignments", "inbox", "modules", "pages", "syllabus", "people", "files"] },
   }, ["page"]),
   fn("sync_canvas", "Pull the latest from Canvas now."),
-  fn("set_appearance", "Change how Docket looks: light/dark mode, background scene, accent color, or pause the moving background.", {
-    mode: { type: "string", enum: ["light", "dark"] },
-    scene: { type: "string", enum: SCENE_IDS, description: "dino = dinosaurs, space = galaxy." },
+  fn("set_appearance", "Change how Docket looks: light, dark or auto (follow the device), the background theme, accent color, or pause the moving background.", {
+    mode: { type: "string", enum: ["light", "dark", "auto"] },
+    scene: { type: "string", enum: SCENE_IDS, description: THEMES.map((t) => `${t.id} = ${t.blurb.toLowerCase()}`).join("; ") + "; classic = plain, no picture; village = Christmas village." },
     accent: { type: ["string", "null"], description: "Hex like #ec4899; null resets." },
     still: { type: "boolean" },
   }),
@@ -1265,15 +1266,14 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       };
     }
     case "set_appearance": {
-      const mode = args.mode === "dark" || args.mode === "light" ? args.mode : undefined;
+      const mode = args.mode === "dark" || args.mode === "light" || args.mode === "auto" ? args.mode : undefined;
       const scene = typeof args.scene === "string" && SCENE_IDS.includes(args.scene) ? args.scene : undefined;
       const accent = args.accent === null ? null : typeof args.accent === "string" && /^#[0-9a-f]{6}$/i.test(args.accent) ? args.accent : undefined;
       const still = typeof args.still === "boolean" ? args.still : undefined;
       if (!mode && !scene && accent === undefined && still === undefined) return { result: { error: "Nothing to change" } };
-      const NAMES: Record<string, string> = { classic: "Studio", ocean: "Coast", rain: "Rainfall", forest: "Woodland", sunset: "Dusk", racing: "Circuit", city: "Metropolis", synthwave: "Night Drive", dragon: "Ember", space: "Deep Space", garden: "Wildflower", sakura: "Blossom", beach: "Sol", dino: "Mesozoic" };
       const said = [
-        scene && `${NAMES[scene] ?? scene[0].toUpperCase() + scene.slice(1)} scene`,
-        mode && `${mode} mode`,
+        scene && `${SCENE_NAMES[scene] ?? scene} theme`,
+        mode && (mode === "auto" ? "automatic light and dark" : `${mode} mode`),
         accent !== undefined && (accent ? `accent ${accent}` : "default accent"),
         still !== undefined && (still ? "paused background" : "moving background"),
       ].filter(Boolean);

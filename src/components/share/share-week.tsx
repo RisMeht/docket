@@ -1,5 +1,6 @@
 "use client";
 
+import { isThemeId, themeAsset } from "@/lib/theme-catalog";
 import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { DateTime } from "luxon";
@@ -54,6 +55,7 @@ function loadImage(src: string) {
 async function sceneImage(scene: string | null, dark: boolean) {
   if (!scene || scene === "custom" || scene === "classic") return null;
   const mode = dark ? "dark" : "light";
+  if (isThemeId(scene)) return loadImage(themeAsset(scene, mode));
   for (const name of [`${scene}-${mode}-tall.webp`, `${scene}-${mode}.svg`, `${scene}-${mode}.webp`]) {
     const img = await loadImage(`/scenes/${name}`);
     if (img) return img;

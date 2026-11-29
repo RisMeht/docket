@@ -12,7 +12,7 @@ import type { DocketTarget } from "@/lib/canvas/links";
 /** Things the assistant does on the student's screen (the server can't). */
 export type ClientAction =
   | { type: "navigate"; path: string }
-  | { type: "appearance"; mode?: "light" | "dark"; scene?: Scene; accent?: string | null; still?: boolean }
+  | { type: "appearance"; mode?: "light" | "dark" | "auto"; scene?: Scene; accent?: string | null; still?: boolean }
   | { type: "ui"; target: UiTarget; path?: string }
   | { type: "open_url"; url: string; title?: string }
   | { type: "open_target"; target: DocketTarget }
@@ -25,14 +25,14 @@ export type ClientAction =
  * (`?assignment=`) is left to the caller, which decides how to show it. */
 export function useApplyAgentActions() {
   const router = useRouter();
-  const { setTheme, setScene } = useTheme();
+  const { setAppearance, setScene } = useTheme();
   return (actions: ClientAction[]) => {
     for (const action of actions) {
       if (action.type === "navigate" && !action.path.startsWith("?assignment=")) router.push(action.path);
       if (action.type === "appearance") {
         if (action.scene) setScene(action.scene);
         // One crossfade at a time: let the scene land before the mode flips.
-        if (action.mode) setTimeout(() => setTheme(action.mode!), action.scene ? 450 : 0);
+        if (action.mode) setTimeout(() => setAppearance(action.mode!), action.scene ? 450 : 0);
         if (action.accent !== undefined) setAccent(action.accent);
         if (action.still !== undefined) setStill(action.still);
       }

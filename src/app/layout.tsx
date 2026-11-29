@@ -8,6 +8,7 @@ import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/theme-provider";
 import { SceneBackground } from "@/components/scene-background";
 import { AppToaster } from "@/components/app-toaster";
 import "./globals.css";
+import "@/styles/themes.css";
 
 const inter = Inter({
   variable: "--font-inter",
