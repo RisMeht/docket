@@ -574,7 +574,7 @@ function Finish() {
         </div>
       )}
 
-      <p className="mt-4 text-[12px] leading-relaxed text-foreground-subtle">Replay any part from Settings, App &amp; help, or ask the assistant for the tour.</p>
+      <p className="mt-4 text-[12px] leading-relaxed text-foreground-subtle">Replay any part from Settings, Help, or ask the assistant for the tour.</p>
       <button onClick={close} className="glass-tint mt-3 flex h-11 w-full items-center justify-center rounded-full text-[15px] font-semibold text-accent-foreground transition-transform active:scale-[0.98]">
         Start using Docket
       </button>

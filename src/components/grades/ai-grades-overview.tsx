@@ -72,7 +72,7 @@ export function AiGradesOverview({ courses, onOpen }: { courses: CourseDTO[]; on
       <span aria-hidden className="pointer-events-none absolute -left-20 -top-24 size-64 rounded-full bg-accent opacity-15 blur-3xl" />
       <div className="relative flex items-center gap-2">
         <Sparkles className="size-4 text-accent" weight="duotone" />
-        <h2 className="text-[17px] font-bold tracking-[-0.01em] text-foreground">AI outlook</h2>
+        <h2 className="t-title3 text-foreground">AI outlook</h2>
         <span className="text-[12px] text-foreground-subtle">Where each class is heading</span>
         <button type="button" onClick={() => void run(true)} disabled={state === "loading"} aria-label="Read again" title="Read again" className="ml-auto flex size-8 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover hover:text-foreground disabled:opacity-40">
           <RefreshCw className={cn("size-3.5", state === "loading" && "animate-spin")} />

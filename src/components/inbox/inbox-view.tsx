@@ -9,12 +9,12 @@ import { ComposeDialog } from "@/components/inbox/compose-dialog";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { GraduationCap, Archive, ArrowLeft, ArrowUpRight, ExternalLink, Inbox, Search, SquarePen, Mail, Megaphone, MessageSquare, MessagesSquare, Paperclip, Send, Star, Trash2 } from "@/components/icons";
+import { Archive, ArrowLeft, ArrowUpRight, ExternalLink, Inbox, Search, SquarePen, Mail, Megaphone, MessageSquare, MessagesSquare, Paperclip, Send, Star, Trash2 } from "@/components/icons";
 import { usePathname, useRouter } from "next/navigation";
 import { AssignmentComments } from "@/components/assignment/submission-history";
 import { Button } from "@/components/ui/button";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { ActivityList, useGradedFeedback, type GradedRow } from "@/components/activity/activity-list";
+import { UpdatesDigestRow, UpdatesList, UpdatesPane, markUpdatesSeen, useCanvasUpdates } from "@/components/inbox/updates";
 import { LiveThread } from "@/components/discuss/live-thread";
 import { AttachBar, useAttachments } from "@/components/inbox/attachments";
 import { useCanvas } from "@/lib/use-canvas";
@@ -82,41 +82,6 @@ function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; act
           <span className="inline-flex shrink-0 items-center gap-1 text-foreground-subtle">
             <Icon className="size-3" /> {KIND_LABEL[item.kind]}
           </span>
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/** A grade that was posted, in the Inbox's All list. */
-function GradeFeedRow({ row, tz }: { row: GradedRow; tz: string }) {
-  const when = DateTime.fromISO(row.at).setZone(tz);
-  return (
-    <button
-      onClick={() => {
-        if (row.assignmentId) openAssignmentWindow(row.assignmentId);
-        else if (row.htmlUrl) window.open(row.htmlUrl, "_blank", "noopener,noreferrer");
-      }}
-      className="relative flex w-full items-start gap-3 rounded-[var(--radius-md)] px-3 py-3 text-left transition-[background-color,transform] duration-200 hover:bg-overlay-hover active:scale-[0.985]"
-    >
-      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-transparent" />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2">
-          <span className="truncate text-[14px] font-medium text-foreground">Grade posted</span>
-          <span className="ml-auto shrink-0 text-[12px] text-foreground-subtle">{when.hasSame(DateTime.now(), "day") ? when.toFormat("h:mm a") : when.toFormat("MMM d")}</span>
-        </span>
-        <span className="block truncate text-[13px] text-foreground">{row.title}</span>
-        <span className="block truncate text-[13px] text-foreground-muted">{row.detail}</span>
-        <span className="mt-1 flex items-center gap-2 text-[12px] text-foreground-muted">
-          <span className="inline-flex items-center gap-1">
-            <GraduationCap className="size-3" /> Feedback
-          </span>
-          {row.course && (
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span className="size-1.5 shrink-0 rounded-full" style={{ background: row.course.color }} />
-              <span className="truncate">{row.course.name}</span>
-            </span>
-          )}
         </span>
       </span>
     </button>
@@ -329,11 +294,11 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
   );
 }
 
-type Filter = "all" | "announcement" | "message" | "discussion" | "comment" | "feedback" | Folder;
+type Filter = "all" | "unread" | "announcement" | "message" | "discussion" | "comment" | "updates" | Folder;
 
 /** Everything teachers send — announcements, discussions and Canvas Inbox
  * messages — in one list with a reading pane (stacked on phones). */
-export function InboxView({ courseId, className, initialId }: { courseId?: string; className?: string; initialId?: string | null }) {
+export function InboxView({ courseId, className, initialId, initialView }: { courseId?: string; className?: string; initialId?: string | null; initialView?: "updates" }) {
   const { items, isLoading, refreshThreads } = useInboxFeed(courseId);
   // Phones show the list and the reading pane one at a time, so the pane
   // slides in from the side like an iOS push; on wide screens it settles.
@@ -350,8 +315,12 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   const tz = me?.user?.timezone ?? "America/New_York";
   const connection = me?.canvasConnection;
   const canReply = Boolean(connection && connection.connectionSource !== "extension");
-  const graded = useGradedFeedback(canReply);
-  const [filter, setFilter] = useState<Filter>("all");
+  // Grades and other Canvas changes live in Updates, not between messages.
+  const updates = useCanvasUpdates(canReply, courseId);
+  const [filter, setFilter] = useState<Filter>(initialView ?? "all");
+  useEffect(() => {
+    if (initialView === "updates") markUpdatesSeen();
+  }, [initialView]);
   // The filter lane scrolls sideways when it's too narrow; keep the chosen
   // filter in view so it's never half hidden at the edge.
   const lane = useRef<HTMLDivElement>(null);
@@ -374,23 +343,17 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   const matches = (i: FeedItem) =>
     !needle ||
     `${i.title} ${i.from ?? ""} ${i.preview} ${i.kind === "message" ? i.thread.participants.join(" ") + " " + i.thread.messages.map((m) => m.body).join(" ") : ""}`.toLowerCase().includes(needle);
-  const shown = filter === "all" ? items.filter(matches) : filter === "feedback" || isFolder ? [] : items.filter((i) => i.kind === filter).filter(matches);
+  const shown = filter === "all" ? items.filter(matches) : filter === "unread" ? items.filter((i) => i.unread).filter(matches) : filter === "updates" || isFolder ? [] : items.filter((i) => i.kind === filter).filter(matches);
   // Wide screens never show an empty reading pane: with nothing picked, the
   // newest message is open (like Mail). It's marked read once you click it.
-  const active = items.find((i) => i.id === activeId) ?? (!isPhone && !isFolder && filter !== "feedback" ? (shown[0] ?? null) : null);
+  const active = filter === "updates" ? null : items.find((i) => i.id === activeId) ?? (!isPhone && !isFolder ? (shown[0] ?? null) : null);
   const has = (k: Filter) => items.some((i) => i.kind === k);
-  // All shows everything, newest first: posts and messages, plus grades.
-  type Entry = { type: "item"; item: FeedItem; at: number } | { type: "grade"; row: GradedRow; at: number };
-  const entries: Entry[] =
-    filter === "all"
-      ? [
-          ...shown.map((item): Entry => ({ type: "item", item, at: item.at ? new Date(item.at).getTime() : 0 })),
-          ...graded
-            .filter((g) => !courseId || g.courseId === courseId)
-            .filter((g) => !needle || `${g.title} ${g.detail}`.toLowerCase().includes(needle))
-            .map((row): Entry => ({ type: "grade", row, at: new Date(row.at).getTime() })),
-        ].sort((a, b) => b.at - a.at)
-      : shown.map((item): Entry => ({ type: "item", item, at: 0 }));
+  const entries = shown;
+  const showDigest = filter === "all" && !needle && updates.updates.length > 0;
+  function pickFilter(f: Filter) {
+    if (f === "updates") markUpdatesSeen();
+    setFilter(f);
+  }
 
   function open(item: FeedItem) {
     setActiveId(item.id);
@@ -436,7 +399,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
 
   if (isLoading) return <div className={cn("h-80 animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover", className)} />;
 
-  if (items.length === 0 && graded.length === 0) {
+  if (items.length === 0 && updates.updates.length === 0) {
     return (
       <div className={cn("glass flex flex-col items-center gap-2 rounded-[var(--radius-lg)] px-6 py-14 text-center", className)}>
         <Inbox className="size-7 text-foreground-subtle" />
@@ -448,15 +411,17 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
     );
   }
 
+  const unread = items.filter((i) => i.unread).length;
   const chips: [Filter, string][] = [
     ["all", "All"],
+    ...(unread || filter === "unread" ? ([["unread", "Unread"]] as [Filter, string][]) : []),
     ["announcement", "Announcements"],
     ...(has("comment") ? ([["comment", "Comments"]] as [Filter, string][]) : []),
     ...(has("message") ? ([["message", "Messages"]] as [Filter, string][]) : []),
     ...(has("discussion") ? ([["discussion", "Discussions"]] as [Filter, string][]) : []),
+    ...(updates.updates.length ? ([["updates", "Updates"]] as [Filter, string][]) : []),
     ...(canReply
       ? ([
-          ["feedback", "Feedback"],
           ["starred", "Starred"],
           ["sent", "Sent"],
           ["archived", "Archived"],
@@ -474,27 +439,29 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
           // the compose button sits outside that lane, so nothing overlaps.
           <div className="flex items-center gap-2 border-b border-border p-2.5">
             <div ref={lane} className="scroll-fade-x min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
-              {chips.length > 1 && <SlidingSegment size="sm" value={filter} onChange={setFilter} options={chips.map(([v, label]) => ({ value: v, label }))} />}
+              {chips.length > 1 && <SlidingSegment size="sm" value={filter} onChange={pickFilter} options={chips.map(([v, label]) => ({ value: v, label }))} />}
             </div>
             {composeIcon}
           </div>
         )}
         {/* Switching filters: rows that stay glide to their new spot, the
             rest fade and shrink away, new ones rise in one after another. */}
-        {!isFolder && filter !== "feedback" && (
+        {!isFolder && filter !== "updates" && (
           <label className="mx-2.5 mt-2.5 flex h-9 items-center gap-2 rounded-full bg-overlay-hover px-3">
             <Search className="size-3.5 shrink-0 text-foreground-subtle" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search messages and posts" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground-subtle" />
           </label>
         )}
         <div className="isolate min-h-0 flex-1 overflow-y-auto p-1.5">
-          {filter === "feedback" && <ActivityList filter="feedback" timezone={tz} />}
+          {filter === "updates" && <UpdatesList updates={updates.updates} tz={tz} now={updates.now} />}
+          {showDigest && <UpdatesDigestRow summary={updates.summary} fresh={updates.fresh} onOpen={() => pickFilter("updates")} />}
           {isFolder && <FolderList folder={filter as Folder} tz={tz} activeId={liveConv?.id ?? null} onOpen={setLiveConv} />}
-          {entries.length === 0 && needle && filter !== "feedback" && !isFolder && <p className="px-3 py-8 text-center text-[13px] text-foreground-subtle">Nothing matches &ldquo;{query.trim()}&rdquo;.</p>}
+          {filter === "unread" && entries.length === 0 && !needle && <p className="px-3 py-8 text-center text-[13px] text-foreground-subtle">You&apos;re all caught up.</p>}
+          {entries.length === 0 && needle && filter !== "updates" && !isFolder && <p className="px-3 py-8 text-center text-[13px] text-foreground-subtle">Nothing matches &ldquo;{query.trim()}&rdquo;.</p>}
           <AnimatePresence initial={false} mode="popLayout">
             {entries.map((e) => (
               <motion.div
-                key={e.type === "item" ? e.item.id : e.row.key}
+                key={e.id}
                 layout="position"
                 // Switching filters happens a lot: rows just fade, no rise or stagger.
                 initial={{ opacity: 0 }}
@@ -502,7 +469,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
                 exit={{ opacity: 0, transition: { duration: 0.1 } }}
                 transition={SPRING}
               >
-                {e.type === "item" ? <FeedRow item={e.item} tz={tz} active={e.item.id === active?.id} onOpen={() => open(e.item)} /> : <GradeFeedRow row={e.row} tz={tz} />}
+                <FeedRow item={e} tz={tz} active={e.id === active?.id} onOpen={() => open(e)} />
               </motion.div>
             ))}
           </AnimatePresence>
@@ -510,7 +477,11 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
       </div>
       <div className={cn("col-start-1 row-start-1 min-w-0 flex-1", !(panelExiting || (isFolder ? liveConv : active)) && "hidden lg:flex lg:items-center lg:justify-center")}>
         <AnimatePresence mode="popLayout" initial={false} onExitComplete={() => setPanelExiting(false)}>
-          {isFolder && liveConv ? (
+          {filter === "updates" ? (
+            <motion.div key="updates-pane" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: MOTION.content / 1000, ease: EASE_OUT }} className="hidden lg:flex">
+              <UpdatesPane counts={updates.counts} />
+            </motion.div>
+          ) : isFolder && liveConv ? (
             <motion.div key={`live-${liveConv.id}`} initial={{ opacity: 0, x: isPhone ? 10 : 6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: MOTION.content / 1000, ease: EASE_OUT }} className="h-full">
               <LiveConversationView conv={liveConv} tz={tz} onBack={() => back(() => setLiveConv(null))} onChanged={refreshThreads} />
             </motion.div>

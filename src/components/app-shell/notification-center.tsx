@@ -39,8 +39,38 @@ type Row = {
   unread: boolean;
   course: { name: string; color: string } | null;
   storedId?: string;
+  /** A folded row stands for several stored notifications. */
+  storedIds?: string[];
   open: () => void;
 };
+
+/** Grades come back in bursts. Two or more in one list fold into a single
+ * row that opens Inbox Updates, so one sync can't bury a teacher's message. */
+function foldGrades(rows: Row[], open: () => void): Row[] {
+  const grades = rows.filter((r) => r.kind === "grade" && r.storedId);
+  if (grades.length < 2) return rows;
+  const names = [...new Set(grades.map((g) => g.course?.name).filter(Boolean))] as string[];
+  const folded: Row = {
+    key: `fold:${grades[0].key}`,
+    kind: "grade",
+    title: `${grades.length} grades back`,
+    body: names.length ? `${names.slice(0, 2).join(", ")}${names.length > 2 ? ` and ${names.length - 2} more` : ""}` : "See them in Inbox Updates",
+    at: grades[0].at,
+    unread: grades.some((g) => g.unread),
+    course: null,
+    storedIds: grades.map((g) => g.storedId!),
+    open,
+  };
+  const out: Row[] = [];
+  let placed = false;
+  for (const r of rows) {
+    if (r.kind === "grade" && r.storedId) {
+      if (!placed) out.push(folded);
+      placed = true;
+    } else out.push(r);
+  }
+  return out;
+}
 
 function ago(ms: number, now: number): string {
   const s = Math.max(0, (now - ms) / 1000);
@@ -140,8 +170,9 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notifications, feed, byId, pathname, router, now]);
 
-  const unread = rows.filter((r) => r.unread);
-  const earlier = rows.filter((r) => !r.unread).slice(0, 10);
+  const toUpdates = () => router.push("/inbox?view=updates");
+  const unread = foldGrades(rows.filter((r) => r.unread), toUpdates);
+  const earlier = foldGrades(rows.filter((r) => !r.unread), toUpdates).slice(0, 10);
   // Same count as Today: missing assignments plus your own tasks that
   // slipped past their day. The bell only sums it up; Today has the list.
   const startOfToday = DateTime.fromMillis(now).setZone(timezone).startOf("day");
@@ -164,7 +195,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
   function markAllRead() {
     readStored();
     for (const r of unread) {
-      if (r.storedId) continue;
+      if (r.storedId || r.storedIds) continue;
       const [, kind, id] = r.key.split(":");
       const item = feed.find((i) => i.kind === kind && i.id === id);
       if (!item) continue;
@@ -176,6 +207,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
 
   function pick(r: Row) {
     if (r.storedId) readStored([r.storedId]);
+    if (r.storedIds) readStored(r.storedIds);
     setOpen(false);
     r.open();
   }
