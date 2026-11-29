@@ -26,7 +26,7 @@ import {
   X,
   Pencil,
   UsersRound,
-  Sparkles,
+  Target,
   ChevronRight,
   MoreHorizontal,
   GraduationCap,
@@ -499,7 +499,7 @@ function CourseDetailContent() {
         {/* The brief: what this class needs from you, in one or two lines. */}
         <div className="class-brief mx-3 mt-4 flex items-start gap-3 rounded-[18px] px-3.5 py-3 sm:mx-5">
           <IconTile tile={course.color} className="mt-px">
-            <Sparkles weight="bold" />
+            <Target weight="bold" />
           </IconTile>
           <p className="min-w-0 flex-1">
             <span className="block text-[12px] font-semibold text-foreground-muted">Right now</span>
