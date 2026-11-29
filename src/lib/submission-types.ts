@@ -64,26 +64,6 @@ export function acceptAttr(exts: string[] | null | undefined): string | undefine
   return exts?.length ? exts.map((x) => `.${x.replace(/^\./, "")}`).join(",") : undefined;
 }
 
-export type DocExportFormat = "pdf" | "docx";
-
-/** Which copy of a Google Doc an upload assignment can take. A PDF keeps
- * the layout exactly, so it wins unless the teacher only takes Word files. */
-export function docExportFormat(exts: string[] | null | undefined): DocExportFormat | null {
-  const allowed = (exts ?? []).map((x) => x.replace(/^\./, "").toLowerCase());
-  if (!allowed.length || allowed.includes("pdf")) return "pdf";
-  if (allowed.includes("docx")) return "docx";
-  return null;
-}
-
-/** How a Google Doc can be turned in for this assignment, if at all: as a
- * PDF or Word copy when files are accepted, otherwise as a shared link. */
-export function googleDocRoute(types: string[], exts: string[] | null | undefined): { type: "online_upload"; format: DocExportFormat } | { type: "online_url" } | null {
-  const format = types.includes("online_upload") ? docExportFormat(exts) : null;
-  if (format) return { type: "online_upload", format };
-  if (types.includes("online_url")) return { type: "online_url" };
-  return null;
-}
-
 /** One plain sentence of exactly what the teacher turned on, e.g. "Accepts
  * a file upload (PDF or DOCX) or a text answer." Types Docket can't take
  * itself are named as Canvas-only so nothing is implied that isn't there. */
