@@ -37,7 +37,7 @@ export function HolidayHero({ r, initials }: { r: R; initials: string }) {
           <p className="text-[13px] font-semibold text-foreground-muted">{h.preview ? "Preview. Starts Dec 1 for everyone" : `${h.daysLeft} ${h.daysLeft === 1 ? "day" : "days"} left`}</p>
           <h2 className="mt-1 text-[30px] font-bold leading-none tracking-[-0.04em] text-foreground sm:text-[36px]">Happy holidays</h2>
           <p className="mt-2 max-w-[46ch] text-[14px] leading-snug text-foreground-muted">
-            Finish work to earn candy canes: {HOLIDAY.perDay} for any day you get something done, plus more for bigger days. Spend them in the Winter Market. Any left on Jan 5 turn into gems.
+            Finish work to earn candy canes: {HOLIDAY.perDay} for any day you get something done, plus more for bigger days. Each cane is worth {HOLIDAY.rate} gems, so you can spend them in Style right away, on holiday pieces too.
           </p>
         </div>
         <div className="flex items-center gap-3 rounded-[20px] bg-overlay-hover px-4 py-3">

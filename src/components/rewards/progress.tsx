@@ -20,7 +20,7 @@ import { useLastDefined } from "@/lib/use-last-defined";
 import { useMe } from "@/lib/hooks";
 import { fetcher } from "@/lib/types";
 import { LEAGUES, RULES } from "@/lib/rewards/engine";
-import { itemById } from "@/lib/rewards/catalog";
+import { itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { giftGems, giftPieces } from "@/lib/rewards/gifts";
 import { HOLIDAY } from "@/lib/rewards/holiday";
 import type { FriendsOverview } from "@/lib/friends";
@@ -140,7 +140,12 @@ function Level({ r, go }: { r: R; go: Go }) {
 function GiftDialog({ r, userId, level, shownLevel, onClose, go }: { r: R; userId: string; level: number | null; shownLevel: number | null; onClose: () => void; go: Go }) {
   const [busy, setBusy] = useState(false);
   const lv = shownLevel ?? 0;
-  const piece = lv && userId ? giftPieces(userId, lv, r.state!.unlocked)[0] ?? null : null;
+  // Pick the piece once per level. Recomputing after the claim would swap in
+  // a different piece while the window is still closing.
+  const unlocked = r.state!.unlocked;
+  const [frozen, setFrozen] = useState<{ lv: number; piece: ShopItem | null } | null>(null);
+  if (lv && userId && frozen?.lv !== lv) setFrozen({ lv, piece: giftPieces(userId, lv, unlocked)[0] ?? null });
+  const piece = frozen?.lv === lv ? frozen.piece : null;
   const gems = giftGems(lv);
   async function pick(item: string | null) {
     if (busy || !lv) return;
