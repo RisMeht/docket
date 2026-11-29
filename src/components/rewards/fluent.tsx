@@ -24,7 +24,7 @@ export const ICON_ART: Record<string, string> = {
   "icon-og": "crown", "icon-hof": "trophy", "icon-founder": "gem-stone", "icon-squad": "party-popper", "icon-plusone": "revolving-hearts",
   "icon-frostmoon": "crescent-moon", "icon-allnighter": "hot-beverage", "icon-midnightspark": "milky-way", "icon-snowline": "snow-capped-mountain",
   "icon-study": "open-book", "icon-flask": "test-tube", "icon-plane": "airplane", "icon-mic": "microphone", "icon-lotus": "hibiscus", "icon-arcade": "joystick",
-  "icon-comet": "comet",
+  "icon-comet": "comet", "icon-glass": "crystal-ball",
 };
 
 /** Power-ups and other useful pieces. */

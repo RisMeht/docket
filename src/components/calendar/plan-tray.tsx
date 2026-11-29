@@ -13,6 +13,8 @@ import type { WorkItem } from "@/lib/planner";
 import { cn } from "@/lib/utils";
 
 const DRAG = "application/x-docket-work";
+/** Drag data for work that can be dropped on a day: "assignment:<id>" or "task:<id>". */
+export const PLAN_DRAG = DRAG;
 
 /** Put one item on a day (or take it off with null). */
 export function usePlanItem() {
@@ -29,22 +31,14 @@ export function usePlanItem() {
 }
 
 /**
- * "To plan": upcoming work that isn't on a day yet, as chips. Drag one
- * onto any day in the calendar (week, month, the mini month) to plan it,
- * like Sunsama or Notion Calendar; on a phone, tap it and pick the day.
- * Drop targets are any element with data-plan-day="yyyy-mm-dd".
+ * Drop handling for planning: drop work dragged from anywhere (the tray,
+ * the Calendar's due list) on any [data-plan-day] element to plan it for
+ * that day. Mount once per page.
  */
-export function PlanTray() {
+export function usePlanDrop() {
   const { items, today } = useWorkItems();
   const plan = usePlanItem();
-  const [open, setOpen] = useState(true);
-  const horizon = DateTime.fromISO(today).plus({ days: 14 }).toISODate()!;
-  const todo = useMemo(
-    () => items.filter((i) => !i.planned && i.due && i.due >= today && i.due <= horizon).sort((a, b) => (a.due ?? "").localeCompare(b.due ?? "")),
-    [items, today, horizon],
-  );
   const byKey = useMemo(() => new Map(items.map((i) => [`${i.kind}:${i.id}`, i])), [items]);
-
   async function place(item: WorkItem, day: string) {
     try {
       await plan(item, day);
@@ -95,6 +89,25 @@ export function PlanTray() {
       mark(null);
     };
   });
+
+  return place;
+}
+
+/**
+ * "To plan": upcoming work that isn't on a day yet, as chips. Drag one
+ * onto any day in the calendar (week, month, the mini month) to plan it,
+ * like Sunsama or Notion Calendar; on a phone, tap it and pick the day.
+ * Drop targets are any element with data-plan-day="yyyy-mm-dd".
+ */
+export function PlanTray() {
+  const { items, today } = useWorkItems();
+  const place = usePlanDrop();
+  const [open, setOpen] = useState(true);
+  const horizon = DateTime.fromISO(today).plus({ days: 14 }).toISODate()!;
+  const todo = useMemo(
+    () => items.filter((i) => !i.planned && i.due && i.due >= today && i.due <= horizon).sort((a, b) => (a.due ?? "").localeCompare(b.due ?? "")),
+    [items, today, horizon],
+  );
 
   if (!todo.length) return null;
   const days = Array.from({ length: 7 }, (_, k) => DateTime.fromISO(today).plus({ days: k }));

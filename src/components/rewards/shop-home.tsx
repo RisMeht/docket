@@ -3,16 +3,15 @@
 import { useEffect, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, Clock, Lock, Sparkles, Zap } from "@/components/icons";
+import { Check, Clock, Lock, Sparkles, Zap } from "@/components/icons";
 import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { Fluent } from "@/components/rewards/fluent";
 import { Gem } from "@/components/rewards/art";
 import { ItemArt, fillsStage, rarityClass, rarityName } from "@/components/rewards/item-art";
-import { AVATAR_ITEMS, itemById, offersFor, type ShopItem } from "@/lib/rewards/catalog";
+import { AVATAR_ITEMS, SETS, itemById, offersFor, setPieces, type ShopItem } from "@/lib/rewards/catalog";
 import { SUBJECTS, type Subject } from "@/lib/rewards/avatar";
 import { CHEST, chestState, chestTier, type ChestTier } from "@/lib/rewards/daily";
 import { playFx } from "@/lib/rewards/fx";
-import { themeFor } from "@/lib/rewards/style-contest";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { cn } from "@/lib/utils";
 import type { useRewards } from "@/lib/use-rewards";
@@ -44,7 +43,8 @@ export function ChestArt({ tier, open = false, className }: { tier: ChestTier; o
   return <Fluent name={CHEST_ART[tier]} className={cn("transition-transform duration-500 [transition-timing-function:cubic-bezier(.2,1.4,.4,1)]", open && "-translate-y-1 scale-110 -rotate-6", className)} />;
 }
 
-function DailyChest({ r, now }: { r: R; now: number }) {
+export function DailyChest({ r }: { r: R }) {
+  const now = useNow();
   const p = r.progress!;
   const last = r.prefs.chest ?? null;
   const state = chestState(p.todayDone, p.today, last);
@@ -72,8 +72,8 @@ function DailyChest({ r, now }: { r: R; now: number }) {
   }
 
   return (
-    <section className="glass rw-card relative flex flex-col overflow-hidden p-4">
-            <div className="relative flex items-start justify-between gap-3">
+    <section className="glass rw-card relative flex flex-col overflow-hidden p-5">
+      <div className="relative flex items-start justify-between gap-3">
         <div>
           <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Daily chest</h2>
           <p className="text-[13px] text-foreground-muted">{t.name}</p>
@@ -143,7 +143,7 @@ function DailyShop({ r, userId, today, now, onOpen, initials }: { r: R; userId: 
         </div>
         <span className="flex shrink-0 items-center gap-1 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground"><Clock className="size-3.5" /> {untilMidnight(now)}</span>
       </div>
-      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 @min-[50rem]/rw:grid-cols-6">
         {picks.map(({ item, price, off }, n) => {
           const owned = r.owns(item.id);
           return (
@@ -152,7 +152,6 @@ function DailyShop({ r, userId, today, now, onOpen, initials }: { r: R; userId: 
                 <span className={cn("shop-card-stage relative grid aspect-[5/4] place-items-center overflow-hidden", (fillsStage(item) || item.kind === "avatar") && "p-0")}>
                   {item.kind === "avatar" ? <AvatarArt config={{ ...(r.avatar ?? {}), [item.part ?? "hat"]: item.id }} bust={bustFor(item.part ?? "hat", item.id)} className="size-full" /> : <ItemArt still item={item} size="md" initials={initials} icon={r.equipped.icon} />}
                   {!owned && <span className="absolute right-1.5 top-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">-{Math.round(off * 100)}%</span>}
-                  {item.kind === "avatar" && <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-bold text-white">Avatar</span>}
                 </span>
                 <span className="flex flex-1 flex-col gap-0.5 px-2.5 pb-2.5 pt-2">
                   <span className="truncate text-[13px] font-semibold text-foreground">{item.name}</span>
@@ -184,7 +183,7 @@ function PowerStrip({ r, now, go, onOpen }: { r: R; now: number; go: Go; onOpen:
           <h2 className="flex items-center gap-1.5 text-[18px] font-semibold tracking-[-0.02em] text-foreground"><Zap className="size-4" /> Study power-ups</h2>
           <p className="mt-0.5 text-[13px] text-foreground-muted">{active ? `Double gems is on for ${Math.max(1, Math.round((Date.parse(active.end) - now) / 60_000))} more minutes. Go finish something.` : "Start one before a study session to earn double."}</p>
         </div>
-        <button type="button" onClick={() => go("useful")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">All <ArrowRight className="size-3.5" /></button>
+        <button type="button" onClick={() => go("useful")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">All</button>
       </div>
       <ul className="grid gap-2.5 sm:grid-cols-3">
         {STRIP.map((id) => {
@@ -214,7 +213,7 @@ export const SUBJECT_ORDER: Subject[] = ["math", "science", "english", "art", "s
 /** The pieces of one class collection, in order. */
 export const collectionPieces = (s: Subject) => AVATAR_ITEMS.filter((i) => i.subject === s).sort((a, b) => (a.count ?? 0) - (b.count ?? 0));
 
-function CollectionsStrip({ r, go }: { r: R; go: Go }) {
+export function CollectionsStrip({ r, go }: { r: R; go: Go }) {
   return (
     <section className="reward-glass rounded-[26px] p-3 sm:p-4">
       <div className="mb-3 flex items-end justify-between gap-3 px-1">
@@ -222,7 +221,7 @@ function CollectionsStrip({ r, go }: { r: R; go: Go }) {
           <h2 className="flex items-center gap-1.5 text-[18px] font-semibold tracking-[-0.02em] text-foreground"><Sparkles className="size-4" /> Class collections</h2>
           <p className="mt-0.5 text-[13px] text-foreground-muted">Avatar pieces you can&apos;t buy. Finish work in each kind of class to earn them.</p>
         </div>
-        <button type="button" onClick={() => go("sets")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all <ArrowRight className="size-3.5" /></button>
+        <button type="button" onClick={() => go("sets")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all</button>
       </div>
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
         {SUBJECT_ORDER.map((s) => {
@@ -253,6 +252,41 @@ function CollectionsStrip({ r, go }: { r: R; go: Go }) {
   );
 }
 
+/* ------------------------------------------------------------ Sets */
+
+/** Item sets, one small card each: finish one and its title is yours. */
+function SetsStrip({ r, go }: { r: R; go: Go }) {
+  return (
+    <section className="glass rw-card p-3 sm:p-4">
+      <div className="mb-3 flex items-end justify-between gap-3 px-1">
+        <div>
+          <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Collections</h2>
+          <p className="mt-0.5 text-[13px] text-foreground-muted">Pieces that go together. Finish one and its title is yours, free.</p>
+        </div>
+        <button type="button" onClick={() => go("sets")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all</button>
+      </div>
+      <ul className="-mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-4 sm:px-4">
+        {SETS.map((set) => {
+          const pieces = setPieces(set.id);
+          const have = pieces.filter((i) => r.owns(i.id)).length;
+          return (
+            <li key={set.id} className="w-[200px] shrink-0 snap-start">
+              <button type="button" onClick={() => go("sets")} className="rw-set flex w-full flex-col gap-2 rounded-[20px] p-3.5 text-left" style={{ ["--set" as string]: set.color }}>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate text-[15px] font-semibold text-foreground">{set.name}</span>
+                  <span className="shrink-0 text-[12px] font-semibold tabular-nums text-foreground-muted">{have}/{pieces.length}</span>
+                </span>
+                <span className="line-clamp-2 min-h-[2.5em] text-[12px] leading-snug text-foreground-muted">{set.tagline}</span>
+                <span className="block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full" style={{ width: `${Math.max(have ? 6 : 0, (have / pieces.length) * 100)}%`, background: set.color }} /></span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** The Shop's front page: you, the chest, today's picks, power-ups and
  * collections, then the drop and the week's rotation (`rest`). */
 export function ShopHome({ r, initials, userId, go, onOpen, rest }: { r: R; name?: string; initials: string; userId: string | null; go: Go; onOpen: (i: ShopItem) => void; rest: React.ReactNode }) {
@@ -260,25 +294,10 @@ export function ShopHome({ r, initials, userId, go, onOpen, rest }: { r: R; name
   const today = DateTime.now().toISODate()!;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 @min-[52rem]/rw:grid-cols-[minmax(0,1fr)_280px] @min-[52rem]/rw:items-start">
-        <DailyShop r={r} userId={userId} today={today} now={now} onOpen={onOpen} initials={initials} />
-        <div className="grid gap-4 @max-[52rem]/rw:grid-cols-2 @max-[34rem]/rw:grid-cols-1">
-          <DailyChest r={r} now={now} />
-          <button type="button" onClick={() => go("compete")} className="glass rw-card group flex flex-col gap-3 p-4 text-left">
-            <span className="flex items-center justify-between">
-              <span className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Compete</span>
-              <ArrowRight className="size-4 text-foreground-muted transition-transform group-hover:translate-x-0.5" />
-            </span>
-            <span className="flex items-center gap-3">
-              <span className="block size-14 shrink-0 overflow-hidden rounded-[16px] bg-overlay-hover"><AvatarArt config={r.avatar} bust className="size-full" /></span>
-              <span className="min-w-0 text-[13px] leading-snug text-foreground-muted"><span className="block text-[15px] font-semibold text-foreground">{themeFor(DateTime.now().startOf("week").toISODate()!).name}</span>This week&apos;s style contest, plus friend races.</span>
-            </span>
-          </button>
-        </div>
-      </div>
-      <PowerStrip r={r} now={now} go={go} onOpen={onOpen} />
-      <CollectionsStrip r={r} go={go} />
+      <DailyShop r={r} userId={userId} today={today} now={now} onOpen={onOpen} initials={initials} />
       {rest}
+      <SetsStrip r={r} go={go} />
+      <PowerStrip r={r} now={now} go={go} onOpen={onOpen} />
     </div>
   );
 }
