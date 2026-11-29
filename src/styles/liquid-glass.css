@@ -274,6 +274,25 @@ body {
     var(--lg-shadow-4);
 }
 :where(.dialog-surface, [data-radix-popper-content-wrapper] .glass)::after { opacity: .8; }
+
+/* Glass that scrolls (windows, the tour card): the rim and the surface
+   light are pseudo-elements, which a scroller lays out inside its content
+   box. With a scrollbar or its gutter they sat a scrollbar's width in from
+   the edge, a second rounded outline inside the window, and they scrolled
+   away with the content. Draw both on the surface itself instead. */
+:where(.dialog-surface) {
+  background-image: var(--lg-specular);
+}
+.dialog-surface::before,
+.dialog-surface::after { display: none; }
+.dialog-surface {
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim),
+    inset 1px 0 0 var(--lg-rim-soft),
+    inset 0 -1px 0 var(--lg-rim-faint),
+    inset 0 0 0 .5px var(--lg-hairline-strong),
+    var(--lg-shadow-4);
+}
 /* The assistant's wrapper paints the material; its inner surface is clear. */
 .ai-panel { border-radius: calc(var(--r-xl) + 4px); isolation: isolate; }
 .ai-panel > .assistant-surface { border-radius: inherit; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
@@ -534,7 +553,7 @@ html[data-perf="lite"] .dialog-overlay { -webkit-backdrop-filter: none; backdrop
   }
 }
 @media (prefers-contrast: more) {
-  :where(.glass, .material-chrome, .dialog-surface) { box-shadow: inset 0 0 0 1px var(--border-strong); }
+  :where(.glass, .material-chrome, .dialog-surface), .dialog-surface { box-shadow: inset 0 0 0 1px var(--border-strong); }
   :where(.glass, .material-chrome, .dialog-surface)::after { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -668,11 +687,10 @@ html[data-perf="lite"] .dialog-overlay { -webkit-backdrop-filter: none; backdrop
    costs no space there.
    ------------------------------------------------------------------------- */
 .app-frame main,
-.dialog-surface,
 [data-sidebar-scroll],
 .search-list,
 .ask-sheet-scroll,
-.notification-popover,
+.notification-popover > .overflow-y-auto,
 .lg-scroll {
   scrollbar-gutter: stable;
 }
