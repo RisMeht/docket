@@ -10,7 +10,7 @@ export function useTurnOffRewards() {
   return () => {
     void r.setPrefs({ enabled: false });
     toast("Rewards are off", {
-      description: "XP, streaks and the shop are hidden. Turn them back on any time in Settings, App.",
+      description: "XP, streaks and the shop are hidden. Turn them back on any time in Settings, Rewards.",
       action: { label: "Undo", onClick: () => void r.setPrefs({ enabled: true }) },
       duration: 8000,
     });

@@ -1,6 +1,6 @@
 "use client";
 import { ContentTransition } from "@/components/motion/content-transition";
-import { MOTION, CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
+import { MOTION, CALM_EASE, SPRING } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
@@ -11,7 +11,9 @@ import { ChevronLeft, ChevronRight, Plus } from "@/components/icons";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PageHeading } from "@/components/page-heading";
 import { PlanMenu } from "@/components/today/planner-tools";
-import { PlanTray, usePlannedEntries } from "@/components/calendar/plan-tray";
+import { usePlanDrop, usePlannedEntries } from "@/components/calendar/plan-tray";
+import { DuePanel } from "@/components/calendar/due-panel";
+import { TimezoneNote } from "@/components/calendar/timezone-note";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
 import { WeekBoard } from "@/components/calendar/week-board";
@@ -136,14 +138,22 @@ export default function CalendarPage() {
   // Assignments in the hours at their due time, or in the Due lane above.
   // Automatic: in the hours until a calendar is linked, then in the lane so
   // classes and deadlines each get their own space.
-  const duesInGrid = prefs.dues === "grid" || (prefs.dues === "auto" && !hasCalendars);
-  const toggleLanes = useCallback(() => setCalendarPrefs({ collapsedLanes: !prefs.collapsedLanes }), [prefs.collapsedLanes]);
+  // Where deadlines go in Day and Week. Automatic: with a calendar linked,
+  // the hours show the schedule and deadlines get their own list in the
+  // side panel; with none, deadlines are the schedule and go in the hours.
+  // Without room for the side panel, the list becomes a lane above the hours.
+  const dueMode = prefs.dues === "auto" ? (hasCalendars ? "list" : "grid") : prefs.dues;
+  const duesInGrid = dueMode === "grid";
+  const dueLane = dueMode === "lane" || (dueMode === "list" && !isWide);
+  // Work dragged from the due list can be dropped on any day to plan it.
+  usePlanDrop();
   // "Today" in the student's timezone (not the computer's), everywhere.
   const today = DateTime.now().setZone(tz).startOf("day");
   const todayKey = today.toISODate()!;
   const [pickedDayKey, setPanelDayKey] = useState<string | null>(null);
   const panelDayKey = pickedDayKey ?? todayKey;
   const panelDay = view === "day" ? anchor : DateTime.fromISO(panelDayKey, { zone: tz });
+  // In Week, the side panel lists the week's deadlines until you pick a day.
   const selected = useMemo(() => {
     if (!selectedId) return null;
     for (const list of byDay.values()) {
@@ -155,6 +165,7 @@ export default function CalendarPage() {
   // On narrower screens there's no side panel, so picking a day opens it
   // in a window instead of doing nothing visible.
   const [dayDialog, setDayDialog] = useState<string | null>(null);
+  const weekList = view === "week" && !pickedDayKey && !selected && !duesInGrid;
   function select(item: TimelineItem) {
     setPanelOpen(true);
     setDayDialog(null);
@@ -180,7 +191,12 @@ export default function CalendarPage() {
   function goToday() {
     setDir(today >= anchor ? 1 : -1);
     setAnchor(today);
-    showDay(today);
+    // The week's side panel goes back to the week's deadlines; other views
+    // show today.
+    if (view === "week") {
+      setSelectedId(null);
+      setPanelDayKey(null);
+    } else showDay(today);
   }
   function openDay(d: DateTime) {
     setDir(d >= anchor ? 1 : -1);
@@ -296,7 +312,7 @@ export default function CalendarPage() {
         }
       />
 
-      <PlanTray />
+      <TimezoneNote accountZone={timezone ?? null} />
 
       <div className="mt-5 flex items-start gap-5">
         <ContentTransition key={view} id={view} className="min-w-0 flex-1">
@@ -317,8 +333,7 @@ export default function CalendarPage() {
                     selectedId={selectedId}
                     selectedDay={pickedDayKey}
                     duesInGrid={duesInGrid}
-                    collapsedLanes={prefs.collapsedLanes}
-                    onToggleLanes={toggleLanes}
+                    dueLane={dueLane}
                   />
                 ) : (
                   // No calendar connected: deadlines as a week board, not an empty hour grid.
@@ -347,8 +362,7 @@ export default function CalendarPage() {
                     onOpenEvent={select}
                     selectedId={selectedId}
                     duesInGrid={duesInGrid}
-                    collapsedLanes={prefs.collapsedLanes}
-                    onToggleLanes={toggleLanes}
+                    dueLane={dueLane}
                   />
                 ) : (
                   <WeekBoard days={[anchor]} today={today} itemsOn={itemsOn} onOpenEvent={select} onAdd={newEventAt} selectedId={selectedId} />
@@ -377,7 +391,7 @@ export default function CalendarPage() {
             <div className="min-h-0 flex-1 border-t border-border">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
-                  key={selected ? selected.id : `day-${panelDay.toISODate()}`}
+                  key={selected ? selected.id : weekList ? `week-${weekStart.toISODate()}` : `day-${panelDay.toISODate()}`}
                   initial={{ opacity: 0, x: 12 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -8 }}
@@ -390,12 +404,24 @@ export default function CalendarPage() {
                         onClick={() => setSelectedId(null)}
                         className="flex shrink-0 items-center gap-1 px-4 pt-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
                       >
-                        <ChevronLeft className="size-4" /> {panelDay.hasSame(today, "day") ? "Today" : panelDay.toFormat("cccc, LLL d")}
+                        <ChevronLeft className="size-4" /> {view === "week" && !pickedDayKey && !duesInGrid ? "This week" : panelDay.hasSame(today, "day") ? "Today" : panelDay.toFormat("cccc, LLL d")}
                       </button>
                       <ItemDetails item={selected} />
                     </>
+                  ) : weekList ? (
+                    <DuePanel days={weekDays} today={today} itemsOn={itemsOn} onPickDay={showDay} />
                   ) : (
-                    <DayPanel day={panelDay} today={today} items={itemsOn(panelDay)} onSelect={select} onOpenDay={view === "day" ? undefined : () => openDay(panelDay)} />
+                    <>
+                      {view === "week" && !duesInGrid && (
+                        <button
+                          onClick={() => setPanelDayKey(null)}
+                          className="flex shrink-0 items-center gap-1 px-4 pt-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
+                        >
+                          <ChevronLeft className="size-4" /> This week
+                        </button>
+                      )}
+                      <DayPanel day={panelDay} today={today} items={itemsOn(panelDay)} onSelect={select} onOpenDay={view === "day" ? undefined : () => openDay(panelDay)} />
+                    </>
                   )}
                 </motion.div>
               </AnimatePresence>
@@ -519,7 +545,7 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
                     layoutId="mini-sel"
                     aria-hidden
                     className="absolute inset-0 rounded-full bg-accent"
-                    transition={{ ...CALM_TRANSITION }}
+                    transition={SPRING.default}
                   />
                 )}
                 <span className="relative">{d.day}</span>
@@ -688,7 +714,7 @@ function MonthView({
                 !isSel && "hover:bg-overlay-hover"
               )}
             >
-              {isSel && <motion.span layoutId="month-sel" aria-hidden className="pointer-events-none absolute inset-0.5 rounded-[10px] bg-accent-soft/70 ring-1 ring-accent/40" transition={{ ...CALM_TRANSITION }} />}
+              {isSel && <motion.span layoutId="month-sel" aria-hidden className="pointer-events-none absolute inset-0.5 rounded-[10px] bg-accent-soft/70 ring-1 ring-accent/40" transition={SPRING.default} />}
               <span
                 className={cn(
                   "relative mb-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums",

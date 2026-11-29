@@ -1,12 +1,13 @@
 "use client";
-import { CALM_TRANSITION, MOTION, CALM_EASE } from "@/lib/motion";
+import { SPRING, MOTION, CALM_EASE } from "@/lib/motion";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
-import { Check, ChevronDown } from "@/components/icons";
+import { Check } from "@/components/icons";
 import type { TimelineItem } from "@/components/calendar/day-view";
 import { AnimatePresence, motion } from "framer-motion";
 import { blockBox, hourHeight, hourWindow, packColumns, titleLines } from "@/lib/calendar-layout";
+import { clockHours } from "@/lib/calendar-dates";
 import { cn } from "@/lib/utils";
 
 // Non-breaking spaces, so "1 PM" never splits across two lines.
@@ -41,8 +42,8 @@ export function TimeGrid({
   selectedId,
   selectedDay,
   duesInGrid = false,
-  collapsedLanes = false,
-  onToggleLanes,
+  dueLane = true,
+  dueCounts = false,
 }: {
   days: DateTime[];
   itemsOn: (d: DateTime) => TimelineItem[];
@@ -56,9 +57,11 @@ export function TimeGrid({
   selectedDay?: string | null;
   /** Assignments as blocks at their due time instead of in the Due lane. */
   duesInGrid?: boolean;
-  /** The Due lane folded away: each day's header still says how many are due. */
-  collapsedLanes?: boolean;
-  onToggleLanes?: () => void;
+  /** Assignments in a lane above the hours (otherwise they're listed in
+   * the side panel, or in the hours with duesInGrid). */
+  dueLane?: boolean;
+  /** Each day's header says how many are due (when nothing else on screen does). */
+  dueCounts?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const lanesRef = useRef<HTMLDivElement>(null);
@@ -87,7 +90,7 @@ export function TimeGrid({
       days.map((date) => {
         const items = itemsOn(date);
         const dayStart = date.startOf("day");
-        const hrs = (t: DateTime) => Math.max(0, Math.min(24, t.diff(dayStart, "hours").hours));
+        const hrs = (t: DateTime) => clockHours(t, date);
         const timedDues = items.filter((i) => i.due && !i.allDay);
         const events = items.filter((i) => !i.allDay && !i.due);
         const laneDues = items.filter((i) => i.due && (!duesInGrid || i.allDay)).sort((a, b) => a.end.toMillis() - b.end.toMillis());
@@ -108,8 +111,8 @@ export function TimeGrid({
     [days, itemsOn, duesInGrid]
   );
 
-  // Which hours to show: 7 AM to 9 PM, wider when something's earlier or later.
-  const [allHours, setAllHours] = useState(false);
+  // Which hours to show: 7 AM to 9 PM, wider only when something's earlier
+  // or later, so there are no empty nights to scroll past.
   const fit = useMemo(
     () =>
       hourWindow(
@@ -122,8 +125,7 @@ export function TimeGrid({
       ),
     [base]
   );
-  const from = allHours ? 0 : fit.from;
-  const to = allHours ? 24 : fit.to;
+  const { from, to } = fit;
   const hourPx = hourHeight(space, fit.to - fit.from);
 
   const cols = useMemo(
@@ -181,30 +183,18 @@ export function TimeGrid({
       ro.disconnect();
       el.removeEventListener("scroll", check);
     };
-  }, [cols, collapsedLanes]);
+  }, [cols, dueLane]);
 
   const hasAllDay = cols.some((c) => c.allDay.length);
-  const hasDues = !duesInGrid && cols.some((c) => c.dues.length);
-  const showDueLane = hasDues && !collapsedLanes;
+  const showDueLane = dueLane && !duesInGrid && cols.some((c) => c.dues.length);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-x-auto">
       <div className={cn("flex min-h-0 flex-1 flex-col", !single && "min-w-[620px]")}>
-        {/* Day headers: the date, the weekday and how much is due, so the
-            balance of the week reads at a glance even with the lane folded. */}
+        {/* Day headers: the date and weekday (and how much is due, when the
+            side panel isn't there to list it). */}
         <div className="grid shrink-0 border-b border-border" style={{ gridTemplateColumns: template }}>
-          <span className="flex items-end justify-end pb-2 pr-1.5">
-            {hasDues && onToggleLanes && (
-              <button
-                onClick={onToggleLanes}
-                aria-label={collapsedLanes ? "Show the Due lane" : "Fold the Due lane"}
-                title={collapsedLanes ? "Show what's due" : "Fold what's due"}
-                className="flex size-6 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground"
-              >
-                <ChevronDown className={cn("size-3.5 transition-transform duration-300", collapsedLanes && "-rotate-90")} />
-              </button>
-            )}
-          </span>
+          <span />
           {cols.map((c) => {
             const d = c.date;
             const isToday = d.hasSame(now, "day");
@@ -222,11 +212,11 @@ export function TimeGrid({
                 )}
               >
                 {!single && selectedDay === d.toISODate() && (
-                  <motion.span layoutId="week-sel" aria-hidden className="pointer-events-none absolute inset-x-1 bottom-0 h-[3px] rounded-full bg-accent" transition={{ ...CALM_TRANSITION }} />
+                  <motion.span layoutId="week-sel" aria-hidden className="pointer-events-none absolute inset-x-1 bottom-0 h-[3px] rounded-full bg-accent" transition={SPRING.default} />
                 )}
-                <span className={cn("flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[18px] font-semibold tabular-nums tracking-tight", isToday ? "bg-accent text-accent-foreground" : "text-foreground")}>{d.day}</span>
+                <span className={cn("flex h-7 min-w-7 items-center justify-center rounded-full px-1 t-num text-[18px] font-semibold tracking-tight", isToday ? "bg-accent text-accent-foreground" : "text-foreground")}>{d.day}</span>
                 <span className={cn("text-[12px] font-semibold", isToday ? "text-accent" : "text-foreground-subtle")}>{single ? d.toFormat("cccc") : d.toFormat("ccc")}</span>
-                {c.open > 0 && (
+                {dueCounts && c.open > 0 && (
                   <span
                     className="ml-auto truncate rounded-full bg-overlay-hover px-1.5 text-[11px] font-semibold tabular-nums leading-[18px] text-foreground-muted"
                     title={`${c.open} due`}
@@ -295,16 +285,6 @@ export function TimeGrid({
 
         {/* Hours */}
         <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
-          {!allHours && from > 0 && (
-            <HoursToggle onClick={() => setAllHours(true)} template={template}>
-              Show 12 AM to {DateTime.fromObject({ hour: from }).toFormat("h a")}
-            </HoursToggle>
-          )}
-          {allHours && (fit.from > 0 || fit.to < 24) && (
-            <HoursToggle onClick={() => setAllHours(false)} template={template}>
-              Fit to the day
-            </HoursToggle>
-          )}
           <div className="relative grid" style={{ gridTemplateColumns: template, height: (to - from) * hourPx }}>
             <div className="relative">
               {Array.from({ length: to - from - 1 }, (_, n) => {
@@ -339,7 +319,8 @@ export function TimeGrid({
                   {c.blocks.map((b, idx) => {
                     const top = y(b.start);
                     const height = Math.max(20, y(b.end) - top - 2);
-                    const box = blockBox(b, !single);
+                    // Overlapping events sit side by side, never on top of each other.
+                    const box = blockBox(b, false);
                     const style = {
                       top: top + 1,
                       height,
@@ -348,9 +329,8 @@ export function TimeGrid({
                       animationDelay: `${Math.min(idx, 3) * 15}ms`,
                       zIndex: 1 + b.col,
                     };
-                    const stacked = !single && b.later;
                     if (b.kind === "due") return <DueBlock key={`due-${b.at.toMillis()}`} items={b.items} at={b.at} style={style} height={height} selectedId={selectedId} />;
-                    return <EventBlock key={b.item.id} item={b.item} style={style} height={height} narrow={!single && box.width < 0.5} stacked={stacked} selected={selectedId === b.item.id} onOpen={onOpenEvent} tail={isTail(b.item, c.dayStart)} />;
+                    return <EventBlock key={b.item.id} item={b.item} style={style} height={height} narrow={!single && box.width < 0.5} selected={selectedId === b.item.id} onOpen={onOpenEvent} tail={isTail(b.item, c.dayStart)} />;
                   })}
                   {isToday && now.hour + now.minute / 60 >= from && now.hour + now.minute / 60 <= to && (
                     <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: y(now.hour + now.minute / 60) }}>
@@ -362,31 +342,15 @@ export function TimeGrid({
               );
             })}
           </div>
-          {!allHours && to < 24 && (
-            <HoursToggle onClick={() => setAllHours(true)} template={template}>
-              Show until midnight
-            </HoursToggle>
-          )}
         </div>
       </div>
     </div>
   );
 }
 
-function HoursToggle({ children, onClick, template }: { children: React.ReactNode; onClick: () => void; template: string }) {
-  return (
-    <div className="grid border-b border-border/70" style={{ gridTemplateColumns: template }}>
-      <span />
-      <button onClick={onClick} className="col-span-full col-start-2 py-1 text-left text-[11px] font-semibold text-foreground-subtle transition-colors hover:text-accent">
-        <span className="px-2.5">{children}</span>
-      </button>
-    </div>
-  );
-}
-
 /** An event in the hours. The title wraps to as many lines as the block
  * has room for; the time and place show when there's space. */
-function EventBlock({ item, style, height, narrow, stacked, selected, onOpen, tail }: { item: TimelineItem; style: React.CSSProperties; height: number; narrow: boolean; stacked?: boolean; selected: boolean; onOpen?: (i: TimelineItem) => void; tail?: boolean }) {
+function EventBlock({ item, style, height, narrow, selected, onOpen, tail }: { item: TimelineItem; style: React.CSSProperties; height: number; narrow: boolean; selected: boolean; onOpen?: (i: TimelineItem) => void; tail?: boolean }) {
   const lines = titleLines(height);
   // Short blocks run the time on after the title and wrap as one text, so
   // "AP Chemistry 8:30" uses both lines instead of cutting to "AP...".
@@ -397,7 +361,7 @@ function EventBlock({ item, style, height, narrow, stacked, selected, onOpen, ta
     <button
       onClick={() => onOpen?.(item)}
       title={`${item.title}\n${(item.whole?.start ?? item.start).toFormat("h:mm a")} – ${(item.whole?.end ?? item.end).toFormat("h:mm a")}${item.location ? `\n${item.location}` : ""}\n${item.source}`}
-      className={cn("cal-event grid-event absolute overflow-hidden rounded-[7px] text-left", narrow ? "py-[2px] pl-2 pr-1" : "py-[3px] pl-2.5 pr-1.5", stacked && "is-stacked", selected && "is-selected")}
+      className={cn("cal-event grid-event absolute overflow-hidden rounded-[var(--r-xs)] text-left", narrow ? "py-[2px] pl-2 pr-1" : "py-[3px] pl-2.5 pr-1.5", selected && "is-selected")}
       style={{ ...style, ["--tag" as string]: item.color }}
     >
       {short ? (
@@ -426,7 +390,7 @@ function DueBlock({ items, at, style, height, selectedId }: { items: TimelineIte
     <div
       title={items.map((i) => `${i.title} · ${i.source}`).join("\n") + `\nDue ${dueLabel(at)}`}
       className={cn(
-        "cal-event grid-event due-block absolute flex flex-col overflow-hidden rounded-[7px] py-[3px] pl-1.5 pr-1 text-left",
+        "cal-event grid-event due-block absolute flex flex-col overflow-hidden rounded-[var(--r-xs)] py-[3px] pl-1.5 pr-1 text-left",
         items.some((i) => i.id === selectedId) && "is-selected",
         items.every((i) => i.due?.done) && "opacity-55"
       )}
@@ -477,7 +441,7 @@ function LaneChip({ item, onOpenEvent, selected, roomy }: { item: TimelineItem; 
       <button
         onClick={() => onOpenEvent?.(item)}
         title={`${item.title} · ${item.source}`}
-        className={cn("lane-chip grid-event flex w-full min-w-0 items-center gap-1.5 rounded-[6px] px-1.5 py-[3px] text-left", selected && "is-selected")}
+        className={cn("lane-chip grid-event flex w-full min-w-0 items-center gap-1.5 rounded-[var(--r-xs)] px-1.5 py-[3px] text-left", selected && "is-selected")}
         style={{ ["--tag" as string]: item.color }}
       >
         <span className="line-clamp-2 break-normal text-[12px] font-semibold leading-[15px]">{item.title}</span>

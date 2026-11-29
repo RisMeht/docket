@@ -4666,6 +4666,29 @@ main {
 .frame-eclipse::before { opacity: 1; background: conic-gradient(from 0deg, #000000, #fbbf24 8%, #000000 20%, #fde68a 45%, #000000 58%, #f59e0b 80%, #000000); animation: frame-turn 18s linear infinite; filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.9)); }
 html[data-calm] .frame-spotlight::before, html[data-calm] .frame-pixel::before, html[data-calm] .frame-eclipse::before, html[data-calm] .frame-circuit::before { animation: none; }
 @media (prefers-reduced-motion: reduce) { .frame-oak::before, .frame-circuit::before, .frame-passport::before, .frame-spotlight::before, .frame-jade::before, .frame-pixel::before, .frame-eclipse::before { animation: none; } }
+/* Liquid Glass set (Nov 29): a thick clear rim. ::before is the glass,
+   ::after is the light that runs round it. Prism glass splits that light. */
+.frame-glass::before, .frame-prismglass::before {
+  opacity: 1; inset: -5px;
+  background: linear-gradient(150deg, rgba(255,255,255,.95), rgba(255,255,255,.28) 38%, rgba(203,213,225,.45) 62%, rgba(255,255,255,.85));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), inset 0 -2px 3px rgba(15,23,42,.18), inset 0 2px 2px rgba(255,255,255,.9), 0 3px 10px -2px rgba(15,23,42,.28);
+  -webkit-backdrop-filter: blur(6px) saturate(1.6); backdrop-filter: blur(6px) saturate(1.6);
+}
+.frame-prismglass::before {
+  background: conic-gradient(from 210deg, rgba(255,255,255,.9), rgba(147,197,253,.75), rgba(196,181,253,.75), rgba(249,168,212,.75), rgba(253,230,138,.75), rgba(134,239,172,.7), rgba(255,255,255,.9));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.95), inset 0 -2px 3px rgba(15,23,42,.16), 0 0 14px -2px rgba(196,181,253,.7), 0 3px 10px -2px rgba(15,23,42,.25);
+  animation: frame-turn 14s linear infinite;
+}
+.frame-glass::after, .frame-prismglass::after {
+  content: ""; position: absolute; inset: -5px; border-radius: inherit; z-index: 1; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 70%, rgba(255,255,255,.95) 80%, transparent 90%);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  animation: frame-turn 7s linear infinite;
+}
+html[data-calm] :is(.frame-glass, .frame-prismglass)::before, html[data-calm] :is(.frame-glass, .frame-prismglass)::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { :is(.frame-glass, .frame-prismglass)::before, :is(.frame-glass, .frame-prismglass)::after { animation: none; } }
+[data-fx="fx-glass"] .check-spark { background: #e0f2fe; box-shadow: 0 0 6px #bae6fd; }
+[data-fx="fx-glass"] .check-burst-ring { border-color: #bae6fd; }
 .frame-hof::before { opacity: 1; background: conic-gradient(from 0deg, #fde68a, #f472b6, #fbbf24, #be185d, #fef3c7, #fde68a); animation: frame-turn 9s linear infinite; filter: drop-shadow(0 0 8px rgba(244, 114, 182, 0.8)); }
 html[data-calm] .frame-hof::before,
 html[data-calm] .frame-rising::before,
@@ -5683,13 +5706,14 @@ html[data-theme="light"] .vl-bulb { opacity: .35; }
 .rw-banner-bar { height: 10px; border-radius: 9999px; background: var(--overlay-hover-strong); overflow: hidden; }
 .rw-banner-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 }
-/* Older Rewards cards on the page become the same liquid glass. */
+/* Older Rewards cards on the page become the same liquid glass, on the
+   design system's tokens (src/styles/liquid-glass.css). */
 .rw-root .reward-glass {
   isolation: isolate;
-  background: var(--surface-glass);
-  -webkit-backdrop-filter: blur(28px) saturate(1.45) brightness(1.02);
-  backdrop-filter: blur(28px) saturate(1.45) brightness(1.02);
-  box-shadow: inset 0 1px 0 0 var(--glass-rim-strong), inset 0 14px 22px -18px var(--glass-highlight), inset 0 -1px 0 0 var(--glass-rim-weak), inset 0 -12px 18px -16px var(--glass-depth), var(--glass-shadow);
+  background: var(--lg-fill-regular);
+  -webkit-backdrop-filter: blur(var(--lg-blur-regular)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
+  backdrop-filter: blur(var(--lg-blur-regular)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
+  box-shadow: inset 0 1px 0 var(--lg-rim-soft), inset 0 0 0 .5px var(--lg-hairline), var(--lg-shadow-2);
 }
 .rw-root .reward-section .reward-glass { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-perf="lite"] .rw-root .reward-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
@@ -5762,15 +5786,7 @@ html[data-xmas] .new-task-btn { background-image: repeating-linear-gradient(-45d
 /* The string of lights: a warmer wire and a soft glow down onto the page. */
 html[data-xmas] .xmas-garland::after { content: ""; position: absolute; inset: 0 0 -14px; background: linear-gradient(180deg, rgba(255, 214, 120, .14), transparent); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .xmas-icon-bulb { animation: none; } }
-/* The Christmas Eve village is a busy picture: glass over it frosts a bit
-   more, so text on every panel keeps its contrast. */
-html:has([data-scene="village"]) .app-frame :is(.glass, .reward-glass) {
-  background-color: color-mix(in srgb, var(--surface) 80%, transparent);
-  -webkit-backdrop-filter: blur(30px) saturate(1.4);
-  backdrop-filter: blur(30px) saturate(1.4);
-}
-html:has([data-scene="village"]) .app-frame :is(.glass, .reward-glass) :is(.glass, .reward-glass) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-html[data-perf="lite"]:has([data-scene="village"]) .app-frame :is(.glass, .reward-glass) { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--surface); }
+/* Village glass: see the scene overrides in src/styles/liquid-glass.css. */
 /* Until the background catches up on first load, Christmas mode hides the
    student's own scene instead of flashing it before the village. */
 html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { visibility: hidden; }
@@ -5862,15 +5878,6 @@ html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { 
 @media (prefers-reduced-motion: reduce) { .pick-toggle { transition-duration: 1ms !important; } .pick-toggle:active { scale: 1; } }
 
 /* Moved to src/styles/liquid-glass.css (the one owner of glass). */
-
-/* Calendar: an event inset on top of one it overlaps gets a hairline in the
-   page color so the two read as separate cards. */
-.grid-event.is-stacked {
-  box-shadow:
-    inset 3px 0 0 var(--tag),
-    0 0 0 1px var(--background),
-    0 4px 10px -6px rgba(15, 23, 42, 0.35);
-}
 /* ============================================================
    Glows (Rewards shop), redesigned Nov 29. A glow is coloured light on
    the glass, not a blob in the corner:
@@ -6024,6 +6031,79 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
 }
 .glow-preview-card .bar + .bar { margin-top: 6px; width: 55%; background: color-mix(in srgb, var(--foreground) 12%, transparent); }
 .glow-preview-card .bar:first-child { width: 72%; height: 8px; background: color-mix(in srgb, var(--foreground) 38%, transparent); }
+
+/* ============================================================
+   Settings (Nov 29 redesign): search jump.
+   ============================================================ */
+.settings-flash {
+  animation: settings-flash 1.6s var(--motion-ease, ease) both;
+}
+@keyframes settings-flash {
+  0%, 40% { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 3px; }
+  100% { outline: 2px solid transparent; outline-offset: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-flash { animation: none; }
+}
+.look-preview {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 55%, white) 0%, transparent 60%),
+    linear-gradient(140deg, color-mix(in srgb, var(--accent) 80%, white), color-mix(in srgb, var(--accent) 75%, black));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+}
+
+/* ============================================================
+   Class page (Nov 29 redesign): hero wash, badge, stat entrance.
+   The class color arrives as --class on the page wrapper.
+   ============================================================ */
+.class-hero-art {
+  opacity: 0.32;
+  -webkit-mask-image: radial-gradient(120% 140% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.55) 35%, transparent 72%);
+  mask-image: radial-gradient(120% 140% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.55) 35%, transparent 72%);
+}
+:root[data-theme="dark"] .class-hero-art { opacity: 0.26; }
+.class-hero::before {
+  background:
+    radial-gradient(70% 90% at 0% 0%, color-mix(in srgb, var(--class) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 70% at 50% -30%, var(--glass-highlight) 0%, transparent 55%);
+}
+.class-badge {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(160deg, color-mix(in srgb, var(--class) 82%, white), var(--class) 55%, color-mix(in srgb, var(--class) 85%, black));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+    0 1px 2px rgba(15, 23, 42, 0.14),
+    0 10px 24px -12px color-mix(in srgb, var(--class) 70%, transparent);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+}
+.class-stat {
+  animation: class-stat-in 420ms var(--motion-ease, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+@keyframes class-stat-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.workload-bar {
+  transform-origin: bottom;
+  animation: workload-bar-in 520ms var(--motion-ease, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+@keyframes workload-bar-in {
+  from { transform: scaleY(0.2); opacity: 0; }
+  to { transform: none; }
+}
+.class-meter {
+  transform-origin: left;
+  animation: class-meter-in 700ms var(--motion-ease, cubic-bezier(0.23, 1, 0.32, 1)) 120ms both;
+}
+@keyframes class-meter-in {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .class-stat, .workload-bar, .class-meter { animation: none; }
+}
 
 /* What's next on Today (components/today/whats-next.tsx). The class color
    (--next-tint) washes the corner of the glass, tints the tile and the
