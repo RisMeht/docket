@@ -5652,9 +5652,8 @@ html[data-calm] .xmas-bulbs i { animation: none; }
 /* A festive accent unless the student picked their own. */
 html[data-xmas]:not([data-accent]) { --accent:#c0392b; --accent-hover:#a5281c; --accent-soft:#c0392b17; --accent-ring:#c0392b55; }
 html[data-xmas][data-theme="dark"]:not([data-accent]) { --accent:#f87171; --accent-hover:#fca5a5; --accent-soft:#f8717120; --accent-ring:#f8717155; }
-/* A little snow on the top edge of page headings. */
-html[data-xmas] .page-heading { position: relative; }
-html[data-xmas] .page-heading::after { content: ""; position: absolute; inset-inline: 14px; top: -3px; height: 9px; border-radius: 9999px 9999px 6px 6px; background: radial-gradient(14px 7px at 8% 100%, #fff 98%, transparent) , radial-gradient(18px 8px at 22% 100%, #fff 98%, transparent), radial-gradient(12px 6px at 41% 100%, #fff 98%, transparent), radial-gradient(20px 8px at 63% 100%, #fff 98%, transparent), radial-gradient(14px 7px at 86% 100%, #fff 98%, transparent), linear-gradient(#fff, #f1f5f9); opacity: .95; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(15,23,42,.12)); }
+/* (The snow strip on page headings is gone: it covered the glass rim and
+   read as a stray white line, Rishaan Nov 29.) */
 /* Santa hat on the Docket mark. */
 .xmas-hat { display: none; }
 html[data-xmas] .xmas-hat { display: block; }
@@ -6114,20 +6113,7 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
   transition: background 600ms var(--motion-ease, ease);
 }
 .whats-next .next-tile {
-  background:
-    linear-gradient(160deg, color-mix(in srgb, white 70%, transparent), color-mix(in srgb, white 20%, transparent)),
-    color-mix(in srgb, var(--next-tint) 14%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 16%, transparent), 0 6px 18px -10px color-mix(in srgb, var(--next-tint) 55%, transparent);
+  background: color-mix(in srgb, var(--next-tint) 12%, var(--lg-fill-platter, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 18%, transparent);
   transition: background 500ms var(--motion-ease, ease), box-shadow 500ms var(--motion-ease, ease);
-}
-[data-theme="dark"] .whats-next .next-tile {
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)),
-    color-mix(in srgb, var(--next-tint) 20%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 24%, transparent);
-}
-.whats-next .next-why {
-  background: color-mix(in srgb, var(--next-tint) 7%, color-mix(in srgb, var(--surface) 55%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 10%, transparent);
-  transition: background 500ms var(--motion-ease, ease);
 }
