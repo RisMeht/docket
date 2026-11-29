@@ -27,23 +27,28 @@ import type { AssignmentDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { GoalNote } from "@/components/grades/grade-goal";
 import { BiggestWins } from "@/components/grades/biggest-wins";
+import { GradeInsights } from "@/components/grades/grade-insights";
+import { classStanding, gradeInsights, letterFor, recentTrend, standingSource, type GradeInput, type Standing } from "@/lib/grade-insights";
+import { useMe } from "@/lib/hooks";
+import type { GradeGroup } from "@/lib/grades";
 
 const EASE = CALM_EASE;
 
-function letterFromScore(score: number | null): string | null {
-  if (score == null) return null;
-  if (score >= 93) return "A";
-  if (score >= 90) return "A-";
-  if (score >= 87) return "B+";
-  if (score >= 83) return "B";
-  if (score >= 80) return "B-";
-  if (score >= 77) return "C+";
-  if (score >= 73) return "C";
-  if (score >= 70) return "C-";
-  if (score >= 67) return "D+";
-  if (score >= 60) return "D";
-  return "F";
-}
+const letterFromScore = (score: number | null): string | null => (score == null ? null : letterFor(score));
+
+type Model = { weighted: boolean; groups: GradeGroup[] };
+
+/** An assignment as the grade maths sees it. */
+const toInput = (a: AssignmentDTO): GradeInput => ({
+  id: a.canvasId,
+  name: a.name,
+  pointsPossible: a.pointsPossible,
+  score: a.score,
+  grade: a.grade,
+  excused: a.excused,
+  at: a.submittedAt ?? a.dueAt,
+  missing: a.status === "missing" || a.status === "overdue",
+});
 
 function gradeColor(score: number | null): string {
   if (score == null) return "var(--foreground-subtle)";
@@ -64,6 +69,29 @@ export default function GradesPage() {
   const isLoading = !loaded && !coursesError;
   const { assignments } = useAssignments();
   const { data: subs } = useAllSubmissions();
+  const { data: me } = useMe();
+  const tokenConnection = !!me?.canvasConnection && me.canvasConnection.connectionSource !== "extension";
+  // Classes where Canvas hides the total: read the teacher's categories and
+  // weights (token connections only) so Docket's number matches Canvas's maths.
+  const hiddenIds = useMemo(() => courses.filter((c) => c.isActive && !c.archived && c.currentScore == null).map((c) => c.id).slice(0, 10), [courses]);
+  const { data: models } = useSWR(tokenConnection && hiddenIds.length ? ["grade-models", ...hiddenIds] : null, async () => {
+    const out = await Promise.all(hiddenIds.map((id) => fetcher(`/api/courses/${id}/grade-model`).then((m) => [id, m as Model] as const).catch(() => [id, null] as const)));
+    return Object.fromEntries(out) as Record<string, Model | null>;
+  }, { revalidateOnFocus: false, dedupingInterval: 300_000 });
+  const inputsByCourse = useMemo(() => {
+    const m = new Map<string, GradeInput[]>();
+    for (const a of assignments) {
+      const list = m.get(a.courseId) ?? [];
+      list.push(toInput(a));
+      m.set(a.courseId, list);
+    }
+    return m;
+  }, [assignments]);
+  const standings = useMemo(() => {
+    const out: Record<string, Standing> = {};
+    for (const c of courses) out[c.id] = classStanding({ currentScore: c.currentScore, currentGrade: c.currentGrade, items: inputsByCourse.get(c.id) ?? [], model: models?.[c.id] ?? null });
+    return out;
+  }, [courses, inputsByCourse, models]);
   const rubricOnly = (a: AssignmentDTO) => !(a.pointsPossible && a.pointsPossible > 0) && (subs?.byAssignment[a.id]?.rubricPoints ?? null) != null;
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [whatIf, setWhatIf] = useState<string | null>(null);
@@ -99,16 +127,22 @@ export default function GradesPage() {
     );
   }
 
-  const scored = active.filter((c) => c.currentScore != null);
-  const gpa = scored.length ? scored.reduce((n, c) => n + gpaPoints(c.currentScore ?? 0), 0) / scored.length : null;
-  const average = scored.length ? scored.reduce((s, c) => s + (c.currentScore ?? 0), 0) / scored.length : null;
-  const lowest = scored.length > 1 ? [...scored].sort((a, b) => (a.currentScore ?? 0) - (b.currentScore ?? 0))[0] : null;
+  // Every class with a number, from Canvas or worked out by Docket.
+  const pctOf = (id: string) => { const s = standings[id]; return s?.kind === "percent" ? s.pct : null; };
+  const scored = active.filter((c) => pctOf(c.id) != null);
+  const docketMade = scored.filter((c) => standings[c.id]?.kind === "percent" && (standings[c.id] as Extract<Standing, { kind: "percent" }>).source !== "canvas").length;
+  const gpa = scored.length ? scored.reduce((n, c) => n + gpaPoints(pctOf(c.id) ?? 0), 0) / scored.length : null;
+  const average = scored.length ? scored.reduce((s, c) => s + (pctOf(c.id) ?? 0), 0) / scored.length : null;
+  const lowest = scored.length > 1 ? [...scored].sort((a, b) => (pctOf(a.id) ?? 0) - (pctOf(b.id) ?? 0))[0] : null;
+  const lowestPct = lowest ? pctOf(lowest.id) : null;
+  const insights = gradeInsights(active.map((c) => ({ id: c.id, name: friendlyCourseName(c.courseCode, c.name), standing: standings[c.id] ?? { kind: "none" }, items: inputsByCourse.get(c.id) ?? [] })));
+  const colors = Object.fromEntries(active.map((c) => [c.id, c.color]));
 
   const gradedIn = (id: string) =>
     assignments
-      .filter((a) => a.courseId === id && (a.score != null || a.excused || rubricOnly(a)))
+      .filter((a) => a.courseId === id && (a.score != null || a.grade != null || a.excused || rubricOnly(a)))
       .sort((a, b) => (b.submittedAt ?? b.dueAt ?? "").localeCompare(a.submittedAt ?? a.dueAt ?? ""));
-  const hasGrades = (c: (typeof active)[number]) => c.currentScore != null || gradedIn(c.id).length > 0;
+  const hasGrades = (c: (typeof active)[number]) => (standings[c.id]?.kind ?? "none") !== "none" || gradedIn(c.id).length > 0;
   // Graded classes first (best grade first is noisy; keep them alphabetical so
   // a class is always in the same place), then the ones still waiting.
   const ordered = [...active.filter(hasGrades).sort((a, b) => (a.courseCode ?? a.name).localeCompare(b.courseCode ?? b.name)), ...active.filter((c) => !hasGrades(c))];
@@ -148,7 +182,7 @@ export default function GradesPage() {
                     <span className="min-w-0">
                       <span className="block text-[13px] font-semibold text-foreground-muted">Overall</span>
                       <span className="block text-[20px] font-semibold tabular-nums tracking-[-0.02em] text-foreground">{average.toFixed(1)}%</span>
-                      <span className="block text-[12px] text-foreground-subtle">Average of {scored.length} class{scored.length === 1 ? "" : "es"}</span>
+                      <span className="block text-[12px] text-foreground-subtle">Average of {scored.length} class{scored.length === 1 ? "" : "es"}{docketMade ? ` · ${docketMade} worked out by Docket` : ""}</span>
                     </span>
                   </>
                 ) : (
@@ -159,7 +193,7 @@ export default function GradesPage() {
               {lowest ? (
                 <button type="button" onClick={() => router.push(`/courses/${lowest.id}?tab=grades`)} className="flex min-w-0 flex-col justify-center border-l border-[var(--hairline)] p-4 text-left transition-colors hover:bg-overlay-hover max-md:border-t sm:p-6">
                   <span className="text-[13px] font-semibold text-foreground-muted">Lowest</span>
-                  <span className={cn("mt-1 text-[20px] sm:text-[24px] font-semibold leading-none tabular-nums tracking-[-0.02em]", (lowest.currentScore ?? 100) < 80 ? "text-danger" : "text-foreground")}>{(lowest.currentScore ?? 0).toFixed(1)}%</span>
+                  <span className={cn("mt-1 text-[20px] sm:text-[24px] font-semibold leading-none tabular-nums tracking-[-0.02em]", (lowestPct ?? 100) < 80 ? "text-danger" : "text-foreground")}>{(lowestPct ?? 0).toFixed(1)}%</span>
                   <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-foreground-subtle">
                     <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: lowest.color }} />
                     <span className="truncate">{friendlyCourseName(lowest.courseCode, lowest.name)}</span>
@@ -172,6 +206,12 @@ export default function GradesPage() {
             </section>
           </StaggerItem>
 
+
+          {insights.length > 0 && (
+            <StaggerItem>
+              <GradeInsights insights={insights} colors={colors} />
+            </StaggerItem>
+          )}
 
           <StaggerItem>
             <BiggestWins courses={active} assignments={assignments} />
@@ -188,8 +228,11 @@ export default function GradesPage() {
                 <ul className="divide-y divide-border/70">
                   {ordered.map((c) => {
                     const graded = gradedIn(c.id);
-                    const score = c.currentScore;
-                    const grade = c.currentGrade ?? letterFromScore(score ?? null);
+                    const standing = standings[c.id] ?? { kind: "none" as const };
+                    const score = standing.kind === "percent" ? standing.pct : null;
+                    const grade = standing.kind === "percent" ? standing.letter : null;
+                    const source = standingSource(standing);
+                    const trend = recentTrend(inputsByCourse.get(c.id) ?? []);
                     const color = gradeColor(score ?? null);
                     const open = expanded.has(c.id);
                     const latest = graded.find((a) => pct(a) != null);
@@ -220,19 +263,30 @@ export default function GradesPage() {
                               <span className="min-w-0 flex-1">
                                 <span className="block break-words text-[15px] font-semibold text-foreground">{friendlyCourseName(c.courseCode, c.name)}</span>
                                 <span className="block break-words text-[13px] text-foreground-muted">
-                                  {latest ? <>Latest: {latest.name} <span className={cn("font-semibold tabular-nums", calmInk(pct(latest)))} style={{ color: gradeColor(pct(latest)) }}>{Math.round(pct(latest)!)}%</span></> : `${graded.length} graded`}
+                                  {latest ? <>Latest: {latest.name} <span className={cn("font-semibold tabular-nums", calmInk(pct(latest)))} style={{ color: gradeColor(pct(latest)) }}>{Math.round(pct(latest)!)}%</span></> : standing.kind === "completion" ? `${standing.done} of ${standing.total} complete` : graded.length ? `${graded.length} graded` : "Grade from Canvas"}
                                   <GoalNote courseId={c.id} current={score ?? null} />
                                 </span>
-                                <EstimateNote e={estimates[c.id]} />
+                                {source && standing.kind === "percent" && <span className="mt-0.5 block text-[12px] text-foreground-subtle">{source}</span>}
+                                {standing.kind !== "percent" && <EstimateNote e={estimates[c.id]} />}
                               </span>
                               {score != null && <GradeScale score={score} color={c.color} />}
-                              {grade || score != null ? (
-                                <span className="flex w-14 shrink-0 flex-col items-end">
-                                  <span className={cn("text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums", calmInk(score ?? null))} style={{ color }}>{grade ?? `${Math.round(score!)}%`}</span>
-                                  {score != null && grade && <span className="mt-1 text-[12px] font-medium tabular-nums text-foreground-subtle">{score.toFixed(1)}%</span>}
+                              {score != null ? (
+                                <span className="flex w-16 shrink-0 flex-col items-end">
+                                  <span className={cn("text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums", calmInk(score))} style={{ color }}>{grade}</span>
+                                  <span className="mt-1 flex items-center gap-1 text-[12px] font-medium tabular-nums text-foreground-subtle">
+                                    {trend && Math.abs(trend.delta) >= 2 && (
+                                      <span title={`Last 3 grades ${trend.recent}% vs ${trend.before}% before`} className={cn("font-semibold", trend.delta > 0 ? "text-success" : "text-danger")}>{trend.delta > 0 ? "↑" : "↓"}</span>
+                                    )}
+                                    {score.toFixed(1)}%
+                                  </span>
+                                </span>
+                              ) : standing.kind === "completion" ? (
+                                <span className="flex w-16 shrink-0 flex-col items-end">
+                                  <span className="text-[20px] font-bold leading-none tabular-nums tracking-[-0.02em] text-foreground">{standing.done}/{standing.total}</span>
+                                  <span className="mt-1 text-[12px] font-medium text-foreground-subtle">complete</span>
                                 </span>
                               ) : (
-                                <span className="shrink-0 text-[13px] text-foreground-subtle">No average yet</span>
+                                <span className="max-w-24 shrink-0 text-right text-[12px] leading-tight text-foreground-subtle">{graded.some((a) => rubricOnly(a)) ? "Rubric scores only" : "Not scored in points"}</span>
                               )}
                               <ChevronDown className={cn("size-4 shrink-0 text-foreground-subtle transition-transform duration-300", open && "rotate-180")} />
                             </button>
