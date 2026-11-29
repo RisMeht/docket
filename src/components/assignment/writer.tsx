@@ -65,6 +65,7 @@ export function Writer({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showClose={false}
+        phone="full"
         className="left-0 top-0 flex h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0"
         // A solid page, not frosted glass — nothing should show through while writing.
         style={{ background: "var(--background)", backdropFilter: "none", WebkitBackdropFilter: "none" }}
