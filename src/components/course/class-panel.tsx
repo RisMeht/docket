@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { DateTime } from "luxon";
 import { CalendarClock, ExternalLink, MapPin, MessageSquare, ScrollText, UsersRound, ChevronRight } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { IconTile } from "@/components/ui/grouped-list";
 
 export type NextMeeting = { start: DateTime; end: DateTime | null; location: string | null; title: string; now: boolean };
 export type PanelPost = { id: string; title: string; label: string; preview: string | null; unread: boolean; onOpen: () => void };
@@ -66,9 +67,9 @@ export function ClassPanel({
           </div>
           {posts.map((post) => (
             <button key={post.id} type="button" onClick={post.onOpen} className="hover-surface flex gap-3 rounded-[16px] px-3.5 py-2.5 text-left">
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center" style={{ color }}>
-                <MessageSquare className="size-4" />
-              </span>
+              <IconTile tile={color} tone="soft" className="mt-0.5">
+                <MessageSquare weight="bold" />
+              </IconTile>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-[12px] font-medium text-foreground-subtle">
                   {post.label}
@@ -84,9 +85,9 @@ export function ClassPanel({
 
       {(onSyllabus || onPeople || canvasHref) && (
         <nav className="glass relative flex flex-col overflow-hidden rounded-[var(--radius-xl)] p-1.5">
-          {onSyllabus && <LinkRow icon={<ScrollText className="size-4" />} label="Syllabus" onClick={onSyllabus} color={color} />}
-          {onPeople && <LinkRow icon={<UsersRound className="size-4" />} label="People" meta={peopleCount > 0 ? String(peopleCount) : undefined} onClick={onPeople} color={color} />}
-          {canvasHref && <LinkRow icon={<ExternalLink className="size-4" />} label="Open in Canvas" href={canvasHref} color={color} />}
+          {onSyllabus && <LinkRow icon={<ScrollText weight="bold" />} label="Syllabus" onClick={onSyllabus} color={color} />}
+          {onPeople && <LinkRow icon={<UsersRound weight="bold" />} label="People" meta={peopleCount > 0 ? String(peopleCount) : undefined} onClick={onPeople} color={color} />}
+          {canvasHref && <LinkRow icon={<ExternalLink weight="bold" />} label="Open in Canvas" href={canvasHref} color={color} />}
         </nav>
       )}
     </aside>
@@ -96,13 +97,13 @@ export function ClassPanel({
 function LinkRow({ icon, label, meta, onClick, href, color }: { icon: ReactNode; label: string; meta?: string; onClick?: () => void; href?: string; color: string }) {
   const inner = (
     <>
-      <span className="flex size-5 shrink-0 items-center justify-center" style={{ color }}>{icon}</span>
+      <IconTile tile={color} tone="soft">{icon}</IconTile>
       <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{label}</span>
       {meta && <span className="fade-in-soft text-[13px] tabular-nums text-foreground-subtle">{meta}</span>}
       {!href && <ChevronRight className="size-3.5 shrink-0 text-foreground-subtle/70" />}
     </>
   );
-  const cls = "hover-surface flex h-10 items-center gap-3 rounded-[12px] px-3.5";
+  const cls = "hover-surface flex h-11 items-center gap-3 rounded-[12px] px-2.5";
   return href ? (
     <a href={href} target="_blank" rel="noreferrer" className={cls}>{inner}</a>
   ) : (

@@ -29,7 +29,10 @@ import {
   Sparkles,
   ChevronRight,
   MoreHorizontal,
+  GraduationCap,
+  Clock,
 } from "@/components/icons";
+import { IconTile } from "@/components/ui/grouped-list";
 import useSWR from "swr";
 import { InboxView } from "@/components/inbox/inbox-view";
 import { AnimatePresence } from "framer-motion";
@@ -218,7 +221,7 @@ function SearchField({ value, onChange, placeholder }: { value: string; onChange
 function Section({ title, count, tone, icon, action, children }: { title: string; count?: number; tone?: string; icon?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="glass relative overflow-hidden rounded-[var(--radius-lg)]">
-      <div className="flex min-h-11 items-center gap-2 px-4 pb-1 pt-3">
+      <div className="flex min-h-12 items-center gap-2.5 px-3.5 pb-1 pt-3">
         {icon}
         <h3 className="text-[15px] font-semibold tracking-tight" style={{ color: tone ?? "var(--foreground)" }}>
           {title}
@@ -487,14 +490,20 @@ function CourseDetailContent() {
         </div>
 
         {/* The brief: what this class needs from you, in one or two lines. */}
-        <p className="mx-5 mt-4 flex items-start gap-2.5 text-[15px] leading-relaxed text-foreground sm:mx-7">
-          <Sparkles className="mt-[3px] size-4 shrink-0" style={{ color: course.color }} />
-          <span className="text-pretty">{brief}</span>
-        </p>
+        <div className="class-brief mx-3 mt-4 flex items-start gap-3 rounded-[18px] px-3.5 py-3 sm:mx-5">
+          <IconTile tile={course.color} className="mt-px">
+            <Sparkles weight="bold" />
+          </IconTile>
+          <p className="min-w-0 flex-1">
+            <span className="block text-[12px] font-semibold text-foreground-muted">Right now</span>
+            <span className="block text-pretty text-[15px] leading-snug text-foreground">{brief}</span>
+          </p>
+        </div>
 
         <div className="mx-3 mb-3 mt-4 grid grid-cols-2 gap-2 sm:mx-5 sm:mb-5 @min-[40rem]/class:grid-cols-4">
           <ClassStat
             i={0}
+            icon={GraduationCap}
             label={grade ? "Grade" : "Done"}
             value={grade ?? `${percentDone}%`}
             detail={grade && course.currentGrade && course.currentScore != null ? `${Math.round(course.currentScore * 10) / 10}%` : grade ? "Current" : `${done} of ${total}`}
@@ -502,10 +511,11 @@ function CourseDetailContent() {
             meter={course.currentScore ?? percentDone}
             color={course.color}
           />
-          <ClassStat i={1} label="Missing" value={String(missing.length)} detail={missing.length ? "Catch up" : "None"} tone={missing.length ? "danger" : undefined} onClick={missing.length ? scrollToMissing : undefined} />
-          <ClassStat i={2} label="Due this week" value={String(dueWeek)} detail={upNext.length > dueWeek ? `${upNext.length - dueWeek} after that` : dueWeek ? "That's all" : "Nothing yet"} />
+          <ClassStat i={1} icon={AlertTriangle} label="Missing" value={String(missing.length)} detail={missing.length ? "Catch up" : "None"} tone={missing.length ? "danger" : undefined} onClick={missing.length ? scrollToMissing : undefined} />
+          <ClassStat i={2} icon={CalendarClock} label="Due this week" value={String(dueWeek)} detail={upNext.length > dueWeek ? `${upNext.length - dueWeek} after that` : dueWeek ? "That's all" : "Nothing yet"} />
           <ClassStat
             i={3}
+            icon={Clock}
             label="Next two weeks"
             value={work.count ? formatMinutes(work.total) : "Free"}
             detail={work.count ? `Busiest ${work.busiestName}${work.heavy ? ", heavy" : ""}` : "No planned work"}
@@ -588,7 +598,7 @@ function CourseDetailContent() {
             {missing.length > 0 && (
               <Collapse key="missing" group>
                 <div id="class-missing" className="scroll-mt-4">
-                  <Section title="Missing" count={missing.length} tone="var(--danger)" icon={<AlertTriangle className="size-4 text-danger" />}>
+                  <Section title="Missing" count={missing.length} tone="var(--danger)" icon={<IconTile tile="var(--danger)" tone="soft"><AlertTriangle weight="bold" /></IconTile>}>
                     <RowList className="flex flex-col gap-0.5 p-1 pt-0">{missing.map((a) => row(a, true))}</RowList>
                   </Section>
                 </div>
@@ -596,7 +606,7 @@ function CourseDetailContent() {
             )}
           </AnimatePresence>
 
-          <Section title="Coming up" count={upNext.length} icon={<CalendarClock className="size-4" style={{ color: course.color }} />}>
+          <Section title="Coming up" count={upNext.length} icon={<IconTile tile={course.color} tone="soft"><CalendarClock weight="bold" /></IconTile>}>
             {upNext.length === 0 ? (
               <p className="flex items-center gap-2 px-4 pb-4 pt-1 text-[14px] text-foreground-muted">
                 <PartyPopper className="size-4 text-success" /> Nothing coming up in this class right now.
@@ -620,7 +630,7 @@ function CourseDetailContent() {
             <Section
               title="Done and past"
               count={earlier.length}
-              icon={<CheckCircle2 className="size-4 text-success" />}
+              icon={<IconTile tile="var(--success)" tone="soft"><CheckCircle2 weight="bold" /></IconTile>}
               action={
                 <button
                   onClick={() => setShowEarlier((v) => !v)}
@@ -819,6 +829,7 @@ function HeroAction({ label, icon: Icon, onClick, href }: { label: string; icon:
 /** One number in the class header. Tappable ones go where the number leads. */
 function ClassStat({
   i,
+  icon: Glyph,
   label,
   value,
   detail,
@@ -829,6 +840,7 @@ function ClassStat({
   onClick,
 }: {
   i: number;
+  icon: typeof BookOpen;
   label: string;
   value: string;
   detail?: string;
@@ -841,7 +853,10 @@ function ClassStat({
   const body = (
     <>
       <span className="flex items-center justify-between gap-2">
-        <span className="truncate text-[12px] font-semibold text-foreground-muted">{label}</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-foreground-muted">
+          <Glyph className={cn("size-3.5 shrink-0", tone === "danger" ? "text-danger" : "")} weight="bold" style={tone === "danger" ? undefined : { color: "var(--class)" }} />
+          <span className="truncate">{label}</span>
+        </span>
         {onClick && <ChevronRight className="size-3.5 shrink-0 text-foreground-subtle opacity-0 transition-opacity group-hover:opacity-100" />}
       </span>
       <span className="mt-1 flex items-end justify-between gap-2">
