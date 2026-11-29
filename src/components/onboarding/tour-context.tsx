@@ -70,8 +70,8 @@ export const TOUR_STEPS: Record<string, TourStep> = {
   "up-next": {
     id: "up-next",
     target: "[data-tour=up-next]",
-    title: "Your next step, always here",
-    body: "The thing due soonest sits at the top of Today. Open it to read the instructions and turn it in, or tap Focus for a timer with the work beside you.",
+    title: "What's next, always here",
+    body: "Docket picks the one thing worth doing now and says why. Open it to turn it in, tap Start focus for a timer, or Something else to see another pick.",
     advance: "next",
     route: "/today",
     optional: true,

@@ -1,12 +1,12 @@
 "use client";
 import { friendlyCourseName } from "@/lib/course-name";
-import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
+import { CALM_EASE, MOTION } from "@/lib/motion";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PageHeading } from "@/components/page-heading";
 import { GreetingProgress } from "@/components/rewards/greeting-progress";
-import { UpNext } from "@/components/today/up-next";
-import { CompanionCard } from "@/components/today/companion-card";
+import { WhatsNext } from "@/components/today/whats-next";
+import { WeekStrip } from "@/components/today/week-strip";
 import { formatMinutes, usePlan } from "@/lib/plan";
 import { openUi } from "@/lib/ui-bus";
 import { openAssignment as openAssignmentWindow, openTask as openTaskWindow } from "@/lib/open-item";
@@ -442,147 +442,8 @@ export default function TodayPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl @container/today px-4 pb-10 pt-6 md:px-8 md:pt-8">
-
-      {/* Two columns need 720 + 32 + 330 = 1082px of actual content
-          space. Keep a useful main column before introducing the side panel;
-          the sidebar and browser zoom are already reflected by this container. */}
-      <div className={cn("grid grid-cols-1 gap-8 @min-[68rem]/today:items-start", hasSide && "@min-[68rem]/today:grid-cols-[minmax(0,720px)_330px] @min-[68rem]/today:justify-between")}>
-        <AnimatePresence initial={false} mode="popLayout">
-        {hasSide && (
-        <motion.aside
-          key="side"
-          initial={{ transform: "translateX(12px)" }}
-          animate={{ transform: "translateX(0)" }}
-          // Leaves quickly so the main column isn't sliding back under it.
-          exit={{ opacity: 0, transform: "translateX(12px)", transition: { duration: 0.16, ease: CALM_EASE } }}
-          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-          // side-enter: its cards fade in just after the main column starts
-          // moving aside, instead of landing on top of it (Oct 28 recording).
-          className={cn("side-enter order-2 flex flex-col @min-[68rem]/today:sticky @min-[68rem]/today:top-6 @min-[68rem]/today:max-h-[calc(100dvh-8.5rem)]", !sideOthers && "@max-[68rem]/today:hidden")}
-        >
-          {/* One panel, not a stack of cards: what needs you first (Catch
-              up), then your plan, your teachers and what you starred. */}
-          <div className="glass flex min-h-0 flex-col overflow-hidden rounded-[var(--radius-xl)] [&>*+*]:border-t [&>*+*]:border-[var(--hairline)]">
-          <AnimatePresence initial={false}>
-            {widgets.missingAlerts && calmMissing > 0 && (
-              <Collapse key="catch-up" group className="flex min-h-0 flex-col overflow-hidden @max-[68rem]/today:hidden">
-                <section className="relative flex min-h-0 flex-1 flex-col">
-                  {/* Missing work is meant to be seen: a tinted header with the
-                      count and how late the oldest is, and one button to go
-                      through it. */}
-                  <div className="m-2 mb-1 flex shrink-0 items-center gap-3 rounded-[16px] bg-danger/10 px-3.5 py-3">
-                    <span className="text-[30px] font-semibold leading-none tabular-nums tracking-[-0.03em] text-danger">{calmMissing}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold leading-tight text-foreground">missing</span>
-                      {catchUpLine && <span className="block truncate text-[12px] text-foreground-muted">{catchUpLine}</span>}
-                    </span>
-                    <button type="button" onClick={() => setFocusItems(catchUpItems)} className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-danger px-3.5 text-[13px] font-semibold text-white transition-[filter] hover:brightness-110">
-                      Catch up
-                    </button>
-                  </div>
-                  {/* All of it. The panel never runs off the screen: this list
-                      scrolls inside when it's long. */}
-                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1.5">
-                    <AnimatePresence initial={false}>
-                      {catchUpItems.map((item) => (
-                        <Collapse key={`${item.kind}:${item.id}`}>
-                          <CatchUpRow item={item} now={now} onOpen={() => openCatchUpItem(item)} onDone={() => finishCatchUpItem(item)} onHide={item.kind === "assignment" ? () => hideCatchUpItem(item) : undefined} />
-                        </Collapse>
-                      ))}
-                    </AnimatePresence>
-                  </div>
-                </section>
-              </Collapse>
-            )}
-            {planRows.length > 0 && (
-              <Collapse key="plan" group className="flex min-h-0 shrink-[0.2] flex-col overflow-hidden">
-                <SidePanel
-                  tone="accent"
-                  icon={<Clock className="size-3.5" />}
-                  title={now.hour >= 15 ? "Tonight's plan" : "Today's plan"}
-                  count={planRows.length}
-                  action={{ label: `About ${formatMinutes(planMinutes)} · Edit`, onClick: () => openUi("plan-tonight") }}
-                >
-                  <RowList className="flex min-h-[4.25rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
-                    {planRows.map((r) => (
-                      <Collapse key={`${r.kind}:${r.item.id}`}>
-                        {r.kind === "assignment" ? (
-                          <AssignmentRow compact glideOnMove={false} assignment={r.item} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
-                        ) : (
-                          <TaskRow compact glideOnMove={false} task={r.item} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
-                        )}
-                      </Collapse>
-                    ))}
-                  </RowList>
-                </SidePanel>
-              </Collapse>
-            )}
-
-            {widgets.starred && starredCount > 0 && (
-              <Collapse key="starred" group className="flex min-h-0 shrink-[0.2] flex-col overflow-hidden">
-                <SidePanel tone="warning" icon={<Star className="size-3.5 fill-current" />} title="Starred" count={starredCount}>
-                  <RowList className="flex min-h-[4.25rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
-                    {starredAssignments.slice(0, 5).map((a) => (
-                      <Collapse key={a.id}>
-                        <AssignmentRow compact glideOnMove={false} assignment={a} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
-                      </Collapse>
-                    ))}
-                    {starredTasks.slice(0, 5).map((t) => (
-                      <Collapse key={`task:${t.id}`}>
-                        <TaskRow compact glideOnMove={false} task={t} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
-                      </Collapse>
-                    ))}
-                  </RowList>
-                </SidePanel>
-              </Collapse>
-            )}
-
-            {newFromTeachers.length > 0 && (
-              <Collapse key="teacher-updates" group className="flex min-h-0 shrink-[0.25] flex-col overflow-hidden">
-                <SidePanel
-                  tone="accent"
-                  icon={<Mail className="size-3.5" />}
-                  title="From your teachers"
-                  count={newFromTeachers.length}
-                  action={{ label: "Inbox", href: "/inbox" }}
-                >
-                  <RowList className="flex min-h-[4.25rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
-                    {newFromTeachers.slice(0, 3).map((i) => (
-                      <Collapse key={i.id}>
-                        <Link
-                          href={feedItemHref(i, "/today")}
-                          scroll={false}
-                          onClick={() => markFeedItemOpened(i)}
-                          className="flex items-start gap-2.5 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-overlay-hover"
-                        >
-                          <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[14px] font-semibold text-foreground">{i.title}</span>
-                            <span className="block truncate text-[12px] text-foreground-muted">
-                              {i.kind === "comment" ? `${i.from ?? "Teacher"} commented` : (i.from ?? feedKindLabel(i.kind))}
-                              {i.course ? ` · ${friendlyCourseName(i.course.courseCode, i.course.name)}` : ""}
-                            </span>
-                          </span>
-                        </Link>
-                      </Collapse>
-                    ))}
-                  </RowList>
-                </SidePanel>
-              </Collapse>
-            )}
-
-          </AnimatePresence>
-          </div>
-        </motion.aside>
-        )}
-        </AnimatePresence>
-
-        <motion.div
-          layout="position"
-          transition={{ ...CALM_TRANSITION }}
-          className={cn("order-1 w-full min-w-0 @min-[68rem]/today:max-w-[720px]", !hasSide && "@min-[68rem]/today:mx-auto")}
-        >
         <PageHeading
+          className="today-hero"
           eyebrow={toXmas > 0 ? `${now.toFormat("cccc, LLLL d")} · ${toXmas} ${toXmas === 1 ? "day" : "days"} to Christmas` : now.toFormat("cccc, LLLL d")}
           title={<>{greeting}{firstName ? `, ${firstName}` : ""}</>}
           glow
@@ -597,8 +458,14 @@ export default function TodayPage() {
           actions={<>{widgets.missingAlerts && calmMissing > 0 && <button type="button" onClick={() => setFocusItems(catchUpItems)} className="flex h-9 shrink-0 items-center rounded-full bg-danger px-3.5 text-[14px] font-semibold text-white transition-[filter] hover:brightness-110 @min-[68rem]/today:hidden">Catch up</button>}<PlanTomorrowTrigger /><span className="contents max-sm:hidden"><ShareWeekButton /></span><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground max-sm:hidden"><SlidersHorizontal className="size-4" /></button></>}
         />
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />
-        <UpNext />
-        <CompanionCard />
+
+      {/* Two columns from 68rem of real content width: the work on the left
+          (What's next, then the list), and a rail on the right with your
+          week at a glance and what needs you (Catch up, plan, starred,
+          teachers). The rail is sticky and never runs off the screen. */}
+      <div className="mt-4 grid grid-cols-1 gap-5 @min-[68rem]/today:grid-cols-[minmax(0,1fr)_340px] @min-[68rem]/today:items-start">
+        <div className="order-1 min-w-0">
+        <WhatsNext />
         <div className="mt-4 flex flex-col gap-3 empty:hidden [&>*~*]:hidden">
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
         </div>
@@ -739,9 +606,154 @@ export default function TodayPage() {
             </FadeSwap>
           </TabsContent>
         </Tabs>
-        </motion.div>
+        </div>
+
+        <aside className={cn("side-enter order-2 flex min-h-0 flex-col gap-4 @min-[68rem]/today:sticky @min-[68rem]/today:top-6 @min-[68rem]/today:max-h-[calc(100dvh-3rem)]", !sideOthers && "@max-[68rem]/today:hidden")}>
+          <WeekGlance days={stripDays} left={horizonCount.todo} done={completedThisWeekCount} onPick={jumpToDay} />
+          <AnimatePresence initial={false}>
+          {hasSide && (
+          <motion.div key="side" className="flex min-h-0 flex-col" initial={{ opacity: 0, transform: "translateY(6px)" }} animate={{ opacity: 1, transform: "translateY(0)" }} exit={{ opacity: 0, transition: { duration: 0.16, ease: CALM_EASE } }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}>
+          <div className="glass flex min-h-0 flex-col overflow-hidden rounded-[var(--radius-xl)] [&>*+*]:border-t [&>*+*]:border-[var(--hairline)]">
+          <AnimatePresence initial={false}>
+            {widgets.missingAlerts && calmMissing > 0 && (
+              <Collapse key="catch-up" group className="flex min-h-0 flex-col overflow-hidden @max-[68rem]/today:hidden">
+                <section className="relative flex min-h-0 flex-1 flex-col">
+                  {/* Missing work is meant to be seen: a tinted header with the
+                      count and how late the oldest is, and one button to go
+                      through it. */}
+                  <div className="m-2 mb-1 flex shrink-0 items-center gap-3 rounded-[16px] bg-danger/10 px-3.5 py-3">
+                    <span className="text-[30px] font-semibold leading-none tabular-nums tracking-[-0.03em] text-danger">{calmMissing}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-semibold leading-tight text-foreground">missing</span>
+                      {catchUpLine && <span className="block truncate text-[12px] text-foreground-muted">{catchUpLine}</span>}
+                    </span>
+                    <button type="button" onClick={() => setFocusItems(catchUpItems)} className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-danger px-3.5 text-[13px] font-semibold text-white transition-[filter] hover:brightness-110">
+                      Catch up
+                    </button>
+                  </div>
+                  {/* All of it. The panel never runs off the screen: this list
+                      scrolls inside when it's long. */}
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1.5">
+                    <AnimatePresence initial={false}>
+                      {catchUpItems.map((item) => (
+                        <Collapse key={`${item.kind}:${item.id}`}>
+                          <CatchUpRow item={item} now={now} onOpen={() => openCatchUpItem(item)} onDone={() => finishCatchUpItem(item)} onHide={item.kind === "assignment" ? () => hideCatchUpItem(item) : undefined} />
+                        </Collapse>
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                </section>
+              </Collapse>
+            )}
+            {planRows.length > 0 && (
+              <Collapse key="plan" group className="flex min-h-0 shrink-[0.2] flex-col overflow-hidden">
+                <SidePanel
+                  tone="accent"
+                  icon={<Clock className="size-3.5" />}
+                  title={now.hour >= 15 ? "Tonight's plan" : "Today's plan"}
+                  count={planRows.length}
+                  action={{ label: `About ${formatMinutes(planMinutes)} · Edit`, onClick: () => openUi("plan-tonight") }}
+                >
+                  <RowList className="flex min-h-[4.25rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
+                    {planRows.map((r) => (
+                      <Collapse key={`${r.kind}:${r.item.id}`}>
+                        {r.kind === "assignment" ? (
+                          <AssignmentRow compact glideOnMove={false} assignment={r.item} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
+                        ) : (
+                          <TaskRow compact glideOnMove={false} task={r.item} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
+                        )}
+                      </Collapse>
+                    ))}
+                  </RowList>
+                </SidePanel>
+              </Collapse>
+            )}
+
+            {widgets.starred && starredCount > 0 && (
+              <Collapse key="starred" group className="flex min-h-0 shrink-[0.2] flex-col overflow-hidden">
+                <SidePanel tone="warning" icon={<Star className="size-3.5 fill-current" />} title="Starred" count={starredCount}>
+                  <RowList className="flex min-h-[4.25rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
+                    {starredAssignments.slice(0, 5).map((a) => (
+                      <Collapse key={a.id}>
+                        <AssignmentRow compact glideOnMove={false} assignment={a} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
+                      </Collapse>
+                    ))}
+                    {starredTasks.slice(0, 5).map((t) => (
+                      <Collapse key={`task:${t.id}`}>
+                        <TaskRow compact glideOnMove={false} task={t} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
+                      </Collapse>
+                    ))}
+                  </RowList>
+                </SidePanel>
+              </Collapse>
+            )}
+
+            {newFromTeachers.length > 0 && (
+              <Collapse key="teacher-updates" group className="flex min-h-0 shrink-[0.25] flex-col overflow-hidden">
+                <SidePanel
+                  tone="accent"
+                  icon={<Mail className="size-3.5" />}
+                  title="From your teachers"
+                  count={newFromTeachers.length}
+                  action={{ label: "Inbox", href: "/inbox" }}
+                >
+                  <RowList className="flex min-h-[4.25rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
+                    {newFromTeachers.slice(0, 3).map((i) => (
+                      <Collapse key={i.id}>
+                        <Link
+                          href={feedItemHref(i, "/today")}
+                          scroll={false}
+                          onClick={() => markFeedItemOpened(i)}
+                          className="flex items-start gap-2.5 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-overlay-hover"
+                        >
+                          <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[14px] font-semibold text-foreground">{i.title}</span>
+                            <span className="block truncate text-[12px] text-foreground-muted">
+                              {i.kind === "comment" ? `${i.from ?? "Teacher"} commented` : (i.from ?? feedKindLabel(i.kind))}
+                              {i.course ? ` · ${friendlyCourseName(i.course.courseCode, i.course.name)}` : ""}
+                            </span>
+                          </span>
+                        </Link>
+                      </Collapse>
+                    ))}
+                  </RowList>
+                </SidePanel>
+              </Collapse>
+            )}
+
+          </AnimatePresence>
+          </div>
+          </motion.div>
+          )}
+          </AnimatePresence>
+        </aside>
       </div>
     </div>
+  );
+}
+
+/** The rail's top card: the next seven days (tap one to jump to it in the
+ * list) and how much of this week is done, as one filling line. */
+function WeekGlance({ days, left, done, onPick }: { days: StripDay[]; left: number; done: number; onPick: (iso: string) => void }) {
+  const total = left + done;
+  return (
+    <section aria-label="Your week" className="glass shrink-0 rounded-[var(--radius-xl)] px-3 pb-3 pt-3.5 @max-[68rem]/today:hidden">
+      <div className="flex items-baseline justify-between gap-3 px-1.5">
+        <h2 className="text-[14px] font-semibold text-foreground">This week</h2>
+        <p className="text-[13px] tabular-nums text-foreground-muted">
+          {total === 0 ? "Nothing due" : left === 0 ? "All done" : <><span className="font-semibold text-foreground"><AnimatedNumber value={left} /></span> left · {done} done</>}
+        </p>
+      </div>
+      <div className="mt-2">
+        <WeekStrip days={days} onPick={onPick} />
+      </div>
+      {total > 0 && (
+        <div className="mx-1.5 mt-2 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
+          <motion.div className={cn("h-full origin-left rounded-full", left === 0 ? "bg-success" : "bg-accent")} initial={false} animate={{ scaleX: done / total }} transition={{ duration: 0.6, ease: CALM_EASE }} />
+        </div>
+      )}
+    </section>
   );
 }
 
