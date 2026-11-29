@@ -55,15 +55,21 @@ export function LandingAurora() {
 
 export function LandingTopNav() {
   const [scrolled, setScrolled] = useState(false);
+  // Over the night chapter the capsule turns to dark glass so it stays readable.
+  const [night, setNight] = useState(false);
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 24);
+    const on = () => {
+      setScrolled(window.scrollY > 24);
+      const dark = document.querySelector(".lp-dark")?.getBoundingClientRect();
+      setNight(!!dark && dark.top < 40 && dark.bottom > 40);
+    };
     on();
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
   return (
     <header className={cn("lp-nav", scrolled && "is-scrolled")}>
-      <div className="lp-nav-in lg" onPointerMove={sheen}>
+      <div className={cn("lp-nav-in lg", night && "lg-dark is-night")} onPointerMove={sheen}>
         <Link href="/" className="lp-wordmark" aria-label="Docket home"><DocketMark size={24} /> Docket</Link>
         <nav className="lp-nav-links" aria-label="Sections">
           <a href="#features">Features</a>
@@ -585,7 +591,7 @@ export function LandingClose() {
         <Rise delay={120}><p className="lp-sub mx-auto">Find your school, make an account, click once on Canvas.</p></Rise>
         <Rise delay={180} className="lp-finder lg" onPointerMove={sheen}>
           <div className="lp-finder-field">
-            <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-black/40" />
+            <Search className="lp-finder-icon size-[18px]" />
             <input value={picked ? picked.name : q} onChange={(e) => { setPicked(null); setQ(e.target.value); }} placeholder="Find your school" aria-label="School name" autoComplete="off" />
             <button type="button" onClick={start} className="lp-btn lp-btn-blue lp-btn-sm lp-finder-go">{picked ? "Start" : "Get Docket free"} <ArrowRight className="size-4" /></button>
           </div>
