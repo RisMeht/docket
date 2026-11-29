@@ -1277,3 +1277,13 @@ Rishaan approved two more nullable `Task` columns, added on demand by `src/lib/t
 - **Task window**: Status segment at the top of Details, an "In progress" chip in the header, and a Links card (`LinksEditor` in `src/components/task/task-links.tsx`, shared with quick add). Duplicate and repeat copy links.
 - **Elsewhere**: task rows show In progress and a link count; a class page lists your open tasks for it in "Your tasks" (only when there are some); What's next names a task's class ("Your task · CS 101"). Reminder choices moved to `src/lib/task-reminders.ts`.
 - Not added on purpose: tags (Lists already do this) and file uploads (there's no file storage).
+
+## Nov 29, 2026: phone overhaul (Claude)
+
+Rishaan asked for a ground-up phone rebuild (layout, iPhone safe areas and the Home Screen app, real performance work, app feel). It lands on `redesign` in phases:
+
+1. **Phone foundations** (this PR): `src/styles/mobile.css` + `src/lib/safe-area.ts` + `src/components/viewport-sync.tsx`. Every `DialogContent` is a bottom sheet on phones (grabber, swipe down to close via `ui/use-sheet-drag.ts`, never taller than the space under the status bar, rides on top of the keyboard); `phone="full"` (writer) and `phone="top"` (search) for the others. Menus/popovers/selects/tooltips get safe-area collision padding. The tour card, guide ceremony and test badge keep clear of the Dynamic Island. Wallpaper drift is off on phones (it re-blurred every glass card every frame). Rules are in `docs/DESIGN-SYSTEM.md` section 7.
+2. Phone performance (lazy overlays, avatar art, icons).
+3. Phone navigation and page layouts.
+
+Testing a Home Screen iPhone in Playwright: viewport 393x852 and override `--sat: 59px; --sab: 34px` on `:root` (raw `env()` stays 0 in Chromium, which is why components should use the tokens).

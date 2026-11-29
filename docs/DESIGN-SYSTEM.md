@@ -143,6 +143,16 @@ Every window, sheet, menu and popover goes through `src/components/ui/dialog.tsx
 - Titles use `DialogTitle` (t-title2) and one sentence of `DialogDescription`. Put the primary action last in `DialogFooter`.
 - Don't stack pop-ups at launch. One announcement at a time, and never over a tour.
 
+### On phones (under 768px)
+
+Pop-ups are built for the iPhone first, including the installed Home Screen app where the page draws under the status bar and Dynamic Island. `src/styles/mobile.css` owns this.
+
+- Every window becomes a **sheet** by default: it rises from the bottom, can grow up to just under the status bar (never under the Dynamic Island), sits on top of the keyboard, shows a grabber and closes with a swipe down. Choose another presentation with the `phone` prop: `phone="full"` for editors and viewers that cover the screen (content stays inside the safe areas), `phone="top"` for search. Don't give a window `top-*`, `h-dvh` or `100dvh` sizes for phones; the sheet geometry ignores them on purpose.
+- A swipe only dismisses when everything under the finger is scrolled to the top, and it closes through Escape, so a window that refuses Escape (unsaved work) springs back. Mark anything that drags on its own with `data-no-sheet-drag`.
+- Menus, popovers, selects and tooltips get safe-area collision padding from `popperPadding()` (`src/lib/safe-area.ts`), so they flip or shrink before the status bar or home indicator.
+- Use the tokens, not raw `env()`: `--sat --sab --sal --sar` (safe areas), `--app-h` (the visible height, keyboard excluded), `--kb` (keyboard height), `--sheet-lift` (gap under a sheet). `html[data-standalone]` marks the Home Screen app and `html[data-keyboard]` an open keyboard. `ViewportSync` keeps `--app-h` and `--kb` live.
+- Anything custom and fixed (a full-screen layer, a tour card) pads its top by `var(--sat)` and its bottom by `var(--sab)`.
+
 ## 8. Components
 
 | Component | File | Notes |
