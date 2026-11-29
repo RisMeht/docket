@@ -41,7 +41,7 @@ export function Bar({ value, label, color, className, tall = true }: { value: nu
   );
 }
 
-/** A bordered card with a bold title and an uppercase link on the right. */
+/** A bordered card with a bold title and a link on the right. */
 export function Card({ title, action, onAction, children, className, extra }: { title?: React.ReactNode; action?: string; onAction?: () => void; children: React.ReactNode; className?: string; extra?: React.ReactNode }) {
   return (
     <section className={cn("glass rw-card p-4 sm:p-5", className)}>

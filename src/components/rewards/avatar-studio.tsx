@@ -3,13 +3,16 @@
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { motion } from "framer-motion";
-import { Check, Lock, RefreshCw, RotateCcw, Sparkles } from "@/components/icons";
+import { Check, Lock, RefreshCw, RotateCcw, Info } from "@/components/icons";
 import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { Gem } from "@/components/rewards/art";
 import { rarityClass, rarityName } from "@/components/rewards/item-art";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
-import { AVATAR_ITEMS, priceFor, type ShopItem } from "@/lib/rewards/catalog";
+import { SHOP, priceFor, type ShopItem } from "@/lib/rewards/catalog";
+
+/** Avatar pieces at their Rewards 3 prices (SHOP has the fixed tiers). */
+const AVATAR_ITEMS = SHOP.filter((i) => i.kind === "avatar" && !!i.part);
 import { BROWS, EYES, MOUTHS, DEFAULT_AVATAR, FREE, FREE_LABEL, HAIR_COLORS, PART_LABEL, SKINS, SUBJECTS, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
 import { playFx } from "@/lib/rewards/fx";
 import { useMe } from "@/lib/hooks";
@@ -224,7 +227,7 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
         </ul>
         )}
         <p className="flex items-center gap-1.5 px-1 text-[12px] text-foreground-muted">
-          <Sparkles className="size-3.5" /> Locked pieces come from finishing work: class collections and awards. Pieces in today&apos;s daily shop are on sale.
+          <Info className="size-3.5 shrink-0" /> Locked pieces are earned by finishing work, never bought.
         </p>
         <p className="px-1 text-[11px] text-foreground-subtle">Avatar art: Adventurer by Lisa Wischofsky (CC BY 4.0), via DiceBear. Item art: Microsoft Fluent Emoji (MIT).</p>
       </section>

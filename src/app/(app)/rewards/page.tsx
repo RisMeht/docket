@@ -6,7 +6,7 @@ import { DateTime } from "luxon";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
-import { Check, ArrowRight, ChevronLeft, HelpCircle, Settings, Sparkles, Target } from "@/components/icons";
+import { Check, ArrowRight, ChevronLeft, HelpCircle, Palette, Settings, Target } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
@@ -142,7 +142,7 @@ function Rewards() {
             itemClassName="px-2 py-2"
             options={[
               { value: "progress", label: <span className="flex items-center justify-center gap-1.5"><Target className="size-[18px]" weight={place === "progress" ? "bold" : "linear"} style={place === "progress" ? { color: "#f59e0b" } : undefined} /><span className="text-[14px] font-semibold">Progress</span>{gifts > 0 && <span className="grid min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[18px] text-white" aria-label={`${gifts} gifts waiting`}>{gifts}</span>}</span> },
-              { value: "style", label: <span className="flex items-center justify-center gap-1.5"><Sparkles className="size-[18px]" weight={place === "style" ? "bold" : "linear"} style={place === "style" ? { color: "#ec4899" } : undefined} /><span className="text-[14px] font-semibold">Style</span></span> },
+              { value: "style", label: <span className="flex items-center justify-center gap-1.5"><Palette className="size-[18px]" weight={place === "style" ? "bold" : "linear"} style={place === "style" ? { color: "#ec4899" } : undefined} /><span className="text-[14px] font-semibold">Style</span></span> },
             ]}
           />
           <div className="ml-auto flex items-center gap-0.5 max-[420px]:w-full max-[420px]:justify-between">

@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { DateTime } from "luxon";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Check, Clock, Copy, Crown, Gift, Lock, Mail, Megaphone, MessageSquare, Share, Sparkles, Users, Zap } from "@/components/icons";
+import { Check, Clock, Copy, Crown, Gift, Lock, Mail, Megaphone, MessageSquare, Send, Share, Users, Zap } from "@/components/icons";
 import { Flame, Gem } from "@/components/rewards/art";
 import { IconTile, RewardAvatar } from "@/components/rewards/parts";
 import { FLAME_SKINS, itemById } from "@/lib/rewards/catalog";
@@ -300,7 +300,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
       <section className="reward-glass reward-hero relative overflow-hidden rounded-[30px]" style={{ ["--hero" as string]: "var(--accent)" }}>
         <div className="relative grid lg:grid-cols-[minmax(0,1.4fr)_auto]">
           <div className="p-6 sm:p-8">
-            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-foreground-muted">Your invite</p>
+            <p className="text-[13px] font-semibold text-foreground-muted">Your invite</p>
             <h1 className="mt-2 text-[34px] font-bold leading-[1.02] tracking-[-0.04em] sm:text-[44px]">Bring a friend.<br />You both get {per} gems.</h1>
             <p className="mt-3 max-w-[46ch] text-[15px] leading-snug text-foreground-muted">Every friend who goes all in pays you both, moves you up the Ambassador ladder, and counts toward this month&apos;s prizes.</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -387,7 +387,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
           </div>
           {data.friends.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-[16px] bg-overlay-hover px-4 py-8 text-center">
-              <Sparkles className="size-6 text-accent" />
+              <Send className="size-6 text-accent" />
               <p className="max-w-[34ch] text-[14px] text-foreground-muted">Send your link to the group chat for one class. That&apos;s usually all it takes.</p>
             </div>
           ) : (

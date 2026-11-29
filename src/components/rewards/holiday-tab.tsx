@@ -121,7 +121,7 @@ export function Advent({ r }: { r: R }) {
                 )}
               >
                 <span className="text-[20px] font-bold tabular-nums leading-none">{d.n}</span>
-                <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.06em]">
+                <span className="mt-1 text-[11px] font-semibold">
                   {d.state === "claimed" ? <Check className="mx-auto size-3.5" weight="bold" /> : d.state === "ready" ? "Open" : d.state === "today" ? "Today" : d.state === "locked" ? <Lock className="mx-auto size-3" /> : "Missed"}
                 </span>
               </button>
