@@ -537,6 +537,15 @@
 }
 
 @theme inline {
+  /* Motion (one system, Nov 29 2026): every Tailwind transition utility
+     defaults to Docket's quick ease-out, and the named eases are the strong
+     curves from src/styles/liquid-glass.css, so transition-colors, ease-out
+     and friends match the rest of the app instead of CSS's weak defaults. */
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(.23, 1, .32, 1);
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-in: cubic-bezier(.55, 0, 1, .45);
   --color-background: var(--background);
   --color-background-elevated: var(--background-elevated);
   --color-surface: var(--surface);
@@ -4937,12 +4946,14 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 
 .menu-surface[data-state] { transition:opacity var(--motion-menu) var(--motion-ease), scale var(--motion-menu) var(--motion-ease); }
 .menu-surface[data-state="open"] { opacity:1; scale:1; animation:none; }
-.menu-surface[data-state="closed"] { opacity:0; scale:.995; transition:opacity 110ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-menuExit) var(--motion-ease); animation:menu-retain var(--motion-menuExit) linear both; }
+.menu-surface[data-state="closed"] { opacity:0; scale:.97; transition:opacity 110ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-menuExit) var(--motion-ease); animation:menu-retain var(--motion-menuExit) linear both; }
 @keyframes menu-retain { from { --docket-presence:0; } to { --docket-presence:1; } }
 /* Popovers turn solid fast (from half) and only their growth takes time,
    so the page doesn't show through their glass while they open. */
-.menu-surface[data-state="open"] { transition: opacity 90ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-menu) var(--motion-ease); }
-@starting-style { .menu-surface[data-state="open"] { opacity:.5; scale:.985; } }
+.menu-surface[data-state="open"] { transition: opacity 90ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--m-spring-dur) var(--m-spring); }
+/* Menus grow out of their trigger (Radix sets the origin) on the default
+   spring, from .95 so the growth reads; .985 looked like a plain fade. */
+@starting-style { .menu-surface[data-state="open"] { opacity:.5; scale:.95; } }
 @media(prefers-reduced-motion:reduce) { .menu-surface[data-state] { transition-duration:1ms!important; animation-duration:1ms!important; scale:1!important; } }
 
 .writer-body { display:flex; flex-direction:column; }
@@ -5453,11 +5464,14 @@ html[data-perf="lite"] .animate-pulse.bg-overlay-hover { -webkit-backdrop-filter
 
 
 /* Customize opens as a side panel (DialogContent variant="panel"). */
-@keyframes panel-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
-@keyframes panel-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(28px); } }
+@keyframes panel-in { from { opacity: .5; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes panel-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(32px); } }
 @media (max-width: 767px) {
-  @keyframes panel-in { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
-  @keyframes panel-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(40px); } }
+  /* On phones the panel is a sheet: it rises from the bottom edge and goes
+     back the way it came, solid the whole way (a fade showed the page
+     through its glass). */
+  @keyframes panel-in { from { transform: translateY(calc(100% + 16px)); } to { transform: none; } }
+  @keyframes panel-out { from { transform: none; } to { transform: translateY(calc(100% + 16px)); } }
 }
 @media (prefers-reduced-motion: reduce) {
   @keyframes panel-in { from { opacity: 0; } to { opacity: 1; } }
@@ -5818,7 +5832,7 @@ html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { 
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
   transform: translateX(0);
   transition:
-    transform 340ms cubic-bezier(0.34, 1.3, 0.5, 1),
+    transform var(--m-spring-dur) var(--m-spring-bounce),
     width 200ms cubic-bezier(0.32, 0.72, 0, 1);
   will-change: transform;
 }
@@ -6100,3 +6114,7 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
   background: color-mix(in srgb, var(--class) 7%, var(--lg-fill-platter, transparent));
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--class) 18%, transparent);
 }
+
+/* Press feedback for Tailwind active:scale-* controls: the press lands at
+   once and the release takes the normal time, like .ui-button. */
+[class*="active:scale-"]:active { transition-duration: 90ms; }

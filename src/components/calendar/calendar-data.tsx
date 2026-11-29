@@ -258,7 +258,7 @@ export function AgendaList({
             onClick={i.due.onOpen}
             onKeyDown={(e) => e.key === "Enter" && i.due!.onOpen()}
             className={cn(
-              "agenda-row group flex cursor-pointer items-start gap-2 rounded-[12px] px-2 py-1.5 transition-[background-color,transform] hover:bg-overlay-hover active:scale-[0.985]",
+              "agenda-row group flex cursor-pointer items-start gap-2 rounded-[12px] px-2 py-1.5 transition-[background-color,transform,scale] hover:bg-overlay-hover active:scale-[0.985]",
               i.due.done && "opacity-60"
             )}
           >

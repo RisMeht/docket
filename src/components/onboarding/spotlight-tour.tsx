@@ -466,7 +466,7 @@ function Welcome() {
                 title={locked(c) ? "Always included" : undefined}
                 onClick={() => !locked(c) && toggle(c.id)}
                 className={cn(
-                  "glass-control flex w-full items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[opacity,transform] duration-200 active:scale-[0.99]",
+                  "glass-control flex w-full items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[opacity,transform,scale] duration-200 active:scale-[0.99]",
                   !on && "opacity-60",
                   locked(c) && "cursor-default active:scale-100"
                 )}
@@ -495,7 +495,7 @@ function Welcome() {
           
           onClick={() => begin([...picked], { only: returning })}
           disabled={plan.length === 0}
-          className="glass-tint flex h-11 items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-accent-foreground transition-[transform,opacity] active:scale-[0.98] disabled:opacity-50"
+          className="glass-tint flex h-11 items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-accent-foreground transition-[transform,scale,opacity] active:scale-[0.98] disabled:opacity-50"
         >
           Show me around <span className="font-medium opacity-80">· {time}</span>
         </button>

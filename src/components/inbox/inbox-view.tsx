@@ -57,7 +57,7 @@ function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; act
     <button
       onClick={onOpen}
       className={cn(
-        "relative flex w-full items-start gap-3 rounded-[var(--radius-md)] px-3 py-3 text-left transition-[background-color,transform] duration-200 active:scale-[0.985]",
+        "relative flex w-full items-start gap-3 rounded-[var(--radius-md)] px-3 py-3 text-left transition-[background-color,transform,scale] duration-200 active:scale-[0.985]",
         !active && "hover:bg-overlay-hover"
       )}
     >

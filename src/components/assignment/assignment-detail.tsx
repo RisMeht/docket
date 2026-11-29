@@ -554,7 +554,7 @@ export function AssignmentDetail({
                     href={assignment.htmlUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="glass-tint flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+                    className="glass-tint flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.98]"
                   >
                     Open in Canvas <ExternalLink className="size-4" />
                   </a>

@@ -677,7 +677,7 @@ function StepRow({
         onClick={onToggle}
         aria-label={step.done ? "Mark step not done" : "Mark step done"}
         className={cn(
-          "flex size-[20px] shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color,transform] duration-200 active:scale-90",
+          "flex size-[20px] shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color,transform,scale] duration-200 active:scale-90",
           step.done ? "border-success bg-success text-white" : "border-border-strong hover:border-success"
         )}
       >

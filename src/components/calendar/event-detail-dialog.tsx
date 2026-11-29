@@ -93,7 +93,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
               <button
                 onClick={due.onToggle}
                 className={cn(
-                  "flex h-10 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold transition-[filter,transform,background-color] active:scale-[0.97]",
+                  "flex h-10 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold transition-[filter,transform,scale,background-color] active:scale-[0.97]",
                   due.done ? "glass-control text-foreground-muted" : "bg-success text-white hover:brightness-105"
                 )}
               >
@@ -101,7 +101,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
               </button>
               <button
                 onClick={due.onOpen}
-                className="glass-tint flex h-10 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+                className="glass-tint flex h-10 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.97]"
               >
                 Open <ArrowUpRight className="size-4" />
               </button>
@@ -147,7 +147,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
             {item.docket && (
               <button
                 onClick={item.docket.onEdit}
-                className="glass-tint mt-1 flex h-10 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+                className="glass-tint mt-1 flex h-10 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.98]"
               >
                 <PenLine className="size-4" /> Edit or delete
               </button>
@@ -198,7 +198,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass-tint mt-1 flex h-10 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+                className="glass-tint mt-1 flex h-10 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.98]"
               >
                 Open in {opensIn} <ExternalLink className="size-4" />
               </a>

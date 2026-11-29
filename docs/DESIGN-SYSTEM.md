@@ -122,6 +122,8 @@ Presets: `MATERIALIZE` (glass that appears: opacity, scale and blur together), `
 Rules:
 
 - Press feedback is instant: buttons scale to 0.96 on pointer-down (handled globally by `.ui-button`, `.glass-tint`, `.glass-control`). Don't add your own.
+- Tailwind transitions default to 160ms on Docket's ease-out (`--default-transition-*` in globals.css), and `ease-out`/`ease-in-out` are the strong curves. Tailwind's `active:scale-*` and `hover:scale-*` use the CSS `scale` property, so a custom `transition-[...]` list must name `scale` (naming only `transform` leaves the press snapping).
+- Menus and popovers grow from .95 at their trigger on the default spring. Panels (`variant="panel"`) slide from the right on desktop and rise as a solid sheet on phones; they never zoom like windows.
 - Exits are shorter and quieter than entrances (`--m-exit`, 180ms).
 - Menus and popovers grow from their trigger. Windows rise from 0.94 and settle. Sheets slide from their edge and leave the same way.
 - Never animate from `scale(0)`. Never `transition: all`. Animate `transform`, `opacity` and `filter`.

@@ -280,7 +280,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                   key={idea.template}
                   onClick={() => applyTemplate(t)}
                   className={cn(
-                    "flex items-start gap-3 rounded-[18px] border p-3.5 text-left transition-[border-color,background-color,transform] duration-200 active:scale-[0.98]",
+                    "flex items-start gap-3 rounded-[18px] border p-3.5 text-left transition-[border-color,background-color,transform,scale] duration-200 active:scale-[0.98]",
                     activeTemplate === t.id ? "border-accent bg-accent-soft" : "border-border/70 bg-surface hover:border-border-strong"
                   )}
                 >
@@ -313,7 +313,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
               key={t.id}
               onClick={() => applyTemplate(t)}
               className={cn(
-                "group flex w-[188px] shrink-0 flex-col gap-2 rounded-[18px] border p-3.5 text-left transition-[border-color,background-color,transform] duration-200 active:scale-[0.98]",
+                "group flex w-[188px] shrink-0 flex-col gap-2 rounded-[18px] border p-3.5 text-left transition-[border-color,background-color,transform,scale] duration-200 active:scale-[0.98]",
                 activeTemplate === t.id ? "border-accent bg-accent-soft" : "border-border/70 bg-surface hover:border-border-strong"
               )}
             >
