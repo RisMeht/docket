@@ -303,6 +303,7 @@ export function AgentLauncher() {
         {shown && (
           <motion.div
             key="assistant"
+            data-tour="assistant-panel"
             role="dialog"
             aria-label="Docket assistant"
             aria-modal={false}

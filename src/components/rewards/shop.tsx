@@ -61,6 +61,7 @@ import {
 import type { useRewards } from "@/lib/use-rewards";
 
 type R = ReturnType<typeof useRewards>;
+import { perkFor } from "@/lib/rewards/pets";
 
 export type Market = {
   drop: { id: string; name: string; tagline: string; starts: string; ends: string; open: boolean; early: boolean } | null;
@@ -84,8 +85,8 @@ const KINDS: { id: string; label: string; hint: string; kinds: ShopItem["kind"][
   { id: "avatar", label: "Avatar", hint: "Hair, outfits, hats, extras and backgrounds for your avatar. Some can only be earned.", kinds: ["avatar"] },
   { id: "profile", label: "Your profile", hint: "How you look to friends and in your League: icon, frame, banner, name style, title and streak flame.", kinds: ["icon", "frame", "banner", "namestyle", "title", "flame"] },
   { id: "celebrate", label: "Celebrations", hint: "What plays when you check something off: an effect on screen and a sound.", kinds: ["effect", "sound"] },
-  { id: "background", label: "Backgrounds", hint: "Your workspace behind everything: a theme scene and a soft glow.", kinds: ["theme", "glow"] },
-  { id: "pet", label: "Companions", hint: "A pet that grows as you finish work and sits next to your name.", kinds: ["pet"] },
+  { id: "background", label: "Backgrounds", hint: "Your workspace behind everything: a theme scene and a glow that lights your Today card.", kinds: ["theme", "glow"] },
+  { id: "pet", label: "Companions", hint: "A companion that grows as you finish work and pays a real gem perk while it's out with you.", kinds: ["pet"] },
   { id: "useful", label: "Useful", hint: "Streak freezes, perks and boosts. The only things here that do more than look nice.", kinds: ["freeze", "perk", "boost", "mystery"] },
 ];
 /** The four look groups, one page with a chip each. */
@@ -373,6 +374,7 @@ function Tile({ item, ctx, className, big }: { item: ShopItem; ctx: TileCtx; cla
             </span>
             {status && <span className={cn("truncate", owned ? "text-accent" : "text-foreground-muted")}>{status}</span>}
           </span>
+          {item.kind === "pet" && perkFor(item.id) && <span className="truncate text-[11px] font-semibold text-foreground-muted">Perk: {perkFor(item.id)!.name}</span>}
         </span>
       </button>
     </li>
@@ -884,6 +886,8 @@ function ItemSheet(props: {
             {i.rarity && <li className="flex items-center gap-2"><Crown className="size-4" /> Worth {RARITY[i.rarity].points} collection points.</li>}
           </ul>
 
+          {i.kind === "pet" && <PerkBox id={i.id} current={owned && eq.pet === i.id ? r.companion : null} />}
+
           {showsOnYou && (
             <div className="relative mt-4 flex items-center gap-3 overflow-hidden rounded-[18px] bg-overlay-hover p-3" style={i.kind === "banner" || eq.banner ? { background: BANNERS[i.kind === "banner" ? i.id : eq.banner!] } : undefined}>
               <RewardAvatar initials={initials} icon={i.kind === "icon" ? i.id : eq.icon} frame={i.kind === "frame" ? i.id : eq.frame} className="size-12" />
@@ -908,6 +912,30 @@ function ItemSheet(props: {
   );
 }
 
+
+/** A companion's perk, stage by stage, with the stage it's at now. */
+function PerkBox({ id, current }: { id: string; current: R["companion"] }) {
+  const perk = perkFor(id);
+  if (!perk) return null;
+  const names = ["Hatchling", "Growing", "Grown"];
+  return (
+    <div className="mt-4 rounded-[18px] bg-overlay-hover p-3.5">
+      <p className="flex items-center gap-2 text-[14px] font-bold text-foreground">
+        <Sparkles className="size-4 text-accent" /> Perk: {perk.name}
+        {current && current.level > 0 && <span className="ml-auto text-[12px] font-semibold tabular-nums text-foreground-muted">{current.gems.week} gems this week</span>}
+      </p>
+      <ul className="mt-2 flex flex-col gap-1 text-[13px]">
+        {perk.lines.map((l, n) => (
+          <li key={n} className={cn("flex gap-2", current && current.level === n + 1 ? "font-semibold text-foreground" : "text-foreground-muted")}>
+            <span className="w-[74px] shrink-0">{names[n]}</span>
+            <span className="min-w-0">{l}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[12px] text-foreground-muted">Starts as an egg and hatches after 100 XP. Pays only while it&apos;s out with you, up to {perk.cap} gems a day. Extra gems never change your level or league.</p>
+    </div>
+  );
+}
 
 /** Send this piece to someone: search, pick, pay full price. */
 function GiftBox({ item, canAfford, busy, onGift }: { item: ShopItem; canAfford: boolean; busy: boolean; onGift: (i: ShopItem, to: string, who: string) => Promise<boolean> }) {

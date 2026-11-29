@@ -168,7 +168,52 @@ export const FLAME_SKINS: Record<string, { c: string; b: string; a: string; end:
   "flame-8bit": { c: "#f0fdf4", b: "#22c55e", a: "#bbf7d0", end: "#14532d" },
 };
 
-/** Today card glows (the soft color in the greeting card's corner). */
+/**
+ * Glows, redesigned (Nov 29): each glow is three colours of light, not a
+ * blob. They drift as a slow aurora across the Today card, catch its top
+ * edge as a lit line and cast a soft coloured light under the card. Rare
+ * glows add a soft glint along the edge, Epic and up breathe slowly.
+ * See glow-light.tsx and the "Glows" block in globals.css.
+ */
+export const GLOW_LIGHTS: Record<string, [string, string, string]> = {
+  "glow-mint": ["#6ee7b7", "#a7f3d0", "#5eead4"],
+  "glow-rose": ["#fb7185", "#e879f9", "#f9a8d4"],
+  "glow-sunset": ["#fb923c", "#f43f5e", "#fbbf24"],
+  "glow-aurora": ["#34d399", "#38bdf8", "#a78bfa"],
+  "glow-midnight": ["#818cf8", "#6366f1", "#3b82f6"],
+  "glow-peach": ["#fdba74", "#fca5a5", "#fde68a"],
+  "glow-ocean": ["#22d3ee", "#2563eb", "#38bdf8"],
+  "glow-lavender": ["#c4b5fd", "#f472b6", "#a78bfa"],
+  "glow-forest": ["#4ade80", "#15803d", "#a3e635"],
+  "glow-candy": ["#f472b6", "#7dd3fc", "#c4b5fd"],
+  "glow-gold": ["#facc15", "#d97706", "#fde68a"],
+  "glow-guide": ["#fbbf24", "#fff7d6", "#f59e0b"],
+  "glow-rising": ["#7dd3fc", "#f0f9ff", "#0ea5e9"],
+  "glow-og": ["#a78bfa", "#fbbf24", "#7c3aed"],
+  "glow-snowfall": ["#f8fafc", "#bae6fd", "#7dd3fc"],
+  "glow-hoarfrost": ["#e2e8f0", "#94a3b8", "#bae6fd"],
+  "glow-library": ["#fdba74", "#b45309", "#fcd34d"],
+  "glow-countdown": ["#fcd34d", "#8b5cf6", "#f0abfc"],
+  "glow-polar": ["#34d399", "#1d4ed8", "#22d3ee"],
+  "glow-lamplight": ["#fde68a", "#16a34a", "#f59e0b"],
+  "glow-reactor": ["#bef264", "#0d9488", "#4ade80"],
+  "glow-goldenhour": ["#fdba74", "#f472b6", "#9333ea"],
+  "glow-stage": ["#f0abfc", "#c026d3", "#818cf8"],
+  "glow-pond": ["#99f6e4", "#0f766e", "#fbcfe8"],
+  "glow-crt": ["#67e8f9", "#34d399", "#0ea5e9"],
+  "glow-northstar": ["#ffffff", "#bfdbfe", "#6366f1"],
+};
+export type GlowTier = "soft" | "shimmer" | "radiant";
+/** How much a glow does: common soft, rare shimmers, epic and up radiant. */
+export function glowTier(item: ShopItem | undefined): GlowTier {
+  if (!item) return "soft";
+  const r = rarityOf(item);
+  if (r === "common") return "soft";
+  if (r === "rare") return "shimmer";
+  return "radiant";
+}
+
+/** Old flat gradients, kept for small swatches. */
 export const GLOWS: Record<string, string> = {
   "glow-aurora": "radial-gradient(circle at 70% 30%, rgba(52,211,153,0.55), rgba(56,189,248,0.4) 45%, transparent 70%)",
   "glow-sunset": "radial-gradient(circle at 70% 30%, rgba(251,146,60,0.6), rgba(244,63,94,0.4) 50%, transparent 72%)",
@@ -960,6 +1005,9 @@ export interface RewardPrefs {
   wishlist?: string[];
   /** For each companion: the XP they had when it was adopted. */
   pets?: Record<string, number>;
+  /** Which companion was out with you and since when (perks pay only while
+   * one is out). Written by the server on equip; see lib/rewards/pets.ts. */
+  petLog?: { id: string | null; at: string }[];
   /** Gem Rush windows. */
   boosts?: { start: string; end: string }[];
   /** Docket Pass progress for the current season. */

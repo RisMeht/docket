@@ -14,7 +14,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useLeague } from "@/lib/use-league";
 import { useInviteGems } from "@/lib/use-invite-gems";
 import { LEAGUES, RULES, type BadgeStatus } from "@/lib/rewards/engine";
-import { BANNERS, GLOWS, itemById } from "@/lib/rewards/catalog";
+import { BANNERS, itemById } from "@/lib/rewards/catalog";
+import { GlowLight } from "@/components/rewards/glow-light";
 import { nameStyle } from "@/components/rewards/item-art";
 import { moodFor, stageFor } from "@/lib/rewards/pets";
 import { SEASON, passState } from "@/lib/rewards/pass";
@@ -398,13 +399,28 @@ export function QuestsPage({ r, go, name }: { r: R; go: Go; name: string }) {
               <p className="text-[15px] font-bold text-foreground">{petStage.name}</p>
               {petStage.next ? (
                 <>
-                  <Bar value={petStage.into} label={`${(petStage.next.at - petSince).toLocaleString()} XP to grow`} className="mt-2" />
+                  <Bar value={petStage.into} label={`${(petStage.next.at - petSince).toLocaleString()} XP to ${petStage.stage === "egg" ? "hatch" : "grow"}`} className="mt-2" />
                 </>
               ) : (
-                <p className="text-[14px] text-foreground-muted">Fully grown. It stays by your name.</p>
+                <p className="text-[14px] text-foreground-muted">Fully grown. Its perk is as strong as it gets.</p>
               )}
             </div>
           </div>
+          {r.companion && (
+            <div className="mt-4 flex items-start gap-3 rounded-[16px] bg-overlay-hover p-3">
+              <Gem className="mt-0.5 size-5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-bold text-foreground">{r.companion.perk.name}</p>
+                <p className="text-[13px] text-foreground-muted">{r.companion.perkLine}</p>
+              </div>
+              {r.companion.level > 0 && (
+                <p className="shrink-0 text-right text-[12px] text-foreground-muted">
+                  <span className="block text-[17px] font-bold tabular-nums text-foreground">{r.companion.gems.week}</span>
+                  this week
+                </p>
+              )}
+            </div>
+          )}
         </Card>
       )}
     </div>
@@ -471,7 +487,8 @@ export function ProfilePage({ r, go, name }: { r: R; go: Go; name: string; initi
       {/* Who you are: one card. Your avatar large, name, title, numbers and
           pinned awards, the way a friend sees you. */}
       <section className={cn("glass rw-card relative grid gap-5 overflow-hidden p-4 sm:p-5 @min-[44rem]/rw:grid-cols-[240px_minmax(0,1fr)]", eq.banner && "pt-12 sm:pt-12")}>
-        {eq.banner && <span aria-hidden className="absolute inset-x-0 top-0 h-[84px]" style={{ background: BANNERS[eq.banner] }}>{eq.glow && <span className="absolute inset-0 opacity-70" style={{ background: GLOWS[eq.glow] }} />}</span>}
+        {eq.glow && <GlowLight id={eq.glow} />}
+        {eq.banner && <span aria-hidden className="absolute inset-x-0 top-0 h-[84px]" style={{ background: BANNERS[eq.banner] }} />}
         <div className="relative">
           <button type="button" onClick={() => go("avatar")} className="group block w-full overflow-hidden rounded-[26px] @max-[44rem]/rw:mx-auto @max-[44rem]/rw:max-w-[220px]" aria-label="Dress your avatar">
             <AvatarArt config={r.avatar} className={cn("aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]", !r.avatar && "opacity-60 grayscale")} />

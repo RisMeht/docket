@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { MomentStack, type Moment } from "@/components/rewards/moments";
 import { LevelShield } from "@/components/rewards/art";
-import { FLAME_SKINS, GLOWS, SHOP } from "@/lib/rewards/catalog";
+import { FLAME_SKINS, GLOW_LIGHTS, SHOP } from "@/lib/rewards/catalog";
+import { tierFor } from "@/components/rewards/glow-light";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useRewards } from "@/lib/use-rewards";
@@ -31,6 +32,7 @@ export function XpWatcher() {
   const league = useLeague(rewards.enabled && !rewards.shared);
   useLeagueSync(progress?.earned, !!league.league?.joined, league.sync);
   const prev = useRef<{ earned: number; at: number } | null>(null);
+  const flareTimer = useRef<number | undefined>(undefined);
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const shownLevel = useLastDefined(levelUp);
   const [moments, setMoments] = useState<Moment[]>([]);
@@ -40,7 +42,17 @@ export function XpWatcher() {
 
   // XP shows up quietly in the greeting card (it counts up, with a small
   // "+10" beside it); nothing pops over the page.
-  const announce = (xp: number) => window.dispatchEvent(new CustomEvent("docket:xp", { detail: { xp } }));
+  const announce = (xp: number) => {
+    window.dispatchEvent(new CustomEvent("docket:xp", { detail: { xp } }));
+    // An equipped glow brightens for a moment when work earns XP.
+    const root = document.documentElement;
+    if (!root.hasAttribute("data-glow")) return;
+    root.removeAttribute("data-glow-flare");
+    void root.offsetWidth; // restart the flare if two land close together
+    root.setAttribute("data-glow-flare", "");
+    window.clearTimeout(flareTimer.current);
+    flareTimer.current = window.setTimeout(() => root.removeAttribute("data-glow-flare"), 1600);
+  };
 
   // What's equipped is applied once, on <html>, for the CSS and the art.
   const on = rewards.enabled;
@@ -60,12 +72,15 @@ export function XpWatcher() {
       if (v) root.style.setProperty(k, v);
       else root.style.removeProperty(k);
     }
-    if (glow && GLOWS[glow]) {
+    const light = glow ? GLOW_LIGHTS[glow] : null;
+    if (glow && light) {
       root.setAttribute("data-glow", glow);
-      root.style.setProperty("--glow-bg", GLOWS[glow]);
+      root.setAttribute("data-glow-tier", tierFor(glow));
+      light.forEach((c, i) => root.style.setProperty(`--gl-${i + 1}`, c));
     } else {
       root.removeAttribute("data-glow");
-      root.style.removeProperty("--glow-bg");
+      root.removeAttribute("data-glow-tier");
+      for (const i of [1, 2, 3]) root.style.removeProperty(`--gl-${i}`);
     }
     if (calm) root.setAttribute("data-calm", "");
     else root.removeAttribute("data-calm");

@@ -17,7 +17,8 @@ import { CALM_EASE } from "@/lib/motion";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { RETIRED_SCENES } from "@/lib/theme-scenes";
-import { BANNERS, GLOWS, RARITIES, RARITY, RETIRED_SHOP_ITEMS, SETS, SHOP, SLOT_KIND, itemById, setPieces, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { GlowLight } from "@/components/rewards/glow-light";
+import { BANNERS, RARITIES, RARITY, RETIRED_SHOP_ITEMS, SETS, SHOP, SLOT_KIND, itemById, setPieces, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import type { useRewards } from "@/lib/use-rewards";
 
 type R = ReturnType<typeof useRewards>;
@@ -27,12 +28,12 @@ const SLOTS: { slot: Slot; title: string; hint: string }[] = [
   { slot: "frame", title: "Frame", hint: "The ring around it" },
   { slot: "title", title: "Title", hint: "Under your name" },
   { slot: "flame", title: "Flame", hint: "Your streak flame" },
-  { slot: "glow", title: "Glow", hint: "On your Today card" },
+  { slot: "glow", title: "Glow", hint: "Light across your Today card" },
   { slot: "effect", title: "Effect", hint: "When you finish work" },
   { slot: "sound", title: "Sound", hint: "When you finish work" },
   { slot: "banner", title: "Banner", hint: "Behind your league row" },
   { slot: "namestyle", title: "Name style", hint: "Your name's color" },
-  { slot: "pet", title: "Companion", hint: "Lives on your Summary" },
+  { slot: "pet", title: "Companion", hint: "Pays its perk while it is out" },
 ];
 /** Slots grouped by where they show up. */
 const LOADOUT_GROUPS: { title: string; slots: Slot[] }[] = [
@@ -96,8 +97,8 @@ export function Collection({ r, initials, name, goShop }: { r: R; initials: stri
   return (
     <div className="flex flex-col gap-4">
       {/* Your look and your numbers */}
-      <section className="reward-glass relative grid gap-5 overflow-hidden rounded-[28px] p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        {eq.glow && <span aria-hidden className="pointer-events-none absolute inset-0 opacity-70" style={{ background: GLOWS[eq.glow] }} />}
+      <section className="reward-glass relative isolate grid gap-5 overflow-hidden rounded-[28px] p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        {eq.glow && <GlowLight id={eq.glow} />}
         <div className="relative flex flex-col gap-3">
           <div className="relative overflow-hidden rounded-[22px] p-4" style={{ background: eq.banner ? BANNERS[eq.banner] : "var(--overlay-hover)" }}>
             <div className="flex items-center gap-4">

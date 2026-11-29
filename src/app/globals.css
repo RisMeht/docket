@@ -2868,12 +2868,6 @@ html[data-perf="lite"] .scene-picture {
     transform: translateY(0.25em);
   }
 }
-.heading-glow {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
-}
-:root[data-theme="dark"] .heading-glow {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 28%, transparent), transparent);
-}
 @media (prefers-reduced-motion: reduce) {
   .heading-in { animation: none; }
 }
@@ -4742,8 +4736,6 @@ html[data-calm] .reward-avatar::before { animation: none; }
   100% { opacity: 0; transform: rotate(var(--a)) translateY(-31px) scale(0.7); }
 }
 
-/* Today card glow (Rewards shop). */
-html[data-glow] .heading-glow { background: var(--glow-bg) !important; opacity: 0.9; }
 
 /* Shop: richer stages */
 .shop-tile[data-kind="perk"] { grid-column: span 2; }
@@ -5029,8 +5021,8 @@ html[data-fx] .check-burst .check-spark { display: none !important; }
    - presses answer with a small scale (scale, not transform, so it never
      fights framer-motion);
    - cards cast a faint shadow instead of a big soft one;
-   - headings lose the blurred accent wash (a bought Today glow still
-     shows, see html[data-glow]);
+   - headings lose the blurred accent wash (a bought glow still shows,
+     see the Glows block);
    - nothing bounces in on page load.
    ============================================================ */
 .glass-tint,
@@ -5069,9 +5061,6 @@ html[data-fx] .check-burst .check-spark { display: none !important; }
 }
 :root:not([data-theme="dark"]) {
   --glass-shadow: 0 1px 2px rgba(15, 15, 15, 0.05), 0 6px 18px -10px rgba(15, 15, 15, 0.14);
-}
-.heading-glow {
-  background: none;
 }
 .new-task-btn {
   animation: none;
@@ -6309,3 +6298,156 @@ html[data-theme="dark"][data-material]:not([data-perf="lite"]):not([data-panels=
     0 0 0 1px var(--background),
     0 4px 10px -6px rgba(15, 23, 42, 0.35);
 }
+/* ============================================================
+   Glows (Rewards shop), redesigned Nov 29. A glow is coloured light on
+   the glass, not a blob in the corner:
+   - .gl-aurora: three soft pools of the glow's colours drifting slowly
+     behind the content (transform only, no blur filter);
+   - .gl-edge: a lit line where the light catches the card's top edge,
+     with a faint wash falling from it;
+   - a soft coloured light cast under the card (box-shadow);
+   - rare glows run a soft glint along the edge every few seconds, epic
+     and up also breathe slowly. Nothing else moves: it should feel like
+     light on glass, never a particle effect.
+   Colours come from --gl-1/2/3: on <html> for the equipped glow
+   (xp-watcher.tsx), inline for previews (glow-light.tsx). Earning XP
+   flares it for a moment (html[data-glow-flare]).
+   ============================================================ */
+.glow-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  --gl-a: 0.6;
+}
+:root[data-theme="dark"] .glow-light { --gl-a: 0.72; }
+/* On page headings it only shows while a glow is equipped. */
+.page-heading > .glow-light:not([data-tier]) { display: none; }
+html[data-glow] .page-heading > .glow-light:not([data-tier]) { display: block; }
+html[data-glow] .page-heading.has-glow {
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-rim-strong),
+    inset 0 14px 22px -18px var(--glass-highlight),
+    inset 0 -1px 0 0 var(--glass-rim-weak),
+    inset 0 -12px 18px -16px var(--glass-depth),
+    var(--glass-shadow),
+    0 22px 46px -30px color-mix(in srgb, var(--gl-2) 70%, transparent),
+    0 10px 34px -24px color-mix(in srgb, var(--gl-1) 60%, transparent);
+}
+.gl-aurora {
+  position: absolute;
+  inset: -40% -25%;
+  opacity: var(--gl-a);
+  background:
+    radial-gradient(34% 58% at 76% 22%, color-mix(in srgb, var(--gl-1) 70%, transparent), transparent 70%),
+    radial-gradient(30% 50% at 52% 4%, color-mix(in srgb, var(--gl-2) 55%, transparent), transparent 72%),
+    radial-gradient(26% 46% at 94% 64%, color-mix(in srgb, var(--gl-3) 55%, transparent), transparent 72%),
+    radial-gradient(22% 40% at 30% 10%, color-mix(in srgb, var(--gl-3) 28%, transparent), transparent 74%),
+    radial-gradient(70% 80% at 70% 30%, color-mix(in srgb, var(--gl-2) 22%, transparent), transparent 80%);
+  animation: gl-drift 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes gl-drift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(-7%, 4%, 0) rotate(5deg) scale(1.06); }
+  100% { transform: translate3d(-14%, -2%, 0) rotate(-3deg) scale(1); }
+}
+.gl-edge {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 56px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--gl-2) 16%, transparent), transparent);
+}
+.gl-edge::before {
+  content: "";
+  position: absolute;
+  inset-inline: 6%;
+  top: 0;
+  height: 1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, var(--gl-1) 30%, var(--gl-2) 58%, var(--gl-3) 82%, transparent);
+  opacity: 0.85;
+}
+/* Rare and up: a bright glint runs along the lit edge every few seconds. */
+.gl-edge::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26%;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  opacity: 0;
+  filter: drop-shadow(0 0 4px var(--gl-1));
+}
+:is(.glow-light[data-tier="shimmer"], .glow-light[data-tier="radiant"], html[data-glow-tier="shimmer"] .glow-light:not([data-tier]), html[data-glow-tier="radiant"] .glow-light:not([data-tier])) .gl-edge::after {
+  animation: gl-glint 11s ease-in-out infinite 1.5s;
+}
+@keyframes gl-glint {
+  0% { opacity: 0; transform: translateX(-30%); }
+  5% { opacity: 0.7; }
+  20% { opacity: 0.7; }
+  25%, 100% { opacity: 0; transform: translateX(400%); }
+}
+/* Epic and up: the light breathes, slowly, like a lamp left on. */
+:is(.glow-light[data-tier="radiant"], html[data-glow-tier="radiant"] .glow-light:not([data-tier])) .gl-edge {
+  animation: gl-breathe 6s ease-in-out infinite;
+}
+@keyframes gl-breathe {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+/* A short flare when work earns XP. */
+html[data-glow-flare] .page-heading > .glow-light .gl-aurora {
+  animation: gl-drift 28s ease-in-out infinite alternate, gl-flare 1.5s ease-out;
+}
+html[data-glow-flare] .page-heading > .glow-light .gl-edge::before {
+  animation: gl-flare-edge 1.5s ease-out;
+}
+@keyframes gl-flare { 25% { opacity: 1; } }
+@keyframes gl-flare-edge { 20% { opacity: 1; height: 2.5px; } }
+/* Calm mode, reduced motion and weaker devices: the same light, still. */
+html[data-calm] .glow-light .gl-aurora,
+html[data-perf="lite"] .glow-light .gl-aurora,
+html[data-calm] .glow-light .gl-edge::after,
+html[data-perf="lite"] .glow-light .gl-edge::after { animation: none !important; }
+html[data-calm] .glow-light .gl-edge,
+html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .gl-aurora, .gl-edge, .gl-edge::after { animation: none !important; }
+}
+
+/* Shop preview of a glow: a tiny Today card lit by it. */
+.glow-preview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background:
+    radial-gradient(80% 70% at 70% 20%, color-mix(in srgb, var(--gl-2) 14%, transparent), transparent 70%),
+    var(--surface);
+}
+.glow-preview-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 78%;
+  border-radius: 14px;
+  padding: 10% 9%;
+  background: var(--surface-glass);
+  border: 1px solid var(--glass-rim-weak);
+  box-shadow: 0 14px 30px -20px color-mix(in srgb, var(--gl-2) 80%, transparent), 0 6px 20px -16px color-mix(in srgb, var(--gl-1) 70%, transparent);
+}
+.glow-preview-card .bar {
+  display: block;
+  height: 6px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+.glow-preview-card .bar + .bar { margin-top: 6px; width: 55%; background: color-mix(in srgb, var(--foreground) 12%, transparent); }
+.glow-preview-card .bar:first-child { width: 72%; height: 8px; background: color-mix(in srgb, var(--foreground) 38%, transparent); }

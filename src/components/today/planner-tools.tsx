@@ -107,7 +107,7 @@ export function PlanMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Plan" className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground hover:bg-overlay-hover sm:px-3.5">
+        <button type="button" data-tour="plan-menu" aria-label="Plan" className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground hover:bg-overlay-hover sm:px-3.5">
           <Sparkles className="size-4" /> <span className="hidden sm:inline">Plan</span>
         </button>
       </DropdownMenuTrigger>

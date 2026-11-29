@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { adminTablesReady } from "@/lib/admin-tables";
 import { inAudience } from "@/lib/admin-messaging";
+import { RATE_GRACE_DAYS } from "@/lib/feedback";
 
 /** Broadcasts this student should see right now (not yet dismissed). */
 export async function GET() {
@@ -20,9 +21,17 @@ export async function GET() {
     const out = [];
     for (const b of live) {
       const v = views.find((x) => x.broadcastId === b.id);
-      if (v?.dismissedAt && b.dismissible) continue;
-      // A popup shows once: after it's been seen, it's done.
-      if ((b.kind === "popup" || b.kind === "review" || b.kind === "invite") && v) continue;
+      if (b.kind === "rate") {
+        // The rating check-in can't be skipped: it comes back on every
+        // visit until it's answered. Brand new accounts get a few days
+        // first, since they haven't really used Docket yet.
+        if (v?.clickedAt) continue;
+        if (now.getTime() - new Date(user.createdAt).getTime() < RATE_GRACE_DAYS * 86_400_000) continue;
+      } else {
+        if (v?.dismissedAt && b.dismissible) continue;
+        // A popup shows once: after it's been seen, it's done.
+        if ((b.kind === "popup" || b.kind === "review" || b.kind === "invite") && v) continue;
+      }
       if (!(await inAudience(b.audience, user.id))) continue;
       out.push({ id: b.id, kind: b.kind, title: b.title, body: b.body, ctaLabel: b.ctaLabel, ctaUrl: b.ctaUrl, dismissible: b.dismissible, endsAt: b.endsAt });
     }

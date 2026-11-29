@@ -7,6 +7,7 @@ import { BUNDLE_LEVEL, SHOP, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, avai
 import { TIERS } from "@/lib/guide-tiers";
 import { SEASON, passState, seasonLive } from "@/lib/rewards/pass";
 import { ADVENT, EMPTY_HOLIDAY, HOLIDAY, adventDoors, canes, holidayGems, holidayOn, seasonFresh } from "@/lib/rewards/holiday";
+import { companionGems, logPet } from "@/lib/rewards/pets";
 import { displayName } from "@/lib/rewards/league-rules";
 import { guideTierFromJson, tierRank } from "@/lib/guide";
 import { earnedPiece, sanitizeAvatar, subjectCountsSince, unownedParts, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
@@ -164,6 +165,8 @@ export async function serverProgress(userId: string, timezone: string, stored: S
   const p = computeProgress({ assignments: ra, tasks: rt, state, timezone, now: new Date(), seed: stored.startedAt });
   // Advent gem doors, and leftover canes once the season is over.
   p.bonus += holidayGems(p.events, p.today, stored.prefs.holiday);
+  // Companion perks (the browser adds the same, see use-rewards).
+  p.bonus += companionGems(p.events, { log: stored.prefs.petLog, equipped: stored.equipped.pet, adopted: stored.prefs.pets, earned: p.earned, today: p.today }).total;
   return p;
 }
 
@@ -384,9 +387,13 @@ export async function applyAction(userId: string, timezone: string, action: Acti
         if (!p.badges.find((b) => b.id === item.badge)?.earned) return { ok: false, error: "Earn the badge first" };
       } else if (!stored.unlocked.includes(id)) return { ok: false, error: "Unlock it first" };
     }
-    if (id && action.slot === "pet" && stored.prefs.pets?.[id] === undefined) {
-      const p = await serverProgress(userId, timezone, stored);
-      await save(userId, { equipped: { ...stored.equipped, [action.slot]: id }, prefs: { ...stored.prefs, pets: { ...(stored.prefs.pets ?? {}), [id]: p.earned } } });
+    if (action.slot === "pet") {
+      // Perks pay only while a companion is out, so every change is logged.
+      const petLog = logPet(stored.prefs.petLog, stored.equipped.pet, id, new Date().toISOString());
+      const fresh = !!id && stored.prefs.pets?.[id] === undefined;
+      const p = fresh ? await serverProgress(userId, timezone, stored) : null;
+      const pets = fresh && id && p ? { ...(stored.prefs.pets ?? {}), [id]: p.earned } : stored.prefs.pets;
+      await save(userId, { equipped: { ...stored.equipped, pet: id }, prefs: { ...stored.prefs, pets, petLog } });
       return { ok: true, state: (await readState(userId))! };
     }
     await save(userId, { equipped: { ...stored.equipped, [action.slot]: id } });

@@ -35,6 +35,7 @@ import {
   Moon,
   Keyboard,
   Bug,
+  Lightbulb,
 } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLastDefined } from "@/lib/use-last-defined";
@@ -134,6 +135,7 @@ const PAGES: PageEntry[] = [
   { group: "action", href: "ui:shortcuts", label: "Keyboard shortcuts", icon: Keyboard, keywords: "keys hotkeys shortcuts keyboard" },
   { group: "action", href: "ui:tour", label: "Take the tour", icon: Sparkles, keywords: "tour help tutorial walkthrough how to start" },
   { group: "action", href: "ui:bug-report", label: "Report a bug", icon: Bug, keywords: "bug problem broken feedback help issue" },
+  { group: "action", href: "ui:feature-request", label: "Suggest a feature", icon: Lightbulb, keywords: "idea feature request wish suggest feedback add" },
 ];
 const JUMP = ["/today", "/calendar", "/inbox", "/grades", "/today?tab=missing", "/notes"];
 

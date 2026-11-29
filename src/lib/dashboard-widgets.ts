@@ -8,10 +8,12 @@ export interface DashboardWidgetSettings {
   stats: boolean;
   /** The Rewards progress card. */
   progress: boolean;
+  /** Your companion card (Rewards). */
+  companion: boolean;
 }
 
 const STORAGE_KEY = "docket-dashboard-widgets";
-const DEFAULTS: DashboardWidgetSettings = { missingAlerts: true, starred: true, stats: true, progress: true };
+const DEFAULTS: DashboardWidgetSettings = { missingAlerts: true, starred: true, stats: true, progress: true, companion: true };
 
 let cached: DashboardWidgetSettings | null = null;
 const listeners = new Set<() => void>();
