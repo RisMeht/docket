@@ -4890,7 +4890,7 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 /* Shared page hierarchy: quiet title surfaces, consistent reading space. */
 .page-heading { background:color-mix(in srgb,var(--surface-glass) 94%,transparent); }
 .page-heading::before { opacity:.5; }
-.page-heading h1 { text-wrap:balance; }
+.page-heading h1 { text-wrap-style: balance; }
 /* Preserve the original illustrated landing page, with calmer previews. */
 .landing-marquee { animation-duration:110s; }
 @media(hover:hover) and (pointer:fine) { .landing-marquee:focus-within { animation-play-state:paused; } }

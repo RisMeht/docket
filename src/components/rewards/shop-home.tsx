@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Clock, Lock, Sparkles, Zap } from "@/components/icons";
+import { Check, Clock, Lock, Sparkles } from "@/components/icons";
 import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { Fluent } from "@/components/rewards/fluent";
 import { Gem } from "@/components/rewards/art";
 import { ItemArt, fillsStage, rarityClass, rarityName } from "@/components/rewards/item-art";
-import { AVATAR_ITEMS, SETS, itemById, offersFor, setPieces, type ShopItem } from "@/lib/rewards/catalog";
+import { AVATAR_ITEMS, itemById, offersFor, type ShopItem } from "@/lib/rewards/catalog";
 import { SUBJECTS, type Subject } from "@/lib/rewards/avatar";
 import { CHEST, chestState, chestTier, type ChestTier } from "@/lib/rewards/daily";
 import { playFx } from "@/lib/rewards/fx";
@@ -43,7 +43,7 @@ export function ChestArt({ tier, open = false, className }: { tier: ChestTier; o
   return <Fluent name={CHEST_ART[tier]} className={cn("transition-transform duration-500 [transition-timing-function:cubic-bezier(.2,1.4,.4,1)]", open && "-translate-y-1 scale-110 -rotate-6", className)} />;
 }
 
-export function DailyChest({ r }: { r: R }) {
+export function DailyChest({ r, compact = false }: { r: R; compact?: boolean }) {
   const now = useNow();
   const p = r.progress!;
   const last = r.prefs.chest ?? null;
@@ -69,6 +69,55 @@ export function DailyChest({ r }: { r: R }) {
       }, 380);
     }
     setTimeout(() => setOpening(false), 400);
+  }
+
+  const popPrize = (
+    <AnimatePresence>
+      {prize && (
+        <motion.span key="prize" initial={{ y: 10, scale: 0.4, opacity: 0 }} animate={{ y: compact ? -26 : -34, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="absolute left-1/2 top-2 -translate-x-1/2">
+          {prizeItem ? (
+            <span className="block size-14 overflow-hidden rounded-[16px] shadow-lg ring-2 ring-white"><AvatarArt config={{ [prizeItem.part ?? "hat"]: prizeItem.id }} bust={bustFor(prizeItem.part ?? "hat", prizeItem.id)} className="size-full" /></span>
+          ) : (
+            <span className="flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[15px] font-bold text-foreground shadow-lg"><Gem className="size-4" />+{prize.gems}</span>
+          )}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  );
+
+  // A row inside the Today card: the chest, one line on it, and Open.
+  if (compact) {
+    return (
+      <div className="rw-quest relative flex items-center gap-3.5 px-3 py-2.5">
+        <motion.button
+          type="button"
+          onClick={(e) => void open(e)}
+          disabled={state !== "ready" || opening}
+          aria-label={state === "ready" ? `Open the ${t.name.toLowerCase()}` : t.name}
+          className="relative grid size-12 shrink-0 place-items-center disabled:cursor-default"
+          animate={state === "ready" && !opening ? { rotate: [0, -5, 5, -3, 3, 0] } : { rotate: 0 }}
+          transition={state === "ready" && !opening ? { duration: 0.9, repeat: Infinity, repeatDelay: 1.8 } : { duration: 0.2 }}
+        >
+          <ChestArt tier={tier} open={state === "opened" || opening || !!shown} className={cn("w-full", state === "locked" && "opacity-60 grayscale-[.4]")} />
+          {popPrize}
+        </motion.button>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold text-foreground">
+            {state === "opened" && prize ? (prizeItem ? `${prizeItem.name} from today's chest` : `+${prize.gems} gems from today's chest`) : t.name}
+          </p>
+          <p className="truncate text-[13px] text-foreground-muted">
+            {state === "locked" ? "Finish one thing today to open it" : state === "ready" ? `${t.min} to ${t.max} gems, or an avatar piece` : `A new one in ${untilMidnight(now)}`}
+          </p>
+        </div>
+        {state === "ready" ? (
+          <button type="button" onClick={(e) => void open(e)} disabled={opening} className="rw-btn h-9 shrink-0 px-4 text-[14px]">Open</button>
+        ) : state === "locked" ? (
+          <Lock className="size-4 shrink-0 text-foreground-subtle" />
+        ) : (
+          <Check className="size-4 shrink-0 text-success" weight="bold" />
+        )}
+      </div>
+    );
   }
 
   return (
@@ -171,42 +220,6 @@ function DailyShop({ r, userId, today, now, onOpen, initials }: { r: R; userId: 
   );
 }
 
-/* ----------------------------------------------------------- Power-ups */
-
-const STRIP = ["boost-hour", "boost-rush", "freeze"];
-function PowerStrip({ r, now, go, onOpen }: { r: R; now: number; go: Go; onOpen: (i: ShopItem) => void }) {
-  const active = (r.prefs.boosts ?? []).find((b) => Date.parse(b.end) > now);
-  return (
-    <section className="reward-glass rounded-[26px] p-3 sm:p-4">
-      <div className="mb-3 flex items-end justify-between gap-3 px-1">
-        <div>
-          <h2 className="flex items-center gap-1.5 text-[18px] font-semibold tracking-[-0.02em] text-foreground"><Zap className="size-4" /> Study power-ups</h2>
-          <p className="mt-0.5 text-[13px] text-foreground-muted">{active ? `Double gems is on for ${Math.max(1, Math.round((Date.parse(active.end) - now) / 60_000))} more minutes. Go finish something.` : "Start one before a study session to earn double."}</p>
-        </div>
-        <button type="button" onClick={() => go("useful")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">All</button>
-      </div>
-      <ul className="grid gap-2.5 sm:grid-cols-3">
-        {STRIP.map((id) => {
-          const i = itemById(id);
-          if (!i) return null;
-          return (
-            <li key={id}>
-              <button type="button" onClick={() => onOpen(i)} className="flex w-full items-center gap-3 rounded-[18px] bg-overlay-hover p-3 text-left transition-colors hover:bg-overlay-hover-strong">
-                <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-surface/70"><ItemArt item={i} size="sm" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-semibold text-foreground">{i.name}</span>
-                  <span className="block truncate text-[12px] text-foreground-muted">{i.kind === "boost" ? `${i.hours ?? 2}h of double gems` : `You have ${r.state!.freezes} of ${r.maxFreezes}`}</span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1 text-[13px] font-bold tabular-nums text-foreground"><Gem className="size-3.5" />{i.price}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 /* --------------------------------------------------- Class collections */
 
 export const SUBJECT_ORDER: Subject[] = ["math", "science", "english", "art", "sports"];
@@ -252,52 +265,15 @@ export function CollectionsStrip({ r, go }: { r: R; go: Go }) {
   );
 }
 
-/* ------------------------------------------------------------ Sets */
-
-/** Item sets, one small card each: finish one and its title is yours. */
-function SetsStrip({ r, go }: { r: R; go: Go }) {
-  return (
-    <section className="glass rw-card p-3 sm:p-4">
-      <div className="mb-3 flex items-end justify-between gap-3 px-1">
-        <div>
-          <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Collections</h2>
-          <p className="mt-0.5 text-[13px] text-foreground-muted">Pieces that go together. Finish one and its title is yours, free.</p>
-        </div>
-        <button type="button" onClick={() => go("sets")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all</button>
-      </div>
-      <ul className="-mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-4 sm:px-4">
-        {SETS.map((set) => {
-          const pieces = setPieces(set.id);
-          const have = pieces.filter((i) => r.owns(i.id)).length;
-          return (
-            <li key={set.id} className="w-[200px] shrink-0 snap-start">
-              <button type="button" onClick={() => go("sets")} className="rw-set flex w-full flex-col gap-2 rounded-[20px] p-3.5 text-left" style={{ ["--set" as string]: set.color }}>
-                <span className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[15px] font-semibold text-foreground">{set.name}</span>
-                  <span className="shrink-0 text-[12px] font-semibold tabular-nums text-foreground-muted">{have}/{pieces.length}</span>
-                </span>
-                <span className="line-clamp-2 min-h-[2.5em] text-[12px] leading-snug text-foreground-muted">{set.tagline}</span>
-                <span className="block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full" style={{ width: `${Math.max(have ? 6 : 0, (have / pieces.length) * 100)}%`, background: set.color }} /></span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 /** The Shop's front page: you, the chest, today's picks, power-ups and
  * collections, then the drop and the week's rotation (`rest`). */
-export function ShopHome({ r, initials, userId, go, onOpen, rest }: { r: R; name?: string; initials: string; userId: string | null; go: Go; onOpen: (i: ShopItem) => void; rest: React.ReactNode }) {
+export function ShopHome({ r, initials, userId, onOpen, rest }: { r: R; name?: string; initials: string; userId: string | null; go: Go; onOpen: (i: ShopItem) => void; rest: React.ReactNode }) {
   const now = useNow();
   const today = DateTime.now().toISODate()!;
   return (
     <div className="flex flex-col gap-4">
       <DailyShop r={r} userId={userId} today={today} now={now} onOpen={onOpen} initials={initials} />
       {rest}
-      <SetsStrip r={r} go={go} />
-      <PowerStrip r={r} now={now} go={go} onOpen={onOpen} />
     </div>
   );
 }

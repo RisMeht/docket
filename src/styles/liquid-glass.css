@@ -174,8 +174,11 @@ body {
   font-optical-sizing: auto;
   text-rendering: optimizeLegibility;
 }
-:where(h1, h2, h3) { text-wrap: balance; }
-:where(p) { text-wrap: pretty; }
+/* The style longhand only: the `text-wrap` shorthand also resets
+   text-wrap-mode to wrap, and since these rules sit outside a layer that
+   beat Tailwind's `truncate` and let one-line labels wrap. */
+:where(h1, h2, h3) { text-wrap-style: balance; }
+:where(p) { text-wrap-style: pretty; }
 
 /* Apple's text styles, scaled for a desktop web app. Weight, size, leading
    and tracking move together: big type tightens, small type opens up. */
