@@ -8,7 +8,7 @@ import { AskMark } from "@/components/ui/ask-mark";
 import { Pet } from "@/components/rewards/pet";
 import { Gem } from "@/components/rewards/art";
 import { openFocusRoom } from "@/components/focus/focus-room";
-import { useAssignments, useTasks } from "@/lib/hooks";
+import { useAssignments, useCourses, useTasks } from "@/lib/hooks";
 import { usePlan } from "@/lib/plan";
 import { useRewards } from "@/lib/use-rewards";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 export function WhatsNext({ className }: { className?: string }) {
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
+  const { courses } = useCourses();
   const { items: planEntries } = usePlan();
   const r = useRewards();
   const [widgets] = useDashboardWidgets();
@@ -74,14 +75,16 @@ export function WhatsNext({ className }: { className?: string }) {
     for (const t of tasks) {
       if (t.completed) continue;
       const due = t.dueAt ? Date.parse(t.dueAt) : null;
+      const course = t.courseId ? courses.find((c) => c.id === t.courseId) : undefined;
+      const steps = t.subtasks ?? [];
       cands.push({
         kind: "task",
         id: t.id,
         title: t.title,
-        course: null,
-        color: null,
+        course: course ? friendlyCourseName(course.courseCode, course.name) : null,
+        color: course?.color ?? null,
         due,
-        how: "Your task",
+        how: t.status === "doing" ? "In progress" : steps.length ? `${steps.filter((x) => x.done).length} of ${steps.length} steps` : "Your task",
         turnIn: false,
         starred: t.starred,
         priority: t.priority,
@@ -91,7 +94,7 @@ export function WhatsNext({ className }: { className?: string }) {
       });
     }
     return { picks: rankNext(cands, now), now };
-  }, [assignments, tasks, planEntries, tz, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [assignments, tasks, courses, planEntries, tz, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // "Something else" moves this; when the pick is finished it falls back
   // to the best one left.
@@ -213,7 +216,7 @@ export function WhatsNext({ className }: { className?: string }) {
                   {pick && (
                     <>
                       <span aria-hidden className="text-foreground-subtle">·</span>
-                      <span className="min-w-0 truncate">{pick.item.course ?? "Your task"}</span>
+                      <span className="min-w-0 truncate">{pick.item.kind === "task" ? (pick.item.course ? `Your task · ${pick.item.course}` : "Your task") : pick.item.course}</span>
                       <span aria-hidden className="text-foreground-subtle max-[26rem]:hidden">·</span>
                       <span className="shrink-0 whitespace-nowrap max-[26rem]:hidden">{due}</span>
                     </>

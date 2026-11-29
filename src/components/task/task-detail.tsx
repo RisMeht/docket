@@ -10,11 +10,12 @@ import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { Bell, BookOpen, CalendarClock, Check, ChevronDown, Clock, Copy, Flag, GripVertical, ListChecks, NotebookPen, Pause, Play, Plus, Repeat, Star, Target, Trash2, X } from "@/components/icons";
+import { Bell, BookOpen, CalendarClock, Check, ChevronDown, Clock, Copy, Flag, GripVertical, ListChecks, NotebookPen, Pause, Play, PlayCircle, Plus, Repeat, Star, Target, Trash2, X } from "@/components/icons";
 import { AskMark } from "@/components/ui/ask-mark";
 import { playEquippedFx } from "@/lib/rewards/fx";
 import { CompleteButton, DialogClose, DueTile, IconButton, PropChip, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { RichNotes } from "@/components/detail/rich-notes";
+import { LinksEditor } from "@/components/task/task-links";
 import { openFocusRoom } from "@/components/focus/focus-room";
 import { useCourses, useLists, useMe, useTasks } from "@/lib/hooks";
 import { useLastDefined } from "@/lib/use-last-defined";
@@ -22,6 +23,7 @@ import { PRIORITY_META } from "@/components/status-badge";
 import { REPEAT_LABEL, type Repeat as RepeatRule } from "@/lib/task-repeat";
 import { formatClock, formatMinutes, startFocus, stopFocus, useFocus, useFocusElapsed } from "@/components/task/focus-timer";
 import { cn } from "@/lib/utils";
+import { reminderOptions } from "@/lib/task-reminders";
 import type { TaskDTO } from "@/lib/types";
 
 type Step = TaskDTO["subtasks"][number];
@@ -72,7 +74,7 @@ function TaskDeepLinkInner() {
         return { tasks: data.next ? [...list, data.next as TaskDTO] : list };
       },
       {
-        optimisticData: (cur) => (cur ? { tasks: cur.tasks.map((t) => (t.id === taskId ? ({ ...t, ...visible, subtasks: visible.subtasks ?? t.subtasks } as TaskDTO) : t)) } : { tasks: [] }),
+        optimisticData: (cur) => (cur ? { tasks: cur.tasks.map((t) => (t.id === taskId ? ({ ...t, ...visible, subtasks: visible.subtasks ?? t.subtasks, links: visible.links ?? t.links } as TaskDTO) : t)) } : { tasks: [] }),
         rollbackOnError: true,
         revalidate: "addFocusMinutes" in patch || patch.completed !== undefined,
       }
@@ -140,6 +142,7 @@ function TaskDeepLinkInner() {
         courseId: task.courseId,
         repeat: task.repeat,
         estimateMinutes: task.estimateMinutes,
+        links: task.links,
       }),
     });
     if (!res.ok) return void toast.error("Couldn't duplicate");
@@ -272,6 +275,12 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
         <div className="relative mt-5 flex flex-wrap items-center gap-x-3 gap-y-2.5">
           <CompleteButton done={task.completed} completing={completing} onClick={complete} doneLabel="Done · undo" />
           <div className="flex flex-wrap items-center gap-1.5">
+            {task.status === "doing" && !task.completed && (
+              <PropChip tone="var(--accent)">
+                <PlayCircle className="size-3.5" />
+                In progress
+              </PropChip>
+            )}
             {dueRelative && (
               <PropChip tone={overdue ? "var(--danger)" : undefined}>
                 <CalendarClock className="size-3.5" />
@@ -354,6 +363,21 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
 
           <section className="glass-control flex flex-col gap-1 rounded-[var(--radius-xl)] p-4">
           <h3 className="text-[15px] font-semibold text-foreground">Details</h3>
+          {!task.completed && (
+            <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
+              <span className="shrink-0 text-foreground-subtle">Status</span>
+              <SlidingSegment
+                className="min-w-0"
+                size="sm"
+                value={task.status ?? "todo"}
+                onChange={(v) => save({ status: v === "doing" ? "doing" : null })}
+                options={[
+                  { value: "todo", label: "Not started" },
+                  { value: "doing", color: "var(--accent)", label: <><PlayCircle className="size-3" />In progress</> },
+                ]}
+              />
+            </div>
+          )}
           <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
             <span className="shrink-0 text-foreground-subtle">Priority</span>
             <SlidingSegment
@@ -375,6 +399,13 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
           </div>
 
           <DetailRows task={task} save={save} />
+          </section>
+          <section className="glass-control rounded-[var(--radius-xl)] p-4 pb-2">
+            <h3 className="mb-1.5 flex items-baseline gap-2 text-[15px] font-semibold text-foreground">
+              Links
+              {task.links.length > 0 && <span className="text-[13px] font-medium tabular-nums text-foreground-subtle">{task.links.length}</span>}
+            </h3>
+            <LinksEditor links={task.links} onChange={(links) => save({ links })} />
           </section>
           <ReminderCard task={task} due={due} timezone={timezone} save={save} />
           <FocusCard task={task} save={save} />
@@ -919,17 +950,7 @@ function ReminderCard({ task, due, timezone, save }: { task: TaskDTO; due: DateT
   const [permission] = useState(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
   const now = DateTime.now().setZone(timezone);
   const rem = task.reminderAt ? DateTime.fromISO(task.reminderAt).setZone(timezone) : null;
-  const options: { label: string; at: DateTime }[] = [];
-  if (due) {
-    options.push({ label: "At due time", at: due });
-    options.push({ label: "1 hour before", at: due.minus({ hours: 1 }) });
-    const morning = due.set({ hour: 8, minute: 0 });
-    if (morning < due) options.push({ label: "Morning of", at: morning });
-    options.push({ label: "1 day before", at: due.minus({ days: 1 }) });
-  }
-  if (now.hour < 20) options.push({ label: "Tonight 8 PM", at: now.set({ hour: 20, minute: 0, second: 0 }) });
-  options.push({ label: "Tomorrow 8 AM", at: now.plus({ days: 1 }).set({ hour: 8, minute: 0, second: 0 }) });
-  const upcoming = options.filter((o) => o.at > now);
+  const upcoming = reminderOptions(due, now);
   const past = !!rem && rem < now;
 
   return (
