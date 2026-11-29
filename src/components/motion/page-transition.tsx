@@ -32,7 +32,11 @@ export function PageTransition({ children }: { children: ReactNode }) {
       if (scroller) scroller.scrollTop = 0;
     }
     first.current = false;
-    return revealAndWatch(el, { steadyGlass: true, distance: 0, fromOpacity: 0.55, stagger: 0, maxSteps: 0, duration: 180 }, 0, initial);
+    // The new page lands at once with its glass already frosted; only the
+    // words inside each card settle: a 4px rise and fade, top rows a beat
+    // ahead of lower ones (20ms a row, at most three rows), all done in
+    // under 300ms so switching never feels slow.
+    return revealAndWatch(el, { steadyGlass: true, distance: 4, fromOpacity: 0.4, stagger: 20, maxSteps: 3, duration: 220 }, 0, initial);
   }, [pathname]);
 
   useEffect(() => {

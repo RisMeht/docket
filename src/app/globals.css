@@ -4898,63 +4898,69 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 @media(prefers-reduced-motion:reduce) { .auth-shell .animate-entrance-fade { animation:none; } }
 @media(prefers-reduced-motion:reduce) { .landing-statement span { opacity:1!important; transform:none!important; } }
 
-/* Retargetable window transitions. Radix retains a closed portal until the
-   nonvisual presence clock ends; visual transitions can reverse from their
-   current frame instead of restarting hard-coded enter/exit keyframes. */
+/* ---------------------------------------------------------------------------
+   Pop-ups: one family (motion pass 2, Nov 29 2026). Everything that floats
+   opens the same way: solid almost at once (glass can't blur while it is
+   see-through, so a long fade showed the page through it), then settles on
+   the default spring. It leaves quicker and quieter, the way it came.
+     Windows   rise 8px and grow from .96, centered.
+     Panels    slide from their edge (rules in liquid-glass.css).
+     Menus     grow from .95 at their trigger (Radix sets the origin).
+     Tooltips  drift 3px away from their trigger.
+   Transitions, not keyframes, so a pop-up closed mid-open reverses from
+   where it is. Radix keeps a closed portal mounted until an animation ends,
+   so the closed state runs an invisible "retain" animation for that long.
+   scale and transform are separate properties from translate, which
+   Tailwind uses to center windows, so they never knock one off center.
+   --------------------------------------------------------------------------- */
 @property --docket-presence { syntax:"<number>"; inherits:false; initial-value:0; }
 @keyframes dialog-retain { from { --docket-presence:0; } to { --docket-presence:1; } }
-.dialog-surface:not([data-instant]), .dialog-overlay:not([data-instant]) {
-  transition: opacity var(--motion-window) var(--motion-ease), scale var(--motion-window) var(--motion-ease);
-}
-/* A window turns solid almost at once and only its growth takes the full
-   time: a slow fade showed the page through the window (double image). */
+@keyframes menu-retain { from { --docket-presence:0; } to { --docket-presence:1; } }
+
+.dialog-overlay:not([data-instant]) { transition: opacity var(--m-base) var(--m-ease-out); }
+.dialog-overlay:not([data-instant])[data-state="open"] { opacity:1; animation:none; }
+.dialog-overlay:not([data-instant])[data-state="closed"] { opacity:0; transition-duration:var(--m-exit); animation:dialog-retain var(--m-exit) linear both!important; }
+@starting-style { .dialog-overlay:not([data-instant])[data-state="open"] { opacity:0; } }
+
 .dialog-surface:not([data-instant])[data-state="open"] {
-  transition: opacity 90ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-window) var(--motion-ease);
+  opacity:1; scale:1; transform:none; animation:none;
+  transition: opacity 110ms var(--m-ease-out), scale var(--m-spring-dur) var(--m-spring), transform var(--m-spring-dur) var(--m-spring);
 }
-.dialog-surface:not([data-instant])[data-state="open"],
-.dialog-overlay:not([data-instant])[data-state="open"] { opacity:1; scale:1; animation:none; }
-.dialog-surface:not([data-instant])[data-state="closed"],
-.dialog-overlay:not([data-instant])[data-state="closed"] {
-  opacity:0; transition-duration:var(--motion-exit);
-  animation:dialog-retain var(--motion-exit) linear both!important;
-}
-/* Closing: the window fades fast from its first frame and barely shrinks.
-   A long fade on a strong ease-out curve looked like it shrank first and
-   then faded. */
 .dialog-surface:not([data-instant])[data-state="closed"] {
-  transition: opacity 140ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-exit) var(--motion-ease);
+  opacity:0; scale:.97; transform:translateY(4px);
+  transition: opacity 140ms var(--m-ease-out), scale var(--m-exit) var(--m-ease-out), transform var(--m-exit) var(--m-ease-out);
+  animation:dialog-retain var(--m-exit) linear both!important;
 }
-/* Windows grow in from slightly smaller, then leave a little faster than
-   they came. Scale only: Tailwind centers dialogs with \`translate\`, so
-   animating it would knock them off center. */
-.dialog-surface:not([data-instant])[data-state="closed"] { scale:.985; }
 @starting-style {
-  /* From half-visible: a window's inner glass can't blur while it fades,
-     so a fade from zero showed the page through it for several frames. */
-  .dialog-surface:not([data-instant])[data-state="open"] { opacity:.5; scale:.96; }
-  .dialog-overlay:not([data-instant])[data-state="open"] { opacity:0; }
+  .dialog-surface:not([data-instant])[data-state="open"] { opacity:.5; scale:.96; transform:translateY(8px); }
 }
-@media(prefers-reduced-motion:reduce) {
-  .dialog-surface:not([data-instant]) { scale:1!important; }
-}
-/* Hover changes have no moving border, bounce or transform to retrigger. */
-.notification-menu-row[data-highlighted] { transform:none; }
-@media(prefers-reduced-motion:reduce) {
-  .dialog-surface:not([data-instant]), .dialog-overlay:not([data-instant]) { transition-duration:1ms!important; scale:1!important; }
-  .dialog-surface:not([data-instant])[data-state="closed"], .dialog-overlay:not([data-instant])[data-state="closed"] { animation-duration:1ms!important; }
+/* Search grows out of the search field on its own curve (see .search-ask). */
+.dialog-surface.search-sheet { transform:none!important; }
+
+.menu-surface[data-state="open"] { opacity:1; scale:1; animation:none; transition: opacity 90ms var(--m-ease-out), scale var(--m-spring-dur) var(--m-spring); }
+.menu-surface[data-state="closed"] { opacity:0; scale:.97; transition:opacity 110ms var(--m-ease-out), scale var(--motion-menuExit) var(--m-ease-out); animation:menu-retain var(--motion-menuExit) linear both; }
+@starting-style { .menu-surface[data-state="open"] { opacity:.5; scale:.95; } }
+
+.tooltip-surface { transition:opacity var(--motion-feedback) var(--m-ease-out), transform var(--m-base) var(--m-spring); }
+.tooltip-surface[data-state="delayed-open"],.tooltip-surface[data-state="instant-open"] { opacity:1; transform:none; animation:none; }
+.tooltip-surface[data-state="closed"] { opacity:0; animation:menu-retain var(--motion-feedback) linear both; }
+@starting-style {
+  .tooltip-surface[data-state="delayed-open"] { opacity:0; }
+  .tooltip-surface[data-state="delayed-open"][data-side="top"] { transform:translateY(3px); }
+  .tooltip-surface[data-state="delayed-open"][data-side="bottom"] { transform:translateY(-3px); }
+  .tooltip-surface[data-state="delayed-open"][data-side="left"] { transform:translateX(3px); }
+  .tooltip-surface[data-state="delayed-open"][data-side="right"] { transform:translateX(-3px); }
 }
 
-.menu-surface[data-state] { transition:opacity var(--motion-menu) var(--motion-ease), scale var(--motion-menu) var(--motion-ease); }
-.menu-surface[data-state="open"] { opacity:1; scale:1; animation:none; }
-.menu-surface[data-state="closed"] { opacity:0; scale:.97; transition:opacity 110ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-menuExit) var(--motion-ease); animation:menu-retain var(--motion-menuExit) linear both; }
-@keyframes menu-retain { from { --docket-presence:0; } to { --docket-presence:1; } }
-/* Popovers turn solid fast (from half) and only their growth takes time,
-   so the page doesn't show through their glass while they open. */
-.menu-surface[data-state="open"] { transition: opacity 90ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--m-spring-dur) var(--m-spring); }
-/* Menus grow out of their trigger (Radix sets the origin) on the default
-   spring, from .95 so the growth reads; .985 looked like a plain fade. */
-@starting-style { .menu-surface[data-state="open"] { opacity:.5; scale:.95; } }
-@media(prefers-reduced-motion:reduce) { .menu-surface[data-state] { transition-duration:1ms!important; animation-duration:1ms!important; scale:1!important; } }
+/* Hover changes have no moving border, bounce or transform to retrigger. */
+.notification-menu-row[data-highlighted] { transform:none; }
+
+/* Reduced motion: a short cross-fade, nothing that moves or grows. */
+@media(prefers-reduced-motion:reduce) {
+  .dialog-surface:not([data-instant]), .dialog-overlay:not([data-instant]), .menu-surface[data-state], .tooltip-surface {
+    scale:1!important; transform:none!important; transition-property:opacity!important; transition-duration:140ms!important;
+  }
+}
 
 .writer-body { display:flex; flex-direction:column; }
 .writer-prompt { display:grid; grid-template-rows:1fr; flex-shrink:0; transition:grid-template-rows var(--motion-layout) var(--motion-ease); }
@@ -4969,11 +4975,6 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 [data-sonner-toaster] [data-sonner-toast] { transition-duration:var(--motion-content), var(--motion-content), var(--motion-layout), var(--motion-feedback); transition-timing-function:var(--motion-ease); }
 @media(prefers-reduced-motion:reduce) { [data-sonner-toaster] [data-sonner-toast] { transition:none!important; } }
 
-.tooltip-surface { transition:opacity var(--motion-feedback) ease; }
-.tooltip-surface[data-state="delayed-open"],.tooltip-surface[data-state="instant-open"] { opacity:1; animation:none; }
-.tooltip-surface[data-state="closed"] { opacity:0; animation:menu-retain var(--motion-feedback) linear both; }
-@starting-style { .tooltip-surface[data-state="delayed-open"] { opacity:0; } }
-@media(prefers-reduced-motion:reduce) { .tooltip-surface { transition:none; } .tooltip-surface[data-state="closed"] { animation-duration:1ms; } }
 
 /* Moved to src/styles/liquid-glass.css (the one owner of glass). */
 /* The studio is a stable editing sheet; the live preview demonstrates the
