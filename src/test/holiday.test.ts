@@ -34,12 +34,12 @@ describe("holiday season", () => {
     expect(at(8)).toBe("locked");
   });
 
-  it("spends canes and turns leftovers into gems once it's over", () => {
+  it("counts every unspent cane as gems right away (Rewards 3: one currency)", () => {
     const events = [ev("2026-12-02", 100)];
     const h = { spent: 5, advent: [1, 3], extra: 0 };
     const w = canes(events, "2026-12-10", h);
     expect(w.balance).toBe(15 + ADVENT[1].canes! - 5);
-    expect(holidayGems(events, "2026-12-10", h)).toBe(ADVENT[3].gems);
+    expect(holidayGems(events, "2026-12-10", h)).toBe(ADVENT[3].gems! + w.balance * HOLIDAY.rate);
     expect(holidayGems(events, "2027-01-05", h)).toBe(ADVENT[3].gems! + w.balance * HOLIDAY.rate);
   });
 });

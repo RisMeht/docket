@@ -13,6 +13,7 @@ import { guideTierFromJson, tierRank } from "@/lib/guide";
 import { earnedPiece, sanitizeAvatar, subjectCountsSince, unownedParts, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
 import { chestPrize, chestState, chestTier } from "@/lib/rewards/daily";
 import { RETIRED_AVATAR } from "@/lib/rewards/avatar-map";
+import { giftGems, giftPieces, giftsWaiting } from "@/lib/rewards/gifts";
 
 /* One small table, created on demand (additive, IF NOT EXISTS; approved by
    Rishaan on Oct 13 like the calendar events table). Dates and lists are
@@ -216,7 +217,8 @@ export type Action =
   | { type: "snow"; on: boolean }
   | { type: "break"; start: string | null; end: string | null }
   | { type: "avatar"; avatar: Partial<AvatarConfig>; pic?: boolean }
-  | { type: "chest" };
+  | { type: "chest" }
+  | { type: "level-gift"; level: number; item?: string | null };
 
 export async function applyAction(userId: string, timezone: string, action: Action, opts: { preview?: boolean } = {}): Promise<{ ok: true; state: StoredState; prize?: string } | { ok: false; error: string }> {
   if (action.type === "start") return { ok: true, state: (await readState(userId)) ?? (await startState(userId, action.scene ?? null)) };
@@ -289,6 +291,24 @@ export async function applyAction(userId: string, timezone: string, action: Acti
       await save(userId, { unlocked: [...stored.unlocked, item.id], prefs: { ...stored.prefs, editions: { ...(stored.prefs.editions ?? {}), [item.id]: n + 1 } } });
     } else await save(userId, { unlocked: [...stored.unlocked, item.id] });
     return { ok: true, state: (await readState(userId))!, ...(prize ? { prize } : {}) };
+  }
+
+  if (action.type === "level-gift") {
+    // Rewards 3: a level's gift, gems or a piece. Each level pays once.
+    const claimed = stored.prefs.gifts ?? [];
+    if (claimed.includes(action.level)) return { ok: false, error: "You already opened that gift" };
+    const p = await serverProgress(userId, timezone, stored);
+    if (!giftsWaiting(p.events, p.level, claimed).includes(action.level)) return { ok: false, error: "That gift isn't ready yet" };
+    const gifts = [...claimed, action.level].slice(-200);
+    if (action.item) {
+      const item = giftPieces(userId, action.level, stored.unlocked).find((i) => i.id === action.item);
+      if (!item) return { ok: false, error: "That piece isn't in this gift" };
+      const pets = item.kind === "pet" ? { pets: { ...(stored.prefs.pets ?? {}), [item.id]: p.earned } } : {};
+      await save(userId, { unlocked: [...stored.unlocked, item.id], prefs: { ...stored.prefs, ...pets, gifts } });
+      return { ok: true, state: (await readState(userId))!, prize: item.id };
+    }
+    await save(userId, { spentDelta: -giftGems(action.level), prefs: { ...stored.prefs, gifts } });
+    return { ok: true, state: (await readState(userId))! };
   }
 
   if (action.type === "bundle") {

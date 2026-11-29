@@ -6,23 +6,19 @@ import { DateTime } from "luxon";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
-import { Check, ArrowRight, ChevronLeft, HelpCircle, Settings, ShoppingBag, Star, Target, UserRound } from "@/components/icons";
+import { Check, ArrowRight, ChevronLeft, HelpCircle, Settings, Sparkles, Target } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { FriendsTab } from "@/components/rewards/friends-tab";
-import { Advent, Cane, HolidayHero, WinterMarket } from "@/components/rewards/holiday-tab";
+import { Advent, HolidayHero } from "@/components/rewards/holiday-tab";
 import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
-import { HowXp, RailFooter, YouPage } from "@/components/rewards/home";
+import { HowXp, RailFooter } from "@/components/rewards/home";
 import { ProgressPage } from "@/components/rewards/progress";
-import { Compete } from "@/components/rewards/compete";
-import { FriendQuests } from "@/components/rewards/friend-quests";
-import { Shop, type ShopView } from "@/components/rewards/shop";
-import { PassTab } from "@/components/rewards/pass-tab";
+import { Style, type StyleSection } from "@/components/rewards/style";
 import { ArtWearerProvider } from "@/components/rewards/item-art";
 import "@/styles/rewards.css";
-import { Collection } from "@/components/rewards/collection";
 import { PageHeading } from "@/components/page-heading";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -35,63 +31,34 @@ import { useTurnOffRewards } from "@/lib/use-turn-off-rewards";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "pass" | "league" | "shop" | "avatar" | "compete" | "profile" | "celebrate" | "background" | "workspace" | "pet" | "useful" | "sets" | "browse" | "me" | "locker" | "badges" | "history" | "invite" | "refer" | "guide" | "advent" | "market";
+type Tab = "overview" | "style" | "league" | "invite" | "refer" | "badges" | "history" | "guide" | "advent";
 
 /**
- * Rewards is three places: Progress (how you're doing), Shop (what you can
- * get) and You (what you have). Each is one calm scroll of cards, and
- * everything else is a page you open from a card and leave with Back, the
- * way Apple Fitness and iOS Settings work. There is never a second row of
- * chips. URLs stay `?tab=<page>` so old links keep working, and a page
- * opened from another remembers it in `&from=` so Back goes home again.
+ * Rewards 3 is two places: Progress (what you earn) and Style (what you
+ * wear). Progress is one page; a few lists open full size from it (the
+ * whole league, your friends, every award, your XP) and you come back with
+ * Back. Every older `?tab=` still opens the place it belongs to.
  */
-type Page = { tab: Tab; label: string; also?: Tab[] };
-type PlaceId = "progress" | "shop" | "you";
-type Place = { id: PlaceId; label: string; icon: typeof Star; color: string; root: Tab; pages: Page[] };
-const PLACES: Place[] = [
-  {
-    id: "progress",
-    label: "Progress",
-    icon: Target,
-    color: "#f59e0b",
-    root: "overview",
-    pages: [
-      { tab: "pass", label: "Docket Pass" },
-      { tab: "league", label: "Weekly League" },
-      { tab: "invite", label: "Friends" },
-      { tab: "refer", label: "Invite friends" },
-      { tab: "compete", label: "Style contest" },
-      { tab: "badges", label: "Awards" },
-      { tab: "history", label: "XP history" },
-      { tab: "guide", label: "Docket Guides" },
-      { tab: "advent", label: "Advent calendar" },
-      { tab: "market", label: "Winter Market" },
-    ],
-  },
-  {
-    id: "shop",
-    label: "Shop",
-    icon: ShoppingBag,
-    color: "#ef4444",
-    root: "shop",
-    pages: [
-      { tab: "avatar", label: "Avatar" },
-      { tab: "profile", label: "Profile" },
-      { tab: "workspace", label: "Your Docket", also: ["celebrate", "background"] },
-      { tab: "pet", label: "Companions" },
-      { tab: "useful", label: "Power-ups" },
-      { tab: "sets", label: "Collections" },
-      { tab: "browse", label: "Search the shop" },
-    ],
-  },
-  { id: "you", label: "You", icon: UserRound, color: "#0ea5e9", root: "me", pages: [{ tab: "locker", label: "Collection" }] },
+type Page = { tab: Tab; label: string };
+const PAGES: Page[] = [
+  { tab: "league", label: "Weekly League" },
+  { tab: "invite", label: "Friends" },
+  { tab: "refer", label: "Invite friends" },
+  { tab: "badges", label: "Awards" },
+  { tab: "history", label: "XP history" },
+  { tab: "guide", label: "Docket Guides" },
+  { tab: "advent", label: "Advent calendar" },
 ];
-const TABS: Tab[] = PLACES.flatMap((p) => [p.root, ...p.pages.flatMap((v) => [v.tab, ...(v.also ?? [])])]);
-const SHOP_TABS = new Set<Tab>(["shop", "avatar", "browse", "sets", "profile", "celebrate", "background", "workspace", "pet", "useful"]);
-const shopView = (t: Tab): ShopView => (t === "shop" ? "featured" : t === "celebrate" || t === "background" ? "workspace" : (t as ShopView));
-const placeOf = (t: Tab) => PLACES.find((p) => p.root === t || p.pages.some((v) => v.tab === t || v.also?.includes(t))) ?? PLACES[0];
-const pageOf = (t: Tab) => PLACES.flatMap((p) => p.pages).find((v) => v.tab === t || v.also?.includes(t)) ?? null;
-const isTab = (t: string | null): t is Tab => !!t && TABS.includes(t as Tab);
+const TABS = new Set<string>(["overview", "style", ...PAGES.map((p) => p.tab)]);
+/** Old addresses from Rewards 1 and 2. */
+const LEGACY: Record<string, { tab: Tab; section?: StyleSection }> = {
+  shop: { tab: "style" }, avatar: { tab: "style", section: "avatar" }, browse: { tab: "style" }, sets: { tab: "style" }, useful: { tab: "overview" },
+  profile: { tab: "style", section: "profile" }, me: { tab: "style", section: "profile" }, locker: { tab: "style", section: "profile" },
+  workspace: { tab: "style", section: "docket" }, celebrate: { tab: "style", section: "docket" }, background: { tab: "style", section: "docket" },
+  pet: { tab: "style", section: "companion" }, market: { tab: "style", section: "profile" },
+  pass: { tab: "overview" }, compete: { tab: "overview" },
+};
+const SECTIONS = new Set<StyleSection>(["avatar", "profile", "docket", "companion"]);
 type R = ReturnType<typeof useRewards>;
 const EASE = CALM_EASE;
 const SPRING = { ...CALM_TRANSITION } as const;
@@ -100,27 +67,26 @@ function Rewards() {
   const r = useRewards();
   const { data: me } = useMe();
   const params = useSearchParams();
-  const asked = params.get("tab");
-  const wanted: Tab = isTab(asked) ? asked : "overview";
-  const fromParam = params.get("from");
-  const tab: Tab = !r.holiday && (wanted === "advent" || wanted === "market") ? "overview" : wanted;
-  const page = pageOf(tab);
-  // Where this page was opened from: a place's root (never another page).
-  const from: Tab | null = page && isTab(fromParam) && !pageOf(fromParam) ? fromParam : null;
-  const home = from ?? placeOf(tab).root;
-  const place = placeOf(home);
-  const setTab = (value: string) => {
-    const t: Tab = isTab(value) ? value : "overview";
-    // A page remembers the place it was opened from, so Back (and the
-    // place lit up top) take you home again.
+  const asked = params.get("tab") ?? "overview";
+  const legacy = LEGACY[asked];
+  const wanted: Tab = legacy?.tab ?? (TABS.has(asked) ? (asked as Tab) : "overview");
+  const askedSection = params.get("s") as StyleSection | null;
+  const section: StyleSection = askedSection && SECTIONS.has(askedSection) ? askedSection : legacy?.section ?? "avatar";
+  const tab: Tab = !r.holiday && wanted === "advent" ? "overview" : wanted;
+  const page = PAGES.find((p) => p.tab === tab) ?? null;
+  const place = tab === "style" ? "style" : "progress";
+  const go = (value: string, s?: StyleSection) => {
+    const t: Tab = LEGACY[value]?.tab ?? (TABS.has(value) ? (value as Tab) : "overview");
+    const sec = s ?? LEGACY[value]?.section;
     const q = new URLSearchParams();
     if (t !== "overview") q.set("tab", t);
-    if (pageOf(t) && home !== placeOf(t).root) q.set("from", home);
+    if (t === "style" && sec) q.set("s", sec);
     window.history.pushState(null, "", q.size ? `/rewards?${q}` : "/rewards");
     // Jump (not glide) back up only if you'd scrolled away.
     const main = document.querySelector("main");
     if (main && main.scrollTop > 160) main.scrollTo({ top: 0 });
   };
+  const setSection = (s: StyleSection) => window.history.replaceState(null, "", `/rewards?tab=style&s=${s}`);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const turnOff = useTurnOffRewards();
@@ -141,7 +107,7 @@ function Rewards() {
       <div className="glass rw-card mx-4 mt-10 flex max-w-xl flex-col items-center gap-4 p-8 text-center sm:mx-auto">
         <Gem className="size-14 opacity-60" />
         <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-foreground">Rewards are off</h1>
-        <p className="text-[15px] leading-relaxed text-foreground-muted">XP, streaks and the shop are hidden everywhere, so Docket is just your planner. Your progress is saved if you ever want it back.</p>
+        <p className="text-[15px] leading-relaxed text-foreground-muted">XP, streaks and Style are hidden everywhere, so Docket is just your planner. Your progress is saved if you ever want it back.</p>
         <button onClick={() => void r.setPrefs({ enabled: true })} className="rw-btn">Turn Rewards on</button>
       </div>
     );
@@ -151,65 +117,44 @@ function Rewards() {
       <div className="mx-auto w-full max-w-[1080px] px-4 pt-5 md:px-8 md:pt-7 @container/rw">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="h-[60px] animate-pulse rounded-[26px] bg-overlay-hover" />
-          <div className="h-72 animate-pulse rounded-[26px] bg-overlay-hover" />
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="h-48 animate-pulse rounded-[26px] bg-overlay-hover" />
-            <div className="h-48 animate-pulse rounded-[26px] bg-overlay-hover" />
-          </div>
+          <div className="h-32 animate-pulse rounded-[26px] bg-overlay-hover" />
+          <div className="h-48 animate-pulse rounded-[26px] bg-overlay-hover" />
         </div>
       </div>
     );
   }
 
   const p = r.progress;
-  const doors = r.holiday?.doors.filter((d) => d.state === "ready").length ?? 0;
-  const backLabel = PLACES.find((pl) => pl.root === home)?.label ?? place.label;
+  const gifts = r.giftsWaiting.length;
   const stat = "flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[15px] font-semibold tabular-nums text-foreground transition-colors hover:bg-overlay-hover";
 
   return (
     <div className="rw-root @container/rw mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
       <div className="flex min-w-0 flex-col gap-4">
-        {/* One bar: the three places, and your numbers. */}
+        {/* One bar: the two places, and your numbers. */}
         <header className="glass rw-card flex flex-wrap items-center gap-x-3 gap-y-1.5 p-1.5">
           <SlidingSegment
             fill
             label="Rewards"
-            value={place.id}
-            onChange={(id) => setTab(PLACES.find((pl) => pl.id === id)!.root)}
-            className="min-w-0 flex-1 basis-[300px] p-1 @min-[44rem]/rw:max-w-[440px]"
+            value={place}
+            onChange={(v) => go(v === "style" ? "style" : "overview")}
+            className="min-w-0 flex-1 basis-[240px] p-1 @min-[44rem]/rw:max-w-[340px]"
             itemClassName="px-2 py-2"
-            options={PLACES.map((pl) => {
-              const Icon = pl.icon;
-              const on = pl.id === place.id;
-              const n = pl.id === "progress" ? doors : 0;
-              return {
-                value: pl.id,
-                label: (
-                  <span className="relative flex min-w-0 items-center justify-center gap-1.5">
-                    <Icon className="size-[18px] shrink-0 transition-colors duration-300" weight={on ? "bold" : "linear"} style={on ? { color: pl.color } : undefined} />
-                    <span className="truncate text-[14px] font-semibold">{pl.label}</span>
-                    {n > 0 && <span className="grid min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[18px] text-white" aria-label={`${n} ready`}>{n}</span>}
-                  </span>
-                ),
-              };
-            })}
+            options={[
+              { value: "progress", label: <span className="flex items-center justify-center gap-1.5"><Target className="size-[18px]" weight={place === "progress" ? "bold" : "linear"} style={place === "progress" ? { color: "#f59e0b" } : undefined} /><span className="text-[14px] font-semibold">Progress</span>{gifts > 0 && <span className="grid min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[18px] text-white" aria-label={`${gifts} gifts waiting`}>{gifts}</span>}</span> },
+              { value: "style", label: <span className="flex items-center justify-center gap-1.5"><Sparkles className="size-[18px]" weight={place === "style" ? "bold" : "linear"} style={place === "style" ? { color: "#ec4899" } : undefined} /><span className="text-[14px] font-semibold">Style</span></span> },
+            ]}
           />
           <div className="ml-auto flex items-center gap-0.5 max-[420px]:w-full max-[420px]:justify-between">
-            <button type="button" onClick={() => setTab("overview")} className={stat} aria-label={`${p.streak} day streak`} title="Day streak">
+            <button type="button" onClick={() => go("overview")} className={stat} aria-label={`${p.streak} day streak`} title="Day streak">
               <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-5 w-[15px]" />
               <AnimatedNumber value={p.streak} />
             </button>
-            <button type="button" onClick={() => setTab("shop")} className={stat} aria-label={`${r.balance} gems`} title="Gems">
+            <button type="button" onClick={() => go("style")} className={stat} aria-label={`${r.balance} gems`} title="Gems">
               <Gem className="size-[18px]" />
               <AnimatedNumber value={r.balance} />
             </button>
-            {r.holiday && (
-              <button type="button" onClick={() => setTab("market")} className={stat} aria-label={`${r.holiday.balance} candy canes`} title="Candy canes">
-                <Cane className="size-[18px]" />
-                {r.holiday.balance}
-              </button>
-            )}
-            <button type="button" onClick={() => setTab("me")} className={stat} aria-label={`Level ${p.level}`} title={`Level ${p.level}, ${p.levelTitle}`}>
+            <button type="button" onClick={() => go("history")} className={stat} aria-label={`Level ${p.level}`} title={`Level ${p.level}, ${p.levelTitle}`}>
               <LevelShield level={p.level} size={20} />
               {p.level}
             </button>
@@ -219,12 +164,11 @@ function Rewards() {
           </div>
         </header>
 
-        {/* A page you opened: Back, and its name. */}
         {page && (
           <div className="flex min-h-11 items-center gap-2">
-            <button type="button" onClick={() => setTab(home)} className="glass-control flex h-10 items-center gap-1 rounded-full pl-2.5 pr-4 text-[14px] font-semibold text-accent transition-transform active:scale-[0.97]">
+            <button type="button" onClick={() => go(page.tab === "refer" ? "invite" : "overview")} className="glass-control flex h-10 items-center gap-1 rounded-full pl-2.5 pr-4 text-[14px] font-semibold text-accent transition-transform active:scale-[0.97]">
               <ChevronLeft className="size-4" weight="bold" />
-              {backLabel}
+              {page.tab === "refer" ? "Friends" : "Progress"}
             </button>
             <h1 className="glass-lite min-w-0 truncate rounded-full px-4 py-2 text-[17px] font-semibold tracking-[-0.02em] text-foreground">{page.label}</h1>
           </div>
@@ -232,26 +176,20 @@ function Rewards() {
 
         <ArtWearerProvider value={{ name, avatar: r.avatar, streak: r.progress.streak }}>
         <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
-          {tab === "overview" && <ProgressPage r={r} go={setTab} name={name} />}
-          {tab === "me" && <YouPage r={r} go={setTab} name={name} initials={initials} />}
-          {(tab === "advent" || tab === "market") && r.holiday && <HolidayHero r={r} initials={initials} />}
+          {tab === "overview" && <ProgressPage r={r} go={go} name={name} />}
+          {tab === "style" && <Style r={r} name={name} initials={initials} section={section} onSection={setSection} />}
+          {tab === "advent" && r.holiday && <HolidayHero r={r} initials={initials} />}
           {tab === "advent" && r.holiday && <Advent r={r} />}
-          {tab === "market" && r.holiday && <WinterMarket r={r} initials={initials} />}
           {tab === "badges" && <Badges r={r} />}
-          {tab === "pass" && <PassTab r={r} initials={initials} />}
           {tab === "history" && <History r={r} />}
-          {tab === "locker" && <Collection r={r} initials={initials} name={name} goShop={() => setTab("shop")} />}
-          {SHOP_TABS.has(tab) && <Shop r={r} initials={initials} name={name} go={setTab} view={shopView(tab)} />}
-          {tab === "compete" && <Compete r={r} go={setTab} initials={initials} />}
           {tab === "league" && <LeagueTab />}
-          {tab === "invite" && <FriendQuests onInvite={() => setTab("refer")} />}
-          {(tab === "invite" || tab === "refer") && <FriendsTab view={tab === "refer" ? "invite" : "friends"} onInvite={() => setTab("refer")} />}
+          {(tab === "invite" || tab === "refer") && <FriendsTab view={tab === "refer" ? "invite" : "friends"} onInvite={() => go("refer")} />}
           {tab === "guide" && <GuideHub embedded />}
         </ContentTransition>
         </ArtWearerProvider>
 
         <div className="pt-2">
-          <RailFooter openHow={() => setHowOpen(true)} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} go={setTab} />
+          <RailFooter openHow={() => setHowOpen(true)} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} go={go} />
         </div>
       </div>
 
@@ -263,7 +201,7 @@ function Rewards() {
           <button onClick={() => { setPrefsOpen(false); turnOff(); }} className="mt-3 flex w-full items-center justify-between gap-3 rounded-[16px] bg-overlay-hover p-3.5 text-left hover:bg-overlay-hover-strong">
             <span>
               <span className="block text-[15px] font-semibold text-foreground">Turn off Rewards</span>
-              <span className="block text-[13px] text-foreground-muted">Hides XP, streaks, gems and the shop everywhere. Your progress is kept.</span>
+              <span className="block text-[13px] text-foreground-muted">Hides XP, streaks, gems and Style everywhere. Your progress is kept.</span>
             </span>
             <ArrowRight className="size-4 shrink-0 text-foreground-muted" />
           </button>

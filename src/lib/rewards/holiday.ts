@@ -142,12 +142,11 @@ export function canes(events: XpEvent[], today: string, h: HolidayPrefs | undefi
 }
 
 /**
- * Extra gems the season adds to your balance: advent gem doors, and once
- * it's over, every cane you didn't spend at HOLIDAY.rate each.
+ * Extra gems the season adds to your balance: advent gem doors, and every
+ * cane you haven't spent at HOLIDAY.rate each. Since Rewards 3 there is one
+ * currency, so canes count as gems the moment you earn them.
  */
 export function holidayGems(events: XpEvent[], today: string, h: HolidayPrefs | undefined): number {
   const p = h ?? EMPTY_HOLIDAY;
-  const doors = adventGems(p.advent);
-  if (!holidayOver(today)) return doors;
-  return doors + canes(events, today, p).balance * HOLIDAY.rate;
+  return adventGems(p.advent) + canes(events, today, p).balance * HOLIDAY.rate;
 }

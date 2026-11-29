@@ -5,11 +5,11 @@ import { motion } from "framer-motion";
 import { Check, Lock } from "@/components/icons";
 import { Gem } from "@/components/rewards/art";
 import { HolidayGlyph } from "@/components/rewards/holiday-art";
-import { ItemArt, fillsStage, rarityClass, rarityName } from "@/components/rewards/item-art";
+import { ItemArt } from "@/components/rewards/item-art";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { useLastDefined } from "@/lib/use-last-defined";
-import { WINTER_MARKET, itemById, type ShopItem } from "@/lib/rewards/catalog";
+import { itemById } from "@/lib/rewards/catalog";
 import { ADVENT, HOLIDAY, type AdventReward } from "@/lib/rewards/holiday";
 import { playFx } from "@/lib/rewards/fx";
 import { CALM_EASE } from "@/lib/motion";
@@ -144,77 +144,5 @@ export function Advent({ r }: { r: R }) {
         </DialogContent>
       </Dialog>
     </section>
-  );
-}
-
-/** Holiday pieces for candy canes. */
-export function WinterMarket({ r, initials }: { r: R; initials: string }) {
-  const [pick, setPick] = useState<ShopItem | null>(null);
-  const [busy, setBusy] = useState(false);
-  const shown = useLastDefined(pick);
-  const balance = r.holiday!.balance;
-  const groups: { title: string; kinds: ShopItem["kind"][] }[] = [
-    { title: "Your profile", kinds: ["icon", "frame", "banner", "namestyle", "title", "flame"] },
-    { title: "Celebrations", kinds: ["effect", "sound"] },
-    { title: "Companions", kinds: ["pet"] },
-  ];
-  async function buy(i: ShopItem) {
-    setBusy(true);
-    const ok = await r.holidayBuy(i.id, i.name);
-    setBusy(false);
-    if (ok) setPick(null);
-  }
-  return (
-    <>
-      {groups.map((g) => {
-        const items = WINTER_MARKET.filter((i) => g.kinds.includes(i.kind));
-        return (
-          <section key={g.title} className="reward-glass rounded-[26px] p-3 sm:p-4">
-            <h2 className="px-1 pb-3 pt-1 text-[18px] font-bold tracking-[-0.02em] text-foreground">{g.title}</h2>
-            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-              {items.map((i) => {
-                const owned = r.owns(i.id);
-                return (
-                  <li key={i.id}>
-                    <button type="button" onClick={() => setPick(i)} className={cn("shop-card flex h-full w-full flex-col text-left", rarityClass(i))}>
-                      <span className={cn("shop-card-stage relative grid h-28 place-items-center overflow-hidden", fillsStage(i) && "p-0")}>
-                        <ItemArt still item={i} size="md" initials={initials} icon={r.equipped.icon} />
-                        {owned && <Check className="absolute right-2 top-2 size-4 text-[var(--rar)]" weight="bold" />}
-                      </span>
-                      <span className="px-2.5 pb-2.5 pt-2">
-                        <span className="block truncate text-[13px] font-semibold text-foreground">{i.name}</span>
-                        <span className="flex items-center gap-1 text-[12px] font-semibold tabular-nums text-foreground-muted">
-                          {owned ? "Owned" : <><Cane />{i.canes}</>}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-      <Dialog open={!!pick} onOpenChange={(v) => !v && setPick(null)}>
-        <DialogContent className="max-w-sm">
-          {shown && (
-            <div className="flex flex-col items-center gap-3 text-center">
-              <div className={cn("shop-card-stage grid h-40 w-full place-items-center overflow-hidden rounded-[22px]", rarityClass(shown), fillsStage(shown) && "p-0")}>
-                <ItemArt item={shown} size="lg" initials={initials} icon={r.equipped.icon} />
-              </div>
-              <DialogTitle className="text-[22px]">{shown.name}</DialogTitle>
-              <DialogDescription>{shown.desc}. {rarityName(shown)}, holiday only.</DialogDescription>
-              {r.owns(shown.id) ? (
-                <p className="rounded-full bg-success-soft px-4 py-2 text-[14px] font-semibold text-success">It&apos;s yours. Wear it from Shop, Yours.</p>
-              ) : (
-                <button type="button" disabled={busy || balance < shown.canes! || !!r.holiday?.preview} onClick={() => void buy(shown)} className="glass-tint flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-accent-foreground disabled:opacity-60">
-                  {r.holiday?.preview ? "Opens December 1" : balance < shown.canes! ? `${shown.canes! - balance} more canes` : <>Get it for <Cane /> {shown.canes}</>}
-                </button>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </>
   );
 }

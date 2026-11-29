@@ -89,3 +89,22 @@
   .rw-root .shop-card, .rw-root .shop-card-stage > *, .rw-root button.rw-card, .rw-set, .art-fx-burst { transition: opacity 150ms ease; }
   .rw-root .shop-card:hover, .rw-root button.rw-card:hover, .rw-set:hover { transform: none; }
 }
+
+/* ------------------------------------------------------------ Style (Rewards 3)
+   A piece is a platter inside the editor's glass card: radius 18 around a
+   stage of 13 at 6px in. Wearing is a solid accent ring, trying on is a
+   dashed one, so the two never look alike. */
+.rw-piece {
+  background: var(--lg-fill-platter);
+  box-shadow: inset 0 0 0 .5px var(--lg-hairline);
+  transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease), box-shadow var(--m-quick, 200ms) var(--m-ease-out, ease), background-color var(--m-quick, 200ms) var(--m-ease-out, ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rw-piece:hover { background: var(--lg-fill-well); transform: translateY(-2px); }
+}
+.rw-piece:active { transform: scale(.97); }
+.rw-piece-on { box-shadow: inset 0 0 0 2px var(--accent); }
+.rw-piece-try { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); outline: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .rw-piece, .rw-piece:hover, .rw-piece:active { transition: none; transform: none; }
+}
