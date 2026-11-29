@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
-import { Check, CheckCheck, Clock, GraduationCap, ListChecks, Orbit, RotateCcw, Send, Sparkles, Star, Sunrise, Target, Zap } from "@/components/icons";
+import { Check, CheckCheck, Clock, GraduationCap, ListChecks, Orbit, RotateCcw, Send, ShieldCheck, Crown, Star, Sunrise, Target, Zap } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { Fluent } from "@/components/rewards/fluent";
 
@@ -73,7 +73,7 @@ const GLYPH: Record<string, typeof Star> = {
   "early-10": Sunrise,
   "perfect-5": CheckCheck,
   "perfect-20": CheckCheck,
-  "clean-week": Sparkles,
+  "clean-week": ShieldCheck,
   comeback: RotateCcw,
   "focus-10h": Clock,
   "tasks-25": ListChecks,
@@ -84,7 +84,7 @@ const GLYPH: Record<string, typeof Star> = {
   "done-10": Target,
   "done-50": Zap,
   "done-100": Star,
-  "done-250": Sparkles,
+  "done-250": Crown,
   "done-500": Orbit,
 };
 /** Each award's 3D object (Fluent Emoji). */

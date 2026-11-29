@@ -342,7 +342,7 @@ function AddFriend({ onAdded, goInvite, known }: { onAdded: () => void; goInvite
           </button>
         </div>
       )}
-      <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-foreground-muted">Add a friend</p>
+      <p className="text-[13px] font-semibold text-foreground-muted">Add a friend</p>
       <label className="glass-field mt-2 flex min-h-11 items-center gap-2 rounded-full px-3.5">
         <Search className="size-4 shrink-0 text-foreground-muted" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" aria-label="Search for a friend by name" autoComplete="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-none placeholder:text-foreground-subtle sm:text-[14px]" />
