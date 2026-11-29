@@ -172,7 +172,7 @@ export const FLAME_SKINS: Record<string, { c: string; b: string; a: string; end:
  * Glows, redesigned (Nov 29): each glow is three colours of light, not a
  * blob. They drift as a slow aurora across the Today card, catch its top
  * edge as a lit line and cast a soft coloured light under the card. Rare
- * glows add a shimmer along the edge, Epic and up add drifting motes.
+ * glows add a soft glint along the edge, Epic and up breathe slowly.
  * See glow-light.tsx and the "Glows" block in globals.css.
  */
 export const GLOW_LIGHTS: Record<string, [string, string, string]> = {

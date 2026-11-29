@@ -6298,8 +6298,9 @@ html[data-theme="dark"][data-material]:not([data-perf="lite"]):not([data-panels=
    - .gl-edge: a lit line where the light catches the card's top edge,
      with a faint wash falling from it;
    - a soft coloured light cast under the card (box-shadow);
-   - rare glows run a shimmer along the edge, epic and up let a few motes
-     of light rise.
+   - rare glows run a soft glint along the edge every few seconds, epic
+     and up also breathe slowly. Nothing else moves: it should feel like
+     light on glass, never a particle effect.
    Colours come from --gl-1/2/3: on <html> for the equipped glow
    (xp-watcher.tsx), inline for previews (glow-light.tsx). Earning XP
    flares it for a moment (html[data-glow-flare]).
@@ -6335,7 +6336,8 @@ html[data-glow] .page-heading.has-glow {
     radial-gradient(34% 58% at 76% 22%, color-mix(in srgb, var(--gl-1) 70%, transparent), transparent 70%),
     radial-gradient(30% 50% at 52% 4%, color-mix(in srgb, var(--gl-2) 55%, transparent), transparent 72%),
     radial-gradient(26% 46% at 94% 64%, color-mix(in srgb, var(--gl-3) 55%, transparent), transparent 72%),
-    radial-gradient(22% 40% at 30% 10%, color-mix(in srgb, var(--gl-3) 28%, transparent), transparent 74%);
+    radial-gradient(22% 40% at 30% 10%, color-mix(in srgb, var(--gl-3) 28%, transparent), transparent 74%),
+    radial-gradient(70% 80% at 70% 30%, color-mix(in srgb, var(--gl-2) 22%, transparent), transparent 80%);
   animation: gl-drift 28s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -6375,45 +6377,21 @@ html[data-glow] .page-heading.has-glow {
   filter: drop-shadow(0 0 4px var(--gl-1));
 }
 :is(.glow-light[data-tier="shimmer"], .glow-light[data-tier="radiant"], html[data-glow-tier="shimmer"] .glow-light:not([data-tier]), html[data-glow-tier="radiant"] .glow-light:not([data-tier])) .gl-edge::after {
-  animation: gl-glint 7s ease-in-out infinite 1.2s;
+  animation: gl-glint 11s ease-in-out infinite 1.5s;
 }
 @keyframes gl-glint {
   0% { opacity: 0; transform: translateX(-30%); }
-  6% { opacity: 0.9; }
-  26% { opacity: 0.9; }
-  32%, 100% { opacity: 0; transform: translateX(400%); }
+  5% { opacity: 0.7; }
+  20% { opacity: 0.7; }
+  25%, 100% { opacity: 0; transform: translateX(400%); }
 }
-/* Epic and up: motes of light rising through the glow. */
-.gl-motes { display: none; }
-:is(.glow-light[data-tier="radiant"], html[data-glow-tier="radiant"] .glow-light:not([data-tier])) .gl-motes {
-  display: block;
-  position: absolute;
-  inset: 0;
+/* Epic and up: the light breathes, slowly, like a lamp left on. */
+:is(.glow-light[data-tier="radiant"], html[data-glow-tier="radiant"] .glow-light:not([data-tier])) .gl-edge {
+  animation: gl-breathe 6s ease-in-out infinite;
 }
-.gl-motes i {
-  position: absolute;
-  bottom: -6px;
-  left: var(--x);
-  width: var(--s, 3px);
-  height: var(--s, 3px);
-  border-radius: 9999px;
-  background: var(--c, var(--gl-1));
-  box-shadow: 0 0 6px 1px var(--c, var(--gl-1));
-  opacity: 0;
-  animation: gl-mote var(--d, 9s) linear infinite var(--w, 0s);
-}
-.gl-motes i:nth-child(1) { --x: 58%; --d: 9s; --w: 0s; }
-.gl-motes i:nth-child(2) { --x: 72%; --d: 11s; --w: 2.4s; --s: 2px; --c: var(--gl-2); }
-.gl-motes i:nth-child(3) { --x: 84%; --d: 8s; --w: 4.1s; --c: var(--gl-3); }
-.gl-motes i:nth-child(4) { --x: 66%; --d: 12s; --w: 6s; --s: 4px; }
-.gl-motes i:nth-child(5) { --x: 92%; --d: 10s; --w: 1.3s; --s: 2px; --c: var(--gl-2); }
-.gl-motes i:nth-child(6) { --x: 46%; --d: 13s; --w: 7.5s; --s: 2px; --c: var(--gl-3); }
-.gl-motes i:nth-child(7) { --x: 78%; --d: 9.5s; --w: 5.2s; }
-@keyframes gl-mote {
-  0% { opacity: 0; transform: translate3d(0, 0, 0); }
-  15% { opacity: 0.9; }
-  70% { opacity: 0.6; }
-  100% { opacity: 0; transform: translate3d(-18px, -150px, 0); }
+@keyframes gl-breathe {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
 }
 /* A short flare when work earns XP. */
 html[data-glow-flare] .page-heading > .glow-light .gl-aurora {
@@ -6429,11 +6407,10 @@ html[data-calm] .glow-light .gl-aurora,
 html[data-perf="lite"] .glow-light .gl-aurora,
 html[data-calm] .glow-light .gl-edge::after,
 html[data-perf="lite"] .glow-light .gl-edge::after { animation: none !important; }
-html[data-calm] .gl-motes,
-html[data-perf="lite"] .gl-motes { display: none !important; }
+html[data-calm] .glow-light .gl-edge,
+html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .gl-aurora, .gl-edge::after, .gl-motes i { animation: none !important; }
-  .gl-motes { display: none !important; }
+  .gl-aurora, .gl-edge, .gl-edge::after { animation: none !important; }
 }
 
 /* Shop preview of a glow: a tiny Today card lit by it. */

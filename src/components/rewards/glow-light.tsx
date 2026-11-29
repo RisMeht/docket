@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 /*
  * A glow: coloured light on glass. A slow aurora drifting behind the
  * content, a lit line where the light catches the card's top edge, and
- * (rare) a shimmer running along that edge or (epic and up) a few motes
- * of light rising. Styles live in the "Glows" block of globals.css.
+ * (rare) a soft glint running along that edge, (epic and up) a slow
+ * breathing of the light. Styles live in the "Glows" block of globals.css.
  *
  * With no `id` it reads the equipped glow from <html> (xp-watcher sets
  * --gl-1/2/3 and data-glow-tier there), which is how the Today card uses it.
@@ -25,9 +25,6 @@ export function GlowLight({ id, className }: { id?: string | null; className?: s
     <span aria-hidden className={cn("glow-light", className)} data-tier={own ? tierFor(id) : undefined} style={own ? glowVars(id) : undefined}>
       <span className="gl-aurora" />
       <span className="gl-edge" />
-      <span className="gl-motes">
-        <i /><i /><i /><i /><i /><i /><i />
-      </span>
     </span>
   );
 }
