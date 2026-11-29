@@ -6,11 +6,19 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.12.0";
+export const VERSION = "3.0.0";
 
 /** Icon names the What's new page knows how to draw. */
-export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
+export type HighlightIcon =
+  | "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file"
+  | "today" | "companion" | "search" | "grades" | "classes" | "rewards" | "motion" | "feedback" | "fix";
 export type Highlight = { icon: HighlightIcon; title: string; text: string };
+
+/** "updated" improves something that was already there; "new" is a first. */
+export type ChangeTag = "updated" | "new";
+export type AreaChange = { title: string; text: string; tag?: ChangeTag };
+/** One part of Docket in a big release, with everything that changed in it. */
+export type ReleaseArea = { icon: HighlightIcon; tint: string; title: string; summary: string; changes: AreaChange[] };
 export type Release = {
   version: string;
   date: string;
@@ -19,11 +27,202 @@ export type Release = {
   summary: string;
   /** The big ones, drawn as tiles. Optional for older releases. */
   highlights?: Highlight[];
-  /** The full list. */
+  /** The full list. For a big release this is one line per area. */
   items: string[];
+  /** A big release: its own name ("Docket 3.0") and an intro paragraph. */
+  name?: string;
+  intro?: string;
+  /** A big release: every area that changed. Drawn with Updated badges. */
+  areas?: ReleaseArea[];
 };
 
+/** Builds a big release whose short item list comes from its areas. */
+const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release => ({
+  ...r,
+  items: r.areas.map((a) => `${a.title}: ${a.summary}`),
+});
+
 export const RELEASES: Release[] = [
+  overhaul({
+    version: "3.0.0",
+    date: "2026-11-29",
+    name: "Docket 3.0",
+    title: "Docket, redesigned",
+    summary: "The biggest update Docket has ever had. Nearly every screen is new, and the whole app is calmer, clearer and faster.",
+    intro:
+      "Docket 3.0 rebuilds the app from the ground up in liquid glass. Today, Calendar, Grades, Inbox, class pages, Settings, Rewards and Customize were all redesigned, every window and page switch moves the same way, and pages load faster, even on Chromebooks. Here's everything that changed.",
+    highlights: [
+      { icon: "layers", title: "Liquid glass, everywhere", text: "One clear, lit material on every card, the sidebar, the top bar and every pop-up." },
+      { icon: "today", title: "What's next", text: "Today picks the one thing to do now, says why, and starts a focus session in one tap." },
+      { icon: "calendar", title: "A Calendar you can trust", text: "Dates land on the right day, nothing overlaps, and deadlines sit beside your week." },
+      { icon: "rewards", title: "Rewards 3", text: "Two places, Progress and Style, with fixed prices, level gifts and try-on before you buy." },
+    ],
+    areas: [
+      {
+        icon: "layers",
+        tint: "#0a84ff",
+        title: "Liquid glass design",
+        summary: "One Apple-style material and type system across the whole app.",
+        changes: [
+          { title: "Clearer, lit glass", text: "Cards, the sidebar, the top bar and pop-ups each use their own layer of glass, so it's always clear what sits on top." },
+          { title: "Apple type", text: "San Francisco with real optical sizes on Apple devices, and one type scale for every heading, row and label." },
+          { title: "Glass that stays solid", text: "Cards never flash flat or see-through while a page opens or something fades in." },
+          { title: "Cleaner pop-ups", text: "Windows have a single crisp edge and a lighter, calmer backdrop." },
+          { title: "Steady layouts", text: "Pages no longer jump sideways when a section opens or a scrollbar appears." },
+          { title: "Text fields", text: "Fields show focus with their own soft ring instead of a hard box." },
+        ],
+      },
+      {
+        icon: "search",
+        tint: "#5e5ce6",
+        title: "Sidebar, top bar and search",
+        summary: "Calmer chrome, grouped tools and smarter search.",
+        changes: [
+          { title: "Top bar", text: "Tools are grouped together, and sync moved into the account menu." },
+          { title: "Notifications bell", text: "The unread badge hangs off the bell's corner instead of covering it." },
+          { title: "Search", text: "Places show their app icons, Ask suggests smart questions, and the heavy blur is gone." },
+          { title: "Icons that mean something", text: "Every icon names its thing, and the assistant has its own Ask mark in place of the sparkle." },
+        ],
+      },
+      {
+        icon: "today",
+        tint: "#ff9f0a",
+        title: "Today and What's next",
+        summary: "A calmer Today that tells you what to do now.",
+        changes: [
+          { title: "What's next", text: "One card picks the thing to do now, with a short reason in your companion's voice, Start focus, Ask, and what comes after.", tag: "new" },
+          { title: "Clear hierarchy", text: "The pick and its buttons come first, the due date is said once, and the rest stays quiet." },
+          { title: "Greeting and This week", text: "A full-width greeting, and a This week rail that stays in view as you scroll." },
+          { title: "More above the fold", text: "What's next is compact, so this week's list shows without scrolling." },
+        ],
+      },
+      {
+        icon: "companion",
+        tint: "#bf5af2",
+        title: "Companions and glows",
+        summary: "Companions help you, and glows look like real light.",
+        changes: [
+          { title: "Companion perks", text: "Each companion pays its own gem perk while it's out, and the perk grows as it does.", tag: "new" },
+          { title: "Companions on Today", text: "Your companion now speaks through What's next instead of a separate card." },
+          { title: "Glows, redrawn", text: "A glow is now soft light on glass: a slow aurora, a lit top edge and color underneath. Rare glows glint and Epic ones breathe." },
+          { title: "Earning flare", text: "Your glow flares for a moment when finished work earns XP." },
+        ],
+      },
+      {
+        icon: "calendar",
+        tint: "#ff375f",
+        title: "Calendar",
+        summary: "Accurate dates, less clutter and a balanced week.",
+        changes: [
+          { title: "Dates you can trust", text: "Linked calendars, all-day events and Canvas dates land on the right day and time in your time zone, including the day the clocks change." },
+          { title: "Time zone check", text: "If your account's time zone looks wrong, a small note says so and fixes it in one tap.", tag: "new" },
+          { title: "Due this week", text: "Deadlines sit in a list beside the week. Tick one to finish it, or drag it onto a day to plan it.", tag: "new" },
+          { title: "Nothing overlaps", text: "Events that share a time sit side by side, titles wrap instead of cutting off, and late nights carry past midnight." },
+          { title: "List view and Show menu", text: "A new List view, plus one Show menu for what appears on the calendar.", tag: "new" },
+          { title: "Fewer duplicates", text: "Events that came in twice from a Canvas feed show once." },
+          { title: "Fits the window", text: "On laptops and desktops the Calendar fills the window and only its panes scroll." },
+        ],
+      },
+      {
+        icon: "grades",
+        tint: "#30d158",
+        title: "Grades and Inbox",
+        summary: "A grade for every class and a quieter Inbox.",
+        changes: [
+          { title: "Smart averages", text: "Every class gets a grade, so you'll no longer see \"no average yet\"." },
+          { title: "What to know", text: "A card on Grades sums up what matters across your classes.", tag: "new" },
+          { title: "Past classes", text: "Grades stays still when you switch to Past classes." },
+          { title: "Grade notices grouped", text: "Grade changes moved out of the Inbox into one Canvas updates row, and the bell folds a burst of grades into one." },
+          { title: "Fits the window", text: "The Inbox fills the window on laptops and desktops, and only its panes scroll." },
+        ],
+      },
+      {
+        icon: "classes",
+        tint: "#64d2ff",
+        title: "Class pages and Settings",
+        summary: "Redesigned class pages and Settings like System Settings.",
+        changes: [
+          { title: "Class pages", text: "Each class opens with a Right now brief, four stats and a grouped Coming up list." },
+          { title: "Smooth scrolling", text: "Class pages scroll as a whole while the side column stays pinned." },
+          { title: "Settings", text: "Settings works like System Settings, with search and a drill-in list on phones." },
+          { title: "Smooth switching", text: "The sidebar highlight slides, and sections swap without flashing or jumping." },
+        ],
+      },
+      {
+        icon: "palette",
+        tint: "#ff6482",
+        title: "Themes and Customize",
+        summary: "New wallpapers and a rebuilt Customize.",
+        changes: [
+          { title: "15 new wallpapers", text: "Liquid glass wallpapers in light and dark. Old scenes move to their closest new theme.", tag: "new" },
+          { title: "Customize, rebuilt", text: "Light, Dark or Auto in one place. It slides in from the edge on desktop and rises as a sheet on phones." },
+          { title: "Christmas Eve", text: "The holiday scene is a cozy illustration with twinkling lights, a breathing star, glowing windows and falling snow.", tag: "new" },
+        ],
+      },
+      {
+        icon: "rewards",
+        tint: "#ff9f0a",
+        title: "Rewards",
+        summary: "Rebuilt into two places with nothing hidden.",
+        changes: [
+          { title: "Progress", text: "Your level, quests, streak, friends, league and awards in one calm scroll." },
+          { title: "Style", text: "Everything you can wear in one place. Tap to try it on, tap again to wear it. Nothing is bought by accident.", tag: "new" },
+          { title: "Fixed prices", text: "Every item costs 100, 300, 800 or 2,400 gems. No level gates, rotations or deals." },
+          { title: "Level gifts", text: "Each new level lets you pick a piece or some gems. They replace the Pass, the daily chest and the mystery box.", tag: "new" },
+          { title: "Candy canes", text: "Candy canes count as gems as soon as you earn them." },
+          { title: "You keep everything", text: "Anything you already own stays yours, including items no longer sold." },
+        ],
+      },
+      {
+        icon: "motion",
+        tint: "#5ac8fa",
+        title: "Animations",
+        summary: "Everything moves like one family, on springs.",
+        changes: [
+          { title: "Page switches", text: "Glass stays put and only the words inside cards settle in, in under a third of a second." },
+          { title: "Windows and menus", text: "Windows rise and grow into place, menus and popovers grow from what you tapped, and everything leaves faster than it came." },
+          { title: "Presses and toggles", text: "Every button responds the moment you press it, switches move on the system spring, and tab bars glide to the tab you pick." },
+          { title: "Reduced motion", text: "If you reduce motion, Docket uses short cross-fades instead." },
+        ],
+      },
+      {
+        icon: "zap",
+        tint: "#ffd60a",
+        title: "Speed",
+        summary: "Faster page switches, and calmer on Chromebooks.",
+        changes: [
+          { title: "Instant page switches", text: "Pages start loading when you hover a link, so they're ready by the time you click." },
+          { title: "Smoother assistant", text: "The assistant's orb is drawn off to the side, so it never slows the page." },
+          { title: "Calmer on Chromebooks", text: "The holiday lights and other looping effects take far less work, so slower laptops stay smooth." },
+          { title: "Smaller download", text: "Docket sends less code to your browser." },
+        ],
+      },
+      {
+        icon: "feedback",
+        tint: "#34c759",
+        title: "Feedback and the tour",
+        summary: "Better bug reports, and a tour you choose.",
+        changes: [
+          { title: "Feedback window", text: "Bug, Idea and Other in one window. Bug reports ask how bad it is and fill in where you were." },
+          { title: "Yours", text: "See every report you've sent, where it stands and any reply.", tag: "new" },
+          { title: "Suggest a feature", text: "From the top bar menu, More or search.", tag: "new" },
+          { title: "Rating check-in", text: "Now and then, Docket asks for a 1 to 5 rating and one feature you'd love.", tag: "new" },
+          { title: "Onboarding tour", text: "Pick the chapters you want, let Show me do each step for you, go back with the keyboard, and pick up where you left off after a reload." },
+        ],
+      },
+      {
+        icon: "fix",
+        tint: "#8e8e93",
+        title: "Fixes",
+        summary: "Steadier Canvas sync.",
+        changes: [
+          { title: "Dropped classes", text: "Classes you've dropped in Canvas leave Docket on the next sync." },
+          { title: "Steadier full sync", text: "A full sync counts as done before its slow extra pass, so one hiccup no longer shows it as failed." },
+          { title: "Extension sync", text: "A sync from the Chrome extension that fails no longer stays stuck on Running." },
+        ],
+      },
+    ],
+  }),
   {
     version: "2.12.0",
     date: "2026-11-25",
