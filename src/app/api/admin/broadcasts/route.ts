@@ -39,7 +39,7 @@ export async function GET() {
 }
 
 const schema = z.object({
-  kind: z.enum(["popup", "banner", "urgent", "review", "invite"]),
+  kind: z.enum(["popup", "banner", "urgent", "review", "invite", "rate"]),
   title: z.string().trim().min(1).max(120),
   body: z.string().trim().max(2000).default(""),
   ctaLabel: z.string().trim().max(40).optional().nullable(),
@@ -69,8 +69,9 @@ export async function POST(request: NextRequest) {
         audience: b.audience,
         startsAt: b.startsAt ?? new Date(),
         endsAt: b.endsAt ?? null,
-        // Urgent strips can't be closed until they expire.
-        dismissible: b.kind === "urgent" ? false : b.dismissible,
+        // Urgent strips can't be closed until they expire, and the rating
+        // check-in can't be closed until it's answered.
+        dismissible: b.kind === "urgent" || b.kind === "rate" ? false : b.dismissible,
       },
     });
     // An invite push with a boost starts the campaign for as long as it's up.
