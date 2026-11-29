@@ -45,7 +45,7 @@ export function HolidayWelcome() {
         </div>
         <DialogTitle className="mt-3 text-[26px]">Happy holidays</DialogTitle>
         <DialogDescription className="text-[15px] leading-relaxed">
-          Until Jan 4, finishing work earns candy canes. Spend them in the Winter Market on holiday-only pieces, open an advent door each day until the 24th, and try the Winter village theme.
+          Until Jan 4, finishing work earns candy canes. Spend them in the Winter Market on holiday-only pieces, open an advent door each day until the 24th, and try the Christmas Eve background.
         </DialogDescription>
         <ul className="mt-2 flex flex-col gap-1.5 text-left text-[14px] text-foreground">
           <li className="rounded-[14px] bg-overlay-hover px-3.5 py-2.5"><b>Invite a friend:</b> double gems, plus a Gift box icon and 50 canes for you both.</li>

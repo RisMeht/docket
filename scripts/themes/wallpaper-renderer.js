@@ -127,6 +127,26 @@
 
     if (look.glow) ctx.drawImage(lights(W, H, look.glow, look.glowBlur ?? 160), 0, 0);
 
+    // Bokeh: out-of-focus lights, a soft disc with a slightly brighter rim,
+    // the way string lights look through a lens wide open.
+    for (const b of look.bokeh || []) {
+      const r = b.r * Math.max(W, H);
+      ctx.save();
+      ctx.globalCompositeOperation = b.blend || "screen";
+      ctx.filter = `blur(${(b.blur ?? 2) * k}px)`;
+      ctx.globalAlpha = b.a ?? 0.7;
+      const g = ctx.createRadialGradient(b.x * W, b.y * H, 0, b.x * W, b.y * H, r);
+      g.addColorStop(0, b.c);
+      g.addColorStop(0.78, b.c);
+      g.addColorStop(0.92, b.rim || b.c);
+      g.addColorStop(1, transparent(b.c));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(b.x * W, b.y * H, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Vignette: a whisper of depth at the edges.
     if (look.vignette) {
       const g = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);

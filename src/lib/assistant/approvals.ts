@@ -121,7 +121,7 @@ export function describeAction(tool: string, args: Record<string, unknown>, name
     case "docket_action": {
       const v = args.value;
       switch (args.action as DocketActionName) {
-        case "christmas_mode": return { title: `Turn Christmas mode ${on(v)}`, detail: v === false ? undefined : "Lights, the Christmas Eve village, jingles and snow" };
+        case "christmas_mode": return { title: `Turn Christmas mode ${on(v)}`, detail: v === false ? undefined : "Lights, the Christmas Eve background, jingles and snow" };
         case "christmas_background": return { title: `Turn the Christmas Eve background ${on(v)}` };
         case "jingle_sounds": return { title: `Turn jingle bells ${on(v)}` };
         case "snow": return { title: `Turn snow ${on(v)}` };

@@ -154,7 +154,7 @@ function ThemeTab() {
   const { theme, scene: chosen, setScene } = useTheme();
   const rewards = useRewards();
   const xmas = useChristmas();
-  // In Christmas mode the village shows over whatever is picked, so it
+  // In Christmas mode Christmas Eve shows over whatever is picked, so it
   // reads as the current wallpaper, and picking another one turns it off.
   const scene: Scene = xmas.scene ? "village" : chosen;
   const pick = (id: Exclude<Scene, "custom">) => {
@@ -172,7 +172,7 @@ function ThemeTab() {
     <div className="flex flex-col gap-8">
       <AppearancePicker />
 
-      <Section title="Wallpaper" hint={xmas.scene ? "The Christmas Eve village is up for the holidays. Pick any wallpaper to switch." : current ? `${current.name}. ${current.blurb}.` : scene === "custom" ? "Your own photo." : scene === "classic" ? "Plain, no picture." : undefined}>
+      <Section title="Wallpaper" hint={xmas.scene ? "Christmas Eve is up for the holidays. Pick any wallpaper to switch." : current ? `${current.name}. ${current.blurb}.` : scene === "custom" ? "Your own photo." : scene === "classic" ? "Plain, no picture." : undefined}>
         <div data-tour="scenes" className="flex flex-col gap-6">
           {THEME_GROUPS.map((group) => (
             <div key={group.name} className="flex flex-col gap-2.5">
