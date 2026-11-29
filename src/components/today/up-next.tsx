@@ -70,6 +70,7 @@ export function UpNext() {
 
   return (
     <section
+      data-tour="up-next"
       className="glass @container/next group relative mt-4 cursor-pointer overflow-hidden rounded-[var(--radius-xl)] p-5 sm:px-6 max-sm:p-4"
       onClick={open}
     >

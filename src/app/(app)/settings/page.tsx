@@ -458,7 +458,7 @@ function SettingsForm() {
               <InstallAppPanel index={3} />
               <Panel icon={PlayCircle} title="Help" description="Not sure where something is? Ask Docket in the corner, or take a quick tour." index={4}>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" onClick={startTour}>
+                  <Button variant="secondary" onClick={() => startTour()}>
                     <PlayCircle /> Replay the tour
                   </Button>
                   <Button variant="ghost" onClick={() => openUi("rewards-tour")}>

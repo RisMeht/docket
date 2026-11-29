@@ -1429,7 +1429,7 @@ const INSTRUCTIONS = [
   "- Phone app: Docket installs from the browser, no app store. iPhone: Safari → Share → Add to Home Screen. Android/Chrome: Install app. Steps and an install button: Settings → App & help. The app works offline with the last-synced work, shows a badge with what's due/missing, and you can pull down on any page to sync.",
   "- First-time setup: /onboarding is a focused Canvas connection screen. Skip for now opens Today; Canvas can be connected later in Settings.",
   "- Canvas connection and syncing: Settings → Connections → Canvas. Choose the school, then use Canvas sign-in when available or follow the token walkthrough. The school may require an expiration date and time. Never ask for a token in chat. The sync button in the top bar syncs now. Past/archived classes are hidden automatically.",
-  "- Insights (completion stats): avatar menu → Insights. Replay the tour: Settings → App & help → Replay tour (or open_page tour). Name, email and timezone: Settings → Account. Workspaces: Settings → Workspaces. Switch workspace: the switcher at the top of the sidebar.",
+  "- Insights (completion stats): avatar menu → Insights. Replay the tour: Settings → App & help → Replay the tour (or open_page tour); it opens a welcome card where the student picks which parts to see (The basics, Plan your week, Search and ask, Make it yours, Rewards). Name, email and timezone: Settings → Account. Workspaces: Settings → Workspaces. Switch workspace: the switcher at the top of the sidebar.",
 ].join("\n");
 
 const clip = (s: string | null | undefined, n: number) => (s ? (s.length > n ? s.slice(0, n) + "…" : s) : "");
