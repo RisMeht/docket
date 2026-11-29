@@ -85,7 +85,7 @@ const KINDS: { id: string; label: string; hint: string; kinds: ShopItem["kind"][
   { id: "avatar", label: "Avatar", hint: "Hair, outfits, hats, extras and backgrounds for your avatar. Some can only be earned.", kinds: ["avatar"] },
   { id: "profile", label: "Your profile", hint: "How you look to friends and in your League: icon, frame, banner, name style, title and streak flame.", kinds: ["icon", "frame", "banner", "namestyle", "title", "flame"] },
   { id: "celebrate", label: "Celebrations", hint: "What plays when you check something off: an effect on screen and a sound.", kinds: ["effect", "sound"] },
-  { id: "background", label: "Backgrounds", hint: "Your workspace behind everything: a theme scene and a soft glow.", kinds: ["theme", "glow"] },
+  { id: "background", label: "Backgrounds", hint: "Your workspace behind everything: a theme scene and a glow that lights your Today card.", kinds: ["theme", "glow"] },
   { id: "pet", label: "Companions", hint: "A companion that grows as you finish work and pays a real gem perk while it's out with you.", kinds: ["pet"] },
   { id: "useful", label: "Useful", hint: "Streak freezes, perks and boosts. The only things here that do more than look nice.", kinds: ["freeze", "perk", "boost", "mystery"] },
 ];

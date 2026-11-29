@@ -19,8 +19,9 @@ import { useRewards } from "@/lib/use-rewards";
 import { cn } from "@/lib/utils";
 import { fetcher } from "@/lib/types";
 import { GUIDE_TIERS, OG_SEATS, TIERS, lootLabel, perksFor, tierRank, yearlyGems, type GuideTier, type Milestone, type Mission, type Path, type Standing } from "@/lib/guide-tiers";
-import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, currentDrop, dropEnd, dropStart, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { FLAME_SKINS, SHOP, SLOT_KIND, currentDrop, dropEnd, dropStart, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { ItemArt, fillsStage, rarityClass } from "@/components/rewards/item-art";
+import { GlowPreview } from "@/components/rewards/glow-light";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 
@@ -459,7 +460,7 @@ function ShelfItem({ item, owned, equipped, onClaim, onEquip, busy }: { item: Sh
   else if (item.kind === "flame") {
     const k = FLAME_SKINS[item.id];
     art = <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-14 w-11" /></span>;
-  } else if (item.kind === "glow") art = <span className="block size-full rounded-[14px]" style={{ background: GLOWS[item.id], backgroundColor: "var(--surface)" }} />;
+  } else if (item.kind === "glow") art = <span className="relative block size-full rounded-[14px]"><GlowPreview id={item.id} /></span>;
   else if (item.kind === "effect")
     art = (
       <button type="button" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); playFx(item.id, r.left + r.width / 2, r.top + r.height / 2); }} className="grid size-12 place-items-center rounded-full bg-overlay-hover-strong text-foreground transition-transform active:scale-90" aria-label={`Try ${item.name}`}>
