@@ -4,7 +4,8 @@ import { getSessionUserId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret } from "@/lib/crypto";
 import { exchangeGoogleCalendarCode } from "@/lib/google-calendar";
-import { GOOGLE_CALENDAR_STATE_COOKIE as STATE_COOKIE } from "@/lib/google-state";
+import { GOOGLE_CALENDAR_STATE_COOKIE as STATE_COOKIE, GOOGLE_DOCS_STATE_COOKIE } from "@/lib/google-state";
+import { finishGoogleDocsConnect } from "@/lib/google-docs-callback";
 
 function fail(origin: string, message: string) {
   const url = new URL("/settings", origin);
@@ -19,9 +20,13 @@ export async function GET(request: NextRequest) {
 
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
+  const store = await cookies();
+  // Google Docs sign-in shares this address; its own state cookie says so.
+  const docsState = store.get(GOOGLE_DOCS_STATE_COOKIE)?.value;
+  if (docsState && (!state || state === docsState) && !store.get(STATE_COOKIE)?.value) return finishGoogleDocsConnect(request);
+  if (docsState && state === docsState) return finishGoogleDocsConnect(request);
   if (!code || !state) return fail(origin, "Google Calendar connection was cancelled.");
 
-  const store = await cookies();
   const expected = store.get(STATE_COOKIE)?.value;
   store.delete(STATE_COOKIE);
   if (!expected || expected !== state) return fail(origin, "That connection link expired. Try again.");

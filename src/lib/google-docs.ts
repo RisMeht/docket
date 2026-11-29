@@ -20,6 +20,9 @@ const SCOPE = "openid email https://www.googleapis.com/auth/drive.file";
 const DOC_MIME = "application/vnd.google-apps.document";
 const FOLDER_MIME = "application/vnd.google-apps.folder";
 export const GOOGLE_DOCS_COOKIE = "docket_gdocs";
+/** Google only sends students back to addresses registered on Docket's
+ * OAuth client, so Docs reuses the Calendar one (see google-docs-callback). */
+export const GOOGLE_DOCS_REDIRECT_PATH = "/api/google-calendar/callback";
 
 /** A Google Docs problem written for students. `reconnect` means the grant
  * is gone and the student needs to connect Google again. */
