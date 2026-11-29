@@ -10,6 +10,10 @@
 const DOCKET_URL = "https://docketplanner.me";
 const SYNC_ALARM = "docket-periodic-sync";
 const COURSE_CONCURRENCY = 6;
+// Background syncs (the timer, opening a Canvas page) are kept rare so
+// Docket's database can sleep between them. "Sync now" always runs.
+const SYNC_EVERY_MINUTES = 60;
+const AUTO_GAP_MS = 30 * 60_000;
 
 function parseNextLink(linkHeader) {
   if (!linkHeader) return null;
@@ -116,8 +120,11 @@ async function mapWithConcurrency(items, limit, fn) {
   return results;
 }
 
-async function syncNow() {
-  const { canvasBaseUrl } = await chrome.storage.local.get("canvasBaseUrl");
+async function syncNow({ manual = false } = {}) {
+  const { canvasBaseUrl, lastSyncAt } = await chrome.storage.local.get(["canvasBaseUrl", "lastSyncAt"]);
+  if (!manual && canvasBaseUrl && lastSyncAt && Date.now() - lastSyncAt < AUTO_GAP_MS) {
+    return { ok: true, skipped: true };
+  }
   if (!canvasBaseUrl) {
     return { ok: false, error: "Open a Canvas page first so Docket knows which school you're on." };
   }
@@ -144,7 +151,7 @@ async function syncNow() {
     const res = await fetch(`${DOCKET_URL}/api/extension/sync`, {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-Docket-Sync": manual ? "manual" : "auto" },
       body: JSON.stringify({
         baseUrl: canvasBaseUrl,
         courses,
@@ -182,7 +189,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message?.type === "SYNC_NOW") {
-    syncNow().then(sendResponse);
+    syncNow({ manual: true }).then(sendResponse);
     return true;
   }
   if (message?.type === "GET_STATUS") {
@@ -193,7 +200,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create(SYNC_ALARM, { periodInMinutes: 15 });
+  chrome.alarms.create(SYNC_ALARM, { periodInMinutes: SYNC_EVERY_MINUTES });
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {

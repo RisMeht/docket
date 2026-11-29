@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
+import { getSessionUserId } from "@/lib/auth";
 import { upsertCoursesAndAssignments, upsertDiscussionsAndAnnouncements } from "@/lib/canvas/sync";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
@@ -18,8 +19,22 @@ export const maxDuration = 60;
  * fetch has host_permissions for this origin and uses credentials:
  * "include" — the same reason it doesn't need its own login step.
  */
+// The extension pushes on a timer and on every Canvas page load. Older
+// installs do that every few minutes, which kept the database awake all day.
+// An automatic push within this window of the last one is answered from a
+// cookie, without touching the database. Syncs the student asks for
+// (x-docket-sync: manual, sent by extension 1.0.5+) always go through.
+const AUTO_GAP_MS = 30 * 60_000;
+const LAST_COOKIE = "dk_ext_sync";
+
 export async function POST(request: NextRequest) {
   try {
+    if (request.headers.get("x-docket-sync") !== "manual") {
+      const [uid, at, coursesFound, assignmentsFound] = (request.cookies.get(LAST_COOKIE)?.value ?? "").split(".");
+      if (uid && Date.now() - Number(at) < AUTO_GAP_MS && uid === (await getSessionUserId())) {
+        return NextResponse.json({ skipped: true, coursesFound: Number(coursesFound) || 0, assignmentsFound: Number(assignmentsFound) || 0, created: 0, updated: 0 });
+      }
+    }
     const user = await requireUser();
     const body = await request.json();
 
@@ -73,7 +88,9 @@ export async function POST(request: NextRequest) {
       data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
     });
 
-    return NextResponse.json({ coursesFound: courses.length, assignmentsFound, created, updated });
+    const res = NextResponse.json({ coursesFound: courses.length, assignmentsFound, created, updated });
+    res.cookies.set(LAST_COOKIE, `${user.id}.${Date.now()}.${courses.length}.${assignmentsFound}`, { httpOnly: true, secure: true, sameSite: "lax", path: "/api/extension", maxAge: 86400 });
+    return res;
   } catch (err) {
     // Don't leave the connection stuck on "running" after a failed push.
     const session = await requireUser().catch(() => null);
