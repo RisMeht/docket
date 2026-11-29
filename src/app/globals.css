@@ -6290,6 +6290,14 @@ html[data-theme="dark"][data-material]:not([data-perf="lite"]):not([data-panels=
   backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.5) brightness(.9);
 }
 
+/* Calendar: an event inset on top of one it overlaps gets a hairline in the
+   page color so the two read as separate cards. */
+.grid-event.is-stacked {
+  box-shadow:
+    inset 3px 0 0 var(--tag),
+    0 0 0 1px var(--background),
+    0 4px 10px -6px rgba(15, 23, 42, 0.35);
+}
 /* ============================================================
    Glows (Rewards shop), redesigned Nov 29. A glow is coloured light on
    the glass, not a blob in the corner:

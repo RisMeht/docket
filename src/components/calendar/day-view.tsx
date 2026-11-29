@@ -26,6 +26,10 @@ export interface TimelineItem {
   /** Events from Google, Canvas or a linked calendar: the keys used to
    * remove this one (or every one with its name) from the Docket calendar. */
   external?: { key: string; titleKey: string };
+  /** What it is, for the Calendar's Show menu. */
+  kind?: "assignment" | "task" | "event" | "canvas" | "docket" | "plan";
+  /** A piece of an event that runs over several days: its real start and end. */
+  whole?: { start: DateTime; end: DateTime };
   /** Assignments: drawn as a "due" chip ending at the due time. */
   due?: { done: boolean; onOpen: () => void; onToggle?: () => void };
 }

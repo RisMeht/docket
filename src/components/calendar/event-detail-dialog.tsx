@@ -41,7 +41,10 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
   const picked = item.colorKey ? custom[item.colorKey] : undefined;
   const color = picked ?? item.color;
   const classes = courses.filter((c) => c.isActive && !c.archived);
-  const multiDay = !item.start.hasSame(item.end.minus({ minutes: 1 }), "day");
+  // A piece of an event that runs over midnight shows its real times.
+  const start = item.whole?.start ?? item.start;
+  const end = item.whole?.end ?? item.end;
+  const multiDay = !start.hasSame(end.minus({ minutes: 1 }), "day");
   const opensIn = item.href?.includes("google.com") ? "Google Calendar" : item.href ? "Canvas" : null;
   const isHtml = item.description ? /<[a-z][\s\S]*>/i.test(item.description) : false;
   const due = item.due;
@@ -108,10 +111,10 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
           <>
             <Row icon={<Clock className="size-4" />}>
               <p className="text-[14px] font-medium text-foreground">
-                {item.allDay && multiDay ? `${item.start.toFormat("ccc, LLL d")} – ${item.end.toFormat("ccc, LLL d")}` : item.start.toFormat("cccc, LLLL d")}
+                {item.allDay && multiDay ? `${start.toFormat("ccc, LLL d")} – ${end.toFormat("ccc, LLL d")}` : start.toFormat("cccc, LLLL d")}
               </p>
               <p className="text-[13px] text-foreground-muted">
-                {item.allDay ? "All day" : `${item.start.toFormat("h:mm a")} – ${item.end.toFormat(multiDay ? "ccc h:mm a" : "h:mm a")} · ${duration(item.start, item.end)}`}
+                {item.allDay ? "All day" : `${start.toFormat("h:mm a")} – ${end.toFormat(multiDay ? "ccc h:mm a" : "h:mm a")} · ${duration(start, end)}`}
               </p>
             </Row>
             {item.location && (
