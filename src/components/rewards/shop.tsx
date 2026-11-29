@@ -201,6 +201,15 @@ export function Shop({ r, initials, name = "", go, view, mine }: { r: R; initial
   return (
     <div className="flex flex-col gap-4">
       {view === "featured" && (
+        <>
+          <button type="button" onClick={() => go?.("browse")} className="glass-field flex h-12 w-full items-center gap-2.5 rounded-full px-4 text-left text-[15px] text-foreground-muted transition-colors hover:text-foreground">
+            <Search className="size-[18px] shrink-0" />
+            Search {SHOP.filter(listed).length} pieces
+          </button>
+          <Aisles r={r} listed={listed} owns={owns} initials={initials} go={(t) => go?.(t)} />
+        </>
+      )}
+      {view === "featured" && (
         <ShopHome
           r={r}
           name={name}
@@ -278,6 +287,72 @@ export function Shop({ r, initials, name = "", go, view, mine }: { r: R; initial
         }}
       />
     </div>
+  );
+}
+
+/* ------------------------------------------------------------ Aisles */
+
+/** Where to find things: every part of the shop as a card on its front
+ * page, with a peek at what's inside and how much of it you own. */
+const AISLES: { tab: string; group: string; title: string; line: string }[] = [
+  { tab: "avatar", group: "avatar", title: "Avatar", line: "Hair, hats, outfits and backgrounds" },
+  { tab: "profile", group: "profile", title: "Profile", line: "How friends and your League see you" },
+  { tab: "workspace", group: "workspace", title: "Your Docket", line: "Scenes, glows and check-off effects" },
+  { tab: "pet", group: "pet", title: "Companions", line: "A friend that grows and pays a perk" },
+  { tab: "useful", group: "useful", title: "Power-ups", line: "Streak freezes and double gems" },
+  { tab: "sets", group: "sets", title: "Collections", line: "Finish a set and its title is free" },
+];
+/** Two avatar pieces to dress the Avatar card's peek in. */
+const AVATAR_PEEK = { hat: SHOP.find((i) => i.kind === "avatar" && i.part === "hat" && i.price > 0)?.id ?? null, acc: SHOP.find((i) => i.kind === "avatar" && i.part === "acc" && i.price > 0)?.id ?? null };
+const RAR_RANK = (i: ShopItem) => (i.rarity ? RARITIES.indexOf(i.rarity) : 0);
+function Aisles({ r, listed, owns, initials, go }: { r: R; listed: (i: ShopItem) => boolean; owns: (i: ShopItem) => boolean; initials: string; go: (tab: string) => void }) {
+  const aisles = useMemo(() => {
+    const sale = SHOP.filter(listed);
+    return AISLES.map((a) => {
+      const kinds = a.group === "sets" ? [] : KINDS.find((k) => k.id === a.group)?.kinds ?? [];
+      const items = a.group === "sets" ? SETS.flatMap((x) => setPieces(x.id)) : sale.filter((i) => kinds.includes(i.kind));
+      // A peek: the rarest piece of each kind (or one from each set), so a
+      // card shows its range at a glance.
+      const pool = [...items].filter((i) => i.price > 0 || a.group === "sets").sort((x, y) => RAR_RANK(y) - RAR_RANK(x) || y.price - x.price);
+      const peek: ShopItem[] =
+        a.group === "sets"
+          ? SETS.slice(0, 3).map((x) => setPieces(x.id).find((i) => i.kind === "icon" || i.kind === "frame") ?? setPieces(x.id)[0]).filter((i): i is ShopItem => !!i)
+          : [];
+      for (const k of kinds) {
+        const hit = pool.find((i) => i.kind === k && !peek.includes(i));
+        if (hit && peek.length < 3) peek.push(hit);
+      }
+      for (const i of pool) if (peek.length < 3 && !peek.includes(i)) peek.push(i);
+      return { ...a, peek: peek.slice(0, 3), have: items.filter(owns).length, total: items.length };
+    });
+  }, [listed, owns]);
+  return (
+    <section aria-label="Shop sections" className="grid grid-cols-2 gap-3 @min-[40rem]/rw:grid-cols-3">
+      {aisles.map((a) => (
+        <button key={a.tab} type="button" onClick={() => go(a.tab)} className="glass rw-card group flex flex-col overflow-hidden p-1.5 text-left">
+          <span className="flex h-[76px] items-center justify-center gap-2 rounded-[20px] bg-[var(--lg-fill-platter)] px-2 sm:h-[92px] sm:gap-2.5">
+            {a.group === "avatar"
+              ? [null, "hat", "acc"].map((part, n) => (
+                  <span key={n} className="relative size-12 shrink-0 overflow-hidden rounded-[14px] bg-[var(--lg-fill-well)] shadow-[inset_0_0_0_.5px_var(--lg-hairline)] transition-transform duration-500 [transition-timing-function:var(--m-spring)] group-hover:-translate-y-0.5 sm:size-[60px] sm:rounded-[16px]" style={{ transitionDelay: `${n * 30}ms` }}>
+                    <AvatarArt config={part ? { ...(r.avatar ?? {}), [part]: AVATAR_PEEK[part as "hat" | "acc"] } : r.avatar} bust className="size-full" />
+                  </span>
+                ))
+              : a.peek.map((i, n) => (
+                  <span key={i.id} className={cn("relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-[14px] bg-[var(--lg-fill-well)] shadow-[inset_0_0_0_.5px_var(--lg-hairline)] transition-transform duration-500 [transition-timing-function:var(--m-spring)] group-hover:-translate-y-0.5 sm:size-[60px] sm:rounded-[16px]", rarityClass(i))} style={{ transitionDelay: `${n * 30}ms` }}>
+                    <ArtFit still scale="0.5" item={i} size="md" initials={initials} icon={r.equipped.icon} />
+                  </span>
+                ))}
+          </span>
+          <span className="flex flex-col gap-0.5 px-2.5 pb-2 pt-2.5">
+            <span className="flex items-baseline justify-between gap-2">
+              <span className="truncate text-[15px] font-semibold tracking-[-0.01em] text-foreground">{a.title}</span>
+              {a.group !== "useful" && <span className="shrink-0 text-[12px] font-semibold tabular-nums text-foreground-muted">{a.have}/{a.total}</span>}
+            </span>
+            <span className="line-clamp-2 text-[12px] leading-snug text-foreground-muted">{a.line}</span>
+          </span>
+        </button>
+      ))}
+    </section>
   );
 }
 
