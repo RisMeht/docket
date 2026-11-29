@@ -62,5 +62,5 @@ export function PageTransition({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <div ref={ref} className="min-h-full"><span className="nav-progress" aria-hidden="true" />{children}</div>;
+  return <div ref={ref} className="page-stage min-h-full"><span className="nav-progress" aria-hidden="true" />{children}</div>;
 }

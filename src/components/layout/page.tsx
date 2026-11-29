@@ -10,6 +10,13 @@ const WIDTHS = {
   full: "max-w-[1440px]",
 } as const;
 
-export function Page({ width = "standard", className, children }: { width?: keyof typeof WIDTHS; className?: string; children: ReactNode }) {
-  return <div className={cn("mx-auto flex w-full flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7", WIDTHS[width], className)}>{children}</div>;
+/** `fit` makes the page fill the window on laptops and desktops, like
+ * Calendar: nothing below it scrolls the page, so give its panes
+ * `fit:min-h-0 fit:flex-1` and their own overflow. */
+export function Page({ width = "standard", fit, className, children }: { width?: keyof typeof WIDTHS; fit?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <div data-fit={fit ? "page" : undefined} className={cn("mx-auto flex w-full flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7", fit && "fit:min-h-0 fit:flex-1 fit:pb-6", WIDTHS[width], className)}>
+      {children}
+    </div>
+  );
 }

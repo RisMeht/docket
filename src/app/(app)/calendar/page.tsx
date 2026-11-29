@@ -268,7 +268,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div ref={calendarRef} className="@container/calendar mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-6 pt-5 md:px-8 md:pt-7">
+    <div ref={calendarRef} data-fit="page" className="@container/calendar mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-6 pt-5 md:px-8 md:pt-7 fit:min-h-0 fit:flex-1">
       {/* Header: where you are in time, and the few controls you need. */}
       <PageHeading
         title={title}
@@ -314,12 +314,14 @@ export default function CalendarPage() {
 
       <TimezoneNote accountZone={timezone ?? null} />
 
-      <div className="mt-5 flex items-start gap-5">
-        <ContentTransition key={view} id={view} className="min-w-0 flex-1">
+      {/* On a laptop or desktop the calendar fills the window exactly and
+          the page never scrolls (data-fit above). */}
+      <div className="mt-5 flex items-start gap-5 fit:min-h-0 fit:flex-1 fit:items-stretch">
+        <ContentTransition key={view} id={view} className="min-w-0 flex-1 fit:flex fit:min-h-0 fit:flex-col">
           {view === "week" && (
             // The glass card stays put; only what's inside slides to the new week
             // (fading the whole card in and out read as a flash).
-            <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
+            <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)] fit:h-auto! fit:min-h-0 fit:flex-1">
               <div key={`w-${weekStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
                 {useHourGrid ? (
                   <TimeGrid
@@ -344,14 +346,14 @@ export default function CalendarPage() {
           )}
           {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={pickDay} onOpenDay={openDay} selectedDay={panelDayKey} />}
           {view === "list" && (
-            <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
+            <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)] fit:h-auto! fit:min-h-0 fit:flex-1">
               <div key={`l-${listStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
                 <ListView start={listStart} today={today} itemsOn={itemsOn} onSelect={select} onOpenDay={openDay} />
               </div>
             </div>
           )}
           {view === "day" && (
-            <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
+            <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)] fit:h-auto! fit:min-h-0 fit:flex-1">
               <div key={`d-${anchor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
                 {useHourGrid ? (
                   <TimeGrid
@@ -375,7 +377,7 @@ export default function CalendarPage() {
         {/* Right rail: a mini month to jump anywhere, then whatever you
             picked — a day's agenda, or one event's details. */}
         {panelOpen && (
-          <aside className="glass relative sticky top-4 hidden h-[calc(100dvh-17rem)] min-h-[520px] w-[21rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] @min-[67.25rem]/calendar:flex">
+          <aside className="glass relative sticky top-4 hidden h-[calc(100dvh-17rem)] min-h-[520px] w-[21rem] fit:h-auto! fit:min-h-0 shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] @min-[67.25rem]/calendar:flex">
             <MiniMonth
               month={panelDay}
               today={today}
@@ -668,7 +670,7 @@ function MonthView({
   }, []);
   const cellH = gridH ? gridH / weeks : weeks > 5 ? 80 : 96;
   return (
-    <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
+    <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)] fit:h-auto! fit:min-h-0 fit:flex-1">
       <div className="grid shrink-0 grid-cols-7 border-b border-border">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
           <span key={d} className="px-2.5 py-2 text-[12px] font-semibold text-foreground-subtle">
