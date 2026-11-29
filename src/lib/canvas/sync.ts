@@ -108,6 +108,13 @@ export async function upsertCoursesAndAssignments(
       });
     }
     const coursePlan = planWrites(storedCourses, courseRows, (r) => r.canvasId, (r) => without(r, "syllabusBody"));
+    // A class the student dropped is in neither of Canvas's lists any more,
+    // so nothing above touches it and it stayed "current" forever, with its
+    // old assignments still due on Today. Retire it like a finished class.
+    // An empty list is never trusted (Canvas hiccup, not "dropped everything").
+    const listed = new Set(courseRows.map((r) => r.canvasId));
+    const dropped = courseRows.length ? storedCourses.filter((c) => c.isActive && !listed.has(c.canvasId)).map((c) => c.id) : [];
+    if (dropped.length) await prisma.course.updateMany({ where: { id: { in: dropped } }, data: { isActive: false } });
     const newCourses = coursePlan.creates.length ? await prisma.course.createManyAndReturn({ data: coursePlan.creates }) : [];
     await runBatched(coursePlan.updates.map(([id, data]) => prisma.course.update({ where: { id }, data })));
     // Each syllabus goes to the database, which only writes it if it changed,

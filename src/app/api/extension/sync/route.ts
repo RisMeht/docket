@@ -75,6 +75,14 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ coursesFound: courses.length, assignmentsFound, created, updated });
   } catch (err) {
+    // Don't leave the connection stuck on "running" after a failed push.
+    const session = await requireUser().catch(() => null);
+    if (session) {
+      await prisma.canvasConnection.updateMany({
+        where: { userId: session.id, lastSyncStatus: "running" },
+        data: { lastSyncStatus: "error", lastSyncError: err instanceof Error ? err.message : "Sync failed" },
+      }).catch(() => {});
+    }
     return handleApiError(err);
   }
 }
