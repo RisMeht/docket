@@ -12,7 +12,7 @@ import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Lightbulb, Pa
 import { GuideMark, GuideTag, TIER_LOOK } from "@/components/rewards/guide-mark";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/parts";
-import { Flame, Gem } from "@/components/rewards/art";
+import { Flame } from "@/components/rewards/art";
 import { useRewards } from "@/lib/use-rewards";
 import {
   DropdownMenu,
@@ -286,7 +286,7 @@ export function TopBar() {
   return (
     <>
       <header className="sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-4">
-        <div className="glass material-chrome flex h-[58px] items-center justify-between rounded-[20px] pl-4 pr-2.5 md:pl-5 lg:grid lg:grid-cols-[1fr_minmax(0,640px)_1fr] lg:gap-3">
+        <div className="glass material-chrome flex h-14 items-center gap-1.5 rounded-[var(--r-xl)] pl-3 pr-2 sm:gap-2 md:pl-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)_minmax(max-content,1fr)] lg:gap-4">
         {/* Phones and tablets: the logo, then a big search bar. Once the page
             has scrolled past its own heading the bar names the page (like
             Safari's address bar), and a tap still searches. */}
@@ -294,70 +294,58 @@ export function TopBar() {
           <DocketMark size={28} className="sm:hidden" />
           <DocketWordmark size={24} className="max-sm:hidden" />
         </Link>
-        <div className="glass-field relative mx-2 flex h-10 min-w-0 flex-1 items-center rounded-full sm:mx-3 lg:hidden">
+        <div className="lg-search relative mx-1 flex h-10 min-w-0 flex-1 items-center rounded-full sm:mx-2 lg:hidden">
           <button
             onClick={() => setPaletteOpen(true)}
-            aria-label="Search Docket"
+            aria-label="Search or ask Docket"
             className="relative grid h-full min-w-0 flex-1 items-center pl-9 pr-1 text-left text-[15px]"
           >
             <Search className="absolute left-3.5 size-4 text-foreground-muted" />
             <span className={cn("col-start-1 row-start-1 flex min-w-0 text-foreground-subtle transition-[opacity,translate] duration-200 ease-out", scrolledPast && "-translate-y-1 opacity-0")}><RotatingHint hints={SHORT_HINTS} /></span>
             <span aria-hidden className={cn("col-start-1 row-start-1 truncate font-semibold tracking-tight text-foreground transition-[opacity,translate] duration-200 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
           </button>
-          <button type="button" onClick={() => openUi("assistant")} aria-label="Ask Docket" className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full">
+          <button type="button" onClick={() => openUi("assistant")} aria-label="Ask Docket" className="lg-hit mr-1 flex size-8 shrink-0 items-center justify-center rounded-full">
             <LivingOrb state="idle" className="size-7" />
           </button>
         </div>
-        {/* Wide screens: search sits in the middle of the bar, like Spotlight,
-            with examples of what it can do. */}
-        <span aria-hidden className="hidden lg:block" />
-        {/* Search and the assistant share one bar, at the top of every page:
-            type to find anything, or tap the orb to ask. */}
-        <div data-tour="search" className="search-trigger glass-field hidden h-12 min-w-0 w-full items-center rounded-full pr-1.5 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.45)] ring-1 ring-border-strong transition-[box-shadow] hover:ring-accent/40 lg:flex">
+
+        {/* Wide screens. Left: the page's name, once its own heading has
+            scrolled away (the macOS toolbar title). */}
+        <span aria-hidden className={cn("hidden min-w-0 truncate pl-1 text-[14px] font-semibold tracking-[-0.01em] text-foreground transition-[opacity,translate] duration-300 ease-out lg:block", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
+
+        {/* Centre: one bar to find anything or ask. Type to search; the Ask
+            button (or a question and Enter) hands it to the assistant. */}
+        <div data-tour="search" className="search-trigger lg-search hidden h-11 w-full min-w-0 items-center rounded-full pr-1.5 lg:flex">
           <button
             onClick={() => setPaletteOpen(true)}
-            aria-label="Search assignments, classes, grades and settings"
-            className="group flex h-full min-w-0 flex-1 items-center gap-3 pl-4 pr-2 text-[15px] text-foreground-subtle transition-colors hover:text-foreground-muted"
+            aria-label="Search or ask about assignments, classes, grades and settings"
+            className="group flex h-full min-w-0 flex-1 items-center gap-2.5 pl-4 pr-2 text-[14.5px] text-foreground-subtle transition-colors hover:text-foreground-muted"
           >
-            <Search className="size-[18px] shrink-0 text-accent" />
+            <Search className="size-[17px] shrink-0 text-foreground-muted transition-colors group-hover:text-foreground" />
             <RotatingHint />
-            <SearchKey className="shrink-0 rounded-[6px] border border-border-strong px-1.5 py-0.5 text-[11px] font-medium" />
+            <SearchKey className="lg-kbd shrink-0" />
           </button>
-          <span aria-hidden className="mx-1 h-5 w-px bg-border-strong" />
-          <button type="button" onClick={() => openUi("assistant")} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full pl-0.5 pr-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
-            <LivingOrb state="idle" className="size-7" />
+          <button type="button" onClick={() => openUi("assistant")} className="glass-control flex h-8 shrink-0 items-center gap-1.5 rounded-full pl-1 pr-3 text-[13px] font-semibold text-foreground">
+            <LivingOrb state="idle" className="size-6" />
             Ask
           </button>
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 lg:justify-self-end">
-
-          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 pl-2.5 pr-3.5 sm:pr-4">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:justify-self-end">
+          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 max-sm:w-9 max-sm:px-0 sm:pl-3 sm:pr-4">
             <Plus className="size-4" strokeWidth={2.5} />
             <span className="hidden sm:inline">New task</span>
           </Button>
 
-
-          <Button
-            data-tour="sync"
-            size="icon"
-            variant="ghost"
-            onClick={handleSync}
-            disabled={syncing}
-            aria-label="Sync with Canvas"
-            title="Sync with Canvas (R)"
-            className="hidden sm:inline-flex"
-          >
-            <RefreshCw className={cn(syncing && "animate-spin")} />
-          </Button>
-
-          {/* Customize is one tap away on every page. */}
-          <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="max-sm:hidden">
-            <Palette className="size-[18px]" weight="duotone" />
-          </Button>
-          <ChristmasButton />
-          <NotificationCenter timezone={tz} />
-
+          {/* Quiet tools share one capsule, like a macOS toolbar group. Sync
+              lives in the account menu (and R); Docket syncs on its own. */}
+          <div className="toolbar-group flex items-center rounded-full p-0.5">
+            <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="size-8 max-sm:hidden">
+              <Palette className="size-[17px]" weight="duotone" />
+            </Button>
+            <span className="max-sm:hidden"><ChristmasButton /></span>
+            <NotificationCenter timezone={tz} />
+          </div>
 
           <CustomizeDashboardDialog key={customizeRevision} open={themesOpen} onOpenChange={closeCustomize} initialTab={customizeSection} />
 
@@ -365,13 +353,13 @@ export function TopBar() {
             <button
               onClick={() => router.push("/rewards")}
               title={`Level ${rewards.progress.level}, ${rewards.progress.streak} day streak`}
-              className="ml-1 hidden h-8 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[13px] font-semibold tabular-nums text-foreground transition-[scale,background-color] hover:bg-overlay-hover-strong active:scale-95 lg:flex"
+              aria-label={`Rewards: ${rewards.progress.streak} day streak, level ${rewards.progress.level}`}
+              className="toolbar-group hidden h-9 items-center gap-1.5 rounded-full pl-2.5 pr-3 text-[13px] font-semibold text-foreground transition-[scale,background-color] active:scale-95 lg:flex"
             >
               <Flame state={rewards.progress.streak === 0 ? "out" : rewards.progress.streakAtRisk ? "risk" : "lit"} className="h-4 w-3.5" />
-              {rewards.progress.streak}
-              <span className="h-3.5 w-px bg-border-strong" />
-              <Gem className="size-3.5" />
-              <span className="text-accent">L{rewards.progress.level}</span>
+              <span className="t-num t-rounded">{rewards.progress.streak}</span>
+              <span aria-hidden className="h-3.5 w-px bg-[var(--lg-separator)]" />
+              <span className="t-num t-rounded text-foreground-muted">Lv {rewards.progress.level}</span>
             </button>
           )}
           <DropdownMenu>

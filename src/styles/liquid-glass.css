@@ -46,28 +46,34 @@
   --lg-user-tint-amt: var(--material-tint-strength, 0%);
   --lg-theme-tint: var(--theme-tint, rgb(var(--lg-ground)));
   --lg-theme-tint-amt: 7%;
+  /* How much clearer than the Customize opacity each tier is. Dark glass
+     stays a little denser so muted text keeps its contrast. */
+  --lg-shift-chrome: .34;
+  --lg-shift-regular: .24;
 
   /* Fills, one per tier. */
   --lg-base: color-mix(in srgb, rgb(var(--lg-ground)) calc(100% - var(--lg-theme-tint-amt)), var(--lg-theme-tint));
-  --lg-fill-chrome:  color-mix(in srgb, color-mix(in srgb, var(--lg-base) calc(clamp(.42, var(--lg-alpha) - .1, .96) * 100%), transparent), var(--lg-user-tint) var(--lg-user-tint-amt));
-  --lg-fill-regular: color-mix(in srgb, color-mix(in srgb, var(--lg-base) calc(clamp(.6, var(--lg-alpha), .98) * 100%), transparent), var(--lg-user-tint) var(--lg-user-tint-amt));
-  --lg-fill-thick:   color-mix(in srgb, color-mix(in srgb, var(--lg-base) calc(clamp(.84, var(--lg-alpha) + .2, .98) * 100%), transparent), var(--lg-user-tint) var(--lg-user-tint-amt));
-  --lg-fill-control: color-mix(in srgb, color-mix(in srgb, var(--lg-base) calc(clamp(.36, var(--lg-alpha) * .72, .9) * 100%), transparent), var(--lg-user-tint) var(--lg-user-tint-amt));
+  --lg-fill-chrome:  color-mix(in srgb, color-mix(in srgb, var(--lg-base) calc(clamp(.26, var(--lg-alpha) - var(--lg-shift-chrome), .92) * 100%), transparent), var(--lg-user-tint) var(--lg-user-tint-amt));
+  --lg-fill-regular: color-mix(in srgb, color-mix(in srgb, var(--lg-base) calc(clamp(.34, var(--lg-alpha) - var(--lg-shift-regular), .94) * 100%), transparent), var(--lg-user-tint) var(--lg-user-tint-amt));
+  --lg-fill-thick:   color-mix(in srgb, color-mix(in srgb, var(--lg-base) calc(clamp(.66, var(--lg-alpha) + .06, .97) * 100%), transparent), var(--lg-user-tint) var(--lg-user-tint-amt));
+  --lg-fill-control: color-mix(in srgb, color-mix(in srgb, var(--lg-base) calc(clamp(.3, var(--lg-alpha) * .6, .9) * 100%), transparent), var(--lg-user-tint) var(--lg-user-tint-amt));
   --lg-fill-well:    color-mix(in srgb, var(--foreground) 5%, transparent);
   --lg-fill-platter: color-mix(in srgb, var(--foreground) 3.5%, transparent);
 
   /* Blur per tier. Chrome is clearest but blurs hardest, like Apple's. */
-  --lg-blur-chrome: calc(var(--lg-blur) * 1.15);
-  --lg-blur-regular: calc(var(--lg-blur) * .85);
+  --lg-blur-chrome: calc(var(--lg-blur) * 1.1 + 6px);
+  --lg-blur-regular: calc(var(--lg-blur) + 6px);
   --lg-blur-thick: calc(var(--lg-blur) * 1.6 + 8px);
   --lg-blur-control: 12px;
-  --lg-saturate: 1.8;
+  --lg-saturate: 2;
   --lg-brightness: 1.04;
 
   /* Light on the glass. */
-  --lg-rim: rgb(255 255 255 / calc(.35 + var(--lg-reflect) * .6));
-  --lg-rim-soft: rgb(255 255 255 / calc(.12 + var(--lg-reflect) * .3));
-  --lg-rim-faint: rgb(255 255 255 / calc(var(--lg-reflect) * .14));
+  --lg-rim: rgb(255 255 255 / calc(.5 + var(--lg-reflect) * .5));
+  --lg-rim-soft: rgb(255 255 255 / calc(.25 + var(--lg-reflect) * .4));
+  --lg-rim-faint: rgb(255 255 255 / calc(.08 + var(--lg-reflect) * .2));
+  /* The lensing glow just inside a glass edge, where light bends. */
+  --lg-edge-glow: inset 0 0 18px -6px rgb(255 255 255 / calc(.2 + var(--lg-reflect) * .5));
   --lg-hairline: rgb(var(--lg-ink) / .07);
   --lg-hairline-strong: rgb(var(--lg-ink) / .12);
   --lg-separator: rgb(var(--lg-ink) / .08);
@@ -135,13 +141,16 @@
 }
 
 :root[data-theme="dark"] {
-  --lg-ground: 30 32 38;
+  --lg-ground: 28 30 36;
+  --lg-shift-chrome: .2;
+  --lg-shift-regular: .08;
   --lg-ink: 0 0 0;
   --lg-saturate: 1.6;
   --lg-brightness: .92;
   --lg-rim: rgb(255 255 255 / calc(.1 + var(--lg-reflect) * .22));
   --lg-rim-soft: rgb(255 255 255 / calc(.05 + var(--lg-reflect) * .1));
   --lg-rim-faint: rgb(255 255 255 / calc(var(--lg-reflect) * .05));
+  --lg-edge-glow: inset 0 0 18px -8px rgb(255 255 255 / calc(var(--lg-reflect) * .14));
   --lg-hairline: rgb(255 255 255 / .08);
   --lg-hairline-strong: rgb(255 255 255 / .14);
   --lg-separator: rgb(255 255 255 / .08);
@@ -201,7 +210,9 @@ body {
   backdrop-filter: blur(var(--lg-blur-regular)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
   border: 0 solid var(--lg-hairline);
   box-shadow:
-    inset 0 1px 0 var(--lg-rim-soft),
+    inset 0 1px 0 var(--lg-rim),
+    inset 0 -1px 0 var(--lg-rim-faint),
+    var(--lg-edge-glow),
     inset 0 0 0 .5px var(--lg-hairline),
     var(--lg-shadow-2);
 }
@@ -214,7 +225,7 @@ body {
   z-index: -1;
   border-radius: inherit;
   background: var(--lg-specular);
-  opacity: .6;
+  opacity: .9;
   pointer-events: none;
 }
 /* The lit rim: a gradient edge drawn with a mask, brightest where light
@@ -229,7 +240,7 @@ body {
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  opacity: .55;
+  opacity: 1;
   pointer-events: none;
 }
 
@@ -241,7 +252,8 @@ body {
   backdrop-filter: blur(var(--lg-blur-chrome)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
   box-shadow:
     inset 0 1px 0 var(--lg-rim),
-    inset 0 -1px 0 rgb(var(--lg-ink) / .04),
+    inset 0 -1px 0 var(--lg-rim-faint),
+    var(--lg-edge-glow),
     inset 0 0 0 .5px var(--lg-hairline),
     var(--lg-shadow-3);
 }
@@ -526,3 +538,116 @@ html[data-perf="lite"] .dialog-overlay { -webkit-backdrop-filter: none; backdrop
   .lg-skeleton { animation: none; }
 }
 @keyframes lg-fade { from { opacity: 0; } }
+
+/* -------------------------------------------------------------------------
+   8. App shell (top bar, sidebar, phone tab bar)
+   ------------------------------------------------------------------------- */
+
+/* The search field: a recessed well in the chrome that lifts on hover. */
+.lg-search {
+  background-color: var(--lg-fill-well);
+  box-shadow: inset 0 1px 1.5px rgb(var(--lg-ink) / .05), inset 0 0 0 .5px var(--lg-hairline);
+  transition: background-color var(--m-quick) ease-out, box-shadow var(--m-quick) ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lg-search:hover {
+    background-color: color-mix(in srgb, var(--lg-base) 70%, transparent);
+    box-shadow: inset 0 0 0 .5px var(--lg-hairline-strong), var(--lg-shadow-1);
+  }
+}
+:root[data-theme="dark"] .lg-search:hover { background-color: rgb(255 255 255 / .08); }
+.lg-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-xs);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--foreground-subtle);
+  background: var(--lg-fill-platter);
+  box-shadow: inset 0 0 0 .5px var(--lg-hairline-strong);
+}
+
+/* A group of quiet toolbar buttons in one capsule (macOS toolbar group). */
+.toolbar-group {
+  background-color: var(--lg-fill-platter);
+  box-shadow: inset 0 0 0 .5px var(--lg-hairline);
+}
+.toolbar-group button:not(.toolbar-group) {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-full);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.toolbar-group:hover { background-color: var(--overlay-hover-strong); }
+}
+
+/* Sidebar rows. */
+.app-sidebar .nav-row { border-radius: 12px; }
+
+/* -------------------------------------------------------------------------
+   9. Search and Ask (command-palette.tsx, agent-drawer.tsx)
+   Spotlight on macOS Tahoe: a floating glass bar, results in a second
+   glass sheet under it, no dark wall behind.
+   ------------------------------------------------------------------------- */
+.ask-bar {
+  background-color: var(--lg-fill-chrome);
+  -webkit-backdrop-filter: blur(var(--lg-blur-thick)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
+  backdrop-filter: blur(var(--lg-blur-thick)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
+  box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 .5px var(--lg-hairline-strong), var(--lg-shadow-4);
+}
+.ask-bar::after { opacity: calc(var(--lg-reflect) * .5); }
+:root[data-theme="dark"] .ask-bar { box-shadow: inset 0 1px 0 var(--lg-rim), inset 0 0 0 .5px var(--lg-hairline-strong), var(--lg-shadow-4); }
+.ask-sheet {
+  background-color: var(--lg-fill-thick);
+  -webkit-backdrop-filter: blur(var(--lg-blur-thick)) saturate(var(--lg-saturate));
+  backdrop-filter: blur(var(--lg-blur-thick)) saturate(var(--lg-saturate));
+  box-shadow: inset 0 1px 0 var(--lg-rim-soft), inset 0 0 0 .5px var(--lg-hairline), var(--lg-shadow-4);
+}
+.search-sheet { box-shadow: none; }
+/* Search keeps the page in view: a light dim, no blur. */
+.dialog-overlay:has(+ .search-sheet) {
+  background: rgb(var(--lg-ink) / .12);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-theme="dark"] .dialog-overlay:has(+ .search-sheet) { background: rgb(0 0 0 / .32); }
+/* The sheet drops from the bar, on the default spring. */
+.search-sheet.dialog-surface:not([data-instant]) { transform-origin: 50% 0; }
+
+.search-list [cmdk-group-heading] { padding: 12px 10px 6px; font-size: 12px; font-weight: 600; color: var(--foreground-subtle); letter-spacing: .01em; }
+.search-item { border-radius: var(--r-md); transition: background-color var(--m-quick) ease-out; }
+.search-item[data-selected="true"], .search-item[aria-selected="true"] { background: var(--overlay-hover-strong); box-shadow: none; }
+.search-item:active { transform: none; scale: .99; }
+
+/* Jump to: app icons on the glass, like a dock. */
+.search-tile {
+  background: transparent;
+  box-shadow: none;
+  gap: 7px;
+  padding: 10px 4px 8px;
+  border-radius: var(--r-md);
+  transition: background-color var(--m-quick) ease-out;
+}
+.search-tile .lg-icon-tile { transition: scale var(--m-spring-dur) var(--m-spring); }
+.search-tile[data-selected="true"], .search-tile[aria-selected="true"] { background: var(--overlay-hover); color: inherit; transform: none; }
+.search-tile[data-selected="true"] .lg-icon-tile, .search-tile[aria-selected="true"] .lg-icon-tile { scale: 1.06; }
+
+/* "Ask Docket" rows: a soft accent squircle, the same mark everywhere. */
+.search-ask-mark {
+  color: var(--accent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, #bc82f3 18%, transparent));
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* The field's lead icon: magnifier, or the orb once it reads as a question. */
+.search-lead > * { grid-area: 1 / 1; transition: opacity var(--m-quick) ease-out, scale var(--m-spring-dur) var(--m-spring), filter var(--m-quick) ease-out; }
+.search-lead-orb { opacity: 0; scale: .4; filter: blur(4px); }
+.search-lead[data-ask] .search-lead-icon { opacity: 0; scale: .4; filter: blur(4px); }
+.search-lead[data-ask] .search-lead-orb { opacity: 1; scale: 1; filter: blur(0); }
+
+.search-kbd { border-radius: var(--r-xs); background: var(--lg-fill-platter); box-shadow: inset 0 0 0 .5px var(--lg-hairline-strong); }
+@media (prefers-reduced-motion: reduce) {
+  .search-lead > *, .search-tile .lg-icon-tile { transition-duration: 1ms; }
+}

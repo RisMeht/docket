@@ -24,7 +24,7 @@ import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 const MORE = { href: "/more", label: "More", icon: LayoutGrid, tourId: undefined };
 const SETTINGS = { href: "/settings", label: "Settings", icon: Settings, tourId: undefined };
 
-const ROW = "flex items-center min-h-9 gap-2.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-colors duration-200";
+const ROW = "flex items-center min-h-9 gap-2.5 rounded-[12px] px-3 py-1.5 text-[13.5px] font-medium tracking-[-0.006em] transition-colors duration-200";
 
 function NavLink({
   href,
@@ -84,7 +84,7 @@ function NavGroup({ children, className, watch }: { children: ReactNode; classNa
     const v = scroller.getBoundingClientRect();
     if (e.top < v.top + 8 || e.bottom > v.bottom - 8) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [watch]);
-  return <div ref={ref} className={cn("pill-host", className)}><SlidingPill watch={watch} className="rounded-[10px]" />{children}</div>;
+  return <div ref={ref} className={cn("pill-host", className)}><SlidingPill watch={watch} className="rounded-[12px]" />{children}</div>;
 }
 
 export function Sidebar() {
@@ -126,7 +126,7 @@ export function Sidebar() {
 
   const classList = <>
           <div className="mt-3 flex items-center justify-between">
-          <IntentLink href="/courses" data-tour="classes-nav" aria-current={selected === "/courses" ? "page" : undefined} className="px-3 py-2 text-[12px] font-semibold text-foreground-subtle hover:text-foreground">Classes</IntentLink>
+          <IntentLink href="/courses" data-tour="classes-nav" aria-current={selected === "/courses" ? "page" : undefined} className="px-3 py-2 text-[12px] font-semibold text-foreground-subtle transition-colors hover:text-foreground">Classes</IntentLink>
           <button
             aria-label={coursesOpen ? "Collapse class list" : "Expand class list"}
             aria-expanded={coursesOpen}
@@ -166,8 +166,8 @@ export function Sidebar() {
 
   return (
     <>
-    <aside aria-label="Sidebar" onClickCapture={onNav} style={{ width: "var(--sidebar-width,268px)" }} className="relative z-10 hidden shrink-0 py-3 pl-3 lg:flex">
-      <div className="glass material-chrome flex w-full flex-col rounded-[24px] py-4">
+    <aside aria-label="Sidebar" onClickCapture={onNav} style={{ width: "var(--sidebar-width,268px)" }} className="app-sidebar relative z-10 hidden shrink-0 py-3 pl-3 lg:flex">
+      <div className="glass material-chrome flex w-full flex-col rounded-[var(--r-xl)] py-4">
       <div className="flex items-center justify-between gap-2 px-5 pb-3"><IntentLink href="/today"><DocketWordmark size={26} /></IntentLink><button type="button" aria-label="Customize sidebar" title="Customize sidebar" onClick={() => openUi("sidebar")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"><Pencil className="size-3.5" /></button></div>
       <WorkspaceSwitcher />
 
@@ -179,7 +179,7 @@ export function Sidebar() {
 
         </NavGroup>
       </div>
-      <div className="shrink-0 border-t border-border px-3 pt-2">
+      <div className="shrink-0 px-3 pt-2 before:mx-2 before:mb-2 before:block before:h-px before:bg-[var(--lg-separator)]">
         <NavGroup watch={selected}>{link(MORE)}{link(SETTINGS)}</NavGroup>
       </div>
       </div>
