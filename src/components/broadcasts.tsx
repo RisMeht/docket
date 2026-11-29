@@ -15,7 +15,7 @@ import { runCta } from "@/lib/cta";
 import { toast } from "sonner";
 import { ReviewCard } from "@/components/review-card";
 
-export type BroadcastItem = { id: string; kind: "popup" | "banner" | "urgent" | "review" | "invite"; title: string; body: string; ctaLabel: string | null; ctaUrl: string | null; dismissible: boolean; endsAt?: string | Date | null };
+export type BroadcastItem = { id: string; kind: "popup" | "banner" | "urgent" | "review" | "invite" | "rate"; title: string; body: string; ctaLabel: string | null; ctaUrl: string | null; dismissible: boolean; endsAt?: string | Date | null };
 
 function track(id: string, event: "seen" | "dismissed" | "clicked") {
   if (id.startsWith("preview")) return;
@@ -177,7 +177,8 @@ export function Broadcasts() {
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const seen = useRef(new Set<string>());
   const list = (data?.broadcasts ?? []).filter((b) => !closed.has(b.id));
-  const popup = list.find((b) => b.kind === "popup" || b.kind === "review" || b.kind === "invite");
+  // The rating check-in goes first: it can't be skipped, so get it done.
+  const popup = list.find((b) => b.kind === "rate") ?? list.find((b) => b.kind === "popup" || b.kind === "review" || b.kind === "invite");
   const popupTurn = usePromptTurn("broadcast", !!popup, "urgent");
   const strips = list.filter((b) => b.kind === "banner" || b.kind === "urgent").sort((a, b) => (a.kind === "urgent" ? -1 : 0) - (b.kind === "urgent" ? -1 : 0));
 
@@ -195,10 +196,11 @@ export function Broadcasts() {
     track(b.id, "dismissed");
     void mutate();
   }
-  async function review(b: BroadcastItem, stars: number, comment: string) {
-    const res = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stars, comment, broadcastId: b.id }) }).catch(() => null);
+  async function review(b: BroadcastItem, stars: number, comment: string, wish?: string) {
+    const res = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stars, comment, wish, broadcastId: b.id }) }).catch(() => null);
     if (!res?.ok) {
-      toast.error("Couldn't send that. Try again in a moment.");
+      const d = await res?.json().catch(() => null);
+      toast.error(d?.error ?? "Couldn't send that. Try again in a moment.");
       return false;
     }
     // No refetch here: the server now hides this request, and refetching
@@ -207,8 +209,11 @@ export function Broadcasts() {
   }
   function closeReview(b: BroadcastItem) {
     setClosed((c) => new Set(c).add(b.id));
-    track(b.id, "dismissed");
+    // The check-in is closed by answering it; the answer already counts.
+    if (b.kind !== "rate") track(b.id, "dismissed");
   }
+  const [answered, setAnswered] = useState<Set<string>>(new Set());
+  const locked = popup?.kind === "rate" && !answered.has(popup.id);
   function cta(b: BroadcastItem) {
     track(b.id, "clicked");
     if (b.kind === "popup" || b.kind === "invite") setClosed((c) => new Set(c).add(b.id));
@@ -235,10 +240,27 @@ export function Broadcasts() {
           ))}
         </AnimatePresence>
       </div>
-      <Dialog open={popupTurn} onOpenChange={(v) => !v && popup && (popup.kind === "review" ? closeReview(popup) : close(popup))}>
-        <DialogContent className="max-w-[400px] p-4 sm:p-5">
-          {popup?.kind === "review" ? (
-            <ReviewCard key={popup.id} title={popup.title} body={popup.body} Title={DialogTitle} onSubmit={(s, c) => review(popup, s, c)} onClose={() => closeReview(popup)} />
+      <Dialog open={popupTurn} onOpenChange={(v) => !v && popup && !locked && (popup.kind === "review" || popup.kind === "rate" ? closeReview(popup) : close(popup))}>
+        <DialogContent
+          className="max-w-[400px] p-4 sm:p-5"
+          showClose={!locked}
+          onEscapeKeyDown={(e) => locked && e.preventDefault()}
+          onInteractOutside={(e) => locked && e.preventDefault()}
+        >
+          {popup?.kind === "review" || popup?.kind === "rate" ? (
+            <ReviewCard
+              key={popup.id}
+              title={popup.title}
+              body={popup.body}
+              Title={DialogTitle}
+              required={popup.kind === "rate"}
+              onSubmit={async (s, c, w) => {
+                const ok = await review(popup, s, c, w);
+                if (ok) setAnswered((a) => new Set(a).add(popup.id));
+                return ok;
+              }}
+              onClose={() => closeReview(popup)}
+            />
           ) : (
             popup && <PopupCard b={popup} onClose={() => close(popup)} onCta={() => cta(popup)} Title={DialogTitle} />
           )}

@@ -6,6 +6,7 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PageHeading } from "@/components/page-heading";
 import { GreetingProgress } from "@/components/rewards/greeting-progress";
 import { UpNext } from "@/components/today/up-next";
+import { CompanionCard } from "@/components/today/companion-card";
 import { formatMinutes, usePlan } from "@/lib/plan";
 import { openUi } from "@/lib/ui-bus";
 import { openAssignment as openAssignmentWindow, openTask as openTaskWindow } from "@/lib/open-item";
@@ -597,6 +598,7 @@ export default function TodayPage() {
         />
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />
         <UpNext />
+        <CompanionCard />
         <div className="mt-4 flex flex-col gap-3 empty:hidden [&>*~*]:hidden">
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
         </div>

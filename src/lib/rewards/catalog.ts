@@ -1005,6 +1005,9 @@ export interface RewardPrefs {
   wishlist?: string[];
   /** For each companion: the XP they had when it was adopted. */
   pets?: Record<string, number>;
+  /** Which companion was out with you and since when (perks pay only while
+   * one is out). Written by the server on equip; see lib/rewards/pets.ts. */
+  petLog?: { id: string | null; at: string }[];
   /** Gem Rush windows. */
   boosts?: { start: string; end: string }[];
   /** Docket Pass progress for the current season. */
