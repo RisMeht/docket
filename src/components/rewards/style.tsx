@@ -198,7 +198,7 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
       <div className="pointer-events-none sticky bottom-[calc(12px-5rem)] z-20 -mt-4 h-0 md:bottom-4">
         <AnimatePresence>
           {trying && shownTry && (
-            <motion.div key="try" {...MATERIALIZE} initial={{ ...MATERIALIZE.initial, y: 16 }} animate={{ ...MATERIALIZE.animate, y: 0 }} exit={{ ...MATERIALIZE.exit, y: 10 }} className="pointer-events-auto absolute inset-x-0 bottom-0 max-lg:right-[64px]">
+            <motion.div key="try" initial={{ "--lg-fade": 0, scale: 0.96, y: 16 }} animate={{ "--lg-fade": 1, scale: 1, y: 0, transition: MATERIALIZE.animate.transition }} exit={{ "--lg-fade": 0, scale: 0.98, y: 10, transition: MATERIALIZE.exit.transition }} className="lg-fade pointer-events-auto absolute inset-x-0 bottom-0 max-lg:right-[64px]">
               <TryBar r={r} item={shownTry} earnable={earnable(shownTry)} busy={busy} onPutBack={() => setTrying(null)} onGet={() => void get(shownTry)} />
             </motion.div>
           )}

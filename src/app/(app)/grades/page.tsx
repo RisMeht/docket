@@ -172,13 +172,13 @@ export default function GradesPage() {
       <div className="grid min-h-[70dvh] [&>*]:col-start-1 [&>*]:row-start-1">
       <AnimatePresence initial={false}>
       {view === "past" && (
-        <motion.div key="past" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.22, ease: EASE } }} exit={{ opacity: 0, transition: { duration: 0.14 } }} className="min-w-0">
+        <motion.div key="past" initial={{ "--lg-fade": 0 }} animate={{ "--lg-fade": 1, transition: { duration: 0.22, ease: EASE } }} exit={{ "--lg-fade": 0, transition: { duration: 0.14 } }} className="lg-fade min-w-0">
           <PastClasses archived={courses.filter((c) => c.archived || !c.isActive)} />
         </motion.div>
       )}
 
       {view === "now" && (
-        <motion.div key="now" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.22, ease: EASE } }} exit={{ opacity: 0, transition: { duration: 0.14 } }} className="min-w-0">
+        <motion.div key="now" initial={{ "--lg-fade": 0 }} animate={{ "--lg-fade": 1, transition: { duration: 0.22, ease: EASE } }} exit={{ "--lg-fade": 0, transition: { duration: 0.14 } }} className="lg-fade min-w-0">
         <StaggerGroup className="mt-4 flex flex-col gap-4">
           {/* The one number that matters, at a glance. */}
           <StaggerItem>

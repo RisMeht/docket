@@ -358,7 +358,7 @@ function PhotoSettings() {
   return (
     <AnimatePresence initial={false}>
       {show && customTheme && (
-        <motion.div key="photo" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }} className="overflow-hidden">
+        <motion.div key="photo" initial={{ "--lg-fade": 0, height: 0 }} animate={{ "--lg-fade": 1, height: "auto" }} exit={{ "--lg-fade": 0, height: 0 }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }} className="lg-fade overflow-hidden">
           <div className="glass mt-1 flex flex-col gap-3.5 rounded-[16px] px-4 py-3.5">
             <Slider label="Softness" min={0} max={16} step={1} value={customTheme.blur ?? 3} onChange={(v) => setCustomTheme({ ...customTheme, blur: v })} format={(v) => (v === 0 ? "Sharp" : `${v}px`)} />
             <Slider label="Brightness" min={0.4} max={1.1} step={0.05} value={customTheme.dim ?? (customTheme.isDark ? 0.75 : 0.95)} onChange={(v) => setCustomTheme({ ...customTheme, dim: v })} format={(v) => `${Math.round(v * 100)}%`} />

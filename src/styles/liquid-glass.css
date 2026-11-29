@@ -727,3 +727,24 @@ html[data-perf="lite"] .dialog-overlay { -webkit-backdrop-filter: none; backdrop
   .ask-mark[data-thinking] { animation: ask-mark-fade 1.4s ease-in-out infinite alternate; }
   @keyframes ask-mark-fade { to { opacity: .6; } }
 }
+
+/* -------------------------------------------------------------------------
+   12. Fading something that holds glass (.lg-fade)
+   An element with opacity below 1 (or a filter, mask or clip-path) turns
+   off the blur of all the glass inside it until the animation ends: the
+   glass shows flat and see-through, then pops in. So a wrapper that holds
+   glass never fades itself. Give it .lg-fade and animate --lg-fade instead
+   (Motion: initial={{ "--lg-fade": 0 }} animate={{ "--lg-fade": 1 }}).
+   The opacity lands on each glass surface and on each piece of content
+   beside it, never on an element that has glass inside it.
+   scripts/glass-check.mjs fails on any frame that breaks this.
+   ------------------------------------------------------------------------- */
+@property --lg-fade { syntax: "<number>"; inherits: true; initial-value: 1; }
+/* In a layer so an element's own opacity utility still wins. */
+@layer components {
+.lg-fade :is(.glass, .lg-overlay, .reward-glass):not(:is(.glass, .lg-overlay, .reward-glass) *),
+.lg-fade > :not(:is(.glass, .lg-overlay, .reward-glass)):not(:has(.glass, .lg-overlay, .reward-glass)),
+.lg-fade :has(.glass, .lg-overlay, .reward-glass) > :not(:is(.glass, .lg-overlay, .reward-glass)):not(:has(.glass, .lg-overlay, .reward-glass)):not(:is(.glass, .lg-overlay, .reward-glass) *) {
+  opacity: var(--lg-fade);
+}
+}
