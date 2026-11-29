@@ -6088,17 +6088,18 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
 }
 
 /* What's next on Today (components/today/whats-next.tsx). The class color
-   (--next-tint) washes the corner of the glass, tints the tile and the
-   reason, and glides when the pick changes. */
-.whats-next .next-wash {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--next-tint) 22%, transparent), transparent);
-  filter: blur(8px);
-  transition: background 600ms var(--motion-ease, ease);
+   (--next-tint) is one bar beside the pick, the way Calendar marks an
+   event, and a faint tint in the why line. */
+.whats-next .next-bar {
+  background: var(--next-tint);
+  transition: background-color 400ms var(--motion-ease, ease);
 }
-.whats-next .next-tile {
-  background: color-mix(in srgb, var(--next-tint) 12%, var(--lg-fill-platter, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 18%, transparent);
-  transition: background 500ms var(--motion-ease, ease), box-shadow 500ms var(--motion-ease, ease);
+.whats-next .next-why {
+  background: color-mix(in srgb, var(--next-tint) 6%, var(--lg-fill-platter, transparent));
+}
+.whats-next .next-voice {
+  background: var(--lg-fill-control, var(--overlay-hover));
+  box-shadow: inset 0 0 0 1px var(--lg-hairline, transparent);
 }
 /* Settings section switch: new words and cards settle in from partly
    visible (never from empty), quickly, with no travel. */

@@ -32,7 +32,7 @@ describe("What's next", () => {
     expect(first.item.title).toBe("Quiz");
     expect(first.why).toBe("urgent");
     expect(first.tone).toBe("danger");
-    expect(first.reason).toBe("Due at 10 PM, so this one comes first.");
+    expect(first.reason).toBe("It's due soon, so this one comes first.");
     expect(second.why).toBe("planned");
   });
 
@@ -56,8 +56,8 @@ describe("What's next", () => {
     const older = c({ title: "Older", missing: true, due: at("2026-11-25T23:59") });
     expect(rankNext([older, late, tomorrow], now).map((p) => p.item.title)).toEqual(["Late", "Tomorrow"]);
     expect(picks[0].when).toBe("2 days late");
-    expect(picks[0].reason).toMatch(/^It was due Thursday\./);
-    expect(picks[1].reason).toBe("Due tomorrow at 9 AM. Finish it tonight and the morning stays easy.");
+    expect(picks[0].reason).toBe("Turning it in now is the quickest win you have.");
+    expect(picks[1].reason).toBe("Finish it tonight and the morning stays easy.");
   });
 
   it("raises flagged and big work over the plain soonest", () => {
@@ -65,7 +65,7 @@ describe("What's next", () => {
     const big = c({ title: "Big", due: at("2026-12-02T09:00"), estimate: 120 });
     const flagged = c({ title: "Flagged", due: at("2026-12-03T09:00"), priority: "high" });
     expect(rankNext([plain, big, flagged], now).map((p) => p.why)).toEqual(["flagged", "big", "ahead"]);
-    expect(rankNext([big], now)[0].reason).toBe("A big one (about 2 h) due Wednesday. Starting today splits it across a few days.");
+    expect(rankNext([big], now)[0].reason).toBe("A big one (about 2 h). Starting today splits it across a few days.");
   });
 
   it("matches the screenshot: nothing today, a test Monday", () => {

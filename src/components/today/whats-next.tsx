@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, BookOpen, Check, Clock, Plus, RefreshCw, CheckCircle2 } from "@/components/icons";
+import { Clock, Plus, RefreshCw } from "@/components/icons";
 import { AskMark } from "@/components/ui/ask-mark";
 import { Pet } from "@/components/rewards/pet";
 import { Gem } from "@/components/rewards/art";
@@ -23,7 +23,6 @@ import { askPrompt, dueLine, rankNext, type NextCandidate, type NextPick } from 
 import { CALM_EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-const TONE = { danger: "text-danger bg-danger/10", warning: "text-warning bg-warning/12", calm: "text-foreground-muted bg-overlay-hover" } as const;
 
 /**
  * What's next: one card that answers "what should I do now?". It picks the
@@ -153,120 +152,129 @@ export function WhatsNext({ className }: { className?: string }) {
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
     : { initial: { opacity: 0, y: 8, filter: "blur(6px)" }, animate: { opacity: 1, y: 0, filter: "blur(0px)" }, exit: { opacity: 0, y: -6, filter: "blur(4px)" } };
 
-  const tile = c ? (
-    <div className="relative shrink-0">
-      <button ref={art} type="button" onClick={pat} aria-label={`Pat ${petName}`} title={c.perkLine} className="next-tile grid size-14 place-items-center rounded-[var(--r-md)] transition-transform active:scale-95">
-        <Pet id={c.id} stage={c.stage} mood={c.mood} className="size-11" />
+  // The companion's face, small, as the voice of the "why" line. Pat it
+  // for hearts; it hops when you finish something; gems float up from it.
+  const voice = c ? (
+    <span className="relative shrink-0">
+      <button ref={art} type="button" onClick={pat} aria-label={`Pat ${petName}`} title={c.perkLine} className="next-voice grid size-8 place-items-center rounded-full transition-transform active:scale-90">
+        <Pet id={c.id} stage={c.stage} mood={c.mood} className="size-7" />
       </button>
       <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
         <AnimatePresence>
           {hearts.map((h) => (
-            <motion.span key={h} initial={{ opacity: 0, y: 0, scale: 0.6 }} animate={{ opacity: [0, 1, 0], y: -34, scale: 1 }} transition={{ duration: 1.3, ease: "easeOut" }} className="absolute text-[18px] text-rose-500">
+            <motion.span key={h} initial={{ opacity: 0, y: 0, scale: 0.6 }} animate={{ opacity: [0, 1, 0], y: -26, scale: 1 }} transition={{ duration: 1.3, ease: "easeOut" }} className="absolute text-[15px] text-rose-500">
               ♥
             </motion.span>
           ))}
           {pops.map((g) => (
-            <motion.span key={g.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: [0, 1, 1, 0], y: -30 }} transition={{ duration: 2, times: [0, 0.15, 0.7, 1] }} className="absolute flex items-center gap-1 whitespace-nowrap rounded-full bg-surface px-2 py-0.5 text-[12px] font-bold tabular-nums text-foreground shadow-md">
+            <motion.span key={g.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: [0, 1, 1, 0], y: -26 }} transition={{ duration: 2, times: [0, 0.15, 0.7, 1] }} className="absolute flex items-center gap-1 whitespace-nowrap rounded-full bg-surface px-2 py-0.5 text-[12px] font-bold tabular-nums text-foreground shadow-md">
               +{g.gems} <Gem className="size-3.5" />
             </motion.span>
           ))}
         </AnimatePresence>
       </span>
-    </div>
+    </span>
   ) : (
-    <span aria-hidden className="next-tile grid size-14 shrink-0 place-items-center rounded-[var(--r-md)]" style={{ color: pick?.item.color ?? "var(--accent)" }}>
-      {pick ? pick.item.kind === "task" ? <Check className="size-6" /> : <BookOpen className="size-6" /> : <CheckCircle2 className="size-6" />}
+    <span aria-hidden className="next-voice grid size-8 shrink-0 place-items-center rounded-full text-accent">
+      <AskMark className="size-4" />
     </span>
   );
 
-  // Compact on purpose (Rishaan, Nov 29): one row for the pick and its
-  // buttons, one line of why, one line of what's after, so this week's
-  // list is still on screen below it.
+  // When it's due, said once: the date for calm picks, the date plus a
+  // colored countdown when it's close, and just "N days late" when late.
+  const due = pick
+    ? pick.why === "late"
+      ? <span className="font-semibold text-danger">{pick.when[0]?.toUpperCase() + pick.when.slice(1)}</span>
+      : pick.tone === "calm"
+        ? <span>{dueLine(pick.item, now)}</span>
+        : <><span>{dueLine(pick.item, now)}</span> <span className={cn("font-semibold", pick.tone === "danger" ? "text-danger" : "text-warning")}>· {pick.when}</span></>
+    : null;
+
+  // One hierarchy, top to bottom (Rishaan, Nov 29: the last one competed
+  // with itself): what it is and the two buttons, then why (in your
+  // companion's voice, with Ask beside it), then a quiet line of what's
+  // after. Compact, so this week's list still shows below it.
   return (
     <section
       data-tour="up-next"
       aria-label="What's next"
-      className={cn("whats-next glass @container/next relative isolate overflow-hidden rounded-[var(--r-lg)] px-4 py-3.5 sm:px-5", className)}
+      className={cn("whats-next glass @container/next relative overflow-hidden rounded-[var(--r-lg)] p-4 sm:px-5", className)}
       style={{ ["--next-tint" as string]: pick?.item.color ?? "var(--accent)" }}
     >
-      {/* A soft wash of the class color, so the card quietly says which class it is. */}
-      <span aria-hidden className="next-wash pointer-events-none absolute -left-20 -top-28 -z-10 size-64 rounded-full" />
-
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={pick ? key(pick) : "clear"} {...swap} transition={{ duration: 0.24, ease: CALM_EASE }}>
-          <div className="flex items-start gap-3.5">
-            {tile}
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-center gap-x-2 text-[13px] text-foreground-muted">
-                <span className="flex shrink-0 items-center gap-1 font-semibold text-foreground">
-                  What&apos;s next
-                </span>
-                {pick && (
-                  <>
-                    <span aria-hidden className="text-foreground-subtle @max-[30rem]/next:hidden">·</span>
-                    <span aria-hidden className="size-2 shrink-0 rounded-full @max-[30rem]/next:hidden" style={{ background: pick.item.color ?? "var(--foreground-subtle)" }} />
-                    <span className="min-w-0 truncate @max-[30rem]/next:hidden">{pick.item.course ?? "Your task"}</span>
-                    {pick.when && <span title={dueLine(pick.item, now)} className={cn("t-num shrink-0 rounded-full px-2 py-px text-[12px] font-semibold", TONE[pick.tone])}>{pick.when}</span>}
-                  </>
+        <motion.div key={pick ? key(pick) : "clear"} {...swap} transition={{ duration: 0.22, ease: CALM_EASE }}>
+          {/* 1. The pick. */}
+          <div className="flex flex-col gap-3 @min-[34rem]/next:flex-row @min-[34rem]/next:items-center @min-[34rem]/next:gap-4">
+            <div className="flex min-w-0 flex-1 items-stretch gap-3">
+              <span aria-hidden className="next-bar w-1 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1">
+                <p className="t-num flex min-w-0 items-center gap-1.5 text-[13px] text-foreground-muted">
+                  <span className="shrink-0 font-semibold text-accent">Up next</span>
+                  {pick && (
+                    <>
+                      <span aria-hidden className="text-foreground-subtle">·</span>
+                      <span className="min-w-0 truncate">{pick.item.course ?? "Your task"}</span>
+                      <span aria-hidden className="text-foreground-subtle max-[26rem]:hidden">·</span>
+                      <span className="shrink-0 whitespace-nowrap max-[26rem]:hidden">{due}</span>
+                    </>
+                  )}
+                </p>
+                {pick ? (
+                  <h3 className="t-title3 mt-0.5 truncate text-foreground">
+                    <button type="button" onClick={() => open(pick.item)} className="max-w-full truncate text-left hover:underline hover:decoration-foreground-subtle hover:underline-offset-4" title={pick.item.title}>
+                      {pick.item.title}
+                    </button>
+                  </h3>
+                ) : (
+                  <h3 className="t-title3 mt-0.5 text-foreground">You&apos;re all clear</h3>
                 )}
-                <span className="ml-auto flex shrink-0 items-center">
+                {pick && <p className="t-num mt-0.5 text-[13px] text-foreground-muted min-[26rem]:hidden">{due}</p>}
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {pick ? (
+                <>
                   {picks.length > 1 && (
-                    <button type="button" onClick={another} className="lg-hit flex h-7 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground" title="Show another suggestion" aria-label="Something else">
-                      <RefreshCw className="size-3.5" />
-                      <span className="max-[52rem]:hidden">Something else</span>
+                    <button type="button" onClick={another} className="glass-control grid size-9 place-items-center rounded-full text-foreground-muted hover:text-foreground" title="Something else" aria-label="Show another suggestion">
+                      <RefreshCw className="size-4" />
                     </button>
                   )}
-                  <button type="button" onClick={() => askDocket(askPrompt(picks))} className="flex h-7 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-accent transition-colors hover:bg-accent/10" title="Ask Docket for a plan">
-                    <AskMark className="size-3.5" />
-                    <span className="@max-[30rem]/next:sr-only">Ask</span>
+                  <button type="button" onClick={() => openFocusRoom(pick.item.kind, pick.item.id)} className="glass-tint flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-accent-foreground max-[26rem]:flex-1 max-[26rem]:justify-center">
+                    <Clock className="size-4" /> Focus
                   </button>
-                </span>
-              </div>
-
-              {pick ? (
-                <div className="mt-1 flex flex-col gap-2.5 @min-[36rem]/next:flex-row @min-[36rem]/next:items-center @min-[36rem]/next:gap-4">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="t-title3 truncate text-foreground">
-                      <button type="button" onClick={() => open(pick.item)} className="max-w-full truncate text-left hover:underline hover:decoration-foreground-subtle hover:underline-offset-4" title={pick.item.title}>
-                        {pick.item.title}
-                      </button>
-                    </h3>
-                    <p className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug text-foreground-muted">
-                      <span className="font-medium text-foreground @min-[30rem]/next:hidden">{pick.item.course ?? "Your task"} · </span>
-                      {pick.reason}
-                      {nudge && <> <span className="font-medium text-foreground">{petName}:</span> {nudge}</>}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button type="button" onClick={() => openFocusRoom(pick.item.kind, pick.item.id)} className="glass-tint flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-accent-foreground">
-                      <Clock className="size-4" /> Focus
-                    </button>
-                    <button type="button" onClick={() => open(pick.item)} className="glass-control group flex h-9 items-center gap-1 rounded-full px-3.5 text-[14px] font-semibold text-foreground">
-                      {pick.item.turnIn ? "Turn it in" : "Open"}
-                      <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </button>
-                  </div>
-                </div>
+                  <button type="button" onClick={() => open(pick.item)} className="glass-control flex h-9 items-center gap-1 rounded-full px-3.5 text-[14px] font-semibold text-foreground max-[26rem]:flex-1 max-[26rem]:justify-center">
+                    {pick.item.turnIn ? "Turn it in" : "Open"}
+                  </button>
+                </>
               ) : (
-                <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <p className="min-w-0 flex-1 text-[14px] leading-snug text-foreground-muted">
-                    <span className="font-semibold text-foreground">You&apos;re all clear.</span> Nothing is due in the next two weeks.{nudge ? ` ${petName}: ${nudge}` : ""}
-                  </p>
-                  <button type="button" onClick={() => openUi("new-task")} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
-                    <Plus className="size-4" /> Add a task
-                  </button>
-                </div>
+                <button type="button" onClick={() => openUi("new-task")} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-foreground">
+                  <Plus className="size-4" /> Add a task
+                </button>
               )}
             </div>
           </div>
 
+          {/* 2. Why, in one voice, with Ask right where the question is. */}
+          <div className="next-why mt-3 flex items-center gap-2.5 rounded-[var(--r-md)] py-1.5 pl-1.5 pr-2">
+            {voice}
+            <p className="min-w-0 flex-1 text-[13.5px] leading-snug text-foreground">
+              {pick ? pick.reason : "Nothing is due in the next two weeks."}
+              {nudge && <span className="text-foreground-muted"> {nudge}</span>}
+            </p>
+            <button type="button" onClick={() => askDocket(askPrompt(picks))} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/10" title="Ask Docket for a plan">
+              <AskMark className="size-3.5" />
+              <span className="@max-[30rem]/next:sr-only">Ask</span>
+            </button>
+          </div>
+
+          {/* 3. What's after, quietly. Tap one to make it the pick. */}
           {after.length > 0 && (
-            <div className="mt-3 flex min-w-0 items-center gap-1 border-t border-[var(--lg-hairline,var(--hairline))] pt-2.5 text-[13px]">
-              <span className="shrink-0 pl-0.5 pr-1.5 font-medium text-foreground-subtle">Then</span>
+            <div className="mt-2 flex min-w-0 items-center gap-1 pl-1 text-[13px]">
+              <span className="shrink-0 pr-1 text-foreground-subtle">Then</span>
               {after.map((x, i) => (
                 <button key={key(x)} type="button" onClick={() => setChosen(key(x))} className={cn("flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1 text-left transition-colors hover:bg-overlay-hover", i > 0 && "max-sm:hidden")} title={x.reason}>
                   <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: x.item.color ?? "var(--foreground-subtle)" }} />
-                  <span className="min-w-0 truncate font-medium text-foreground">{x.item.title}</span>
+                  <span className="min-w-0 truncate text-foreground">{x.item.title}</span>
                   <span className={cn("t-num shrink-0", x.tone === "danger" ? "text-danger" : x.tone === "warning" ? "text-warning" : "text-foreground-subtle")}>{x.when}</span>
                 </button>
               ))}
