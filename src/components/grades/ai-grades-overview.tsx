@@ -2,7 +2,8 @@
 
 import { friendlyCourseName } from "@/lib/course-name";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, RefreshCw, Sparkles } from "@/components/icons";
+import { ArrowRight, RefreshCw } from "@/components/icons";
+import { AskMark } from "@/components/ui/ask-mark";
 import { gpaPoints } from "@/lib/grades";
 import type { CourseDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -71,7 +72,7 @@ export function AiGradesOverview({ courses, onOpen }: { courses: CourseDTO[]; on
     <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-6">
       <span aria-hidden className="pointer-events-none absolute -left-20 -top-24 size-64 rounded-full bg-accent opacity-15 blur-3xl" />
       <div className="relative flex items-center gap-2">
-        <Sparkles className="size-4 text-accent" weight="duotone" />
+        <AskMark className="size-4" />
         <h2 className="t-title3 text-foreground">AI outlook</h2>
         <span className="text-[12px] text-foreground-subtle">Where each class is heading</span>
         <button type="button" onClick={() => void run(true)} disabled={state === "loading"} aria-label="Read again" title="Read again" className="ml-auto flex size-8 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover hover:text-foreground disabled:opacity-40">

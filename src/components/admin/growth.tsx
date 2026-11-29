@@ -3,7 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Crown, Sparkles, Star } from "@/components/icons";
+import { Crown, Star, TrendingUp } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Bars, Card, Chip, Empty, Initials, Kpi, timeAgo } from "@/components/admin/ui";
@@ -304,7 +304,7 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
                 sub={u.by.map((b) => `${b.by.split(" ")[0]}: "${b.reason}"`).join(" · ")}
                 action={
                   <button onClick={() => void setTier(u, "rising")} disabled={busy === u.id} className={cn("flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold hover:brightness-95 disabled:opacity-50", TIER_INFO.rising.tone)}>
-                    <Sparkles className="size-3" weight="bold" /> Make Rising
+                    <TrendingUp className="size-3" weight="bold" /> Make Rising
                   </button>
                 }
               />
@@ -339,7 +339,7 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
                           title={full ? "All 3 OG seats are taken" : undefined}
                           className={cn("flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold hover:brightness-95 disabled:opacity-50", TIER_INFO[t].tone)}
                         >
-                          {t === "og" ? <Crown className="size-3" weight="bold" /> : t === "rising" ? <Sparkles className="size-3" weight="bold" /> : <Star className="size-3" weight="bold" />} {TIER_INFO[t].button}
+                          {t === "og" ? <Crown className="size-3" weight="bold" /> : t === "rising" ? <TrendingUp className="size-3" weight="bold" /> : <Star className="size-3" weight="bold" />} {TIER_INFO[t].button}
                         </button>
                       }
                     />

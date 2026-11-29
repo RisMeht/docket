@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, BookOpen, Check, Clock, Plus, RefreshCw, Sparkles } from "@/components/icons";
+import { ArrowRight, BookOpen, Check, Clock, Plus, RefreshCw, CheckCircle2 } from "@/components/icons";
+import { AskMark } from "@/components/ui/ask-mark";
 import { Pet } from "@/components/rewards/pet";
 import { Gem } from "@/components/rewards/art";
 import { openFocusRoom } from "@/components/focus/focus-room";
@@ -174,7 +175,7 @@ export function WhatsNext({ className }: { className?: string }) {
     </div>
   ) : (
     <span aria-hidden className="next-tile grid size-14 shrink-0 place-items-center rounded-[var(--r-md)]" style={{ color: pick?.item.color ?? "var(--accent)" }}>
-      {pick ? pick.item.kind === "task" ? <Check className="size-6" /> : <BookOpen className="size-6" /> : <Sparkles className="size-6" />}
+      {pick ? pick.item.kind === "task" ? <Check className="size-6" /> : <BookOpen className="size-6" /> : <CheckCircle2 className="size-6" />}
     </span>
   );
 
@@ -198,7 +199,6 @@ export function WhatsNext({ className }: { className?: string }) {
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-x-2 text-[13px] text-foreground-muted">
                 <span className="flex shrink-0 items-center gap-1 font-semibold text-foreground">
-                  <Sparkles className="size-3.5 text-accent" />
                   What&apos;s next
                 </span>
                 {pick && (
@@ -217,7 +217,7 @@ export function WhatsNext({ className }: { className?: string }) {
                     </button>
                   )}
                   <button type="button" onClick={() => askDocket(askPrompt(picks))} className="flex h-7 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-accent transition-colors hover:bg-accent/10" title="Ask Docket for a plan">
-                    <Sparkles className="size-3.5" />
+                    <AskMark className="size-3.5" />
                     <span className="@max-[30rem]/next:sr-only">Ask</span>
                   </button>
                 </span>

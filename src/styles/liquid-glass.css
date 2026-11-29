@@ -694,3 +694,26 @@ html[data-perf="lite"] .dialog-overlay { -webkit-backdrop-filter: none; backdrop
 .lg-scroll {
   scrollbar-gutter: stable;
 }
+
+/* -------------------------------------------------------------------------
+   11. The assistant's mark (ui/ask-mark.tsx)
+   A still version of the Ask orb, used wherever the assistant speaks or
+   acts. It replaces the sparkle icon, which said "AI" and nothing else.
+   ------------------------------------------------------------------------- */
+.ask-mark {
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 38% 30% at 32% 26%, rgb(255 255 255 / .95), rgb(255 255 255 / 0) 100%),
+    radial-gradient(circle at 72% 76%, color-mix(in srgb, var(--accent) 70%, white) 0%, transparent 64%),
+    radial-gradient(circle at 26% 72%, color-mix(in srgb, var(--accent) 45%, #c9a8ff) 0%, transparent 62%),
+    color-mix(in srgb, var(--accent) 55%, rgb(255 255 255 / .5));
+  box-shadow:
+    inset 0 0 0 .5px rgb(255 255 255 / .7),
+    0 1px 2px -0.5px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.ask-mark[data-thinking] { animation: ask-mark-breathe 1.4s var(--m-ease-out) infinite alternate; }
+@keyframes ask-mark-breathe { to { scale: .82; opacity: .75; } }
+@media (prefers-reduced-motion: reduce) {
+  .ask-mark[data-thinking] { animation: ask-mark-fade 1.4s ease-in-out infinite alternate; }
+  @keyframes ask-mark-fade { to { opacity: .6; } }
+}

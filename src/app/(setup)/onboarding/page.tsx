@@ -4,7 +4,7 @@ import { useCallback, useState, useSyncExternalStore, type FormEvent } from "rea
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Lock, CheckCircle2, CalendarDays, Sparkles, Star } from "@/components/icons";
+import { ArrowRight, Lock, CheckCircle2, CalendarDays, Star, CalendarClock } from "@/components/icons";
 import { useTheme } from "@/components/theme-provider";
 import { sceneAsset } from "@/lib/theme-scenes";
 import { THEMES } from "@/lib/theme-catalog";
@@ -37,7 +37,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const FEATURES = [
   { icon: CheckCircle2, title: "Everything due, one list", text: "Every class from Canvas plus your own to-dos, sorted by when they're due." },
   { icon: CalendarDays, title: "Your week at a glance", text: "Assignments, tests and your own events together on one calendar." },
-  { icon: Sparkles, title: "Plan tonight in a tap", text: "Docket suggests what to do tonight and how long it'll take." },
+  { icon: CalendarClock, title: "Plan tonight in a tap", text: "Docket suggests what to do tonight and how long it'll take." },
   { icon: Star, title: "Rewards for finishing", text: "XP, streaks, and a shop of icons and frames you unlock." },
 ] as const;
 

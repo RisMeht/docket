@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { motion, useInView, useMotionTemplate, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
-import { ArrowRight, Bell, BookOpen, CalendarDays, Check, CheckCircle2, FileText, GraduationCap, Loader2, Mail, MessageSquare, Play, Search, Sparkles, Star, Upload } from "@/components/icons";
+import { ArrowRight, Bell, BookOpen, CalendarDays, Check, CheckCircle2, FileText, GraduationCap, Loader2, Mail, MessageSquare, Play, Search, Star, Upload, Heart } from "@/components/icons";
 import { HeroProductVideo } from "@/components/landing/hero-video";
 import { FilmPoster, openFilm } from "@/components/landing/film-player";
 import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { ConnectDemo } from "@/components/onboarding/connect-demo";
-import { HandWithCheck, PaperPlane, Sparkle, SpotAsk, SpotChecklist, SpotGrade, SpotUpload, StudentPeek } from "@/components/landing/art";
+import { HandWithCheck, PaperPlane, SpotAsk, SpotChecklist, SpotGrade, SpotUpload, StudentPeek } from "@/components/landing/art";
 import { DocketMark } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
@@ -119,8 +119,6 @@ export function LandingHeroSection() {
     <section id="top" className="lp-hero">
       <div className="lp-wrap relative text-center">
         <PaperPlane aria-hidden className="lp-doodle lp-doodle-plane" />
-        <Sparkle aria-hidden className="lp-doodle lp-doodle-spark" />
-        <Sparkle aria-hidden color="#4c7eff" className="lp-doodle lp-doodle-spark2" />
         <Rise><Headline /></Rise>
         <Rise delay={90}><p className="lp-lede">Assignments, grades and teacher updates from Canvas, sorted into one calm planner. Connect in three clicks.</p></Rise>
         <Rise delay={160} className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -324,7 +322,7 @@ export function LandingBento() {
         <div className="lp-bento">
           <Tile className="lp-span-4" art={<SpotChecklist />} title="Sorted by when it's due" text="Every class in one list, grouped by day. Type like Canvas, read like Docket." ><SorterTile /></Tile>
           <Tile className="lp-span-2" delay={80} art={<SpotUpload />} title="Turn it in from here" text="Files, text and links go straight to Canvas."><TurnInTile /></Tile>
-          <Tile className="lp-span-2" art={<Sparkle color="#f5b400" />} title="Star what matters" text="Starred work waits at the top until it's done."><StarTile /></Tile>
+          <Tile className="lp-span-2" art={<Star color="#f5b400" weight="bold" />} title="Star what matters" text="Starred work waits at the top until it's done."><StarTile /></Tile>
           <Tile className="lp-span-2" delay={80} art={<SpotGrade />} title="Grades at a glance" text="Every class's grade, the moment it's posted."><GradesTile /></Tile>
           <Tile className="lp-span-2" delay={160} art={<SpotAsk />} title="Ask Docket" text="Plain questions, straight answers about your work."><AskTile /></Tile>
         </div>
@@ -577,7 +575,7 @@ export function LandingClose() {
               : loading ? <p className="flex items-center justify-center gap-2 text-white/55"><Loader2 className="size-4 animate-spin" /> Looking…</p>
               : hits && hits.q === query ? (hits.list.length ? <ul>{hits.list.map((h) => <li key={h.domain}><button type="button" onClick={() => setPicked(h)}><b>{h.name}</b><span>{h.domain}</span></button></li>)}</ul>
                 : <p className="text-white/55">No match yet. You can paste your Canvas link after signing up.</p>)
-              : <p className="flex items-center justify-center gap-2 text-white/50"><Sparkles className="size-4" /> Free, and made by a student.</p>}
+              : <p className="flex items-center justify-center gap-2 text-white/50"><Heart className="size-4" /> Free, and made by a student.</p>}
           </div>
         </Rise>
       </div>

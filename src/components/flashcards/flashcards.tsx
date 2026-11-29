@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
-import { Check, Layers, Pencil, Plus, RotateCcw, Sparkles, Trash2, X } from "@/components/icons";
+import { Check, Layers, Pencil, Plus, RotateCcw, Trash2, X } from "@/components/icons";
+import { AskMark } from "@/components/ui/ask-mark";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { fetcher } from "@/lib/types";
@@ -221,7 +222,7 @@ function DeckEditor({ open, deck, fromNote, draft, onClose, onSave, onDelete }: 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] text-foreground-muted">{parsed.length ? `${parsed.length} ${parsed.length === 1 ? "card" : "cards"} found` : "No cards found yet"}</p>
           <button type="button" onClick={() => void ai()} disabled={busy !== null} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground disabled:opacity-50">
-            <Sparkles className={cn("size-4 text-accent", busy === "ai" && "animate-pulse")} /> {busy === "ai" ? "Making cards…" : "Make cards with AI"}
+            <AskMark className="size-4" thinking={busy === "ai"} /> {busy === "ai" ? "Making cards…" : "Make cards with AI"}
           </button>
         </div>
         <div className="mt-4 flex items-center gap-2">
@@ -293,13 +294,13 @@ function Study({ deck, cards: start, color, onClose, onFinish }: { deck: Deck; c
               <span className={cn("flash-inner absolute inset-0", flipped && "is-flipped")}>
                 <span className="glass flash-face absolute inset-0 grid place-items-center rounded-[28px] p-8 text-center">
                   <span>
-                    <span className="block text-[12px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">Front</span>
+                    <span className="block text-[12px] font-semibold text-foreground-subtle">Front</span>
                     <span className="mt-2 block text-balance text-[26px] font-semibold leading-snug tracking-[-0.02em] text-foreground [overflow-wrap:anywhere]">{card.front}</span>
                   </span>
                 </span>
                 <span className="glass flash-face flash-back absolute inset-0 grid place-items-center rounded-[28px] p-8 text-center">
                   <span>
-                    <span className="block text-[12px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">Answer</span>
+                    <span className="block text-[12px] font-semibold text-foreground-subtle">Answer</span>
                     <span className="mt-2 block text-balance text-[20px] leading-snug text-foreground [overflow-wrap:anywhere]">{card.back}</span>
                   </span>
                 </span>

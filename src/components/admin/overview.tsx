@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, Bug, Gift, KeyRound, MessagesSquare, Sparkles, Zap } from "@/components/icons";
+import { AlertTriangle, Bug, Gift, KeyRound, MessagesSquare, Zap } from "@/components/icons";
+import { AskMark } from "@/components/ui/ask-mark";
 import { RELEASES, VERSION } from "@/lib/changelog";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { Bars, Card, Chip, Dot, Empty, Initials, Kpi, pageName, timeAgo } from "@/components/admin/ui";
@@ -199,7 +200,7 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
             <Meter label="Came back after day 1" pct={k.d1 ?? 0} />
             <Meter label="Weekly → daily" pct={k.stickiness} />
             <div className="flex items-center gap-2 rounded-[12px] bg-overlay-hover px-3 py-2 text-[13px] text-foreground-muted">
-              <Sparkles className="size-4 text-accent" /> {ov?.ai7.requests ?? 0} assistant questions this week
+              <AskMark className="size-3.5" /> {ov?.ai7.requests ?? 0} assistant questions this week
             </div>
             {k.neverReturned > 0 && <p className="text-[12px] text-foreground-muted">{k.neverReturned} students signed up and never came back.</p>}
           </div>

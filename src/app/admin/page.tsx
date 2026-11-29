@@ -4,7 +4,7 @@ import { Fragment, Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { LayoutDashboard, Zap, Users, MessagesSquare, Megaphone, BarChart3, Mail, Bug, Sparkles, Power, ScrollText, Search, ArrowLeft, Star, Layers, Heart, Eye, TrendingUp, Crown, Gift, Plus, X, ChevronDown } from "@/components/icons";
+import { LayoutDashboard, Zap, Users, MessagesSquare, Megaphone, BarChart3, Mail, Bug, Power, ScrollText, Search, ArrowLeft, Star, Layers, Heart, Eye, TrendingUp, Crown, Gift, Plus, X, ChevronDown, Flame } from "@/components/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { GrowthSection } from "@/components/admin/growth-referrals";
 import { DocketWordmark } from "@/components/logo";
@@ -42,7 +42,7 @@ const SECTIONS = [
   { id: "broadcasts", group: "Talk", label: "Broadcasts", icon: Megaphone, desc: "Pop-ups, banners and urgent notices, targeted and scheduled." },
   { id: "email", group: "Talk", label: "Email", icon: Mail, desc: "Designed emails to everyone, a segment, or hand-picked students." },
   { id: "leagues", group: "Game", label: "Leagues", icon: Crown, desc: "Every league this week, live, with owner moves up and down." },
-  { id: "rewards", group: "Game", label: "Rewards", icon: Sparkles, desc: "Streaks, levels, badges and the shop." },
+  { id: "rewards", group: "Game", label: "Rewards", icon: Flame, desc: "Streaks, levels, badges and the shop." },
   { id: "analytics", group: "Product", label: "Analytics", icon: BarChart3, desc: "Usage, cohorts and day-by-day numbers in depth." },
   { id: "features", group: "Product", label: "Features", icon: Layers, desc: "Which parts of Docket students actually use." },
   { id: "ai", group: "Product", label: "AI usage", icon: Zap, desc: "Assistant questions, tokens and cost." },
