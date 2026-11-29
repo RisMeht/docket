@@ -501,7 +501,9 @@ async function calendarRange(user: User, from: DateTime, to: DateTime) {
   const tz = user.timezone;
   const fmt = (d: Date | string | null | undefined, allDay?: boolean) => {
     if (!d) return null;
-    const dt = (typeof d === "string" ? DateTime.fromISO(d) : DateTime.fromJSDate(d)).setZone(tz);
+    // Strings are read in the student's zone, so a plain all-day date
+    // ("2026-12-01") stays that date instead of becoming the evening before.
+    const dt = typeof d === "string" ? DateTime.fromISO(d, { zone: tz }) : DateTime.fromJSDate(d).setZone(tz);
     return allDay ? dt.toFormat("ccc LLL d") + " (all day)" : dt.toFormat("ccc LLL d, h:mm a");
   };
   const inRange = (d: Date | string | null | undefined) => {

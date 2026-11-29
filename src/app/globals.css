@@ -5862,15 +5862,6 @@ html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { 
 @media (prefers-reduced-motion: reduce) { .pick-toggle { transition-duration: 1ms !important; } .pick-toggle:active { scale: 1; } }
 
 /* Moved to src/styles/liquid-glass.css (the one owner of glass). */
-
-/* Calendar: an event inset on top of one it overlaps gets a hairline in the
-   page color so the two read as separate cards. */
-.grid-event.is-stacked {
-  box-shadow:
-    inset 3px 0 0 var(--tag),
-    0 0 0 1px var(--background),
-    0 4px 10px -6px rgba(15, 23, 42, 0.35);
-}
 /* ============================================================
    Glows (Rewards shop), redesigned Nov 29. A glow is coloured light on
    the glass, not a blob in the corner:
