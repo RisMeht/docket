@@ -5,6 +5,9 @@ export { CTA_ACTIONS, CTA_PAGES, isValidCta } from "@/lib/cta-actions";
 const TARGETS: Record<string, UiTarget> = {
   "docket:assistant": "assistant",
   "docket:bug": "bug-report",
+  "docket:idea": "feature-request",
+  "docket:study": "planner-study",
+  "docket:workload": "planner-workload",
   "docket:search": "search",
   "docket:new-task": "new-task",
   "docket:plan-tomorrow": "plan-tomorrow",

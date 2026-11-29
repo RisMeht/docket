@@ -112,7 +112,7 @@ export function WhatsNew() {
         </p>
         <div className="flex items-center gap-2">
           <button onClick={() => openUi("bug-report")} className="glass-control h-8 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
-            Report a bug or request
+            Send feedback
           </button>
           <button onClick={() => openUi("assistant")} className="glass-control h-8 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
             Ask the assistant

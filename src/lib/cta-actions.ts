@@ -6,7 +6,10 @@
 export const CTA_ACTIONS = [
   { id: "docket:updates", label: "Open What's new" },
   { id: "docket:assistant", label: "Open the assistant" },
-  { id: "docket:bug", label: "Report a bug or request" },
+  { id: "docket:bug", label: "Open the feedback window" },
+  { id: "docket:idea", label: "Ask for a feature idea" },
+  { id: "docket:study", label: "Plan study for a test" },
+  { id: "docket:workload", label: "Show the next two weeks" },
   { id: "docket:search", label: "Open search" },
   { id: "docket:new-task", label: "Add a new task" },
   { id: "docket:plan-tomorrow", label: "Plan tomorrow" },

@@ -19,7 +19,8 @@ import { UserDrawer } from "@/components/admin/user-drawer";
 import { MessagesSection } from "@/components/admin/messages";
 import { BroadcastsSection } from "@/components/admin/broadcasts";
 import { AiSection, AuditSection, SiteSection } from "@/components/admin/system";
-import { BugReportsTab, UsersTab } from "@/components/admin/legacy";
+import { UsersTab } from "@/components/admin/legacy";
+import { FeedbackSection } from "@/components/admin/feedback";
 import { AnalyticsTab } from "@/components/admin/analytics-tab";
 import { EmailTab } from "@/components/admin/email-tab";
 import { FeaturesSection, GuidesSection, RewardsSection } from "@/components/admin/growth";
@@ -37,7 +38,7 @@ const SECTIONS = [
   { id: "guides", group: "Students", label: "Guides", icon: Star, desc: "Reward your best students at three levels: Rising, Guide and OG. Docket suggests who's ready." },
   { id: "growth", group: "Students", label: "Growth", icon: Gift, desc: "Invites, Ambassadors, the leaderboard and the gems boost." },
   { id: "messages", group: "Talk", label: "Messages", icon: MessagesSquare, desc: "Private conversations. Students can reply from Docket." },
-  { id: "feedback", group: "Talk", label: "Feedback", icon: Bug, desc: "Bug reports sent from inside the app." },
+  { id: "feedback", group: "Talk", label: "Feedback", icon: Bug, desc: "Bug reports, ideas and ratings from students. Set a status, reply, and tell them when it's fixed." },
   { id: "broadcasts", group: "Talk", label: "Broadcasts", icon: Megaphone, desc: "Pop-ups, banners and urgent notices, targeted and scheduled." },
   { id: "email", group: "Talk", label: "Email", icon: Mail, desc: "Designed emails to everyone, a segment, or hand-picked students." },
   { id: "leagues", group: "Game", label: "Leagues", icon: Crown, desc: "Every league this week, live, with owner moves up and down." },
@@ -218,7 +219,7 @@ function Admin() {
               {section === "growth" && <GrowthSection openUser={openUser} go={go} />}
               {section === "analytics" && <AnalyticsTab />}
               {section === "email" && <EmailTab />}
-              {section === "feedback" && <BugReportsTab />}
+              {section === "feedback" && <FeedbackSection openUser={openUser} go={go} />}
               {section === "ai" && <AiSection openUser={openUser} />}
               {section === "site" && (
                 <div className="flex flex-col gap-6">
