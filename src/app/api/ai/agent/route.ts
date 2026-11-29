@@ -45,7 +45,7 @@ type ClientAction =
   | { type: "refresh" };
 
 const SCENE_IDS: string[] = [...THEMES.map((t) => t.id), "classic", "village"];
-const SCENE_NAMES: Record<string, string> = { ...Object.fromEntries(THEMES.map((t) => [t.id, t.name])), classic: "Plain", village: "Winter village" };
+const SCENE_NAMES: Record<string, string> = { ...Object.fromEntries(THEMES.map((t) => [t.id, t.name])), classic: "Plain", village: "Christmas Eve" };
 
 // Kept terse on purpose: the whole tool list is re-sent on every model
 // round, so every word here is paid for many times over.
@@ -197,7 +197,7 @@ const TOOLS: ToolDef[] = [
   fn("sync_canvas", "Pull the latest from Canvas now."),
   fn("set_appearance", "Change how Docket looks: light, dark or auto (follow the device), the background theme, accent color, or pause the moving background.", {
     mode: { type: "string", enum: ["light", "dark", "auto"] },
-    scene: { type: "string", enum: SCENE_IDS, description: THEMES.map((t) => `${t.id} = ${t.blurb.toLowerCase()}`).join("; ") + "; classic = plain, no picture; village = Christmas village." },
+    scene: { type: "string", enum: SCENE_IDS, description: THEMES.map((t) => `${t.id} = ${t.blurb.toLowerCase()}`).join("; ") + "; classic = plain, no picture; village = Christmas Eve, string lights and snow (holidays only)." },
     accent: { type: ["string", "null"], description: "Hex like #ec4899; null resets." },
     still: { type: "boolean" },
   }),
