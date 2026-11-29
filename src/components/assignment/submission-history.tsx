@@ -11,7 +11,7 @@ import { ArrowUp, ChevronDown, ExternalLink, FileText, Link2, MessageSquare, Pap
 import { AnimatePresence, motion } from "framer-motion";
 import { fetcher } from "@/lib/types";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
-import { primarySubmissionType } from "@/lib/submission-types";
+import { submissionPhrase } from "@/lib/submission-types";
 import { useAllSubmissions, useMe } from "@/lib/hooks";
 import type { SubmissionAttemptView, SubmissionView } from "@/lib/canvas/submissions";
 import { formatBytes } from "@/components/assignment/submit-panel";
@@ -106,7 +106,6 @@ export function SubmissionHistory({ assignmentId, timezone }: { assignmentId: st
 
 function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string }) {
   const when = attempt.submittedAt ? DateTime.fromISO(attempt.submittedAt).setZone(timezone) : null;
-  const kind = attempt.type ? primarySubmissionType([attempt.type]) : null;
 
   return (
     <div className="flex flex-col gap-2">
@@ -175,7 +174,7 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
       {!attempt.media && attempt.files.length === 0 && !(attempt.type === "online_text_entry" && attempt.body) && !(attempt.type === "online_url" && attempt.url) && (
         <p className="flex items-center gap-2 text-[13px] text-foreground-muted">
           <FileText className="size-4 shrink-0 text-foreground-subtle" />
-          {kind ? `Turned in as a ${kind.label.toLowerCase()} on Canvas` : "Turned in on Canvas"}
+          {attempt.type ? `Turned in as ${submissionPhrase(attempt.type)} on Canvas` : "Turned in on Canvas"}
         </p>
       )}
     </div>

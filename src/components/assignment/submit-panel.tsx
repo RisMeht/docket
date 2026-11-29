@@ -17,12 +17,18 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionReceipt } from "@/components/assignment/submission-receipt";
 import { MediaRecorderPanel } from "@/components/assignment/media-recorder";
 import { uploadRecording } from "@/lib/upload-recording";
+import { acceptAttr, extensionAllowed, formatExtensions, googleDocRoute } from "@/lib/submission-types";
+import { DocsGlyph, GoogleDocPanel, useAssignmentDoc } from "@/components/assignment/google-doc-panel";
 
 export type DocketSubmitType = "online_upload" | "online_text_entry" | "online_url" | "media_recording";
+/** A Google Doc isn't a Canvas type of its own: it's turned in as a file or
+ * a link, whichever the teacher turned on. */
+type Mode = DocketSubmitType | "google_doc";
 
-const TYPE_META: Record<DocketSubmitType, { short: string; icon: typeof Upload }> = {
-  online_upload: { short: "Files", icon: Upload },
-  online_text_entry: { short: "Write", icon: FileText },
+const TYPE_META: Record<Mode, { short: string; icon: (p: { className?: string }) => React.ReactNode }> = {
+  online_upload: { short: "Upload", icon: Upload },
+  online_text_entry: { short: "Write", icon: PenLine },
+  google_doc: { short: "Docs", icon: ({ className }) => <DocsGlyph className={cn(className, "w-auto")} /> },
   online_url: { short: "Link", icon: Link2 },
   media_recording: { short: "Record", icon: Mic },
 };
@@ -246,17 +252,43 @@ function send(
 
 type Phase = "idle" | "uploading" | "sending" | "done";
 
-export function SubmitPanel({ assignment, onSubmitted }: { assignment: AssignmentDTO; onSubmitted?: () => void }) {
+export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { assignment: AssignmentDTO; allowedExtensions?: string[] | null; onSubmitted?: () => void }) {
   const supported = docketSubmitTypes(assignment.submissionTypes);
   const canUpload = supported.includes("online_upload");
   const canLink = supported.includes("online_url");
+  const exts = allowedExtensions?.length ? allowedExtensions : null;
+  // Photos can still be added when only PDFs are accepted: they're combined
+  // into one PDF before turning in.
+  const pdfAllowed = extensionAllowed("x.pdf", exts);
+  const photosAllowed = !exts || pdfAllowed || extensionAllowed("x.jpg", exts);
+  const docRoute = googleDocRoute(assignment.submissionTypes, exts);
+  const gdoc = useAssignmentDoc(assignment.id, !!docRoute);
+  const docsOn = !!docRoute && !!gdoc.status?.configured;
+  const lastWritten = supported.filter((t) => t === "online_upload" || t === "online_text_entry").length;
+  // The Doc sits beside the Canvas type it turns in as: after Upload and
+  // Write, or after Link when that's the only way in.
+  const docAt = lastWritten || supported.indexOf("online_url") + 1;
+  const modes: Mode[] = docsOn ? [...supported.slice(0, docAt), "google_doc", ...supported.slice(docAt)] : supported;
 
   // Drafts are restored on open and saved as you go, so closing the
   // assignment mid-sentence (or mid-upload) never loses anything.
   const [initial] = useState(() => loadDraft(assignment.id));
-  const [mode, setMode] = useState<DocketSubmitType | null>(
-    initial.mode && supported.includes(initial.mode as DocketSubmitType) ? (initial.mode as DocketSubmitType) : (supported[0] ?? null)
+  const [chosen, setChosen] = useState<Mode | null>(
+    initial.mode === "google_doc" && docRoute
+      ? "google_doc"
+      : initial.mode && supported.includes(initial.mode as DocketSubmitType) ? (initial.mode as DocketSubmitType) : (supported[0] ?? null)
   );
+  const [picked, setPicked] = useState(!!initial.mode);
+  const setMode = (m: Mode) => {
+    setPicked(true);
+    setChosen(m);
+  };
+  // Google Docs can turn out to be off on this deployment, so never sit on
+  // a choice that isn't there. And a Doc already started for this
+  // assignment means that's how the student is doing it: open on it,
+  // unless they've picked something else.
+  const mode: Mode | null =
+    chosen === "google_doc" && gdoc.status && !docsOn ? (supported[0] ?? null) : !picked && gdoc.doc && docsOn ? "google_doc" : chosen;
   const [files, setFiles] = useState<File[]>([]);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const mediaLoaded = useRef(false);
@@ -335,8 +367,10 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const totalBytes = files.reduce((s, f) => s + f.size, 0);
   const link = linkKind(url);
   const busy = phase === "uploading" || phase === "sending";
+  const blockedFiles = exts ? files.filter((f) => !extensionAllowed(f.name, exts)) : [];
   const ready =
-    (mode === "online_upload" && files.length > 0) ||
+    (mode === "online_upload" && files.length > 0 && blockedFiles.length === 0) ||
+    (mode === "google_doc" && gdoc.doc !== null) ||
     (mode === "online_text_entry" && words > 0) ||
     (mode === "online_url" && link !== null) ||
     (mode === "media_recording" && mediaFile !== null);
@@ -349,13 +383,18 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     setMode("online_upload");
     setError(null);
     const seen = new Set(latest.current.files.map(keyOf));
-    const fresh = incoming.filter((f) => {
+    const refused = incoming.filter((f) => !extensionAllowed(f.name, exts) && !((isImage(f) || isHeic(f)) && pdfAllowed));
+    if (refused.length) {
+      setError(`${refused.length === 1 ? refused[0].name : `${refused.length} of those files`} can't be turned in here. This assignment takes ${formatExtensions(exts)} files.`);
+    }
+    const fresh = incoming.filter((f) => !refused.includes(f)).filter((f) => {
       const k = keyOf(f);
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
     });
     if (!fresh.length) {
+      if (refused.length) return;
       toast(incoming.length === 1 ? "That file's already attached" : "Those files are already attached");
       return;
     }
@@ -402,19 +441,25 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   async function submit() {
     if (!canSubmit || !mode || sending.current) return;
     sending.current = true;
-    const detail = mode === "media_recording" ? mediaFile?.name ?? "Recording" : mode === "online_upload"
+    const doc = mode === "google_doc" ? gdoc.doc : null;
+    if (mode === "google_doc" && (!doc || !docRoute)) return;
+    const detail = doc && docRoute ? `${doc.name} · ${docRoute.type === "online_url" ? "Link" : docRoute.format === "docx" ? "Word file" : "PDF"}` : mode === "media_recording" ? mediaFile?.name ?? "Recording" : mode === "online_upload"
       ? files.length === 1 ? files[0].name : `${files.length} files · ${formatBytes(totalBytes)}`
       : mode === "online_text_entry"
         ? `${words.toLocaleString()} ${words === 1 ? "word" : "words"} · Text answer`
         : link?.host ?? "Link submission";
-    setReceipt({ kind: mode, detail });
+    setReceipt({ kind: mode === "google_doc" ? docRoute!.type : mode, detail });
     setError(null);
     setProgress(0);
     // Only files take long enough to be worth a percentage.
     setPhase(mode === "online_upload" || mode === "media_recording" ? "uploading" : "sending");
     try {
       const form = new FormData();
-      form.set("type", mode);
+      form.set("type", mode === "google_doc" ? docRoute!.type : mode);
+      if (doc && docRoute) {
+        form.set("googleDocId", doc.id);
+        if (docRoute.type === "online_upload") form.set("format", docRoute.format);
+      }
       let relay = false;
       if (mode === "online_upload") {
         try {
@@ -489,6 +534,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     } catch (err) {
       sending.current = false;
       setPhase("idle");
+      if (mode === "google_doc") gdoc.refresh();
       // Our own errors are written for students; a TypeError is a dropped
       // connection or a bug, and its text would mean nothing to them.
       setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "That didn't go through. Check your connection and try again.");
@@ -578,9 +624,9 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   if (!mode) return null;
 
   const readyLabel =
-    mode === "media_recording" ? mediaFile ? "Turn in recording" : "Add a recording to turn in" : mode === "online_upload"
+    mode === "google_doc" ? gdoc.doc ? "Turn in Google Doc" : "Create a Doc to turn in" : mode === "media_recording" ? mediaFile ? "Turn in recording" : "Add a recording to turn in" : mode === "online_upload"
       ? files.length
-          ? `Turn in ${files.length === 1 ? "1 file" : `${files.length} files`}`
+          ? blockedFiles.length ? `Make a PDF to turn in` : `Turn in ${files.length === 1 ? "1 file" : `${files.length} files`}`
           : "Add a file to turn in"
       : mode === "online_text_entry"
         ? words
@@ -589,7 +635,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         : link
           ? `Turn in ${link.kind ?? "link"}`
           : "Paste a link to turn in";
-  const label = phase === "uploading" ? `Uploading ${Math.round(progress * 100)}%` : phase === "sending" ? "Sending to Canvas…" : readyLabel;
+  const label = phase === "uploading" ? `Uploading ${Math.round(progress * 100)}%` : phase === "sending" ? (mode === "google_doc" ? "Turning in your Doc…" : "Sending to Canvas…") : readyLabel;
   // Only measured bytes get a progress fill. Waiting for Canvas is
   // indeterminate, rather than a pretend percentage creeping toward 100.
   const fill = phase === "uploading" ? progress : 0;
@@ -597,25 +643,27 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   return (
     <div ref={panelRef} className="relative flex flex-col gap-3.5" style={phase === "done" ? { height: receiptHeight, minHeight: 156 } : undefined}>
       {phase === "done" ? (
-        <SubmissionReceipt kind={receipt?.kind ?? mode} detail={receipt?.detail ?? "Received by Canvas"} />
+        <SubmissionReceipt kind={receipt?.kind ?? "online_upload"} detail={receipt?.detail ?? "Received by Canvas"} />
       ) : (
       <>
-      {supported.length > 1 && (
+      {modes.length > 1 && (
         <SlidingSegment
           fill
+          itemClassName={modes.length >= 4 ? "!px-1.5" : undefined}
           value={mode}
           onChange={(m) => {
             if (sending.current) return;
             setMode(m);
             setError(null);
           }}
-          options={supported.map((t) => {
+          options={modes.map((t) => {
             const meta = TYPE_META[t];
             return {
               value: t,
               label: (
                 <>
-                  <meta.icon className="size-3.5 shrink-0" />
+                  {/* Four or more choices only fit the side column as words. */}
+                  {(modes.length < 4 || t === "google_doc") && <meta.icon className="size-3.5 shrink-0" />}
                   <span className="truncate">{meta.short}</span>
                 </>
               ),
@@ -648,17 +696,18 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                       <span className="hidden md:inline">
                         or <span className="font-semibold text-accent">choose files</span> · paste with ⌘V
                       </span>
-                      <span className="md:hidden">Photos, PDFs, documents</span>
+                      <span className="md:hidden">{exts ? `${formatExtensions(exts)} only` : "Photos, PDFs, documents"}</span>
                     </span>
+                    {exts && <span className="hidden text-[12px] font-medium text-foreground-subtle md:inline">{formatExtensions(exts)} files only</span>}
                   </button>
                   {/* Phones: snap a worksheet straight into the submission. */}
-                  <button
+                  {photosAllowed && <button
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
                     className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground md:hidden"
                   >
                     <Camera className="size-4 text-accent" /> Take a photo
-                  </button>
+                  </button>}
                 </>
               ) : (
                 <>
@@ -680,6 +729,12 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                       </motion.li>
                     </AnimatePresence>
                   </ul>
+                  {blockedFiles.length > 0 && (
+                    <p className="flex gap-1.5 px-1 text-[12px] leading-snug text-warning">
+                      <AlertCircle className="mt-px size-3.5 shrink-0" />
+                      This assignment takes {formatExtensions(exts)} files. {blockedFiles.some(isImage) && pdfAllowed ? "Turn your photos into a PDF first." : "Remove the ones that don't fit."}
+                    </p>
+                  )}
                   {imageFiles.length > 0 && (
                     <button
                       type="button"
@@ -710,6 +765,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
               <input
                 ref={fileInputRef}
                 type="file"
+                accept={exts ? [acceptAttr(exts), pdfAllowed ? "image/*" : null].filter(Boolean).join(",") : undefined}
                 multiple
                 className="hidden"
                 onChange={(e) => {
@@ -719,6 +775,8 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
               />
             </div>
           )}
+
+          {mode === "google_doc" && docRoute && <GoogleDocPanel route={docRoute} state={gdoc} disabled={busy} />}
 
           {mode === "media_recording" && <MediaRecorderPanel value={mediaFile} onChange={file => {
             if (mounted.current) setMediaFile(file);

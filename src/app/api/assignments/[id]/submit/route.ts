@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { uploadSubmissionFile, createCanvasSubmission, type CanvasSubmissionPayload } from "@/lib/canvas/client";
 import { finishMediaUpload } from "@/lib/canvas/media-upload";
+import { driveFor, EXPORT_FORMATS } from "@/lib/google-docs";
 
 export const maxDuration = 60;
 
@@ -44,8 +45,33 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/assignm
     const assignmentCanvasId = Number(assignment.canvasId);
 
     let payload: CanvasSubmissionPayload;
+    const googleDocId = form.get("googleDocId");
 
-    if (type === "online_upload") {
+    if (typeof googleDocId === "string" && googleDocId) {
+      // A Google Doc Docket made for this assignment: turned in as a PDF or
+      // Word copy when files are accepted, or as a link the teacher can open.
+      const drive = await driveFor(user.id);
+      const doc = await drive.getForAssignment(googleDocId, id);
+      if (type === "online_upload") {
+        const format = form.get("format") === "docx" ? "docx" : "pdf";
+        const bytes = await drive.export(doc.id, format);
+        const safeName = doc.name.replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 120) || "Google Doc";
+        const fileId = await uploadSubmissionFile(baseUrl, token, courseCanvasId, assignmentCanvasId, {
+          name: `${safeName}.${EXPORT_FORMATS[format].ext}`,
+          size: bytes.length,
+          contentType: EXPORT_FORMATS[format].mime,
+          bytes,
+        });
+        payload = { submission_type: "online_upload", file_ids: [fileId] };
+      } else if (type === "online_url") {
+        await drive.shareForGrading(doc.id);
+        const link = new URL(doc.url);
+        link.searchParams.delete("authuser");
+        payload = { submission_type: "online_url", url: link.toString() };
+      } else {
+        return jsonError("This assignment doesn't take a Google Doc", 422);
+      }
+    } else if (type === "online_upload") {
       // Files the browser already uploaded straight to Canvas arrive as ids.
       const uploadedIds = form
         .getAll("fileIds")
