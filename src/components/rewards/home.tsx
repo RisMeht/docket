@@ -398,13 +398,28 @@ export function QuestsPage({ r, go, name }: { r: R; go: Go; name: string }) {
               <p className="text-[15px] font-bold text-foreground">{petStage.name}</p>
               {petStage.next ? (
                 <>
-                  <Bar value={petStage.into} label={`${(petStage.next.at - petSince).toLocaleString()} XP to grow`} className="mt-2" />
+                  <Bar value={petStage.into} label={`${(petStage.next.at - petSince).toLocaleString()} XP to ${petStage.stage === "egg" ? "hatch" : "grow"}`} className="mt-2" />
                 </>
               ) : (
-                <p className="text-[14px] text-foreground-muted">Fully grown. It stays by your name.</p>
+                <p className="text-[14px] text-foreground-muted">Fully grown. Its perk is as strong as it gets.</p>
               )}
             </div>
           </div>
+          {r.companion && (
+            <div className="mt-4 flex items-start gap-3 rounded-[16px] bg-overlay-hover p-3">
+              <Gem className="mt-0.5 size-5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-bold text-foreground">{r.companion.perk.name}</p>
+                <p className="text-[13px] text-foreground-muted">{r.companion.perkLine}</p>
+              </div>
+              {r.companion.level > 0 && (
+                <p className="shrink-0 text-right text-[12px] text-foreground-muted">
+                  <span className="block text-[17px] font-bold tabular-nums text-foreground">{r.companion.gems.week}</span>
+                  this week
+                </p>
+              )}
+            </div>
+          )}
         </Card>
       )}
     </div>

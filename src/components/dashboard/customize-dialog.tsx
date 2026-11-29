@@ -6,7 +6,7 @@ import { ContentTransition } from "@/components/motion/content-transition";
 import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { memo, useRef, useState } from "react";
-import { Check, X, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw, Lock, Sparkles, Palette, Layers, SlidersHorizontal, LayoutDashboard } from "@/components/icons";
+import { Check, X, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw, Lock, Sparkles, Palette, Layers, SlidersHorizontal, LayoutDashboard, Heart } from "@/components/icons";
 import { toast } from "sonner";
 import { DialogClose } from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
@@ -33,8 +33,9 @@ const SCENE_GROUPS = [
   { name: "Living", note: "Organic forms and brighter colour." },
 ].map((group) => ({ ...group, scenes: SCENES.filter((scene) => scene.group === group.name && !RETIRED_SCENES.has(scene.id)) }));
 
-const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats" | "progress"; label: string; description: string }[] = [
+const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats" | "progress" | "companion"; label: string; description: string }[] = [
   { key: "progress", label: "Progress", description: "Level, streak and daily quests (Rewards)" },
+  { key: "companion", label: "Companion", description: "Your companion, its perk and a tip for what to do next" },
   { key: "stats", label: "Quick stats", description: "Due today, missing, and completed-this-week counts" },
   { key: "missingAlerts", label: "Missing work", description: "Banner listing overdue submissions" },
   { key: "starred", label: "Starred", description: "Your starred assignments and tasks" },
@@ -205,7 +206,7 @@ function Slider({ label, min, max, step, value, onChange, format }: { label: str
 export type CustomizationSection = "appearance" | "material" | "today" | "sidebar" | "display";
 type Section = CustomizationSection;
 
-const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: Star, progress: Sparkles } as const;
+const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: Star, progress: Sparkles, companion: Heart } as const;
 
 /** The preview's picture: a new scene settles in over the old one (a soft
  * zoom and fade on the compositor), then the old one is dropped. */
