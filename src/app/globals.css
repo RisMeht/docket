@@ -6024,3 +6024,30 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
 }
 .glow-preview-card .bar + .bar { margin-top: 6px; width: 55%; background: color-mix(in srgb, var(--foreground) 12%, transparent); }
 .glow-preview-card .bar:first-child { width: 72%; height: 8px; background: color-mix(in srgb, var(--foreground) 38%, transparent); }
+
+/* What's next on Today (components/today/whats-next.tsx). The class color
+   (--next-tint) washes the corner of the glass, tints the tile and the
+   reason, and glides when the pick changes. */
+.whats-next .next-wash {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--next-tint) 22%, transparent), transparent);
+  filter: blur(8px);
+  transition: background 600ms var(--motion-ease, ease);
+}
+.whats-next .next-tile {
+  background:
+    linear-gradient(160deg, color-mix(in srgb, white 70%, transparent), color-mix(in srgb, white 20%, transparent)),
+    color-mix(in srgb, var(--next-tint) 14%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 16%, transparent), 0 6px 18px -10px color-mix(in srgb, var(--next-tint) 55%, transparent);
+  transition: background 500ms var(--motion-ease, ease), box-shadow 500ms var(--motion-ease, ease);
+}
+[data-theme="dark"] .whats-next .next-tile {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)),
+    color-mix(in srgb, var(--next-tint) 20%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 24%, transparent);
+}
+.whats-next .next-why {
+  background: color-mix(in srgb, var(--next-tint) 7%, color-mix(in srgb, var(--surface) 55%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 10%, transparent);
+  transition: background 500ms var(--motion-ease, ease);
+}

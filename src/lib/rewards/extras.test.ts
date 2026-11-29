@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BANNERS, NAME_STYLES, PETS, SHOP, itemById } from "./catalog";
 import { SEASON, passState, premiumGems, seasonXp } from "./pass";
 import { PERKS_FROM, companionGems, logPet, moodFor, perkFor, perkLine, petWindows, stageFor } from "./pets";
-import { buddyLine } from "./buddy";
+import { buddyLine, perkNudge } from "./buddy";
 import { computeProgress, type RAssignment, type XpEvent } from "./engine";
 
 describe("new kinds", () => {
@@ -112,5 +112,21 @@ describe("companion tips", () => {
   });
   it("talks about hatching while it's an egg", () => {
     expect(buddyLine({ ...base, stage: "egg", toHatch: 60 }).text).toMatch(/^Still in my shell\. 60 more XP/);
+  });
+});
+
+describe("companion nudge under What's next", () => {
+  const base = { species: "fox" as const, stage: "kid" as const, perk: "+40% early work", toHatch: 0, streak: 3, streakAtRisk: false, todayDone: 1, hour: 14, pick: { assignment: true, days: 2 } };
+  it("puts a streak at risk first", () => {
+    expect(perkNudge({ ...base, streakAtRisk: true })).toBe("Your 3 day streak needs one thing today.");
+  });
+  it("speaks to its perk", () => {
+    expect(perkNudge(base)).toBe("Turn it in a day early and I add +40% gems.");
+    expect(perkNudge({ ...base, species: "owl", perk: "+35% after 6 PM", hour: 20 })).toMatch(/^Night owl time: \+35% gems/);
+    expect(perkNudge({ ...base, species: "sprout", perk: "+1 per thing" })).toBe("+1 gem for every thing you finish.");
+    expect(perkNudge({ ...base, species: "mochi", perk: "+8 first thing", todayDone: 0 })).toBe("Your first thing today pays +8 gems.");
+  });
+  it("counts down to hatching for an egg", () => {
+    expect(perkNudge({ ...base, stage: "egg", toHatch: 1200 })).toBe("1,200 XP until I hatch.");
   });
 });
