@@ -32,7 +32,7 @@ const SLOTS: { slot: Slot; title: string; hint: string }[] = [
   { slot: "sound", title: "Sound", hint: "When you finish work" },
   { slot: "banner", title: "Banner", hint: "Behind your league row" },
   { slot: "namestyle", title: "Name style", hint: "Your name's color" },
-  { slot: "pet", title: "Companion", hint: "Lives on your Summary" },
+  { slot: "pet", title: "Companion", hint: "Pays its perk while it is out" },
 ];
 /** Slots grouped by where they show up. */
 const LOADOUT_GROUPS: { title: string; slots: Slot[] }[] = [
