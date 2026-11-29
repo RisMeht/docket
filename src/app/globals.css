@@ -5762,15 +5762,7 @@ html[data-xmas] .new-task-btn { background-image: repeating-linear-gradient(-45d
 /* The string of lights: a warmer wire and a soft glow down onto the page. */
 html[data-xmas] .xmas-garland::after { content: ""; position: absolute; inset: 0 0 -14px; background: linear-gradient(180deg, rgba(255, 214, 120, .14), transparent); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .xmas-icon-bulb { animation: none; } }
-/* The Christmas Eve village is a busy picture: glass over it frosts a bit
-   more, so text on every panel keeps its contrast. */
-html:has([data-scene="village"]) .app-frame :is(.glass, .reward-glass) {
-  background-color: color-mix(in srgb, var(--surface) 80%, transparent);
-  -webkit-backdrop-filter: blur(30px) saturate(1.4);
-  backdrop-filter: blur(30px) saturate(1.4);
-}
-html:has([data-scene="village"]) .app-frame :is(.glass, .reward-glass) :is(.glass, .reward-glass) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-html[data-perf="lite"]:has([data-scene="village"]) .app-frame :is(.glass, .reward-glass) { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--surface); }
+/* Village glass: see the scene overrides in src/styles/liquid-glass.css. */
 /* Until the background catches up on first load, Christmas mode hides the
    student's own scene instead of flashing it before the village. */
 html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { visibility: hidden; }
