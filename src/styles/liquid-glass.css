@@ -654,3 +654,22 @@ html[data-perf="lite"] .dialog-overlay { -webkit-backdrop-filter: none; backdrop
 @media (prefers-reduced-motion: reduce) {
   .search-lead > *, .search-tile .lg-icon-tile { transition-duration: 1ms; }
 }
+
+/* -------------------------------------------------------------------------
+   10. Layout stability
+   With "Show scroll bars: Always" (macOS) or classic scrollbars (Windows),
+   a page that grows past the window (a toggle opening a section, a tab
+   switch) gained a scrollbar and the whole layout jumped sideways by its
+   width. Every scroller that holds a page reserves the gutter up front.
+   Overlay scrollbars (phones, default macOS) reserve nothing, so this
+   costs no space there.
+   ------------------------------------------------------------------------- */
+.app-frame main,
+.dialog-surface,
+[data-sidebar-scroll],
+.search-list,
+.ask-sheet-scroll,
+.notification-popover,
+.lg-scroll {
+  scrollbar-gutter: stable;
+}
