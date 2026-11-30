@@ -10,7 +10,7 @@ import { useEffect, useEffectEvent } from "react";
  * If the piece isn't on screen yet (Plan tomorrow lives on Today), the
  * request waits a few seconds for it to mount and then opens it.
  */
-export type UiTarget = "customize-today" | "sidebar" | "new-task" | "search" | "themes" | "plan-tomorrow" | "plan-tonight" | "assistant" | "tour" | "messages" | "bug-report" | "feature-request" | "rewards-tour" | "shortcuts" | "sync" | "planner-workload" | "planner-time" | "planner-study" | "planner-break" | "focus" | "week-recap";
+export type UiTarget = "customize-today" | "sidebar" | "new-task" | "search" | "themes" | "effects" | "plan-tomorrow" | "plan-tonight" | "assistant" | "tour" | "messages" | "bug-report" | "feature-request" | "rewards-tour" | "shortcuts" | "sync" | "planner-workload" | "planner-time" | "planner-study" | "planner-break" | "focus" | "week-recap";
 
 const UI_EVENT = "docket:ui";
 const SIGNAL_EVENT = "docket:signal";

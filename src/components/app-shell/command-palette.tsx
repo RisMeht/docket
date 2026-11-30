@@ -76,7 +76,7 @@ const PAGES: PageEntry[] = [
   { href: "/rewards?tab=league", label: "League", icon: TrendingUp, keywords: "leagues leaderboard ranking compete weekly standings" },
   { href: "/rewards?tab=invite", label: "Friends", icon: UsersRound, keywords: "friends buddy streak requests add friend" },
   { href: "/rewards?tab=refer", label: "Invite friends", icon: UserRound, keywords: "referral share link invite gems" },
-  { href: "/rewards?tab=style", label: "Style", icon: Palette, keywords: "shop store buy avatar outfit profile companion pet collection equip gems cosmetics" },
+  { href: "/rewards?tab=style", label: "Style", icon: Palette, keywords: "shop store buy avatar outfit profile banner frame companion pet collection equip gems cosmetics" },
   { href: "/rewards?tab=badges", label: "Awards", icon: Star, keywords: "badges achievements medals showcase" },
   { href: "/rewards?tab=guide", label: "Docket Guides", icon: Star, keywords: "ambassador guides guide dashboard" },
   { href: "/updates", label: "What’s new", icon: Megaphone, keywords: "updates changelog release version new features" },
@@ -92,6 +92,7 @@ const PAGES: PageEntry[] = [
   { group: "setting", href: "/settings?tab=rewards", label: "Turn Rewards on or off", icon: Flame, keywords: "rewards off disable xp streak hide gamification" },
   { group: "setting", href: "/settings?tab=app", label: "Get the app", icon: Settings, keywords: "install app iphone android phone home screen desktop download" },
   { group: "setting", href: "ui:themes", label: "Theme and background", icon: Palette, keywords: "theme background scene wallpaper accent color appearance look customize glass" },
+  { group: "setting", href: "ui:effects", label: "Glow and check-off effects", icon: Palette, keywords: "glow effect confetti sound celebrate check off finish animation rewards gems" },
   { group: "setting", href: "ui:sidebar", label: "Edit the sidebar", icon: Palette, keywords: "sidebar shortcuts reorder classes order navigation customize" },
   { group: "setting", href: "ui:customize-today", label: "Customize Today", icon: Palette, keywords: "widgets cards today layout dashboard" },
   // Things you can do right from here.

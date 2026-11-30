@@ -1,7 +1,7 @@
 "use client";
 import { CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
 import { useLastDefined } from "@/lib/use-last-defined";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -57,11 +57,11 @@ const BACK: Partial<Record<Tab, { tab: Tab; label: string }>> = { invite: { tab:
 const LEGACY: Record<string, { tab: Tab; section?: StyleSection }> = {
   shop: { tab: "style" }, avatar: { tab: "style", section: "avatar" }, browse: { tab: "style" }, sets: { tab: "style" }, useful: { tab: "overview" },
   profile: { tab: "style", section: "profile" }, me: { tab: "style", section: "profile" }, locker: { tab: "style", section: "profile" },
-  workspace: { tab: "style", section: "docket" }, celebrate: { tab: "style", section: "docket" }, background: { tab: "style", section: "docket" },
+  workspace: { tab: "style", section: "docket" }, celebrate: { tab: "style", section: "docket" }, background: { tab: "style", section: "docket" }, effects: { tab: "style", section: "docket" },
   pet: { tab: "style", section: "companion" }, market: { tab: "style", section: "profile" },
   pass: { tab: "overview" }, compete: { tab: "league" }, friends: { tab: "invite" },
 };
-const SECTIONS = new Set<StyleSection>(["avatar", "profile", "docket", "companion"]);
+const SECTIONS = new Set<StyleSection>(["avatar", "profile", "companion"]);
 type R = ReturnType<typeof useRewards>;
 const helpLink = "flex h-9 items-center rounded-full px-2.5 text-[14px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground";
 const EASE = CALM_EASE;
@@ -75,7 +75,14 @@ function Rewards() {
   const legacy = LEGACY[asked];
   const wanted: Tab = legacy?.tab ?? (TABS.has(asked) ? (asked as Tab) : "overview");
   const askedSection = params.get("s") as StyleSection | null;
-  const section: StyleSection = askedSection && SECTIONS.has(askedSection) ? askedSection : legacy?.section ?? "avatar";
+  // Docket's own look moved to Customize: old links open it there.
+  const wantsEffects = askedSection === "docket" || legacy?.section === "docket";
+  const section: StyleSection = askedSection && SECTIONS.has(askedSection) ? askedSection : legacy?.section && legacy.section !== "docket" ? legacy.section : "avatar";
+  useEffect(() => {
+    if (!wantsEffects) return;
+    window.history.replaceState(null, "", "/rewards?tab=style");
+    openUi("effects");
+  }, [wantsEffects]);
   const tab: Tab = !r.holiday && wanted === "advent" ? "overview" : wanted;
   const page = PAGES.find((p) => p.tab === tab) ?? null;
   const place = tab === "style" ? "style" : tab === "league" || tab === "invite" || tab === "refer" ? "league" : "progress";

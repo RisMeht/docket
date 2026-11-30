@@ -71,7 +71,12 @@ function playOnPreview(id: string | null | undefined, e: React.MouseEvent) {
   else playFx(id, e.clientX, e.clientY);
 }
 
-export function Style({ r, name, initials, section: asked, onSection }: { r: R; name: string; initials: string; section: StyleSection; onSection: (s: StyleSection) => void }) {
+/** The places on the Style page. Docket's own look (glow, check-off effects
+ * and sounds) lives in Customize beside the wallpapers, which renders the
+ * same shelf with `embedded`. */
+const PAGE_SECTIONS = SECTIONS.filter((s) => s.id !== "docket");
+
+export function Style({ r, name, initials, section: asked, onSection, embedded = false }: { r: R; name: string; initials: string; section: StyleSection; onSection: (s: StyleSection) => void; embedded?: boolean }) {
   const { scene, setScene, theme } = useTheme();
   const today = DateTime.now().toISODate()!;
   const earnedBadges = useMemo(() => new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id)), [r.progress]);
@@ -80,7 +85,8 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
   // Wallpapers are free in Customize now, so Scenes only shows for people
   // who bought one before.
   const ownsScene = SHOP.some((i) => i.kind === "theme" && r.owns(i.id));
-  const kinds = section.kinds.filter((k) => k !== "theme" || ownsScene);
+  // Customize already lists bought scenes under its wallpapers.
+  const kinds = section.kinds.filter((k) => k !== "theme" || (ownsScene && !embedded));
   const kind = kindPick[section.id] ?? kinds[0];
   const [trying, setTrying] = useState<ShopItem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -140,29 +146,30 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
 
   return (
     <div className={cn("flex flex-col gap-4 transition-[padding] duration-300", trying && "pb-[76px]")}>
-      <SlidingSegment
+      {!embedded && <SlidingSegment
         fill
         label="Style"
         value={section.id}
         onChange={(id) => { setTrying(null); onSection(id); }}
-        className="glass w-full p-1 @min-[44rem]/rw:max-w-[520px]"
+        className="glass w-full p-1 @min-[44rem]/rw:max-w-[400px]"
         itemClassName="px-2 py-2 text-[14px]"
-        options={SECTIONS.map((s) => ({ value: s.id, label: s.label }))}
-      />
+        options={PAGE_SECTIONS.map((s) => ({ value: s.id, label: s.label }))}
+      />}
 
       <ContentTransition id={section.id}>
       {section.id === "avatar" ? (
         <AvatarStudio r={r} name={name} />
       ) : (
-        <div className="grid gap-4 @min-[50rem]/rw:grid-cols-[300px_minmax(0,1fr)] @min-[50rem]/rw:items-start">
-          {/* You, the way it'll look. */}
-          <div className="@min-[50rem]/rw:sticky @min-[50rem]/rw:top-4">
+        <div className={cn("grid gap-4", !embedded && "@min-[50rem]/rw:grid-cols-[300px_minmax(0,1fr)] @min-[50rem]/rw:items-start")}>
+          {/* You, the way it'll look. In Customize the real page is the
+              preview, so there's no picture of it. */}
+          {!embedded && <div className="@min-[50rem]/rw:sticky @min-[50rem]/rw:top-4">
             {section.id === "profile" && <ProfilePreview r={r} look={look} name={name} initials={initials} />}
             {section.id === "docket" && <DocketPreview look={look} sceneItem={lookScene} theme={theme} />}
             {section.id === "companion" && <CompanionPreview r={r} pet={look.pet} />}
-          </div>
+          </div>}
 
-          <section className="glass rw-card flex min-w-0 flex-col gap-3 p-3 sm:p-4">
+          <section className={cn("flex min-w-0 flex-col gap-3", !embedded && "glass rw-card p-3 sm:p-4")}>
             {kinds.length > 1 && (
               <div className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
                 {kinds.map((k) => (
@@ -195,7 +202,7 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
           Below lg it leaves room on the right for the Ask button. */}
       {/* Sticky offsets count from inside main's bottom padding, which on
           phones is the tab bar clearance plus 5rem, so pull back the 5rem. */}
-      <div className="pointer-events-none sticky bottom-[calc(12px-5rem)] z-20 -mt-4 h-0 md:bottom-4">
+      <div className={cn("pointer-events-none sticky z-20 -mt-4 h-0", embedded ? "bottom-3" : "bottom-[calc(12px-5rem)] md:bottom-4")}>
         <AnimatePresence>
           {trying && shownTry && (
             <motion.div key="try" initial={{ "--lg-fade": 0, scale: 0.96, y: 16 }} animate={{ "--lg-fade": 1, scale: 1, y: 0, transition: MATERIALIZE.animate.transition }} exit={{ "--lg-fade": 0, scale: 0.98, y: 10, transition: MATERIALIZE.exit.transition }} className="lg-fade pointer-events-auto absolute inset-x-0 bottom-0 max-lg:right-[64px]">
