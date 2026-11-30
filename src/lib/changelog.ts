@@ -46,6 +46,22 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.2.0",
+    date: "2026-11-30",
+    title: "Richer tasks, clearer turn-ins",
+    summary: "Your own tasks can hold a class, steps, links and progress, and every assignment says exactly how your teacher wants it turned in.",
+    highlights: [
+      { icon: "today", title: "Detailed tasks", text: "Add a class, steps, links, a reminder or a repeat while you type, then mark a task In progress when you start it." },
+      { icon: "file", title: "How to turn it in", text: "Each assignment says in one sentence which ways your teacher accepts, and uploads only take the file types they allow." },
+      { icon: "classes", title: "Tasks on class pages", text: "A class page shows the personal tasks you've tied to that class." },
+    ],
+    items: [
+      "Links on a task open in a new tab and only accept web addresses.",
+      "Photos can go in when your teacher takes PDFs, combined into one PDF for you.",
+      "What's next shows a task's class.",
+    ],
+  },
+  {
     version: "3.1.0",
     date: "2026-11-30",
     title: "Docket for phones",
