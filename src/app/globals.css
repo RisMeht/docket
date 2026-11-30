@@ -5578,9 +5578,17 @@ html[data-calm] :is(.frame-tinsel,.frame-candystripe,.frame-advent)::before { an
 @media (prefers-reduced-motion: reduce) { :is(.frame-tinsel,.frame-candystripe,.frame-advent)::before { animation:none; } }
 
 /* Let it snow: a soft snowfall over any theme while the season is on. */
-.snow-layer { position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; }
-.snow-layer i { position:absolute; top:-12px; border-radius:9999px; background:#fff; opacity:.85; box-shadow:0 0 4px rgba(255,255,255,.6); animation:snow-fall linear infinite; }
-html[data-theme="light"] .snow-layer i { background:#fff; box-shadow:0 0 0 .5px rgba(148,163,184,.45), 0 0 4px rgba(255,255,255,.9); }
+/* Above the glass on purpose (see SnowLayer): under it, every flake made
+   each card re-blur every frame. z-45 sits over the top bar and garland and
+   under windows and menus (z-50); it hides while a window is open. Each
+   flake is its own GPU layer from the start, so nothing repaints. */
+.snow-layer { position:fixed; inset:0; pointer-events:none; z-index:45; overflow:hidden; contain:strict; animation: snow-in 1.6s ease-out both; }
+@keyframes snow-in { from { opacity: 0; } }
+body:has([role="dialog"][data-state="open"]) .snow-layer { visibility:hidden; }
+/* Chromebooks get half the flakes. */
+html[data-perf="lite"] .snow-layer i:nth-child(even) { display:none; }
+.snow-layer i { position:absolute; top:-12px; border-radius:9999px; background:radial-gradient(closest-side, #fff 45%, rgb(255 255 255 / 0)); animation:snow-fall linear infinite; will-change:transform; }
+html[data-theme="light"] .snow-layer i { background:radial-gradient(closest-side, #fff 40%, rgb(255 255 255 / .55) 70%, rgb(255 255 255 / 0)); box-shadow:0 0 0 .5px rgba(148,163,184,.4); }
 @keyframes snow-fall { to { transform: translate3d(var(--drift), 105vh, 0); } }
 @media (prefers-reduced-motion: reduce) { .snow-layer { display:none; } }
 html[data-calm] .snow-layer { display:none; }
@@ -5600,10 +5608,10 @@ html[data-calm] .snow-layer { display:none; }
 @media (prefers-reduced-motion: reduce) { .canvas-alert-ping { animation: none; } }
 
 /* While the student scrolls, taps or switches pages, the living background
-   (twinkling lights, snow) holds still, so the frame budget goes to what
+   (twinkling lights) holds still, so the frame budget goes to what
    they're doing instead of re-blurring every glass card behind it. It picks
    up again a moment after they stop. See AmbientPause in viewport-sync. */
-html[data-busy] :is(.scene-backdrop, .snow-layer, .xmas-garland) :is(*, *::before, *::after) { animation-play-state: paused !important; }
+html[data-busy] :is(.scene-backdrop, .xmas-garland) :is(*, *::before, *::after) { animation-play-state: paused !important; }
 
 /* ------------------------------------------------------ Christmas mode */
 .xmas-garland { position: fixed; inset-inline: 0; top: 0; height: 30px; z-index: 40; pointer-events: none; }
