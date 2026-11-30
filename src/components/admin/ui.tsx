@@ -110,12 +110,12 @@ export function Chip({ children, tone = "neutral", className }: { children: Reac
  * subtitle and icon, and anything on the right. */
 export function Card({ title, sub, icon, action, children, className }: { title?: ReactNode; sub?: ReactNode; icon?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("admin-card min-w-0 rounded-[22px] p-4 sm:p-5", className)}>
+    <section className={cn("admin-card min-w-0 rounded-[20px] p-4 sm:p-5", className)}>
       {(title || action) && (
-        <header className="mb-4 flex items-start gap-2.5">
-          {icon && <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent">{icon}</span>}
+        <header className="mb-3.5 flex min-h-8 items-center gap-2">
+          {icon && <span className="shrink-0 text-foreground-subtle [&>svg]:size-4">{icon}</span>}
           <div className="min-w-0 flex-1">
-            {title && <h3 className="text-[14px] font-semibold leading-tight tracking-tight text-foreground">{title}</h3>}
+            {title && <h3 className="text-[15px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{title}</h3>}
             {sub && <p className="mt-0.5 text-[12px] leading-snug text-foreground-muted">{sub}</p>}
           </div>
           {action && <div className="shrink-0">{action}</div>}

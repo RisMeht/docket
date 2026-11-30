@@ -7,9 +7,15 @@ const DAY_MS = 86_400_000;
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY_MS);
 
+// The whole payload, kept for a minute: the admin chrome, Home, People and
+// Insights all read it, often from a laptop and a phone at once, and each
+// build scans 120 days of activity rows.
+let memo: { at: number; body: unknown } | null = null;
+
 export async function GET() {
   try {
     await requireAdmin();
+    if (memo && Date.now() - memo.at < 60_000) return NextResponse.json(memo.body);
     const since = dayKey(daysAgo(120));
     const liveCutoff = new Date(Date.now() - 11 * 60_000);
     await prisma.tabPresence.deleteMany({ where: { lastSeenAt: { lt: daysAgo(1) } } });
@@ -144,7 +150,7 @@ export async function GET() {
 
     const total = users.length;
     const minutes7 = days.filter((d) => d.day >= within(7)).reduce((a, d) => a + d.activeMinutes, 0);
-    return NextResponse.json({
+    const body = {
       live: {
         people: liveUsers.size,
         idlePeople: new Set(tabs.map((t) => t.userId)).size - liveUsers.size,
@@ -182,7 +188,9 @@ export async function GET() {
       daily,
       cohorts,
       users: rows,
-    });
+    };
+    memo = { at: Date.now(), body };
+    return NextResponse.json(body);
   } catch (err) {
     return handleApiError(err);
   }

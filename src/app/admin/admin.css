@@ -1,0 +1,28 @@
+/* Admin chrome that only the admin loads. The calm canvas, accent and
+   cards stay in globals.css (.admin-root, .admin-card), since the admin
+   preview of student messages also uses them. */
+.admin-field {
+  background: var(--surface);
+  border: 1px solid var(--admin-line);
+}
+.admin-field:hover { border-color: color-mix(in srgb, var(--foreground) 16%, transparent); }
+.admin-tabbar {
+  background: color-mix(in srgb, var(--admin-canvas) 84%, transparent);
+}
+.admin-tab-on {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--admin-line), 0 1px 2px rgba(16, 24, 20, 0.06);
+}
+/* Rows in admin lists: a quiet hover on pointers, a press on touch. */
+.admin-row { transition: background-color 120ms; }
+@media (hover: hover) { .admin-row:hover { background: var(--overlay-hover); } }
+.admin-row:active { background: var(--overlay-hover); }
+/* Phones: no tap flash, and 16px inputs so iOS doesn't zoom on focus. */
+.admin-root { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 1023px) {
+  .admin-root input, .admin-root textarea, .admin-root select { font-size: 16px; }
+}
+/* Customize mode on Home: widgets wobble a little less than iOS does. */
+.admin-editing { outline: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

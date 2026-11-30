@@ -9,8 +9,15 @@ import { UnauthorizedError, ForbiddenError } from "@/lib/api-helpers";
  * via the database. */
 export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "rismeht@nuevaschool.org").toLowerCase();
 
+/** Other accounts Rishaan has given the admin dashboard to, also
+ * hard-coded so nobody can grant themselves access. ADMIN_EMAIL stays the
+ * owner: replies and bug alerts go there, and only it is protected from
+ * being changed or deleted in the dashboard. */
+export const EXTRA_ADMIN_EMAILS = ["dockettest@gmail.com"];
+
 export function isAdminEmail(email: string): boolean {
-  return email.toLowerCase() === ADMIN_EMAIL;
+  const e = email.toLowerCase();
+  return e === ADMIN_EMAIL || EXTRA_ADMIN_EMAILS.includes(e);
 }
 
 /** True only when the current session belongs to the admin. */
