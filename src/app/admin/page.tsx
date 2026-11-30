@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { GrowthSection } from "@/components/admin/growth-referrals";
 import { OverviewSection } from "@/components/admin/overview";
 import { HealthSection } from "@/components/admin/health";
@@ -34,7 +34,6 @@ export default function AdminPage() {
 }
 
 function Admin() {
-  const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const view = resolveView(params.get("s"));
@@ -50,9 +49,12 @@ function Admin() {
         if (v === null) p.delete(k);
         else p.set(k, v);
       }
-      router.push(`${pathname}?${p.toString()}`, { scroll: false });
+      // pushState, not router.push: Next keeps useSearchParams in sync without
+      // a server round trip, so switching views is instant and doesn't run
+      // the admin check (and a database query) on every click.
+      window.history.pushState(null, "", `${pathname}?${p.toString()}`);
     },
-    [params, pathname, router]
+    [params, pathname]
   );
   const go = useCallback(
     (id: string) => {
@@ -88,7 +90,7 @@ function Admin() {
   return (
     <AdminShell view={view} go={go} onSearch={() => setKOpen(true)} onCompose={() => toCompose("broadcast", [])} pulse={pulse}>
       <div key={s} className="admin-view">
-        {s === "overview" && <OverviewSection openUser={openUser} go={go} />}
+        {s === "overview" && <OverviewSection openUser={openUser} go={go} onBulk={toCompose} />}
         {s === "health" && <HealthSection go={go} openUser={openUser} />}
         {s === "watch" && <WatchSection openUser={openUser} />}
         {s === "retention" && <RetentionSection openUser={openUser} onBulk={toCompose} />}

@@ -73,7 +73,7 @@ export function SiteSettingsTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-border bg-surface p-5">
+      <div className="flex items-center justify-between gap-4 rounded-[22px] border border-[var(--admin-line)] bg-[var(--ag-control)] p-5">
         <div>
           <p className="text-[14px] font-semibold text-foreground">Calendar events</p>
           <p className="mt-0.5 text-[13px] text-foreground-subtle">
@@ -91,7 +91,7 @@ export function SiteSettingsTab() {
         )}
       </div>
 
-      <div className="flex items-center justify-between rounded-[var(--radius-lg)] border border-border bg-surface p-5">
+      <div className="flex items-center justify-between rounded-[22px] border border-[var(--admin-line)] bg-[var(--ag-control)] p-5">
         <div>
           <p className="text-[14px] font-semibold text-foreground">Maintenance mode</p>
           <p className="mt-0.5 text-[13px] text-foreground-subtle">
@@ -101,7 +101,7 @@ export function SiteSettingsTab() {
         <Switch checked={maintenanceOn} onCheckedChange={toggleMaintenance} />
       </div>
 
-      <div className="rounded-[var(--radius-lg)] border border-border bg-surface p-5">
+      <div className="rounded-[22px] border border-[var(--admin-line)] bg-[var(--ag-control)] p-5">
         <Label className="mb-1.5 block">Custom message (shown on the maintenance screen)</Label>
         <Textarea
           value={message}
@@ -170,9 +170,9 @@ export function UsersTab() {
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border">
+      <div className="overflow-hidden rounded-[22px] border border-[var(--admin-line)]">
         <table className="w-full text-left text-[13px]">
-          <thead className="bg-surface-2 text-[12px] text-foreground-subtle">
+          <thead className="bg-[var(--ag-well)] text-[12px] text-foreground-subtle">
             <tr>
               <th className="px-4 py-2.5 font-medium">Name</th>
               <th className="px-4 py-2.5 font-medium">Email</th>
@@ -184,7 +184,7 @@ export function UsersTab() {
           </thead>
           <tbody>
             {users.map((u) => (
-              <tr key={u.id} className="border-t border-border">
+              <tr key={u.id} className="border-t border-[var(--admin-line)]">
                 <td className="px-4 py-2.5 font-medium text-foreground">{u.name}</td>
                 <td className="px-4 py-2.5 text-foreground-muted">{u.email}</td>
                 <td className="px-4 py-2.5 text-foreground-muted">{u.canvasConnected ? u.canvasName ?? "Connected" : "—"}</td>

@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Send, SquarePen } from "@/components/icons";
+import { MessagesSquare, Send, SquarePen } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Card, Empty, Initials, timeAgo } from "@/components/admin/ui";
+import { Card, Initials, timeAgo } from "@/components/admin/ui";
 import { useAnalytics } from "@/components/admin/data";
 
 type Thread = { user: { id: string; name: string; email: string; lastActiveAt: string | null }; last: { body: string; fromAdmin: boolean; createdAt: string }; unread: number; count: number };
@@ -24,7 +24,7 @@ export function MessagesSection({ preset }: { preset: string[] | null }) {
   return (
     <div className="grid min-h-[560px] gap-4 lg:grid-cols-[320px_1fr]">
       <Card className="p-2 sm:p-2">
-        <button onClick={() => setComposeFor([])} className="glass-tint mb-2 flex w-full items-center justify-center gap-2 rounded-[14px] py-2.5 text-[13px] font-semibold text-accent-foreground">
+        <button onClick={() => setComposeFor([])} className="admin-primary mb-2 flex w-full items-center justify-center gap-2 rounded-[14px] py-2.5 text-[13px] font-semibold text-accent-foreground">
           <SquarePen className="size-4" /> New message
         </button>
         {threads.length === 0 ? (
@@ -70,7 +70,13 @@ export function MessagesSection({ preset }: { preset: string[] | null }) {
       ) : current ? (
         <Conversation userId={current} name={threads.find((t) => t.user.id === current)?.user.name ?? ""} onChange={() => mutate()} />
       ) : (
-        <Empty>Pick a conversation, or start a new one.</Empty>
+        <div className="admin-card grid place-items-center rounded-[22px] p-8 text-center">
+          <div>
+            <MessagesSquare className="mx-auto size-8 text-foreground-subtle" />
+            <p className="t-headline mt-3 text-foreground">No conversation open</p>
+            <p className="t-callout mt-1 text-foreground-muted">Pick one on the left, or start a new message. Students reply from their bell in Docket.</p>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -111,7 +117,7 @@ function Conversation({ userId, name, onChange }: { userId: string; name: string
           </div>
         ))}
       </div>
-      <div className="mt-2 flex items-end gap-2 border-t border-border pt-3">
+      <div className="mt-2 flex items-end gap-2 border-t border-[var(--admin-line)] pt-3">
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -123,9 +129,9 @@ function Conversation({ userId, name, onChange }: { userId: string; name: string
           }}
           rows={1}
           placeholder="Reply…"
-          className="glass-field field-sizing-content max-h-32 min-h-10 flex-1 resize-none rounded-[14px] px-3 py-2 text-[14px] outline-none"
+          className="admin-input field-sizing-content max-h-32 min-h-10 flex-1 resize-none rounded-[14px] px-3 py-2 text-[14px] outline-none"
         />
-        <button onClick={send} className="glass-tint flex size-10 items-center justify-center rounded-full text-accent-foreground" aria-label="Send">
+        <button onClick={send} className="admin-primary flex size-10 items-center justify-center rounded-full text-accent-foreground" aria-label="Send">
           <Send className="size-4" />
         </button>
       </div>
@@ -155,7 +161,7 @@ function Compose({ initial, onSent }: { initial: string[]; onSent: (ids: string[
   }
   return (
     <Card title="New message">
-      <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-[14px] border border-border px-2 py-1.5">
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-[14px] border border-[var(--admin-line)] px-2 py-1.5">
         <span className="px-1 text-[13px] text-foreground-subtle">To</span>
         {to.map((id) => {
           const u = users.find((x) => x.id === id);
@@ -168,7 +174,7 @@ function Compose({ initial, onSent }: { initial: string[]; onSent: (ids: string[
         <div className="relative flex-1">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={to.length ? "" : "Search students"} className="w-full min-w-[140px] bg-transparent px-1 text-[13px] outline-none" />
           {matches.length > 0 && (
-            <ul className="absolute left-0 top-8 z-10 w-72 rounded-[14px] border border-border bg-surface p-1 shadow-xl">
+            <ul className="absolute left-0 top-8 z-10 w-72 rounded-[14px] border border-[var(--admin-line)] bg-[var(--ag-control)] p-1 shadow-xl">
               {matches.map((u) => (
                 <li key={u.id}>
                   <button
@@ -189,12 +195,12 @@ function Compose({ initial, onSent }: { initial: string[]; onSent: (ids: string[
           Everyone
         </button>
       </div>
-      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} placeholder="Write it like a person. They can reply right from Docket." className="glass-field w-full resize-none rounded-[14px] px-3 py-2.5 text-[14px] outline-none" />
+      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} placeholder="Write it like a person. They can reply right from Docket." className="admin-input w-full resize-none rounded-[14px] px-3 py-2.5 text-[14px] outline-none" />
       <div className="mt-3 flex items-center gap-3">
         <label className="flex items-center gap-2 text-[13px] text-foreground-muted">
           <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} /> Also push to their phones
         </label>
-        <button onClick={send} disabled={sending || !to.length || !body.trim()} className="glass-tint ml-auto flex items-center gap-2 rounded-full px-5 py-2 text-[13px] font-semibold text-accent-foreground disabled:opacity-50">
+        <button onClick={send} disabled={sending || !to.length || !body.trim()} className="admin-primary ml-auto flex items-center gap-2 rounded-full px-5 py-2 text-[13px] font-semibold text-accent-foreground disabled:opacity-50">
           <Send className="size-4" /> Send{to.length > 1 ? ` to ${to.length}` : ""}
         </button>
       </div>

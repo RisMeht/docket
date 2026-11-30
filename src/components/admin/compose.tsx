@@ -368,7 +368,7 @@ export function ComposeSection({ preset, go }: { preset: string[] | null; go: (i
       </aside>
 
       {/* Phone: a bar above the tab bar with the two actions that matter. */}
-      <div className="admin-tabbar fixed inset-x-0 bottom-[calc(52px+var(--sab,env(safe-area-inset-bottom)))] z-30 flex items-center gap-2 border-t border-[var(--admin-line)] px-4 py-2.5 backdrop-blur-xl lg:hidden">
+      <div className="admin-chrome fixed inset-x-3 bottom-[var(--admin-dock)] z-30 flex items-center gap-2 rounded-[22px] px-3 py-2.5 lg:hidden">
         <button onClick={() => setPreviewOpen(true)} className="admin-field flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-foreground">
           <Smartphone className="size-4" /> Preview
         </button>
@@ -688,9 +688,9 @@ export function Preview({ item, kind, body }: { item: BroadcastItem; kind: Compo
         {/* A quiet stand-in for the Today page. */}
         <div aria-hidden className="flex flex-col gap-2 opacity-60">
           <div className="h-3 w-24 rounded-full bg-[color-mix(in_srgb,var(--foreground)_14%,transparent)]" />
-          <div className="h-16 rounded-[14px] bg-surface/70" />
-          <div className="h-10 rounded-[14px] bg-surface/70" />
-          <div className="h-10 rounded-[14px] bg-surface/70" />
+          <div className="h-16 rounded-[14px] bg-[var(--ag-well)]" />
+          <div className="h-10 rounded-[14px] bg-[var(--ag-well)]" />
+          <div className="h-10 rounded-[14px] bg-[var(--ag-well)]" />
         </div>
         <div className="absolute inset-x-3 top-[52px] flex flex-col" style={phone ? undefined : { top: 16 }}>
           {(kind === "banner" || kind === "urgent") && <BannerStrip b={item} onClose={() => {}} onCta={() => {}} />}

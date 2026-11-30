@@ -66,7 +66,7 @@ export function FeedbackSection({ openUser, go }: { openUser?: (id: string) => v
               } catch {}
               go("broadcasts");
             }}
-            className="glass-control ml-auto flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-foreground"
+            className="admin-field ml-auto flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-foreground"
           >
             <Star className="size-3.5" /> Send a rating check-in
           </button>
@@ -125,7 +125,7 @@ function Inbox({ reports, loading, openUser }: { reports: Report[]; loading: boo
             onChange={setState}
             options={[{ id: "open", label: "Open" }, ...STATUSES.map((s) => ({ id: s, label: ADMIN_STATUS[s] })), { id: "all", label: "All" }]}
           />
-          <label className="glass-field flex h-9 min-w-[180px] flex-1 items-center gap-2 rounded-full px-3">
+          <label className="admin-input flex h-9 min-w-[180px] flex-1 items-center gap-2 rounded-full px-3">
             <Search className="size-3.5 text-foreground-subtle" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search reports" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
           </label>
@@ -141,7 +141,7 @@ function Inbox({ reports, loading, openUser }: { reports: Report[]; loading: boo
       </div>
 
       {loading ? (
-        <div className="h-48 animate-pulse rounded-[22px] bg-overlay-hover" />
+        <div className="h-48 lg-skeleton rounded-[22px] bg-overlay-hover" />
       ) : list.length === 0 ? (
         <Empty>{state === "open" ? "Nothing open. Nice." : "No reports match."}</Empty>
       ) : (
@@ -226,16 +226,16 @@ function ReportRow({ r, patch, remove, openUser }: { r: Report; patch: (r: Repor
           )}
           {replying && (
             <div className="mt-3 flex flex-col gap-2">
-              <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} maxLength={2000} autoFocus placeholder={`Reply to ${r.name}. It shows in their messages and on this report.`} className="glass-field w-full resize-none rounded-[14px] px-3 py-2 text-[13px] outline-none" />
+              <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} maxLength={2000} autoFocus placeholder={`Reply to ${r.name}. It shows in their messages and on this report.`} className="admin-input w-full resize-none rounded-[14px] px-3 py-2 text-[13px] outline-none" />
               <div className="flex justify-end gap-2">
                 <button onClick={() => setReplying(false)} className="h-8 rounded-full px-3 text-[12px] font-semibold text-foreground-muted hover:bg-overlay-hover">Cancel</button>
-                <button onClick={() => void sendReply()} disabled={!reply.trim() || busy} className="glass-tint h-8 rounded-full px-4 text-[12px] font-semibold text-accent-foreground disabled:opacity-50">{busy ? "Sending…" : "Send reply"}</button>
+                <button onClick={() => void sendReply()} disabled={!reply.trim() || busy} className="admin-primary h-8 rounded-full px-4 text-[12px] font-semibold text-accent-foreground disabled:opacity-50">{busy ? "Sending…" : "Send reply"}</button>
               </div>
             </div>
           )}
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--admin-line)] pt-3">
         {STATUSES.filter((s) => s !== r.status).map((s) => (
           <button
             key={s}
@@ -273,7 +273,7 @@ type ReviewsData = {
 export function ReviewsCard() {
   const { data } = useSWR<ReviewsData>("/api/admin/reviews", fetcher, { refreshInterval: 120_000 });
   const [filter, setFilter] = useState<number | null>(null);
-  if (!data) return <div className="h-48 animate-pulse rounded-[22px] bg-overlay-hover" />;
+  if (!data) return <div className="h-48 lg-skeleton rounded-[22px] bg-overlay-hover" />;
   if (data.count === 0) return <Empty>No ratings yet. Send a rating check-in from Broadcasts and the answers land here.</Empty>;
   const list = data.reviews.filter((r) => filter == null || r.stars === filter);
   const top = Math.max(1, ...data.spread);

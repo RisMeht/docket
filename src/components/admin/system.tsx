@@ -13,7 +13,7 @@ type Ai = { days: { day: string; requests: number; tokens: number }[]; top: { id
 
 export function AiSection({ openUser }: { openUser: (id: string) => void }) {
   const { data } = useSWR<Ai>("/api/admin/ai-usage", fetcher, { refreshInterval: 120_000 });
-  if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
+  if (!data) return <div className="h-64 lg-skeleton rounded-[20px] bg-overlay-hover" />;
   const t = data.totals;
   return (
     <div className="flex flex-col gap-4">
