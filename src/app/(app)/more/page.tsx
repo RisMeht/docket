@@ -45,6 +45,7 @@ export default function MorePage() {
       { href: "/rewards", label: "Progress", icon: Target, detail: rp ? `Level ${rp.level} · ${rp.streak} day streak` : undefined },
       { href: "/rewards?tab=league", label: "League", icon: Crown },
       { href: "/rewards?tab=invite", label: "Friends", icon: Users, detail: friendCount?.requests ? `${friendCount.requests} new` : undefined },
+      { href: "/rewards?tab=badges", label: "Awards", icon: Star },
       { href: "/rewards?tab=style", label: "Style", icon: UserRound, detail: `${rewards.balance.toLocaleString()} gems` },
     ] as Row[] }] : []),
     { label: "Your work", rows: [

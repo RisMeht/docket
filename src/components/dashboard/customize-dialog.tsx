@@ -175,7 +175,7 @@ function SelectedMark({ on }: { on: boolean }) {
 
 /* ─── Theme ─────────────────────────────────────────────────────────── */
 
-function ThemeTab() {
+export function ThemeTab() {
   const { theme, scene: chosen, setScene } = useTheme();
   const rewards = useRewards();
   const xmas = useChristmas();
