@@ -11,6 +11,7 @@ import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TopBar } from "@/components/app-shell/topbar";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
+import { EdgeSwipeBack } from "@/components/app-shell/edge-swipe-back";
 import { PageTransition } from "@/components/motion/page-transition";
 import { TourProvider } from "@/components/onboarding/tour-context";
 import { AgentLauncher } from "@/components/agent/agent-drawer";
@@ -92,6 +93,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </main>
         </div>
         <MobileNav />
+        <EdgeSwipeBack />
       </div>
       <AgentLauncher />
       <DeferredOverlays />
