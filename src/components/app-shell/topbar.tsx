@@ -11,7 +11,7 @@ import { DocketMark, DocketWordmark } from "@/components/logo";
 import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Lightbulb, Palette, Sun, Moon, ShieldCheck, Keyboard } from "@/components/icons";
 import { GuideMark, GuideTag, TIER_LOOK } from "@/components/rewards/guide-mark";
 import { Button } from "@/components/ui/button";
-import { RewardAvatar } from "@/components/rewards/parts";
+import { RewardAvatar } from "@/components/rewards/reward-avatar";
 import { Flame } from "@/components/rewards/art";
 import { useRewards } from "@/lib/use-rewards";
 import {
@@ -22,17 +22,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { CommandPalette } from "@/components/app-shell/command-palette";
 import { useUiEvent } from "@/lib/ui-bus";
-import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog, SearchKey } from "@/components/app-shell/keyboard-shortcuts";
 import { GO_TO, isTyping } from "@/lib/shortcuts";
 import { LivingOrb } from "@/components/agent/living-orb";
 import { openUi } from "@/lib/ui-bus";
-import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
-import { CustomizeDashboardDialog, type CustomizationSection } from "@/components/dashboard/customize-dialog";
-import { PlannerHub } from "@/components/today/planner-tools";
+import type { CustomizationSection } from "@/components/dashboard/customize-dialog";
 import { ChristmasButton } from "@/components/christmas-button";
 import { useTheme } from "@/components/theme-provider";
 import { useMe, useAssignments } from "@/lib/hooks";
@@ -43,6 +39,22 @@ import { RotatingHint, SHORT_HINTS } from "@/components/app-shell/rotating-hint"
 import { useInviteGems } from "@/lib/use-invite-gems";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
+import dynamic from "next/dynamic";
+import { useIdlePreload, useOpenedOnce } from "@/lib/lazy";
+
+// Windows that are closed at launch load when first opened (and in the
+// background once the page is idle), instead of in front of every page's
+// first paint on a phone.
+const loadPalette = () => import("@/components/app-shell/command-palette");
+const loadQuickAdd = () => import("@/components/app-shell/quick-add-dialog");
+const loadBug = () => import("@/components/app-shell/report-bug-dialog");
+const loadCustomize = () => import("@/components/dashboard/customize-dialog");
+const loadPlanner = () => import("@/components/today/planner-tools");
+const CommandPalette = dynamic(() => loadPalette().then((m) => m.CommandPalette), { ssr: false });
+const QuickAddDialog = dynamic(() => loadQuickAdd().then((m) => m.QuickAddDialog), { ssr: false });
+const ReportBugDialog = dynamic(() => loadBug().then((m) => m.ReportBugDialog), { ssr: false });
+const CustomizeDashboardDialog = dynamic(() => loadCustomize().then((m) => m.CustomizeDashboardDialog), { ssr: false });
+const PlannerHub = dynamic(() => loadPlanner().then((m) => m.PlannerHub), { ssr: false });
 
 const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/today": { title: "Today", subtitle: "What's due this week, sorted by day" },
@@ -119,6 +131,11 @@ export function TopBar() {
   useUiEvent("bug-report", () => openFeedback("bug"));
   useUiEvent("feature-request", () => openFeedback("idea"));
   useUiEvent("sync", () => void handleSync());
+  const paletteMounted = useOpenedOnce(paletteOpen);
+  const quickAddMounted = useOpenedOnce(quickAddOpen);
+  const customizeMounted = useOpenedOnce(themesOpen);
+  const bugMounted = useOpenedOnce(bugReportOpen);
+  useIdlePreload(loadQuickAdd, loadPalette, loadCustomize, loadPlanner, loadBug);
   const [syncing, setSyncing] = useState(false);
 
   const pendingG = useRef(false);
@@ -347,7 +364,7 @@ export function TopBar() {
             <NotificationCenter timezone={tz} />
           </div>
 
-          <CustomizeDashboardDialog key={customizeRevision} open={themesOpen} onOpenChange={closeCustomize} initialTab={customizeSection} />
+          {customizeMounted && <CustomizeDashboardDialog key={customizeRevision} open={themesOpen} onOpenChange={closeCustomize} initialTab={customizeSection} />}
 
           {rewards.enabled && rewards.progress && (
             <button
@@ -439,11 +456,11 @@ export function TopBar() {
         </div>
       </header>
 
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />
-      <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
+      {paletteMounted && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />}
+      {quickAddMounted && <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />}
       <KeyboardShortcutsDialog />
       <PlannerHub />
-      <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} initialTab={feedbackTab} />
+      {bugMounted && <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} initialTab={feedbackTab} />}
     </>
   );
 }

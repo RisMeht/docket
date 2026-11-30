@@ -122,9 +122,9 @@ const STEPS: { title: string; body: string; visual: ReactNode }[] = [
 ];
 
 // ---------------------------------------------------------------- the tour
-export function RewardsTour() {
+export function RewardsTour({ startOpen = false }: { startOpen?: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
 
