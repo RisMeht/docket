@@ -365,8 +365,8 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
 
   const askItem = (
     <Command.Item key="ask" value="ask" onSelect={() => ask(query)} className="search-item">
-      <span aria-hidden className="search-ask-mark flex size-8 shrink-0 items-center justify-center rounded-[10px]">
-        <AskMark className="size-[18px]" />
+      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center">
+        <AskMark className="size-7" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-semibold text-foreground">Ask Docket</span>
@@ -522,8 +522,8 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                       <Command.Group heading="Ask Docket">
                         {smart.map((text) => (
                           <Command.Item key={text} value={`suggest:${text}`} onSelect={() => ask(text)} className="search-item">
-                            <span aria-hidden className="search-ask-mark flex size-8 shrink-0 items-center justify-center rounded-[10px]">
-                              <AskMark className="size-[18px]" />
+                            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center">
+                              <AskMark className="size-7" />
                             </span>
                             <ItemText title={text} />
                           </Command.Item>
