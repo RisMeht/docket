@@ -1,10 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Search } from "@/components/icons";
 import { fetcher } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 interface Row {
   id: string;
@@ -51,31 +48,12 @@ interface Data {
   users: Row[];
 }
 
-function ago(iso: string | null) {
-  if (!iso) return "—";
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  const d = Math.floor(s / 86400);
-  return d < 30 ? `${d}d ago` : new Date(iso).toLocaleDateString();
-}
-
 function mins(m: number) {
   if (!m) return "—";
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
 
-function segment(r: Row): { label: string; cls: string } {
-  if (r.online === "active") return { label: "Online now", cls: "bg-success text-white" };
-  if (!r.lastSeen) return { label: "Never used", cls: "bg-overlay-hover text-foreground-muted" };
-  const days = (Date.now() - new Date(r.lastSeen).getTime()) / 86_400_000;
-  if (days < 1) return { label: "Active today", cls: "bg-success-soft text-success" };
-  if (days < 7) return { label: "This week", cls: "bg-accent-soft text-accent" };
-  if (days < 30) return { label: "Cooling", cls: "bg-warning-soft text-warning" };
-  return { label: "Dormant", cls: "bg-danger-soft text-danger" };
-}
 
 function Kpi({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
@@ -176,174 +154,40 @@ function Cohorts({ cohorts }: { cohorts: Data["cohorts"] }) {
   );
 }
 
-function LivePanel({ live }: { live: Data["live"] }) {
-  return (
-    <div className="rounded-[var(--radius-lg)] border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="flex items-center gap-2.5">
-          <span className="relative flex size-3">
-            {live.people > 0 && <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />}
-            <span className={cn("relative inline-flex size-3 rounded-full", live.people > 0 ? "bg-success" : "bg-foreground-subtle")} />
-          </span>
-          <p className="text-[14px] font-semibold text-foreground">Online now</p>
-        </div>
-        <p className="text-[13px] text-foreground-muted">
-          <b className="text-[20px] tabular-nums text-foreground">{live.people}</b> {live.people === 1 ? "person" : "people"} active
-          {live.idlePeople > 0 && <> · {live.idlePeople} idle</>} · {live.activeTabs} active {live.activeTabs === 1 ? "tab" : "tabs"} of {live.tabs} open
-        </p>
-        <p className="ml-auto text-[12px] text-foreground-subtle">Updates every 15s · tab counts once visible & reporting</p>
-      </div>
-      {live.list.length > 0 && (
-        <div className="mt-3 flex flex-col divide-y divide-border/60 border-t border-border">
-          {live.list.map((t) => (
-            <div key={t.tabId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-[13px]">
-              <span className={cn("size-2 shrink-0 rounded-full", t.idle ? "bg-warning" : "bg-success")} />
-              <span className="min-w-40 font-medium text-foreground">{t.name}</span>
-              <span className="text-foreground-muted">{t.device ?? ""}</span>
-              <span className="text-foreground-muted">{t.idle ? "idle" : "active"} · tab open {ago(t.since).replace(" ago", "")}</span>
-              <span className="ml-auto text-foreground-subtle">last beat {ago(t.lastSeenAt)}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
-type SortKey = "lastSeen" | "minutes7" | "lastLoginAt" | "totalOpens" | "opens7" | "activeDays30" | "streak" | "createdAt" | "completed";
-
-const COLUMNS: { key: SortKey; label: string }[] = [
-  { key: "lastSeen", label: "Last viewed" },
-  { key: "minutes7", label: "Active 7d" },
-  { key: "lastLoginAt", label: "Last login" },
-  { key: "opens7", label: "Visits 7d" },
-  { key: "totalOpens", label: "Visits all" },
-  { key: "activeDays30", label: "Days active /30" },
-  { key: "streak", label: "Streak" },
-  { key: "completed", label: "Done" },
-  { key: "createdAt", label: "Joined" },
-];
-
-export function AnalyticsTab() {
+/** Activity: how much Docket gets used and whether people come back.
+ * Who's behind the numbers lives in People > Directory, and who's in
+ * right now in Home > Live, so neither is repeated here. */
+export function AnalyticsTab({ go }: { go: (id: string) => void }) {
   const { data } = useSWR<Data>("/api/admin/analytics", fetcher, { refreshInterval: 120_000 });
-  const [q, setQ] = useState("");
-  const [seg, setSeg] = useState("All");
-  const [sort, setSort] = useState<SortKey>("lastSeen");
-
-  const rows = useMemo(() => {
-    if (!data) return [];
-    const val = (r: Row, k: SortKey) => {
-      const v = r[k];
-      return typeof v === "string" ? new Date(v).getTime() : (v ?? 0);
-    };
-    return data.users
-      .filter((r) => (seg === "All" ? true : segment(r).label === seg))
-      .filter((r) => !q || `${r.name} ${r.email}`.toLowerCase().includes(q.toLowerCase()))
-      .sort((a, b) => (val(b, sort) as number) - (val(a, sort) as number));
-  }, [data, q, seg, sort]);
-
-  if (!data) return <div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />;
+  if (!data) return <div className="lg-skeleton h-40 rounded-[18px]" />;
   const k = data.kpis;
-
   return (
     <div className="flex flex-col gap-5">
-      <LivePanel live={data.live} />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi label="Total users" value={k.totalUsers ?? 0} hint={`+${k.newUsers7} this week · +${k.newUsers30} this month`} />
-        <Kpi label="Active today (DAU)" value={k.dau ?? 0} hint={`${k.wau} this week · ${k.mau} this month`} />
-        <Kpi label="Stickiness" value={pct(k.stickiness)} hint="DAU ÷ MAU" />
-        <Kpi label="Visits (7 days)" value={k.opens7 ?? 0} hint={`${k.avgOpensPerActiveUser7} per active user`} />
-        <Kpi label="Active time (7 days)" value={mins(k.minutes7 ?? 0)} hint={`${mins(k.avgMinutesPerActiveUser7 ?? 0)} per active user`} />
-        <Kpi label="Day-1 retention" value={pct(k.d1)} hint="Came back the day after signup" />
-        <Kpi label="Day-7 retention" value={pct(k.d7)} hint="Still using a week later" />
-        <Kpi label="Day-30 retention" value={pct(k.d30)} hint="Still using a month later" />
-        <Kpi label="Canvas connected" value={pct(k.canvasConnectedPct)} hint={`${k.extensionUsers} via extension · ${k.neverReturned} never returned`} />
-      </div>
-
+      <section>
+        <h2 className="mb-2 px-1 text-[15px] font-semibold text-foreground">Use</h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Kpi label="Active today" value={k.dau ?? 0} hint={`${k.wau} this week · ${k.mau} this month`} />
+          <Kpi label="Stickiness" value={pct(k.stickiness)} hint="Daily ÷ monthly active" />
+          <Kpi label="Visits, 7 days" value={k.opens7 ?? 0} hint={`${k.avgOpensPerActiveUser7} per active student`} />
+          <Kpi label="Time in Docket, 7 days" value={mins(k.minutes7 ?? 0)} hint={`${mins(k.avgMinutesPerActiveUser7 ?? 0)} per active student`} />
+        </div>
+      </section>
+      <section>
+        <h2 className="mb-2 px-1 text-[15px] font-semibold text-foreground">Coming back</h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Kpi label="Next day" value={pct(k.d1)} hint="Came back the day after signing up" />
+          <Kpi label="A week later" value={pct(k.d7)} hint="Still using it after 7 days" />
+          <Kpi label="A month later" value={pct(k.d30)} hint="Still using it after 30 days" />
+          <Kpi label="Never came back" value={k.neverReturned ?? 0} hint="Signed up, never returned" />
+        </div>
+      </section>
       <DailyChart daily={data.daily} />
       <Cohorts cohorts={data.cohorts} />
-
-      <div className="rounded-[var(--radius-lg)] border border-border bg-surface">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
-          <div className="relative min-w-48 flex-1">
-            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-foreground-subtle" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search users"
-              className="h-8 w-full rounded-md border border-border bg-background pl-8 pr-2 text-[13px] outline-none focus:border-accent"
-            />
-          </div>
-          {["All", "Online now", "Active today", "This week", "Cooling", "Dormant", "Never used"].map((s) => (
-            <button
-              key={s}
-              onClick={() => setSeg(s)}
-              className={cn(
-                "rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors",
-                seg === s ? "bg-foreground text-background" : "text-foreground-muted hover:bg-overlay-hover"
-              )}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-[13px]">
-            <thead>
-              <tr className="border-b border-border text-left text-foreground-muted">
-                <th className="px-3 py-2 font-medium">User</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                {COLUMNS.map((c) => (
-                  <th key={c.key} className="px-3 py-2 font-medium">
-                    <button onClick={() => setSort(c.key)} className={cn("hover:text-foreground", sort === c.key && "text-foreground")}>
-                      {c.label}
-                      {sort === c.key ? " ↓" : ""}
-                    </button>
-                  </th>
-                ))}
-                <th className="px-3 py-2 font-medium">Canvas / last sync</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const sg = segment(r);
-                return (
-                  <tr key={r.id} className="border-b border-border/60 last:border-0 hover:bg-overlay-hover">
-                    <td className="max-w-56 px-3 py-2">
-                      <p className="truncate font-medium text-foreground">{r.name}</p>
-                      <p className="truncate text-[12px] text-foreground-subtle">{r.email}</p>
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", sg.cls)}>{sg.label}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-foreground">
-                      {r.online ? (r.online === "active" ? "now" : "idle now") : ago(r.lastSeen)}
-                      {r.openTabs > 1 && <span className="text-foreground-subtle"> · {r.openTabs} tabs</span>}
-                    </td>
-                    <td className="px-3 py-2 tabular-nums text-foreground">{mins(r.minutes7)}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-foreground-muted">
-                      {ago(r.lastLoginAt)}
-                      {r.lastLoginMethod && <span className="text-foreground-subtle"> · {r.lastLoginMethod}</span>}
-                      {r.loginCount > 0 && <span className="text-foreground-subtle"> · {r.loginCount}×</span>}
-                    </td>
-                    <td className="px-3 py-2 tabular-nums text-foreground">{r.opens7}</td>
-                    <td className="px-3 py-2 tabular-nums text-foreground-muted">{r.totalOpens}</td>
-                    <td className="px-3 py-2 tabular-nums text-foreground-muted">{r.activeDays30}</td>
-                    <td className="px-3 py-2 tabular-nums text-foreground-muted">{r.streak ? `${r.streak}d` : "—"}</td>
-                    <td className="px-3 py-2 tabular-nums text-foreground-muted">
-                      {r.completed}/{r.assignments}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-foreground-muted">{new Date(r.createdAt).toLocaleDateString()}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-foreground-muted">
-                      {r.canvas ?? "—"}
-                      {r.lastSync && <span className="text-foreground-subtle"> · synced {ago(r.lastSync)}</span>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[13px] text-foreground-muted">
+        <span>Looking for the people behind these numbers?</span>
+        <button onClick={() => go("users")} className="font-semibold text-accent">Open the Directory</button>
+        <button onClick={() => go("retention")} className="font-semibold text-accent">See who&apos;s slipping</button>
       </div>
     </div>
   );

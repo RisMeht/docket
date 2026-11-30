@@ -98,11 +98,11 @@ function Admin() {
         {s === "broadcasts" && <ComposeSection key={preset?.n ?? 0} preset={preset?.ids ?? null} go={go} />}
         {s === "sent" && <SentSection go={go} />}
         {s === "templates" && <TemplatesSection go={go} />}
-        {s === "rewards" && <RewardsSection openUser={openUser} />}
+        {s === "rewards" && <RewardsSection openUser={openUser} go={go} />}
         {s === "features" && <FeaturesSection />}
         {s === "guides" && <GuidesSection openUser={openUser} />}
         {s === "growth" && <GrowthSection openUser={openUser} go={go} />}
-        {s === "analytics" && <AnalyticsTab />}
+        {s === "analytics" && <AnalyticsTab go={go} />}
         {s === "email" && <EmailTab />}
         {s === "feedback" && <FeedbackSection openUser={openUser} go={go} />}
         {s === "ai" && <AiSection openUser={openUser} />}

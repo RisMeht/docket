@@ -63,53 +63,57 @@ export function GrowthSection({ openUser, go }: { openUser: (id: string) => void
 
   return (
     <div className="flex flex-col gap-4">
-      {/* The boost: big and obvious, because it's the lever. */}
-      <section className={cn("relative overflow-hidden rounded-[24px] p-5 text-white sm:p-6", data.live ? "" : "")} style={{ background: data.live ? "linear-gradient(120deg, #e11d48, #f59e0b)" : "linear-gradient(120deg, #1f2a24, #2f7a55)" }}>
-        <div className="relative flex flex-wrap items-center gap-5">
-          <span className="grid size-14 shrink-0 place-items-center rounded-[18px] bg-white/20">
-            <Zap className="size-7" weight="bold" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-white/75">Gems boost</p>
-            {data.live && data.campaign ? (
-              <>
-                <p className="text-[24px] font-semibold leading-tight tracking-tight">{data.campaign.multiplier}x gems on every invite</p>
-                <p className="text-[14px] text-white/85">Ends {DateTime.fromISO(data.campaign.endsAt).toRelative()} · {data.campaign.title}</p>
-              </>
-            ) : (
-              <>
-                <p className="text-[24px] font-semibold leading-tight tracking-tight">Off right now</p>
-                <p className="text-[14px] text-white/80">A double gems weekend is the fastest way to get invites. Pair it with an invite pop-up.</p>
-              </>
-            )}
+      {/* The boost: first, because it's the lever, but calm. */}
+      <section className="admin-card rounded-[18px] p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+          <div className="flex min-w-0 flex-1 items-start gap-3.5">
+            <span className={cn("grid size-11 shrink-0 place-items-center rounded-[13px]", data.live ? "bg-warning/15 text-warning" : "bg-accent/12 text-accent")}>
+              <Zap className="size-5" weight="bold" />
+            </span>
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-[13px] text-foreground-muted">
+                Gems boost {data.live && <Chip tone="warn">Live</Chip>}
+              </p>
+              {data.live && data.campaign ? (
+                <>
+                  <p className="text-[19px] font-semibold tracking-tight text-foreground">{data.campaign.multiplier}x gems on every invite</p>
+                  <p className="text-[13px] text-foreground-muted">Ends {DateTime.fromISO(data.campaign.endsAt).toRelative()} · {data.campaign.title}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[19px] font-semibold tracking-tight text-foreground">Off right now</p>
+                  <p className="text-[13px] text-foreground-muted">A double gems weekend is the fastest way to get invites. Pair it with an invite pop-up.</p>
+                </>
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {data.live ? (
-              <button disabled={busy} onClick={() => window.confirm("End the gems boost now?") && void call({ action: "end" }, "Boost ended")} className="h-10 rounded-full bg-white px-5 text-[14px] font-semibold text-rose-600 disabled:opacity-60">
+              <button disabled={busy} onClick={() => window.confirm("End the gems boost now?") && void call({ action: "end" }, "Boost ended")} className="h-9 rounded-full px-4 text-[13px] font-semibold text-danger hover:bg-danger/10 disabled:opacity-60">
                 End boost
               </button>
             ) : (
               <>
-                <button onClick={invitePush} className="flex h-10 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-semibold text-emerald-900">
-                  <Megaphone className="size-4" /> Invite push with pop-up
-                </button>
-                <div className="flex items-center gap-1 rounded-full bg-white/15 p-1">
+                <div className="admin-field flex h-9 items-center gap-0.5 rounded-full p-0.5">
                   {[2, 3].map((m) => (
-                    <button key={m} onClick={() => setMult(m)} className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold", mult === m ? "bg-white text-emerald-900" : "text-white")}>
+                    <button key={m} onClick={() => setMult(m)} aria-pressed={mult === m} className={cn("h-full rounded-full px-3 text-[13px] font-semibold", mult === m ? "bg-foreground text-background" : "text-foreground")}>
                       {m}x
                     </button>
                   ))}
-                  <select aria-label="How long" value={days} onChange={(e) => setDays(Number(e.target.value))} className="rounded-full bg-transparent px-2 text-[13px] font-semibold text-white outline-none [&>option]:text-black">
+                  <select aria-label="How long" value={days} onChange={(e) => setDays(Number(e.target.value))} className="h-full rounded-full bg-transparent px-2 text-[13px] font-semibold text-foreground outline-none">
                     {[1, 2, 3, 7].map((d) => (
                       <option key={d} value={d}>
                         {d === 7 ? "1 week" : `${d} day${d === 1 ? "" : "s"}`}
                       </option>
                     ))}
                   </select>
-                  <button disabled={busy} onClick={() => void call({ action: "start", multiplier: mult, days, title: `${mult}x gems on invites` }, `${mult}x boost is on`)} className="rounded-full bg-white/25 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-white/35 disabled:opacity-60">
-                    Start quietly
-                  </button>
                 </div>
+                <button disabled={busy} onClick={() => window.confirm(`Start ${mult}x gems on invites for ${days === 7 ? "a week" : `${days} day${days === 1 ? "" : "s"}`}? Students see it right away.`) && void call({ action: "start", multiplier: mult, days, title: `${mult}x gems on invites` }, `${mult}x boost is on`)} className="admin-field h-9 rounded-full px-4 text-[13px] font-semibold text-foreground disabled:opacity-60">
+                  Start boost
+                </button>
+                <button onClick={invitePush} className="flex h-9 items-center gap-1.5 rounded-full bg-foreground px-4 text-[13px] font-semibold text-background">
+                  <Megaphone className="size-3.5" /> Invite push with pop-up
+                </button>
               </>
             )}
           </div>
