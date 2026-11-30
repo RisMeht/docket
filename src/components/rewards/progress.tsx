@@ -180,10 +180,28 @@ function GiftDialog({ r, userId, level, shownLevel, onClose, go }: { r: R; userI
 
 // ------------------------------------------------------------ streak
 
+type DayKind = "done" | "today" | "safe" | "ice" | "held" | "rest" | "missed" | "ahead";
+const DAY_LOOK: Record<DayKind, { label: string; ring: string }> = {
+  done: { label: "Did something", ring: "rw-day-on" },
+  today: { label: "Today", ring: "rw-day-today" },
+  safe: { label: "Today, safe", ring: "rw-day-safe" },
+  ice: { label: "Freeze used", ring: "bg-sky-400/25 text-sky-700 dark:text-sky-200" },
+  held: { label: "Caught up", ring: "rw-day-held" },
+  rest: { label: "Weekend or break", ring: "rw-day-rest" },
+  missed: { label: "Missed", ring: "rw-day-missed" },
+  ahead: { label: "", ring: "rw-day-ahead" },
+};
+
+/**
+ * The streak, in plain words. The number counts the days you finished
+ * something. Weekends, breaks, caught-up days and freezes only keep it
+ * going, so every day in the week row says which one it was.
+ */
 function Streak({ r }: { r: R }) {
   const p = r.progress!;
   const freeze = itemById("freeze");
   const [busy, setBusy] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
   async function getFreeze() {
     if (busy || !freeze) return;
     setBusy(true);
@@ -193,43 +211,112 @@ function Streak({ r }: { r: R }) {
       setBusy(false);
     }
   }
-  const today = DateTime.fromISO(p.today);
-  const weekStart = today.startOf("week");
+  const breaks = r.prefs.breaks ?? [];
+  const rest = (d: string) => DateTime.fromISO(d).weekday >= 6 || breaks.some((b) => d >= b.start && d <= b.end);
   const active = new Set(p.activeDays);
   const frozen = new Set(r.state!.frozenDays);
+  const held = new Set(p.heldDays);
+  const weekStart = DateTime.fromISO(p.today).startOf("week");
+  const started = DateTime.fromISO(r.state!.startedAt).toISODate()!;
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = weekStart.plus({ days: i });
     const key = d.toISODate()!;
-    return { key, label: d.toFormat("ccc"), on: active.has(key), ice: frozen.has(key), today: key === p.today };
+    const kind: DayKind = active.has(key) ? "done"
+      : key === p.today ? (p.streakAtRisk || p.streak === 0 ? "today" : "safe")
+      : key > p.today ? (rest(key) ? "rest" : "ahead")
+      : key < started ? "ahead"
+      : frozen.has(key) ? "ice" : rest(key) ? "rest" : held.has(key) ? "held" : "missed";
+    return { key, label: d.toFormat("ccc"), kind, today: key === p.today };
   });
+  const shown = [...new Set(week.map((d) => d.kind))].filter((k) => k !== "ahead");
+  const freezes = r.state!.freezes;
+  const doneToday = active.has(p.today);
+  const left = hoursLeft();
+  const status = p.streak === 0
+    ? "Finish a task or an assignment today to start one."
+    : doneToday ? "Done for today. Finish something tomorrow to add another day."
+    : p.streakAtRisk ? `Finish one thing in the next ${left === "Under an hour" ? "hour" : left} to keep it.`
+    : rest(p.today) ? "It's a rest day, so your streak is safe. Finishing something still adds a day."
+    : "You're caught up on today, so your streak is safe. Finishing something still adds a day.";
+
   return (
-    <Section title="Streak" detail={p.streak === 0 ? "Finish anything today to start one." : p.streakAtRisk ? "Finish one thing today to keep it." : `Your best is ${p.longestStreak}. Weekends never break it, and a freeze covers a missed day for you.`}>
+    <Section title="Streak" detail={status} onMore={() => setHowOpen(true)} more="How it works">
       <div className="flex items-center gap-3">
         <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-11 w-8 shrink-0" />
-        <p className="min-w-0 flex-1 text-[28px] font-semibold leading-none tabular-nums tracking-[-0.03em] text-foreground">
-          <AnimatedNumber value={p.streak} /> <span className="text-[15px] font-semibold text-foreground-muted">{p.streak === 1 ? "day" : "days"}</span>
-        </p>
-        <span className="flex shrink-0 items-center gap-1 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground-muted" title="A freeze covers a school day you miss">
+        <div className="min-w-0 flex-1">
+          <p className="text-[28px] font-semibold leading-none tabular-nums tracking-[-0.03em] text-foreground">
+            <AnimatedNumber value={p.streak} /> <span className="text-[15px] font-semibold text-foreground-muted">{p.streak === 1 ? "day" : "days"}</span>
+          </p>
+          <p className="mt-1 text-[12px] font-medium tabular-nums text-foreground-subtle">Best {Math.max(p.longestStreak, p.streak)}</p>
+        </div>
+        <button type="button" onClick={() => setHowOpen(true)} className="flex shrink-0 items-center gap-1 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground-muted transition-colors hover:bg-overlay-hover-strong" title="Freezes cover a school day you miss">
           <Crystal className="size-4" />
-          {r.state!.freezes} {r.state!.freezes === 1 ? "freeze" : "freezes"}
-        </span>
+          {freezes} {freezes === 1 ? "freeze" : "freezes"}
+        </button>
       </div>
-      <ol className="mt-auto grid grid-cols-7 gap-1 pt-4">
+      <ol className="mt-auto grid grid-cols-7 gap-1 pt-4" aria-label="This week">
         {week.map((d) => (
-          <li key={d.key} className="flex flex-col items-center gap-1.5">
+          <li key={d.key} className="flex flex-col items-center gap-1.5" title={DAY_LOOK[d.kind].label || undefined}>
             <span className={cn("text-[11px] font-semibold", d.today ? "text-foreground" : "text-foreground-subtle")}>{d.label.slice(0, 1)}</span>
-            <span className={cn("grid size-8 place-items-center rounded-full", d.on ? "rw-day-on" : d.ice ? "bg-sky-400/25" : d.today ? "rw-day-today" : "bg-overlay-hover")}>
-              {d.on ? <Check className="size-4" weight="bold" /> : d.ice ? <Crystal className="size-4" /> : null}
+            <span className={cn("grid size-8 place-items-center rounded-full", DAY_LOOK[d.kind].ring)} aria-label={`${d.label}: ${DAY_LOOK[d.kind].label || "Coming up"}`}>
+              {d.kind === "done" ? <Check className="size-4" weight="bold" />
+                : d.kind === "ice" ? <Crystal className="size-4" />
+                : d.kind === "held" || d.kind === "safe" ? <Check className="size-3.5" />
+                : d.kind === "rest" ? <span className="h-0.5 w-2.5 rounded-full bg-current opacity-50" />
+                : d.kind === "missed" ? <span className="size-1.5 rounded-full bg-current" />
+                : null}
             </span>
           </li>
         ))}
       </ol>
-      {r.state!.freezes < r.maxFreezes && (
+      {shown.length > 1 && (
+        <ul className="mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] font-medium text-foreground-subtle">
+          {shown.map((k) => (
+            <li key={k} className="flex items-center gap-1.5"><span className={cn("size-2.5 rounded-full", DAY_LOOK[k].ring)} />{DAY_LOOK[k].label}</li>
+          ))}
+        </ul>
+      )}
+      {freezes < r.maxFreezes && (
         <button type="button" disabled={busy || r.balance < (freeze?.price ?? 0)} onClick={() => void getFreeze()} className="rw-btn rw-btn-ghost mt-3 h-10 w-full text-[14px]">
           <Crystal className="size-4" /> Get a freeze <span className="flex items-center gap-0.5 tabular-nums text-foreground-muted"><Gem className="size-3.5" />{freeze?.price}</span>
         </button>
       )}
+      <StreakHow open={howOpen} onOpenChange={setHowOpen} freezes={freezes} best={Math.max(p.longestStreak, p.streak)} />
     </Section>
+  );
+}
+
+const STREAK_RULES: { kind: DayKind; title: string; body: string }[] = [
+  { kind: "done", title: "Finish something, add a day", body: "Check off a task or an assignment and your streak goes up by one. One thing is enough, any day of the week." },
+  { kind: "rest", title: "Weekends and breaks are safe", body: "Saturdays, Sundays and school breaks never break it. Finishing something on one still adds a day." },
+  { kind: "held", title: "Caught up is safe", body: "On a school day where everything due is done, your streak holds even if you finish nothing new." },
+  { kind: "ice", title: "Freezes cover a missed day", body: "Miss a school day and a freeze covers it for you, so the streak keeps going. Without one, it starts again from zero." },
+];
+
+function StreakHow({ open, onOpenChange, freezes, best }: { open: boolean; onOpenChange: (v: boolean) => void; freezes: number; best: number }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogTitle>How your streak works</DialogTitle>
+        <DialogDescription>Your streak is the number of days you finished something, without missing a school day.</DialogDescription>
+        <ul className="mt-2 flex flex-col gap-3">
+          {STREAK_RULES.map((x) => (
+            <li key={x.kind} className="flex gap-3">
+              <span className={cn("mt-0.5 grid size-7 shrink-0 place-items-center rounded-full", DAY_LOOK[x.kind].ring)}>
+                {x.kind === "done" ? <Check className="size-3.5" weight="bold" /> : x.kind === "ice" ? <Crystal className="size-3.5" /> : x.kind === "held" ? <Check className="size-3" /> : <span className="h-0.5 w-2 rounded-full bg-current opacity-50" />}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-foreground">{x.title}</p>
+                <p className="text-[13px] leading-snug text-foreground-muted">{x.body}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 rounded-[14px] bg-overlay-hover px-3.5 py-2.5 text-[13px] text-foreground-muted">
+          You have <span className="font-semibold text-foreground tabular-nums">{freezes} {freezes === 1 ? "freeze" : "freezes"}</span>, and your best streak is <span className="font-semibold text-foreground tabular-nums">{best} {best === 1 ? "day" : "days"}</span>. You can get more with gems.
+        </p>
+      </DialogContent>
+    </Dialog>
   );
 }
 
