@@ -24,6 +24,7 @@ export interface AdminUserRow {
   activeDays30: number;
   streak: number;
   canvas: string | null;
+  canvasBroken: boolean;
   assignments: number;
   completed: number;
   tasks: number;

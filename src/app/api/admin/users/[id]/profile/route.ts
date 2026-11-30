@@ -43,6 +43,15 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       u.workspaceGroupId ? prisma.user.findMany({ where: { workspaceGroupId: u.workspaceGroupId, NOT: { id } }, select: { id: true, name: true, workspaceLabel: true } }) : [],
     ]);
 
+    // What reached them: the latest broadcasts they saw, and what they did.
+    const seen = ready ? await prisma.broadcastView.findMany({ where: { userId: id }, orderBy: { seenAt: "desc" }, take: 12 }).catch(() => []) : [];
+    const titles = seen.length ? await prisma.broadcast.findMany({ where: { id: { in: seen.map((v) => v.broadcastId) } }, select: { id: true, title: true, kind: true } }) : [];
+    const byId = new Map(titles.map((b) => [b.id, b]));
+    const received = seen.flatMap((v) => {
+      const b = byId.get(v.broadcastId);
+      return b ? [{ id: b.id, title: b.title, kind: b.kind, seenAt: v.seenAt, clickedAt: v.clickedAt, dismissedAt: v.dismissedAt }] : [];
+    });
+
     const sumAi = (n: number) => {
       const from = new Date(Date.now() - n * 86400_000).toISOString().slice(0, 10);
       return ai.filter((a) => a.day >= from).reduce((s, a) => ({ requests: s.requests + a.requests, tokens: s.tokens + a.tokensIn + a.tokensOut }), { requests: 0, tokens: 0 });
@@ -102,6 +111,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       ai: { d7: sumAi(7), d30: sumAi(30), days: ai },
       syncs: syncs.map((s) => ({ status: s.status, startedAt: s.startedAt, finishedAt: s.finishedAt, error: s.errorMessage, created: s.created, updated: s.updated })),
       messages,
+      received,
     });
   } catch (err) {
     return handleApiError(err);
