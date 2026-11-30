@@ -1,7 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useUiEvent } from "@/lib/ui-bus";
+import { useMe } from "@/lib/hooks";
 
 /*
  * Pop-ups that are closed on almost every visit: the tours, tips, recaps,
@@ -21,23 +23,53 @@ const HolidayWelcome = dynamic(() => import("@/components/rewards/holiday-welcom
 const AnnouncementPopup = dynamic(() => import("@/components/announcement-popup").then((m) => m.AnnouncementPopup), { ssr: false });
 const Broadcasts = dynamic(() => import("@/components/broadcasts").then((m) => m.Broadcasts), { ssr: false });
 const AdminMessageSheet = dynamic(() => import("@/components/admin-message-sheet").then((m) => m.AdminMessageSheet), { ssr: false });
-const AssignmentDeepLink = dynamic(() => import("@/components/assignment/assignment-deep-link").then((m) => m.AssignmentDeepLink), { ssr: false });
+
+/** The Rewards tour (and the avatar art it draws) loads when it's asked for. */
+function RewardsTourGate() {
+  const [asked, setAsked] = useState(false);
+  useUiEvent("rewards-tour", () => setAsked(true));
+  return asked ? <RewardsTour startOpen /> : null;
+}
+
+/** The guide ceremony only loads for the one visit that celebrates. */
+function GuideCeremonyGate() {
+  const { data: me } = useMe();
+  return me?.user?.guideCelebrate ? <GuideCeremony /> : null;
+}
+
+/** Mount once the first screen is up and the phone is idle, so launch pop-ups
+ * never compete with it (they show a moment later instead). */
+function useIdle() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const go = () => setReady(true);
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(go, { timeout: 1800 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(go, 600);
+    return () => clearTimeout(t);
+  }, []);
+  return ready;
+}
 
 export function DeferredOverlays() {
+  const ready = useIdle();
   return (
     <>
+      <RewardsTourGate />
+      {ready && <>
       <SpotlightTour />
       <MissingWorkTip />
       <WeekRecap />
-      <GuideCeremony />
-      <RewardsTour />
+      <GuideCeremonyGate />
       <HolidayWelcome />
       <AnnouncementPopup />
       <Broadcasts />
       <Suspense>
         <AdminMessageSheet />
       </Suspense>
-      <AssignmentDeepLink />
+      </>}
     </>
   );
 }
