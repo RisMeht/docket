@@ -57,7 +57,7 @@ function mins(m: number) {
 
 function Kpi({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="rounded-[var(--radius-lg)] border border-border bg-surface p-4">
+    <div className="rounded-[22px] border border-[var(--admin-line)] bg-[var(--ag-control)] p-4">
       <p className="text-[12px] font-medium text-foreground-muted">{label}</p>
       <p className="mt-1 text-[24px] font-semibold leading-none tabular-nums tracking-tight text-foreground">{value}</p>
       {hint && <p className="mt-1.5 text-[12px] text-foreground-subtle">{hint}</p>}
@@ -71,7 +71,7 @@ function DailyChart({ daily }: { daily: Data["daily"] }) {
   const max = Math.max(1, ...daily.map((d) => d.activeUsers));
   const maxOpens = Math.max(1, ...daily.map((d) => d.opens));
   return (
-    <div className="rounded-[var(--radius-lg)] border border-border bg-surface p-4">
+    <div className="rounded-[22px] border border-[var(--admin-line)] bg-[var(--ag-control)] p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-[14px] font-semibold text-foreground">Last 30 days</p>
         <div className="flex items-center gap-4 text-[12px] text-foreground-muted">
@@ -112,7 +112,7 @@ function DailyChart({ daily }: { daily: Data["daily"] }) {
 
 function Cohorts({ cohorts }: { cohorts: Data["cohorts"] }) {
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-border bg-surface p-4">
+    <div className="overflow-x-auto rounded-[22px] border border-[var(--admin-line)] bg-[var(--ag-control)] p-4">
       <p className="text-[14px] font-semibold text-foreground">Weekly retention by signup cohort</p>
       <p className="mb-3 text-[12px] text-foreground-subtle">% of each week&apos;s signups who opened Docket in each following week.</p>
       <table className="w-full min-w-[560px] border-separate border-spacing-1 text-[12px]">

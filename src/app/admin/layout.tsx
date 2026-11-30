@@ -11,5 +11,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (!isAdmin) redirect("/today");
   // SwrProvider: admin pages stop refreshing once nobody is using the tab,
   // so a dashboard left open doesn't keep the database awake all day.
-  return <SwrProvider><div className="admin-root min-h-dvh bg-background">{children}</div></SwrProvider>;
+  // The inline script marks <html> before first paint so the admin's
+  // colors never flash in from the app's theme.
+  return (
+    <SwrProvider>
+      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.admin=''" }} />
+      {children}
+    </SwrProvider>
+  );
 }

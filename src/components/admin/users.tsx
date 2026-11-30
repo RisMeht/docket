@@ -260,7 +260,7 @@ export function UsersSection({ openUser, onBulk }: { openUser: (id: string) => v
       )}
 
       {picked.size > 0 && (
-        <div className="fixed inset-x-3 bottom-[calc(60px+var(--sab,env(safe-area-inset-bottom)))] z-30 flex items-center gap-1 rounded-full bg-foreground py-1.5 pl-4 pr-1.5 text-[13px] text-background shadow-xl lg:sticky lg:inset-x-auto lg:bottom-4 lg:self-center">
+        <div className="fixed inset-x-3 bottom-[var(--admin-dock)] z-30 flex items-center gap-1 rounded-full bg-foreground py-1.5 pl-4 pr-1.5 text-[13px] text-background shadow-xl lg:sticky lg:inset-x-auto lg:bottom-4 lg:self-center">
           <b className="mr-auto whitespace-nowrap tabular-nums lg:mr-3">{picked.size} selected</b>
           <BulkButton onClick={() => onBulk("message", [...picked])} icon={<Send className="size-3.5" />} label="Message" />
           <BulkButton onClick={() => onBulk("broadcast", [...picked])} icon={<Megaphone className="size-3.5" />} label="Notify" />

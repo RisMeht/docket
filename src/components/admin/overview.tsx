@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ArrowDown, ArrowUp, Bug, Check, ChevronRight, Eye, EyeOff, KeyRound, Megaphone, MessagesSquare, RotateCcw, SlidersHorizontal, Zap } from "@/components/icons";
+import { AlertTriangle, ArrowDown, ArrowUp, Bug, Check, ChevronRight, Eye, EyeOff, KeyRound, Lightbulb, Megaphone, MessagesSquare, RotateCcw, SlidersHorizontal, Users, Zap } from "@/components/icons";
 import { AskMark } from "@/components/ui/ask-mark";
 import { Bars, Card, Chip, Empty, Initials, Sparkline, pageName, timeAgo } from "@/components/admin/ui";
 import { useAnalytics, useOverview, usePrefs } from "@/components/admin/data";
@@ -38,7 +38,7 @@ const SPAN: Record<HomeWidgetId, string> = {
  * them hide, show and reorder widgets; the layout is saved to their
  * account so the phone and the laptop match.
  */
-export function OverviewSection({ openUser, go }: { openUser: Open; go: Go }) {
+export function OverviewSection({ openUser, go, onBulk }: { openUser: Open; go: Go; onBulk: (kind: "message" | "broadcast", ids: string[]) => void }) {
   const { data: me } = useMe();
   const { data } = useAnalytics();
   const { data: ov } = useOverview();
@@ -92,23 +92,14 @@ export function OverviewSection({ openUser, go }: { openUser: Open; go: Go }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 text-[13px] font-medium text-foreground-subtle">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
-          <button onClick={() => setEditing((e) => !e)} aria-pressed={editing} className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors", editing ? "bg-accent text-accent-foreground" : "admin-field text-foreground")}>
-            {editing ? <Check className="size-4" /> : <SlidersHorizontal className="size-4" />}
-            {editing ? "Done" : "Customize"}
-          </button>
-        </div>
-        <p className="mt-1 text-[17px] font-semibold leading-snug text-foreground">
-          {hello}
-          {first ? `, ${first}` : ""}.{" "}
-          <span className="font-normal text-foreground-muted">
-            {k ? `${k.dau} ${k.dau === 1 ? "student" : "students"} today, ${k.wau} this week. ` : ""}
-            {ov ? (needs ? `${needs} ${needs === 1 ? "thing needs" : "things need"} you.` : "Nothing needs you.") : ""}
-          </span>
-        </p>
-      </div>
+      <Briefing
+        hello={`${hello}${first ? `, ${first}` : ""}.`}
+        summary={k ? `${k.dau} ${k.dau === 1 ? "student" : "students"} in Docket today and ${k.wau} this week.${ov ? (needs ? ` ${needs} ${needs === 1 ? "thing needs" : "things need"} you.` : " Nothing needs you.") : ""}` : ""}
+        editing={editing}
+        onEdit={() => setEditing((e) => !e)}
+        go={go}
+        onBulk={onBulk}
+      />
 
       <AnimatePresence initial={false}>
         {editing && (
@@ -130,9 +121,9 @@ export function OverviewSection({ openUser, go }: { openUser: Open; go: Go }) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-flow-row-dense lg:grid-cols-12">
         {visible.map((id, i) => (
-          <motion.div key={id} layout="position" transition={SPRING.default} className={cn("relative min-w-0", SPAN[id], editing && "admin-editing rounded-[22px]")}>
+          <motion.div key={id} layout={editing ? "position" : false} transition={SPRING.default} className={cn("relative min-w-0", SPAN[id], editing && "admin-editing rounded-[22px]")}>
             {editing && (
-              <div className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-full bg-surface p-0.5 shadow-[var(--lg-shadow-1)]">
+              <div className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-full bg-[var(--ag-control)] p-0.5 shadow-[var(--lg-shadow-1)]">
                 <IconBtn label="Move up" onClick={() => move(id, -1)} disabled={i === 0}>
                   <ArrowUp className="size-3.5" />
                 </IconBtn>
@@ -149,6 +140,81 @@ export function OverviewSection({ openUser, go }: { openUser: Open; go: Go }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/* ---------- Briefing ---------- */
+
+type Insight = { id: string; tone: "good" | "warn" | "info"; text: ReactNode; action?: { label: string; run: () => void } };
+
+/** The top of Home: a greeting, what changed this week in plain words, and
+ * what to do about it. Every line is computed from data Home already has. */
+function Briefing({ hello, summary, editing, onEdit, go, onBulk }: { hello: string; summary: string; editing: boolean; onEdit: () => void; go: Go; onBulk: (kind: "message" | "broadcast", ids: string[]) => void }) {
+  const { data } = useAnalytics();
+  const [now] = useState(() => Date.now());
+  const insights = useMemo<Insight[]>(() => {
+    if (!data) return [];
+    const out: Insight[] = [];
+    const DAY = 86400_000;
+    const t = trendOf(data.daily, "activeUsers");
+    if (t != null && Math.abs(t) >= 10) out.push({ id: "trend", tone: t > 0 ? "good" : "warn", text: <>Active students are <b>{t > 0 ? "up" : "down"} {Math.abs(t)}%</b> on the week before.</>, action: { label: "See activity", run: () => go("analytics") } });
+    const fresh = data.users.filter((u) => now - Date.parse(u.createdAt) < 7 * DAY);
+    const unhooked = fresh.filter((u) => !u.canvas);
+    if (unhooked.length) out.push({ id: "canvas", tone: "info", text: <><b>{unhooked.length} of {fresh.length}</b> new {fresh.length === 1 ? "student hasn't" : "students haven't"} connected Canvas yet.</>, action: { label: "Nudge them", run: () => onBulk("broadcast", unhooked.map((u) => u.id)) } });
+    const quiet = data.users.filter((u) => u.isActive && u.totalOpens > 2 && u.lastSeen && now - Date.parse(u.lastSeen) >= 7 * DAY && now - Date.parse(u.lastSeen) < 21 * DAY);
+    if (quiet.length) out.push({ id: "quiet", tone: "warn", text: <><b>{quiet.length} regular {quiet.length === 1 ? "student" : "students"}</b> went quiet in the last two weeks.</>, action: { label: "Win them back", run: () => onBulk("broadcast", quiet.map((u) => u.id)) } });
+    const streaks = data.users.filter((u) => u.streak >= 7).length;
+    if (streaks) out.push({ id: "streaks", tone: "good", text: <><b>{streaks} {streaks === 1 ? "student is" : "students are"}</b> on a streak of a week or more.</>, action: { label: "Rewards", run: () => go("rewards") } });
+    return out.slice(0, 3);
+  }, [data, now, go, onBulk]);
+
+  const actions = [
+    { label: "Compose", icon: <Megaphone className="size-3.5" />, run: () => go("broadcasts") },
+    { label: "Message a student", icon: <MessagesSquare className="size-3.5" />, run: () => go("messages") },
+    { label: "Find a student", icon: <Users className="size-3.5" />, run: () => go("users") },
+    { label: "Templates", icon: <Lightbulb className="size-3.5" />, run: () => go("templates") },
+    { label: "Gems boost", icon: <Zap className="size-3.5" />, run: () => go("growth") },
+  ];
+  const dot = { good: "bg-success", warn: "bg-warning", info: "bg-accent" };
+
+  return (
+    <section className="admin-card overflow-hidden rounded-[26px] p-5 sm:p-6">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="t-footnote">{new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+          <h2 className="t-title2 mt-0.5 text-foreground">{hello}</h2>
+          <p className="t-callout mt-0.5 text-foreground-muted">{summary || "\u00a0"}</p>
+        </div>
+        <button onClick={onEdit} aria-pressed={editing} className={cn("flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold", editing ? "admin-primary" : "admin-field text-foreground")}>
+          {editing ? <Check className="size-4" /> : <SlidersHorizontal className="size-4" />}
+          <span className="hidden sm:inline">{editing ? "Done" : "Customize"}</span>
+        </button>
+      </div>
+
+      {insights.length > 0 && (
+        <ul className="mt-4 flex flex-col divide-y divide-[var(--admin-line)] rounded-[16px] bg-[var(--ag-well)] px-3.5">
+          {insights.map((i) => (
+            <li key={i.id} className="flex min-h-12 items-center gap-3 py-2 text-[14px] text-foreground [&_b]:font-semibold">
+              <span className={cn("size-2 shrink-0 rounded-full", dot[i.tone])} />
+              <span className="min-w-0 flex-1 leading-snug">{i.text}</span>
+              {i.action && (
+                <button onClick={i.action.run} className="shrink-0 text-[13px] font-semibold text-accent">
+                  {i.action.label}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
+        {actions.map((a) => (
+          <button key={a.label} onClick={a.run} className="admin-field flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
+            {a.icon} {a.label}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -205,8 +271,10 @@ function Attention({ go, openUser }: { go: Go; openUser: Open }) {
 /* ---------- Pulse ---------- */
 
 function trendOf(daily: { activeUsers: number; opens: number; minutes: number; signups: number }[], key: "activeUsers" | "opens" | "minutes" | "signups") {
-  const recent = daily.slice(-7).reduce((a, d) => a + d[key], 0);
-  const before = daily.slice(-14, -7).reduce((a, d) => a + d[key], 0);
+  // Leave today out: it's only partly over, so including it made every
+  // number look like it was falling.
+  const recent = daily.slice(-8, -1).reduce((a, d) => a + d[key], 0);
+  const before = daily.slice(-15, -8).reduce((a, d) => a + d[key], 0);
   return before ? Math.round(((recent - before) / before) * 100) : null;
 }
 
@@ -229,7 +297,7 @@ function PulseRow() {
           <div className="flex items-center justify-between gap-2">
             <span className="truncate text-[13px] font-medium text-foreground-muted">{t.label}</span>
             {t.trend != null && t.trend !== 0 && Math.abs(t.trend) < 1000 && (
-              <span title="This week compared with last week" className={cn("t-num shrink-0 text-[12px] font-semibold", t.trend > 0 ? "text-success" : "text-danger")}>
+              <span title="Last 7 full days compared with the 7 before" className={cn("t-num shrink-0 text-[12px] font-semibold", t.trend > 0 ? "text-success" : "text-danger")}>
                 {t.trend > 0 ? "+" : "−"}
                 {Math.abs(t.trend)}%
               </span>

@@ -33,7 +33,7 @@ const scoreColor = (s: number) => (s >= 70 ? "var(--success)" : s >= 40 ? "var(-
 export function RetentionSection({ openUser, onBulk }: { openUser: (id: string) => void; onBulk: (kind: "message" | "broadcast", ids: string[]) => void }) {
   const { data } = useSWR<Data>("/api/admin/retention", fetcher, { refreshInterval: 5 * 60_000 });
   const [seg, setSeg] = useState<Segment | "all">("slipping");
-  if (!data) return <div className="h-96 animate-pulse rounded-[20px] bg-overlay-hover" />;
+  if (!data) return <div className="h-96 lg-skeleton rounded-[20px] bg-overlay-hover" />;
 
   const n = (s: Segment) => data.segments.find((x) => x.id === s)?.n ?? 0;
   const total = data.people.length;

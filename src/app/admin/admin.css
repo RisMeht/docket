@@ -1,31 +1,237 @@
-/* Admin chrome that only the admin loads. The calm canvas, accent and
-   cards stay in globals.css (.admin-root, .admin-card), since the admin
-   preview of student messages also uses them. */
+/* ==========================================================================
+   Docket Admin: Liquid Glass for a control center
+   --------------------------------------------------------------------------
+   The admin is Docket's Liquid Glass system tuned for dense, legible work.
+   It ignores the admin's own Customize settings and theme so it always
+   looks the same, and it is built to stay fast:
+
+   Layers (same four as the app, docs/DESIGN-SYSTEM.md):
+     Scene    .admin-scene      A fixed, painted-once light field. Never animates.
+     Content  .admin-card       Translucent glass, lit rim, soft depth. No live
+                                blur: the scene behind is a smooth gradient, so
+                                blurring it costs GPU time and changes nothing.
+     Chrome   .admin-chrome     The sidebar, top bar and tab bar. Real blur,
+                                because content scrolls under them. Only a few
+                                of these exist on screen at once.
+     Overlay  (ui/dialog etc.)  The app's thick glass, with admin tokens.
+
+   Controls: .admin-field (secondary pills and buttons), .admin-input (wells),
+   .admin-primary (the one tinted action), .admin-seg / .admin-seg-on.
+
+   Tokens sit on html[data-admin] so portalled pop-ups match the admin.
+   ========================================================================== */
+
+html[data-admin] {
+  --accent: #23825a;
+  --accent-soft: color-mix(in srgb, #23825a 12%, transparent);
+  --accent-foreground: #ffffff;
+  --admin-line: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --admin-line-strong: color-mix(in srgb, var(--foreground) 14%, transparent);
+
+  /* Surfaces */
+  --ag-card: rgb(255 255 255 / .64);
+  --ag-card-hover: rgb(255 255 255 / .78);
+  --ag-chrome: rgb(250 252 250 / .62);
+  --ag-control: rgb(255 255 255 / .7);
+  --ag-well: rgb(20 40 30 / .045);
+  --ag-rim: rgb(255 255 255 / .9);
+  --ag-rim-soft: rgb(255 255 255 / .35);
+  --ag-hair: rgb(16 32 24 / .07);
+  --ag-shadow-1: 0 .5px 1px rgb(16 32 24 / .06), 0 1px 3px rgb(16 32 24 / .05);
+  --ag-shadow-2: 0 1px 2px rgb(16 32 24 / .04), 0 10px 30px -14px rgb(16 40 28 / .16);
+  --ag-shadow-3: 0 1px 2px rgb(16 32 24 / .05), 0 18px 48px -20px rgb(16 40 28 / .26);
+  --ag-specular: radial-gradient(130% 90% at 0% 0%, rgb(255 255 255 / .55), transparent 55%);
+
+  /* The scene */
+  --ag-ground: #eef2ee;
+  --ag-glow-a: rgb(110 196 150 / .42);
+  --ag-glow-b: rgb(130 180 228 / .34);
+  --ag-glow-c: rgb(240 205 160 / .3);
+
+  /* Motion: one family. */
+  --am-ease: cubic-bezier(.2, .8, .2, 1);
+  --am-fast: 140ms;
+  --am-base: 220ms;
+  --am-slow: 320ms;
+
+  /* The overlay glass the app's dialogs and menus use. */
+  --lg-fill-thick: rgb(252 253 252 / .86);
+  --lg-blur: 22px;
+  --lg-reflect: .7;
+  color-scheme: light;
+}
+html[data-admin][data-theme="dark"] {
+  --accent: #5ccb93;
+  --accent-soft: color-mix(in srgb, #5ccb93 15%, transparent);
+  --accent-foreground: #06140d;
+  --ag-card: rgb(30 38 34 / .58);
+  --ag-card-hover: rgb(38 48 43 / .66);
+  --ag-chrome: rgb(20 26 23 / .62);
+  --ag-control: rgb(255 255 255 / .07);
+  --ag-well: rgb(255 255 255 / .05);
+  --ag-rim: rgb(255 255 255 / .14);
+  --ag-rim-soft: rgb(255 255 255 / .05);
+  --ag-hair: rgb(255 255 255 / .07);
+  --ag-shadow-1: 0 .5px 1px rgb(0 0 0 / .3), 0 2px 6px -3px rgb(0 0 0 / .3);
+  --ag-shadow-2: 0 1px 2px rgb(0 0 0 / .25), 0 14px 34px -18px rgb(0 0 0 / .55);
+  --ag-shadow-3: 0 1px 2px rgb(0 0 0 / .3), 0 22px 52px -22px rgb(0 0 0 / .7);
+  --ag-specular: radial-gradient(130% 90% at 0% 0%, rgb(255 255 255 / .06), transparent 55%);
+  --ag-ground: #0a0f0c;
+  --ag-glow-a: rgb(36 130 88 / .34);
+  --ag-glow-b: rgb(40 90 140 / .26);
+  --ag-glow-c: rgb(120 80 40 / .14);
+  --lg-fill-thick: rgb(24 30 27 / .9);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-admin]:not([data-theme="light"]) {
+    --accent: #5ccb93;
+    --accent-soft: color-mix(in srgb, #5ccb93 15%, transparent);
+    --accent-foreground: #06140d;
+    --ag-card: rgb(30 38 34 / .58);
+    --ag-card-hover: rgb(38 48 43 / .66);
+    --ag-chrome: rgb(20 26 23 / .62);
+    --ag-control: rgb(255 255 255 / .07);
+    --ag-well: rgb(255 255 255 / .05);
+    --ag-rim: rgb(255 255 255 / .14);
+    --ag-rim-soft: rgb(255 255 255 / .05);
+    --ag-hair: rgb(255 255 255 / .07);
+    --ag-shadow-1: 0 .5px 1px rgb(0 0 0 / .3), 0 2px 6px -3px rgb(0 0 0 / .3);
+    --ag-shadow-2: 0 1px 2px rgb(0 0 0 / .25), 0 14px 34px -18px rgb(0 0 0 / .55);
+    --ag-shadow-3: 0 1px 2px rgb(0 0 0 / .3), 0 22px 52px -22px rgb(0 0 0 / .7);
+    --ag-specular: radial-gradient(130% 90% at 0% 0%, rgb(255 255 255 / .06), transparent 55%);
+    --ag-ground: #0a0f0c;
+    --ag-glow-a: rgb(36 130 88 / .34);
+    --ag-glow-b: rgb(40 90 140 / .26);
+    --ag-glow-c: rgb(120 80 40 / .14);
+    --lg-fill-thick: rgb(24 30 27 / .9);
+    color-scheme: dark;
+  }
+}
+
+.admin-root { background: var(--ag-ground); color: var(--foreground); }
+
+/* Scene: painted once, fixed, never animated or blurred. */
+.admin-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 55% at 8% 0%, var(--ag-glow-a), transparent 70%),
+    radial-gradient(50% 50% at 100% 12%, var(--ag-glow-b), transparent 70%),
+    radial-gradient(55% 45% at 70% 105%, var(--ag-glow-c), transparent 70%),
+    var(--ag-ground);
+}
+
+/* Content glass. */
+.admin-card {
+  isolation: isolate;
+  background-color: var(--ag-card);
+  background-image: var(--ag-specular);
+  box-shadow: inset 0 1px 0 var(--ag-rim-soft), inset 0 0 0 .5px var(--ag-hair), var(--ag-shadow-2);
+  transition: background-color var(--am-fast) var(--am-ease), box-shadow var(--am-base) var(--am-ease);
+}
+@layer components { .admin-card { position: relative; } }
+.admin-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(150deg, var(--ag-rim) 0%, transparent 38%, transparent 70%, var(--ag-rim-soft) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 1;
+}
+@media (hover: hover) {
+  button.admin-card:hover, a.admin-card:hover { background-color: var(--ag-card-hover); box-shadow: inset 0 1px 0 var(--ag-rim-soft), inset 0 0 0 .5px var(--ag-hair), var(--ag-shadow-3); }
+}
+/* A card inside a card becomes a quiet platter. */
+.admin-card .admin-card { background: var(--ag-well); background-image: none; box-shadow: none; }
+.admin-card .admin-card::after { display: none; }
+
+/* Chrome glass: the only live blur in the admin. */
+.admin-chrome {
+  background-color: var(--ag-chrome);
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: inset 0 1px 0 var(--ag-rim-soft), inset 0 0 0 .5px var(--ag-hair), var(--ag-shadow-3);
+}
+html[data-perf="lite"] .admin-chrome {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  background-color: color-mix(in srgb, var(--ag-chrome) 60%, var(--ag-ground));
+}
+
+/* Controls */
 .admin-field {
-  background: var(--surface);
-  border: 1px solid var(--admin-line);
+  background: var(--ag-control);
+  box-shadow: inset 0 0 0 .5px var(--admin-line-strong), var(--ag-shadow-1);
+  transition: background-color var(--am-fast) var(--am-ease), scale var(--am-fast) var(--am-ease);
 }
-.admin-field:hover { border-color: color-mix(in srgb, var(--foreground) 16%, transparent); }
-.admin-tabbar {
-  background: color-mix(in srgb, var(--admin-canvas) 84%, transparent);
+@media (hover: hover) { .admin-field:hover { background: var(--ag-card-hover); } }
+.admin-input {
+  background: var(--ag-well);
+  box-shadow: inset 0 0 0 .5px var(--admin-line);
+  color: var(--foreground);
+  outline: none;
+  transition: box-shadow var(--am-fast) var(--am-ease), background-color var(--am-fast) var(--am-ease);
 }
-.admin-tab-on {
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--admin-line), 0 1px 2px rgba(16, 24, 20, 0.06);
+.admin-input:focus, .admin-input:focus-within {
+  background: var(--ag-control);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
-/* Rows in admin lists: a quiet hover on pointers, a press on touch. */
+.admin-input::placeholder, .admin-input ::placeholder { color: var(--foreground-subtle); }
+.admin-primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, white), var(--accent));
+  color: var(--accent-foreground);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 1px 2px rgb(0 0 0 / .12), 0 6px 16px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: filter var(--am-fast) var(--am-ease), scale var(--am-fast) var(--am-ease);
+}
+@media (hover: hover) { .admin-primary:hover { filter: brightness(1.05); } }
+.admin-seg { background: var(--ag-well); box-shadow: inset 0 0 0 .5px var(--admin-line); }
+.admin-seg-on { background: var(--ag-control); box-shadow: inset 0 0 0 .5px var(--admin-line-strong), var(--ag-shadow-1); }
+html[data-admin][data-theme="dark"] .admin-seg-on { background: rgb(255 255 255 / .13); }
+
+/* Press feedback, instant, on everything you tap. */
+.admin-root :is(button, a):not(:disabled):active { scale: .97; }
+.admin-root :is(button, a) { transition-property: color, background-color, box-shadow, opacity, scale, filter; transition-duration: var(--am-fast); transition-timing-function: var(--am-ease); }
+.admin-root table button:active, .admin-row:active { scale: 1; }
+
+/* Rows: a quiet hover on pointers, a press on touch. */
 .admin-row { transition: background-color 120ms; }
-@media (hover: hover) { .admin-row:hover { background: var(--overlay-hover); } }
-.admin-row:active { background: var(--overlay-hover); }
+@media (hover: hover) { .admin-row:hover { background: color-mix(in srgb, var(--foreground) 3.5%, transparent); } }
+.admin-row:active { background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+
+/* Page switches: the shell stays put, the words inside settle. */
+.admin-view { animation: admin-view-in var(--am-slow) var(--am-ease) both; }
+@keyframes admin-view-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .admin-view { animation: admin-fade-in 160ms linear both; }
+  .admin-root :is(button, a):active { scale: 1; }
+}
+@keyframes admin-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Loading: one calm shimmer on glass, never a grey box. */
+.admin-root .lg-skeleton { background: var(--ag-card); box-shadow: inset 0 0 0 .5px var(--ag-hair); }
+
 /* Phones: no tap flash, and 16px inputs so iOS doesn't zoom on focus. */
 .admin-root { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 1023px) {
   .admin-root input, .admin-root textarea, .admin-root select { font-size: 16px; }
 }
-/* Customize mode on Home: widgets wobble a little less than iOS does. */
+/* Customize mode on Home. */
 .admin-editing { outline: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
-.admin-input { background: var(--surface); border: 1px solid var(--admin-line); color: var(--foreground); outline: none; }
-.admin-input:focus, .admin-input:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
-.admin-input::placeholder { color: var(--foreground-subtle); }
+
+/* Legacy names kept for the sections that still use them. */
+.admin-tab-on { background: var(--ag-control); box-shadow: inset 0 0 0 .5px var(--admin-line-strong), var(--ag-shadow-1); }
+.admin-tabbar { background: var(--ag-chrome); }
+
+/* Phones: the floating tab bar's footprint. Anything that floats above it
+   (the compose bar, the bulk bar) sits at bottom: var(--admin-dock). */
+html[data-admin] { --admin-dock: calc(var(--sab, env(safe-area-inset-bottom, 0px)) + 80px); }

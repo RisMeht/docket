@@ -3772,45 +3772,8 @@ html[data-app] body {
 /* ============================================================
    Admin command center + broadcasts
    ============================================================ */
-/* The admin has its own calm look: a soft green-grey canvas, white cards
-   with hairline borders, and Docket green as the accent, whatever theme
-   the admin uses in the app. */
-.admin-root {
-  --accent: #2f7a55;
-  --accent-soft: color-mix(in srgb, #2f7a55 12%, transparent);
-  --accent-foreground: #ffffff;
-  --admin-canvas: #f3f5f2;
-  --admin-line: color-mix(in srgb, var(--foreground) 9%, transparent);
-  background: var(--admin-canvas);
-}
-:root[data-theme="dark"] .admin-root {
-  --accent: #5fc490;
-  --accent-soft: color-mix(in srgb, #5fc490 16%, transparent);
-  --accent-foreground: #08130d;
-  --admin-canvas: #121513;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .admin-root {
-    --accent: #5fc490;
-    --accent-soft: color-mix(in srgb, #5fc490 16%, transparent);
-    --accent-foreground: #08130d;
-    --admin-canvas: #121513;
-  }
-}
-.admin-rail {
-  background: color-mix(in srgb, var(--surface) 70%, var(--admin-canvas));
-}
-.admin-head {
-  background: color-mix(in srgb, var(--admin-canvas) 82%, transparent);
-}
-.admin-card {
-  background: var(--surface);
-  border: 1px solid var(--admin-line, var(--border));
-  box-shadow: 0 1px 2px rgba(16, 24, 20, 0.04), 0 8px 24px -18px rgba(16, 24, 20, 0.18);
-  transition: box-shadow 0.2s, border-color 0.2s;
-}
-button.admin-card:hover,
-a.admin-card:hover { border-color: color-mix(in srgb, var(--foreground) 16%, transparent); }
+/* The admin's materials, scene and motion live in src/app/admin/admin.css.
+   Only what student-facing previews also use stays here. */
 .admin-preview {
   background:
     radial-gradient(80% 60% at 20% 10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent),

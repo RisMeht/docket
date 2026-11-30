@@ -32,7 +32,7 @@ export function GrowthSection({ openUser, go }: { openUser: (id: string) => void
   const [mult, setMult] = useState(2);
   const [days, setDays] = useState(3);
   const [busy, setBusy] = useState(false);
-  if (!data) return <div className="h-96 animate-pulse rounded-[22px] bg-overlay-hover" />;
+  if (!data) return <div className="h-96 lg-skeleton rounded-[22px] bg-overlay-hover" />;
   const f = data.funnel;
 
   async function call(body: unknown, ok: string) {
