@@ -37,9 +37,9 @@ export function PageHeading({
 }) {
   const Heading = level === 2 ? "h2" : "h1";
   return (
-    <header className={cn("page-heading glass @container/heading relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-4 sm:px-6 sm:py-5", glow && "has-glow", className)}>
+    <header className={cn("page-heading glass @container/heading relative overflow-hidden rounded-[var(--radius-xl)] px-4 py-3.5 sm:px-6 sm:py-5", glow && "has-glow", className)}>
       {glow && <GlowLight />}
-      <div className={cn("flex flex-col gap-4 @min-[36rem]/heading:flex-row @min-[36rem]/heading:justify-between", aside ? "@min-[36rem]/heading:items-stretch" : "@min-[36rem]/heading:items-end")}>
+      <div className={cn("flex flex-col gap-3 sm:gap-4 @min-[36rem]/heading:flex-row @min-[36rem]/heading:justify-between", aside ? "@min-[36rem]/heading:items-stretch" : "@min-[36rem]/heading:items-end")}>
         <div className="min-w-0 @min-[36rem]/heading:self-end">
           {eyebrow && <p className="text-[13px] font-medium text-foreground-muted">{eyebrow}</p>}
           <Heading

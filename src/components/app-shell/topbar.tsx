@@ -302,8 +302,8 @@ export function TopBar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-4">
-        <div className="glass material-chrome flex h-14 items-center gap-1.5 rounded-[var(--r-xl)] pl-3 pr-2 sm:gap-2 md:pl-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)_minmax(max-content,1fr)] lg:gap-4">
+      <header className="sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.5rem+var(--sat))] md:px-4 lg:pt-[calc(0.75rem+var(--sat))]">
+        <div className="glass material-chrome flex h-12 items-center lg:h-14 gap-1.5 rounded-[var(--r-xl)] pl-3 pr-2 sm:gap-2 md:pl-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)_minmax(max-content,1fr)] lg:gap-4">
         {/* Phones and tablets: the logo, then a big search bar. Once the page
             has scrolled past its own heading the bar names the page (like
             Safari's address bar), and a tap still searches. */}
@@ -311,7 +311,7 @@ export function TopBar() {
           <DocketMark size={28} className="sm:hidden" />
           <DocketWordmark size={24} className="max-sm:hidden" />
         </Link>
-        <div className="lg-search relative mx-1 flex h-10 min-w-0 flex-1 items-center rounded-full sm:mx-2 lg:hidden">
+        <div className="lg-search relative mx-1 flex h-9 min-w-0 flex-1 items-center rounded-full sm:mx-2 lg:hidden">
           <button
             onClick={() => setPaletteOpen(true)}
             aria-label="Search or ask Docket"
@@ -321,7 +321,7 @@ export function TopBar() {
             <span className={cn("col-start-1 row-start-1 flex min-w-0 text-foreground-subtle transition-[opacity,translate] duration-200 ease-out", scrolledPast && "-translate-y-1 opacity-0")}><RotatingHint hints={SHORT_HINTS} /></span>
             <span aria-hidden className={cn("col-start-1 row-start-1 truncate font-semibold tracking-tight text-foreground transition-[opacity,translate] duration-200 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
           </button>
-          <button type="button" onClick={() => openUi("assistant")} aria-label="Ask Docket" className="lg-hit mr-1 flex size-8 shrink-0 items-center justify-center rounded-full">
+          <button type="button" onClick={() => openUi("assistant")} aria-label="Ask Docket" data-tour="assistant" className="lg-hit mr-1 flex size-8 shrink-0 items-center justify-center rounded-full">
             <LivingOrb state="idle" className="size-7" />
           </button>
         </div>
@@ -349,9 +349,9 @@ export function TopBar() {
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:justify-self-end">
-          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 max-sm:w-9 max-sm:px-0 sm:pl-3 sm:pr-4">
+          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 pl-3 pr-4 max-lg:hidden">
             <Plus className="size-4" strokeWidth={2.5} />
-            <span className="hidden sm:inline">New task</span>
+            <span>New task</span>
           </Button>
 
           {/* Quiet tools share one capsule, like a macOS toolbar group. Sync
