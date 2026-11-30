@@ -135,3 +135,59 @@ html[data-keyboard] { --sheet-lift: 8px; }
 @media (max-width: 767px), (pointer: coarse) and (max-width: 1100px) {
   .scene-picture { animation: none; transform: scale(1.02); }
 }
+
+/* ---------- The phone dock (mobile-nav.tsx) ----------
+   The tab bar capsule and, beside it, a round New task button, both the
+   tab bar's height. It steps aside while the keyboard is up, like iOS. */
+.mobile-dock {
+  position: fixed;
+  z-index: 40;
+  left: max(12px, var(--sal));
+  right: max(12px, var(--sar));
+  bottom: var(--tabbar-gap);
+  height: var(--tabbar-h);
+  max-width: 30rem;
+  margin-inline: auto;
+  display: none;
+  gap: 8px;
+  transition: translate 280ms var(--m-ease-out), opacity 200ms var(--m-ease-out);
+}
+/* Only below the sidebar's breakpoint (unlayered, so state it here rather
+   than trusting the lg:hidden utility). */
+@media (max-width: 1023px) { .mobile-dock { display: flex; } }
+.mobile-dock .mobile-tabbar {
+  position: relative;
+  inset: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+.dock-action {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tabbar-h);
+  height: var(--tabbar-h);
+  border-radius: 9999px;
+  color: var(--accent-foreground);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%),
+    var(--accent);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 14px 30px -12px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 2px 8px rgba(15, 23, 42, 0.12);
+  transition: scale 160ms var(--m-ease-out), filter 160ms var(--m-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.dock-action:active { scale: 0.92; filter: brightness(0.94); }
+.dock-action:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 3px; }
+html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 8px); opacity: 0; pointer-events: none; }
+
+/* Phones: the assistant lives in the search bar, so its floating orb no
+   longer covers the right edge of every page. */
+@media (max-width: 1023px) {
+  .agent-launcher { display: none !important; }
+}

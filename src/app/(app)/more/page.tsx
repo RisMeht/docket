@@ -3,7 +3,7 @@
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
-import { Sun, Search, ShoppingBag, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, Lightbulb, BookOpen, Layers, Megaphone } from "@/components/icons";
+import { Sun, ShoppingBag, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, Lightbulb, BookOpen, Layers, Megaphone } from "@/components/icons";
 import { useAssignments, useMe } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
 import { useRewards } from "@/lib/use-rewards";
@@ -95,10 +95,6 @@ export default function MorePage() {
         <ChevronRight className="size-5 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
       </Link>
 
-      <button type="button" onClick={() => openUi("search")} className="glass-field flex h-12 w-full items-center gap-3 rounded-full px-4 text-left text-[16px] text-foreground-subtle transition-colors hover:text-foreground-muted">
-        <Search className="size-[18px] shrink-0 text-foreground-muted" />
-        <span className="min-w-0 flex-1 truncate">Search everything in Docket</span>
-      </button>
 
       {/* Customize is a first-class thing to do, not a buried setting. */}
       <button type="button" onClick={() => openUi("themes")} className="glass group flex items-center gap-3.5 rounded-[var(--radius-lg)] p-4 text-left transition-transform active:scale-[0.98]">
