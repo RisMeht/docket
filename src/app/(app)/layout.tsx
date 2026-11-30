@@ -31,7 +31,7 @@ import { getCurrentUser, getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { SwrProvider } from "@/components/swr-provider";
 import { DocketViewer } from "@/components/docket-viewer";
-import { TaskDeepLink } from "@/components/task/task-detail";
+import { DeepLinks } from "@/components/deep-links";
 import { PrivatePreview } from "@/components/private-preview";
 import { PRIVATE_PREVIEW, canSeePreview } from "@/lib/preview";
 import { isAdminEmail } from "@/lib/admin";
@@ -98,7 +98,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <FocusRoom />
       <XpWatcher />
       <DocketViewer />
-      <TaskDeepLink />
+      <DeepLinks />
       <IcsWarmup />
       <SubmissionsWarmup />
       <TestSiteBadge />
