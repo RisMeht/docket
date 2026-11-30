@@ -424,6 +424,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showClose={false}
+        phone="top"
         className="search-sheet search-ask top-[7vh] flex max-h-[84dvh] w-[calc(100vw-1.5rem)] max-w-[720px] translate-y-0 flex-col gap-0 overflow-visible p-0"
         style={{ height: sheetHeight ? `${sheetHeight}px` : "auto" }}
         onCloseAutoFocus={(e) => {

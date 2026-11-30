@@ -11,6 +11,7 @@ import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TopBar } from "@/components/app-shell/topbar";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
+import { EdgeSwipeBack } from "@/components/app-shell/edge-swipe-back";
 import { PageTransition } from "@/components/motion/page-transition";
 import { TourProvider } from "@/components/onboarding/tour-context";
 import { AgentLauncher } from "@/components/agent/agent-drawer";
@@ -31,7 +32,7 @@ import { getCurrentUser, getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { SwrProvider } from "@/components/swr-provider";
 import { DocketViewer } from "@/components/docket-viewer";
-import { TaskDeepLink } from "@/components/task/task-detail";
+import { DeepLinks } from "@/components/deep-links";
 import { PrivatePreview } from "@/components/private-preview";
 import { PRIVATE_PREVIEW, canSeePreview } from "@/lib/preview";
 import { isAdminEmail } from "@/lib/admin";
@@ -92,13 +93,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </main>
         </div>
         <MobileNav />
+        <EdgeSwipeBack />
       </div>
       <AgentLauncher />
       <DeferredOverlays />
       <FocusRoom />
       <XpWatcher />
       <DocketViewer />
-      <TaskDeepLink />
+      <DeepLinks />
       <IcsWarmup />
       <SubmissionsWarmup />
       <TestSiteBadge />

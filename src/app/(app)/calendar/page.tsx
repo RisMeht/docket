@@ -289,8 +289,12 @@ export default function CalendarPage() {
                 <ChevronRight className="size-4" />
               </button>
             </div>
+            {/* Phones: the views take a full row under the arrows and tools,
+                so the heading is two rows instead of three. */}
             <SlidingSegment
               size="sm"
+              fill={narrow}
+              className="max-sm:order-last max-sm:w-full"
               value={view}
               onChange={setView}
               options={[
@@ -304,7 +308,8 @@ export default function CalendarPage() {
             <PlanMenu />
             <button
               onClick={() => newEventAt(null)}
-              className="glass-tint flex h-9 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[13px] font-semibold text-accent-foreground"
+              aria-label="New event"
+              className="glass-tint flex h-9 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[13px] font-semibold text-accent-foreground max-sm:ml-auto"
             >
               <Plus className="size-4" /> Event
             </button>

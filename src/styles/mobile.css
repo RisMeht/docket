@@ -1,0 +1,193 @@
+/* =====================================================================
+   Phones: safe areas, the live viewport, and how pop-ups present.
+
+   Tokens (use these instead of raw env() so everything agrees):
+     --sat --sab --sal --sar   safe-area insets (status bar or Dynamic
+                               Island, home indicator, landscape sides)
+     --app-h                   the height the student can actually see,
+                               keyboard excluded (ViewportSync keeps it live)
+     --kb                      how much of the bottom the keyboard covers
+     --sheet-lift              gap under a phone sheet (more over the home
+                               indicator, less on top of the keyboard)
+   html[data-standalone]       the installed Home Screen app
+   html[data-keyboard]         the on-screen keyboard is up
+
+   Windows (ui/dialog.tsx) pick how they show on a phone with the `phone`
+   prop, written as data-phone: "sheet" (default), "full" or "top". The
+   rules below are unlayered with !important on geometry so they win over
+   any width, height or centering utilities a window was given for desktop.
+   ===================================================================== */
+
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --app-h: 100dvh;
+  --kb: 0px;
+  --sheet-lift: calc(var(--sab) * 0.4 + 8px);
+  --sheet-x: 8px;
+  --r-sheet: var(--r-2xl, 32px);
+}
+html[data-keyboard] { --sheet-lift: 8px; }
+
+[data-sheet-grabber] { display: none; }
+
+@media (max-width: 767px) {
+  /* ---------- Sheet: rises from the bottom edge ---------- */
+  .dialog-surface[data-phone="sheet"] {
+    top: auto !important;
+    bottom: calc(var(--kb) + var(--sheet-lift)) !important;
+    left: max(var(--sheet-x), var(--sal)) !important;
+    right: max(var(--sheet-x), var(--sar)) !important;
+    width: auto !important;
+    max-width: none !important;
+    /* Never taller than the space under the status bar / Dynamic Island. */
+    max-height: calc(var(--app-h) - var(--sat) - 10px - var(--sheet-lift)) !important;
+    translate: none !important;
+    border-radius: var(--r-sheet) !important;
+    transform-origin: 50% 100%;
+    overscroll-behavior: contain;
+    /* The keyboard moving the sheet up and down glides with it. */
+    transition-property: transform, bottom, max-height;
+  }
+  .dialog-surface[data-phone="sheet"] > [data-sheet-grabber] {
+    display: block;
+    position: absolute;
+    z-index: 30;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    translate: -50% 0;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--foreground) 20%, transparent);
+    pointer-events: none;
+  }
+
+  /* Windows slide up and back down, solid the whole way (a fade showed the
+     page through the glass). Panels keep their own keyframes. */
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"] {
+    opacity: 1 !important;
+    scale: 1 !important;
+    transform: none;
+    animation: none !important;
+    transition: transform var(--m-sheet) var(--m-spring), bottom 250ms var(--m-ease-out), max-height 250ms var(--m-ease-out) !important;
+  }
+  @starting-style {
+    .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"] {
+      transform: translate3d(0, calc(100% + 24px), 0);
+    }
+  }
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="closed"] {
+    opacity: 1 !important;
+    scale: 1 !important;
+    transform: translate3d(0, calc(100% + 24px), 0);
+    transition: transform 240ms cubic-bezier(.3, 0, .8, .15) !important;
+    animation: dialog-retain 240ms linear both !important;
+  }
+
+  /* ---------- Full: the whole screen, content inside the safe areas ---------- */
+  .dialog-surface[data-phone="full"] {
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: var(--app-h) !important;
+    max-height: none !important;
+    translate: none !important;
+    border-radius: 0 !important;
+    padding-top: var(--sat) !important;
+    padding-bottom: var(--sab) !important;
+    padding-left: var(--sal) !important;
+    padding-right: var(--sar) !important;
+  }
+
+  html[data-keyboard] .dialog-surface[data-phone="full"] { padding-bottom: 0 !important; }
+
+  /* ---------- Top: hangs just under the status bar (search) ---------- */
+  .dialog-surface[data-phone="top"] {
+    top: calc(var(--sat) + 8px) !important;
+    left: max(var(--sheet-x), var(--sal)) !important;
+    right: max(var(--sheet-x), var(--sar)) !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: calc(var(--app-h) - var(--sat) - 16px) !important;
+    translate: none !important;
+  }
+}
+
+/* Reduced motion: sheets cross-fade in place instead of travelling. */
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"],
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="closed"] {
+    transition: opacity 160ms ease !important;
+  }
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="closed"] { opacity: 0 !important; }
+  @starting-style {
+    .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"] { opacity: 0 !important; }
+  }
+}
+
+/* Phones: the wallpaper holds still. Its slow drift sat behind every glass
+   card, so the phone re-blurred the whole screen on every frame, forever,
+   even with nothing happening (the main cause of warm phones and choppy
+   scrolling). Theme switches still animate. */
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1100px) {
+  .scene-picture { animation: none; transform: scale(1.02); }
+}
+
+/* ---------- The phone dock (mobile-nav.tsx) ----------
+   The tab bar capsule and, beside it, a round New task button, both the
+   tab bar's height. It steps aside while the keyboard is up, like iOS. */
+.mobile-dock {
+  position: fixed;
+  z-index: 40;
+  left: max(12px, var(--sal));
+  right: max(12px, var(--sar));
+  bottom: var(--tabbar-gap);
+  height: var(--tabbar-h);
+  max-width: 30rem;
+  margin-inline: auto;
+  display: none;
+  gap: 8px;
+  transition: translate 280ms var(--m-ease-out), opacity 200ms var(--m-ease-out);
+}
+/* Only below the sidebar's breakpoint (unlayered, so state it here rather
+   than trusting the lg:hidden utility). */
+@media (max-width: 1023px) { .mobile-dock { display: flex; } }
+.mobile-dock .mobile-tabbar {
+  position: relative;
+  inset: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+.dock-action {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tabbar-h);
+  height: var(--tabbar-h);
+  border-radius: 9999px;
+  color: var(--accent-foreground);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%),
+    var(--accent);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 14px 30px -12px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 2px 8px rgba(15, 23, 42, 0.12);
+  transition: scale 160ms var(--m-ease-out), filter 160ms var(--m-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.dock-action:active { scale: 0.92; filter: brightness(0.94); }
+.dock-action:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 3px; }
+html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 8px); opacity: 0; pointer-events: none; }
+
+/* Phones: the assistant lives in the search bar, so its floating orb no
+   longer covers the right edge of every page. */
+@media (max-width: 1023px) {
+  .agent-launcher { display: none !important; }
+}

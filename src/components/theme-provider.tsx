@@ -96,6 +96,10 @@ export const THEME_INIT_SCRIPT = `
     if (!apple && (cores <= 4 || mem <= 4)) document.documentElement.setAttribute('data-perf', 'lite');
   } catch (e) {}
   try {
+    // The installed Home Screen app (no browser bars), before first paint.
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) document.documentElement.setAttribute('data-standalone', '');
+  } catch (e) {}
+  try {
     // Christmas mode's background, remembered so it's there from the first
     // frame (see ChristmasMode). Only in December and early January.
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();

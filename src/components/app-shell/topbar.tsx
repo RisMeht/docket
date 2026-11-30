@@ -11,7 +11,7 @@ import { DocketMark, DocketWordmark } from "@/components/logo";
 import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Lightbulb, Palette, Sun, Moon, ShieldCheck, Keyboard } from "@/components/icons";
 import { GuideMark, GuideTag, TIER_LOOK } from "@/components/rewards/guide-mark";
 import { Button } from "@/components/ui/button";
-import { RewardAvatar } from "@/components/rewards/parts";
+import { RewardAvatar } from "@/components/rewards/reward-avatar";
 import { Flame } from "@/components/rewards/art";
 import { useRewards } from "@/lib/use-rewards";
 import {
@@ -22,17 +22,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { CommandPalette } from "@/components/app-shell/command-palette";
 import { useUiEvent } from "@/lib/ui-bus";
-import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog, SearchKey } from "@/components/app-shell/keyboard-shortcuts";
 import { GO_TO, isTyping } from "@/lib/shortcuts";
 import { LivingOrb } from "@/components/agent/living-orb";
 import { openUi } from "@/lib/ui-bus";
-import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
-import { CustomizeDashboardDialog, type CustomizationSection } from "@/components/dashboard/customize-dialog";
-import { PlannerHub } from "@/components/today/planner-tools";
+import type { CustomizationSection } from "@/components/dashboard/customize-dialog";
 import { ChristmasButton } from "@/components/christmas-button";
 import { useTheme } from "@/components/theme-provider";
 import { useMe, useAssignments } from "@/lib/hooks";
@@ -43,6 +39,22 @@ import { RotatingHint, SHORT_HINTS } from "@/components/app-shell/rotating-hint"
 import { useInviteGems } from "@/lib/use-invite-gems";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
+import dynamic from "next/dynamic";
+import { useIdlePreload, useOpenedOnce } from "@/lib/lazy";
+
+// Windows that are closed at launch load when first opened (and in the
+// background once the page is idle), instead of in front of every page's
+// first paint on a phone.
+const loadPalette = () => import("@/components/app-shell/command-palette");
+const loadQuickAdd = () => import("@/components/app-shell/quick-add-dialog");
+const loadBug = () => import("@/components/app-shell/report-bug-dialog");
+const loadCustomize = () => import("@/components/dashboard/customize-dialog");
+const loadPlanner = () => import("@/components/today/planner-tools");
+const CommandPalette = dynamic(() => loadPalette().then((m) => m.CommandPalette), { ssr: false });
+const QuickAddDialog = dynamic(() => loadQuickAdd().then((m) => m.QuickAddDialog), { ssr: false });
+const ReportBugDialog = dynamic(() => loadBug().then((m) => m.ReportBugDialog), { ssr: false });
+const CustomizeDashboardDialog = dynamic(() => loadCustomize().then((m) => m.CustomizeDashboardDialog), { ssr: false });
+const PlannerHub = dynamic(() => loadPlanner().then((m) => m.PlannerHub), { ssr: false });
 
 const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/today": { title: "Today", subtitle: "What's due this week, sorted by day" },
@@ -119,6 +131,11 @@ export function TopBar() {
   useUiEvent("bug-report", () => openFeedback("bug"));
   useUiEvent("feature-request", () => openFeedback("idea"));
   useUiEvent("sync", () => void handleSync());
+  const paletteMounted = useOpenedOnce(paletteOpen);
+  const quickAddMounted = useOpenedOnce(quickAddOpen);
+  const customizeMounted = useOpenedOnce(themesOpen);
+  const bugMounted = useOpenedOnce(bugReportOpen);
+  useIdlePreload(loadQuickAdd, loadPalette, loadCustomize, loadPlanner, loadBug);
   const [syncing, setSyncing] = useState(false);
 
   const pendingG = useRef(false);
@@ -285,8 +302,8 @@ export function TopBar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-4">
-        <div className="glass material-chrome flex h-14 items-center gap-1.5 rounded-[var(--r-xl)] pl-3 pr-2 sm:gap-2 md:pl-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)_minmax(max-content,1fr)] lg:gap-4">
+      <header className="sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.5rem+var(--sat))] md:px-4 lg:pt-[calc(0.75rem+var(--sat))]">
+        <div className="glass material-chrome flex h-12 items-center lg:h-14 gap-1.5 rounded-[var(--r-xl)] pl-3 pr-2 sm:gap-2 md:pl-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)_minmax(max-content,1fr)] lg:gap-4">
         {/* Phones and tablets: the logo, then a big search bar. Once the page
             has scrolled past its own heading the bar names the page (like
             Safari's address bar), and a tap still searches. */}
@@ -294,7 +311,7 @@ export function TopBar() {
           <DocketMark size={28} className="sm:hidden" />
           <DocketWordmark size={24} className="max-sm:hidden" />
         </Link>
-        <div className="lg-search relative mx-1 flex h-10 min-w-0 flex-1 items-center rounded-full sm:mx-2 lg:hidden">
+        <div className="lg-search relative mx-1 flex h-9 min-w-0 flex-1 items-center rounded-full sm:mx-2 lg:hidden">
           <button
             onClick={() => setPaletteOpen(true)}
             aria-label="Search or ask Docket"
@@ -304,7 +321,7 @@ export function TopBar() {
             <span className={cn("col-start-1 row-start-1 flex min-w-0 text-foreground-subtle transition-[opacity,translate] duration-200 ease-out", scrolledPast && "-translate-y-1 opacity-0")}><RotatingHint hints={SHORT_HINTS} /></span>
             <span aria-hidden className={cn("col-start-1 row-start-1 truncate font-semibold tracking-tight text-foreground transition-[opacity,translate] duration-200 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
           </button>
-          <button type="button" onClick={() => openUi("assistant")} aria-label="Ask Docket" className="lg-hit mr-1 flex size-8 shrink-0 items-center justify-center rounded-full">
+          <button type="button" onClick={() => openUi("assistant")} aria-label="Ask Docket" data-tour="assistant" className="lg-hit mr-1 flex size-8 shrink-0 items-center justify-center rounded-full">
             <LivingOrb state="idle" className="size-7" />
           </button>
         </div>
@@ -332,9 +349,9 @@ export function TopBar() {
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:justify-self-end">
-          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 max-sm:w-9 max-sm:px-0 sm:pl-3 sm:pr-4">
+          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 pl-3 pr-4 max-lg:hidden">
             <Plus className="size-4" strokeWidth={2.5} />
-            <span className="hidden sm:inline">New task</span>
+            <span>New task</span>
           </Button>
 
           {/* Quiet tools share one capsule, like a macOS toolbar group. Sync
@@ -347,7 +364,7 @@ export function TopBar() {
             <NotificationCenter timezone={tz} />
           </div>
 
-          <CustomizeDashboardDialog key={customizeRevision} open={themesOpen} onOpenChange={closeCustomize} initialTab={customizeSection} />
+          {customizeMounted && <CustomizeDashboardDialog key={customizeRevision} open={themesOpen} onOpenChange={closeCustomize} initialTab={customizeSection} />}
 
           {rewards.enabled && rewards.progress && (
             <button
@@ -439,11 +456,11 @@ export function TopBar() {
         </div>
       </header>
 
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />
-      <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
+      {paletteMounted && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />}
+      {quickAddMounted && <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />}
       <KeyboardShortcutsDialog />
       <PlannerHub />
-      <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} initialTab={feedbackTab} />
+      {bugMounted && <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} initialTab={feedbackTab} />}
     </>
   );
 }

@@ -3,7 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { Sun, Mail, CalendarRange, BookOpen, LayoutGrid } from "@/components/icons";
+import { Sun, Mail, CalendarRange, BookOpen, LayoutGrid, Plus } from "@/components/icons";
+import { openUi } from "@/lib/ui-bus";
 import { NAVIGATE_EVENT } from "@/components/motion/page-transition";
 import { warmRoute } from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
@@ -45,7 +46,9 @@ export function MobileNav() {
   // No preloading every tab up front (each is a full server render): a tab
   // loads as the finger touches it, below.
 
-  const matched = ITEMS.findIndex((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
+  // Grades is the Classes tab's other half, so it keeps Classes lit.
+  const path = pathname === "/grades" ? "/courses" : pathname;
+  const matched = ITEMS.findIndex((i) => path === i.href || path.startsWith(i.href + "/"));
   // Pages reached from the More screen keep "More" highlighted.
   const routeIdx = matched === -1 ? ITEMS.length - 1 : matched;
   // Optimistic: the lens is already on the tapped tab, and only yields once
@@ -137,10 +140,13 @@ export function MobileNav() {
   }
 
   return (
+    // The dock: the tab bar, and beside it the one thing students do most,
+    // add a task, where the thumb already is (iOS 26's tab bar accessory).
+    <div className="mobile-dock lg:hidden">
     <nav
       aria-label="Main"
-      className="mobile-tabbar select-none lg:hidden"
-      style={{ position: "fixed", touchAction: "none" }}
+      className="mobile-tabbar select-none"
+      style={{ touchAction: "none" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => release(e, false)}
@@ -174,5 +180,9 @@ export function MobileNav() {
         </div>
       </div>
     </nav>
+    <button type="button" onClick={() => openUi("new-task")} aria-label="New task" data-tour="new-task" className="dock-action">
+      <Plus className="size-[26px]" strokeWidth={2.4} />
+    </button>
+    </div>
   );
 }
