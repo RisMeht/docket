@@ -3803,19 +3803,6 @@ html[data-app] body {
 .admin-head {
   background: color-mix(in srgb, var(--admin-canvas) 82%, transparent);
 }
-.admin-hero {
-  background:
-    radial-gradient(120% 140% at 0% 0%, #4fa577 0%, transparent 55%),
-    radial-gradient(90% 120% at 100% 100%, #14532d 0%, transparent 60%),
-    linear-gradient(135deg, #2f7a55, #173f2c);
-}
-.admin-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(60% 80% at 80% 0%, rgba(255, 255, 255, 0.18), transparent 70%);
-  pointer-events: none;
-}
 .admin-card {
   background: var(--surface);
   border: 1px solid var(--admin-line, var(--border));

@@ -49,7 +49,7 @@ function People({ list, metric, openUser }: { list: Rewards["topStreaks"]; metri
   );
 }
 
-export function RewardsSection({ openUser }: { openUser: (id: string) => void }) {
+export function RewardsSection({ openUser, go }: { openUser: (id: string) => void; go: (id: string) => void }) {
   const { data, mutate } = useSWR<Rewards>("/api/admin/rewards", fetcher, { revalidateOnFocus: false });
   if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
   const a = data.adoption;
@@ -61,8 +61,6 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
         <Kpi label="Average level" value={data.avgLevel.toFixed(1)} sub={`${data.totalXp.toLocaleString()} XP earned by this group`} tone="var(--accent)" />
         <Kpi label="Gems spent, net of gifts" value={a.spentXp.toLocaleString()} sub={`${data.questsDone} quests done today`} tone="var(--success)" />
       </div>
-
-      <GiftEveryone onDone={() => void mutate()} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Longest streaks right now">
@@ -123,14 +121,14 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
         </Card>
       </div>
 
-      <Card title={`Leagues${data.league.week ? ` · week of ${data.league.week}` : ""}`}>
+      <Card title={`Leagues${data.league.week ? ` · week of ${data.league.week}` : ""}`} action={<button onClick={() => go("leagues")} className="text-[12px] font-semibold text-accent hover:underline">Every league</button>}>
         {data.league.players === 0 ? (
           <Empty>No one is in a league yet.</Empty>
         ) : (
           <div className="grid gap-5 lg:grid-cols-2">
             <div>
               <p className="mb-2 text-[13px] text-foreground-muted">
-                <b className="text-foreground">{data.league.players}</b> players ({pct(data.league.players, a.on)} of students with Rewards on)
+                <b className="text-foreground">{data.league.players}</b> players ({pct(data.league.players, a.totalUsers)} of all students)
               </p>
               <ul className="flex flex-col gap-1.5">
                 {data.league.tiers.map((t) => (
@@ -146,7 +144,7 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
               </ul>
             </div>
             <ol className="flex flex-col divide-y divide-border">
-              {data.league.top.map((p, i) => (
+              {data.league.top.slice(0, 5).map((p, i) => (
                 <li key={p.userId}>
                   <button onClick={() => openUser(p.userId)} className="flex w-full items-center gap-3 py-2 text-left hover:bg-overlay-hover">
                     <span className="w-5 text-center text-[12px] font-semibold tabular-nums text-foreground-subtle">{i + 1}</span>
@@ -160,6 +158,8 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
           </div>
         )}
       </Card>
+
+      <GiftEveryone count={a.on} onDone={() => void mutate()} />
     </div>
   );
 }
@@ -387,13 +387,13 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
   );
 }
 
-function GiftEveryone({ onDone }: { onDone: () => void }) {
+function GiftEveryone({ count, onDone }: { count: number; onDone: () => void }) {
   const [gems, setGems] = useState("50");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   async function send() {
     const n = Number(gems);
-    if (!n || !window.confirm(`Give ${n} gems to every student with Rewards on?`)) return;
+    if (!n || !window.confirm(`Give ${n} gems each to all ${count} ${count === 1 ? "student" : "students"} with Rewards on? This can't be taken back in one step.`)) return;
     setBusy(true);
     try {
       const res = await fetch("/api/admin/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gems: n, note: note || undefined }) });
@@ -409,7 +409,7 @@ function GiftEveryone({ onDone }: { onDone: () => void }) {
     }
   }
   return (
-    <Card title="Gift everyone">
+    <Card title="Gift everyone" sub={`Goes to the ${count} ${count === 1 ? "student" : "students"} with Rewards on`}>
       <div className="flex flex-wrap items-center gap-2">
         <input value={gems} onChange={(e) => setGems(e.target.value.replace(/[^0-9]/g, ""))} className="h-9 w-24 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] tabular-nums outline-none" aria-label="Gems each" />
         <span className="text-[13px] text-foreground-muted">gems each</span>
