@@ -5,6 +5,7 @@ import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { adminTablesReady } from "@/lib/admin-tables";
 import { inAudience } from "@/lib/admin-messaging";
 import { RATE_GRACE_DAYS } from "@/lib/feedback";
+import { designKey, parseDesign } from "@/lib/broadcast-design";
 
 /** Broadcasts this student should see right now (not yet dismissed). */
 export async function GET() {
@@ -17,10 +18,25 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
       take: 20,
     });
-    const views = await prisma.broadcastView.findMany({ where: { userId: user.id, broadcastId: { in: live.map((b) => b.id) } } });
+    const [views, designs] = await Promise.all([
+      prisma.broadcastView.findMany({ where: { userId: user.id, broadcastId: { in: live.map((b) => b.id) } } }),
+      prisma.siteFlag.findMany({ where: { key: { in: live.map((b) => designKey(b.id)) } } }),
+    ]);
+    const design = new Map(designs.map((d) => [d.key.slice(4), parseDesign(d.value)]));
     const out = [];
     for (const b of live) {
       const v = views.find((x) => x.broadcastId === b.id);
+      if (b.kind === "note") {
+        // A notification lands in the bell the first time the student is
+        // around while it's live, so scheduling and targeting need no cron.
+        if (v || !(await inAudience(b.audience, user.id))) continue;
+        await prisma.$transaction([
+          prisma.adminNotification.create({ data: { userId: user.id, batchId: `bc:${b.id}`, title: b.title, body: b.body } }),
+          prisma.broadcastView.create({ data: { broadcastId: b.id, userId: user.id } }),
+        ]).catch(() => null);
+        out.push({ id: b.id, kind: b.kind, title: b.title, body: b.body, ctaLabel: b.ctaLabel, ctaUrl: b.ctaUrl, dismissible: true, endsAt: b.endsAt, design: design.get(b.id) ?? null, delivered: true });
+        continue;
+      }
       if (b.kind === "rate") {
         // The rating check-in can't be skipped: it comes back on every
         // visit until it's answered. Brand new accounts get a few days
@@ -33,7 +49,7 @@ export async function GET() {
         if ((b.kind === "popup" || b.kind === "review" || b.kind === "invite") && v) continue;
       }
       if (!(await inAudience(b.audience, user.id))) continue;
-      out.push({ id: b.id, kind: b.kind, title: b.title, body: b.body, ctaLabel: b.ctaLabel, ctaUrl: b.ctaUrl, dismissible: b.dismissible, endsAt: b.endsAt });
+      out.push({ id: b.id, kind: b.kind, title: b.title, body: b.body, ctaLabel: b.ctaLabel, ctaUrl: b.ctaUrl, dismissible: b.dismissible, endsAt: b.endsAt, design: design.get(b.id) ?? null });
     }
     return NextResponse.json({ broadcasts: out });
   } catch (err) {
@@ -55,6 +71,12 @@ export async function POST(request: NextRequest) {
       create: { broadcastId: id, userId: user.id, ...data },
       update: data,
     });
+    // The bell opens a notification's button through this, since the stored
+    // bell row only keeps the words.
+    if (event === "clicked") {
+      const b = await prisma.broadcast.findUnique({ where: { id }, select: { ctaUrl: true } });
+      return NextResponse.json({ ok: true, ctaUrl: b?.ctaUrl ?? null });
+    }
     return NextResponse.json({ ok: true });
   } catch (err) {
     return handleApiError(err);

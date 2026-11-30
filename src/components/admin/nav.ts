@@ -29,7 +29,9 @@ export const AREAS = [
     label: "Messages",
     icon: MessagesSquare,
     views: [
-      { id: "broadcasts", label: "Broadcasts", desc: "Pop-ups, banners and urgent notices, targeted and scheduled." },
+      { id: "broadcasts", label: "Compose", desc: "Notifications, banners, pop-ups and messages. Pick who, when and how it looks." },
+      { id: "sent", label: "Sent", desc: "Everything you've sent or scheduled, with who saw it and who acted." },
+      { id: "templates", label: "Templates", desc: "Reusable messages, ready to send in two taps." },
       { id: "messages", label: "Inbox", desc: "Private conversations. Students reply from Docket." },
       { id: "feedback", label: "Feedback", desc: "Bugs, ideas and ratings from students." },
       { id: "email", label: "Email", desc: "Designed emails to everyone, a group, or hand-picked students." },

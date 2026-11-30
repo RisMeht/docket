@@ -14,6 +14,8 @@ import { feedItemHref, markFeedItemOpened, markTopicRead, useInboxFeed } from "@
 import { useAssignments, useMyNotifications, useTasks } from "@/lib/hooks";
 import { friendlyCourseName } from "@/lib/course-name";
 import { cn } from "@/lib/utils";
+import { runCta } from "@/lib/cta";
+import { plainText } from "@/lib/rich-text";
 
 type Kind = "grade" | "comment" | "new" | "due" | "missing" | "excused" | "announcement" | "message" | "discussion" | "docket";
 
@@ -81,6 +83,14 @@ function ago(ms: number, now: number): string {
   return DateTime.fromMillis(ms).toFormat("LLL d");
 }
 
+/** A notification the admin sent: count the tap, then run its button. */
+function openBroadcastNote(id: string, push: (path: string) => void) {
+  void fetch("/api/broadcasts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, event: "clicked" }) })
+    .then((r) => r.json())
+    .then((d: { ctaUrl?: string | null }) => d.ctaUrl && runCta(d.ctaUrl, push))
+    .catch(() => {});
+}
+
 const stripEmoji = (t: string) => t.replace(/^[\p{Extended_Pictographic}️\s]+/u, "");
 
 /**
@@ -130,12 +140,12 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
       } else if (tag === "chg") {
         assignmentId = b;
         kind = a === "grade" || a === "regrade" ? "grade" : a === "new" ? "new" : a === "due" ? "due" : a === "excused" ? "excused" : a === "missing" ? "missing" : "docket";
-      } else if (tag === "dm") kind = "docket";
+      } else if (tag === "dm" || tag === "bc") kind = "docket";
       out.push({
         key: `n:${n.id}`,
         kind,
         title: stripEmoji(n.title),
-        body: n.body,
+        body: tag === "bc" ? plainText(n.body) : n.body,
         at: new Date(n.createdAt).getTime(),
         unread: !n.readAt,
         course: courseOf(assignmentId),
@@ -143,6 +153,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
         open: () => {
           if (assignmentId) openAssignment(assignmentId, commentId);
           else if (tag === "dm") openUi("messages");
+          else if (tag === "bc") openBroadcastNote(a, (path) => router.push(path));
         },
       });
     }

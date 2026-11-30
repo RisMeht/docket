@@ -26,3 +26,6 @@
 .admin-editing { outline: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+.admin-input { background: var(--surface); border: 1px solid var(--admin-line); color: var(--foreground); outline: none; }
+.admin-input:focus, .admin-input:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.admin-input::placeholder { color: var(--foreground-subtle); }

@@ -6122,3 +6122,16 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
 /* Press feedback for Tailwind active:scale-* controls: the press lands at
    once and the release takes the normal time, like .ui-button. */
 [class*="active:scale-"]:active { transition-duration: 90ms; }
+
+/* Admin messages to students: everything tints from one colour, --bc
+   (the message's tone; "Docket" is the student's own accent). */
+.broadcast-mark { background: color-mix(in srgb, var(--bc, var(--accent)) 14%, transparent); color: var(--bc, var(--accent)); }
+.broadcast-mark-solid { background: var(--bc, var(--accent)); color: #fff; box-shadow: 0 10px 24px -10px var(--bc, var(--accent)), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.broadcast-ink { color: var(--bc, var(--accent)); }
+.broadcast-cta { background: var(--bc, var(--accent)); color: #fff; box-shadow: 0 8px 20px -12px var(--bc, var(--accent)); }
+.broadcast-cta:hover { opacity: 0.94; }
+.broadcast-hero-tone {
+  background:
+    radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, var(--bc, var(--accent)) 26%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bc, var(--accent)) 9%, var(--lg-fill-platter, transparent));
+}
