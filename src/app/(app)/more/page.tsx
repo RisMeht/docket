@@ -60,7 +60,7 @@ export default function MorePage() {
       { href: "/groups", label: "Groups", icon: UsersRound },
     ] },
     { label: "Docket", rows: [
-      { ui: "themes", label: "Customize Docket", icon: Palette, detail: "Theme and layout" },
+      { ui: "themes", label: "Customize Docket", icon: Palette, detail: "Theme, effects, layout" },
       { href: "/settings", label: "Settings", icon: Settings },
       { href: "/settings?tab=whatsnew", label: "What’s new", icon: Megaphone },
       { href: "/rewards?tab=refer", label: "Invite friends", icon: UserPlus },

@@ -15,12 +15,14 @@ import { Switch } from "@/components/ui/switch";
 import { ACCENT_SWATCHES, getAccent, getStill, setAccent, setStill } from "@/lib/appearance-prefs";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { DEFAULT_DISPLAY, useDisplayPreferences, type DisplayPreferences } from "@/lib/display-prefs";
-import { useCourses } from "@/lib/hooks";
 import { extractThemeFromImage } from "@/lib/image-theme";
 import { MOTION, CALM_EASE, SPRING } from "@/lib/motion";
 import { EARLIER_THEMES, SEASONAL_THEMES, THEMES, THEME_GROUPS, seasonalThemesVisible } from "@/lib/theme-catalog";
 import { sceneAsset } from "@/lib/theme-scenes";
 import { useRewards } from "@/lib/use-rewards";
+import { useCourses, useMe } from "@/lib/hooks";
+import { Style } from "@/components/rewards/style";
+import "@/styles/rewards.css";
 import { useChristmas } from "@/lib/use-christmas";
 import { cn } from "@/lib/utils";
 
@@ -28,14 +30,18 @@ import { cn } from "@/lib/utils";
  * Customize: a side panel (a bottom sheet on phones) with nothing dimmed
  * behind it, so every change lands on the real page as it's made. Four
  * places, in the order people reach for them: Theme (brightness, wallpaper,
- * accent), Glass, Layout (Today's cards, spacing, corners) and Sidebar.
+ * accent), Effects (glow, check-off effect and sound, when Rewards are on),
+ * Glass, Layout (Today's cards, spacing, corners) and Sidebar. Everything
+ * about how Docket looks is here, free or bought with gems; Rewards' Style
+ * is only about you (avatar, profile, companion).
  */
 
-export type CustomizationSection = "appearance" | "material" | "today" | "sidebar" | "display";
-type Tab = "theme" | "glass" | "layout" | "sidebar";
-const TAB_FOR: Record<CustomizationSection | "widgets", Tab> = { appearance: "theme", material: "glass", display: "layout", today: "layout", widgets: "layout", sidebar: "sidebar" };
+export type CustomizationSection = "appearance" | "effects" | "material" | "today" | "sidebar" | "display";
+type Tab = "theme" | "effects" | "glass" | "layout" | "sidebar";
+const TAB_FOR: Record<CustomizationSection | "widgets", Tab> = { appearance: "theme", effects: "effects", material: "glass", display: "layout", today: "layout", widgets: "layout", sidebar: "sidebar" };
 const TABS: { value: Tab; label: string }[] = [
   { value: "theme", label: "Theme" },
+  { value: "effects", label: "Effects" },
   { value: "glass", label: "Glass" },
   { value: "layout", label: "Layout" },
   { value: "sidebar", label: "Sidebar" },
@@ -54,6 +60,8 @@ export function CustomizeDashboardDialog({
   const [display, updateDisplay] = useDisplayPreferences();
   const { courses } = useCourses();
   const rewards = useRewards();
+  const effects = rewards.enabled && !rewards.shared;
+  const shownTab: Tab = tab === "effects" && !effects ? "theme" : tab;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -68,14 +76,15 @@ export function CustomizeDashboardDialog({
               <X className="size-3.5" />
             </DialogClose>
           </div>
-          <SegmentedControl fill label="Customize sections" className="mt-4" value={tab} onChange={setTab} options={TABS} />
+          <SegmentedControl fill label="Customize sections" className="mt-4" value={shownTab} onChange={setTab} options={effects ? TABS : TABS.filter((t) => t.value !== "effects")} />
         </header>
 
-        <ContentTransition key={tab} id={tab} className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-[var(--lg-hairline)] px-5 pb-8 pt-5">
-          {tab === "theme" && <ThemeTab />}
-          {tab === "glass" && <GlassTab value={display} update={updateDisplay} />}
-          {tab === "layout" && <LayoutTab value={display} update={updateDisplay} />}
-          {tab === "sidebar" && <SidebarSettings courses={courses.filter((course) => course.isActive && !course.archived)} showRewards={rewards.enabled} />}
+        <ContentTransition key={shownTab} id={shownTab} className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-[var(--lg-hairline)] px-5 pb-8 pt-5">
+          {shownTab === "theme" && <ThemeTab />}
+          {shownTab === "effects" && <EffectsTab rewards={rewards} />}
+          {shownTab === "glass" && <GlassTab value={display} update={updateDisplay} />}
+          {shownTab === "layout" && <LayoutTab value={display} update={updateDisplay} />}
+          {shownTab === "sidebar" && <SidebarSettings courses={courses.filter((course) => course.isActive && !course.archived)} showRewards={rewards.enabled} />}
         </ContentTransition>
 
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--lg-hairline)] px-5 py-3">
@@ -86,6 +95,22 @@ export function CustomizeDashboardDialog({
         </footer>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/* ─── Effects ───────────────────────────────────────────────────────── */
+
+/** Glow, check-off effect and sound: the Style shelf, without its preview,
+ * since the page behind this panel shows every change for real. */
+function EffectsTab({ rewards }: { rewards: ReturnType<typeof useRewards> }) {
+  const { data: me } = useMe();
+  const name = me?.user?.name ?? "";
+  const initials = (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+  if (!rewards.progress || !rewards.state) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
+  return (
+    <div className="rw-root @container/rw">
+      <Style r={rewards} name={name} initials={initials} section="docket" onSection={() => {}} embedded />
+    </div>
   );
 }
 

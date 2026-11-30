@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useInviteGems } from "@/lib/use-invite-gems";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { useMe } from "@/lib/hooks";
+import { openUi } from "@/lib/ui-bus";
 import { fetcher } from "@/lib/types";
 import { RULES } from "@/lib/rewards/engine";
 import { itemById, type ShopItem } from "@/lib/rewards/catalog";
@@ -152,7 +153,9 @@ function GiftDialog({ r, userId, level, shownLevel, onClose, go }: { r: R; userI
     try {
       if (await r.openGift(lv, item, item ? `${piece?.name} is yours` : `+${gems} gems`)) {
         onClose();
-        if (item) go("style");
+        // Glows and effects are worn in Customize; everything else in Style.
+        if (item && piece && ["glow", "effect", "sound", "theme"].includes(piece.kind)) openUi("effects");
+        else if (item) go("style");
       }
     } finally {
       setBusy(false);

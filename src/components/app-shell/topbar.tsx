@@ -126,6 +126,7 @@ export function TopBar() {
   useUiEvent("new-task", () => setQuickAddOpen(true));
   useUiEvent("search", () => setPaletteOpen(true));
   useUiEvent("themes", () => customize());
+  useUiEvent("effects", () => customize("effects"));
   useUiEvent("sidebar", () => customize("sidebar"));
   useUiEvent("customize-today", () => customize("today"));
   useUiEvent("bug-report", () => openFeedback("bug"));
