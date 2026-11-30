@@ -45,6 +45,24 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 });
 
 export const RELEASES: Release[] = [
+  {
+    version: "3.1.0",
+    date: "2026-11-30",
+    title: "Docket for phones",
+    summary: "Docket on your phone feels like an app now: windows rise as sheets, the New task button sits by your thumb, and everything loads faster.",
+    highlights: [
+      { icon: "phone", title: "Sheets, not pop-ups", text: "Windows rise from the bottom, stay clear of the Dynamic Island, sit above the keyboard and close with a swipe down." },
+      { icon: "zap", title: "Faster on phones", text: "Pages show up about twice as fast, and windows load only when you open them." },
+      { icon: "today", title: "New task by your thumb", text: "A round New task button sits beside the tab bar, and the top bar is calmer." },
+    ],
+    items: [
+      "In the Home Screen app, swipe in from the left edge to go back.",
+      "Menus and pop-ups never slide under the status bar or the home indicator.",
+      "The tab bar steps aside while the keyboard is up.",
+      "Calendar's controls take two rows on a phone instead of three.",
+      "The background holds still on phones, so scrolling is smoother and the battery lasts longer.",
+    ],
+  },
   overhaul({
     version: "3.0.0",
     date: "2026-11-29",
