@@ -174,8 +174,5 @@ html[data-theme="dark"][data-scene="village"] { --accent: #f87171; --accent-hove
   87.5% { opacity: 0.86; transform: scale(1.03); }
 }
 .xmas-sparks-light :is(.xmas-strand, .xmas-star) { mix-blend-mode: normal; }
-.xmas-snow-far i { filter: blur(.6px); opacity: .55; }
-.xmas-snow-near i { filter: blur(1.6px); opacity: .8; }
-html[data-perf="lite"] .xmas-snow-far, html[data-perf="lite"] .xmas-snow-near { display: none; }
 @media (prefers-reduced-motion: reduce) { .xmas-frame :is(.xmas-strand, .xmas-star) { animation: none; opacity: .6; transform: none; } }
 html[data-calm] .xmas-frame :is(.xmas-strand, .xmas-star) { animation: none; opacity: .6; transform: none; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeTab } from "@/components/dashboard/customize-dialog";
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
@@ -43,6 +44,8 @@ type Kind = ShopItem["kind"];
 const SECTIONS: { id: StyleSection; label: string; kinds: Kind[] }[] = [
   { id: "avatar", label: "Avatar", kinds: ["avatar"] },
   { id: "profile", label: "Profile", kinds: ["frame", "banner", "namestyle", "flame", "title"] },
+  // Theme first: it's what students look for here. It is Customize's own
+  // Theme picker, so both places change the same thing.
   { id: "docket", label: "Docket", kinds: ["theme", "glow", "effect", "sound"] },
   { id: "companion", label: "Companion", kinds: ["pet"] },
 ];
@@ -52,7 +55,7 @@ const KIND: Partial<Record<Kind, { label: string; line: string }>> = {
   namestyle: { label: "Name color", line: "Your name, the way friends see it" },
   flame: { label: "Streak flame", line: "The color of your streak" },
   title: { label: "Title", line: "Earned with awards, never bought" },
-  theme: { label: "Earlier scenes", line: "Scenes you bought before wallpapers went free" },
+  theme: { label: "Theme", line: "Wallpaper, light or dark, and accent. It's the same setting as in Customize." },
   glow: { label: "Glow", line: "Light across your Today card" },
   effect: { label: "Check-off effect", line: "Plays when you finish something" },
   sound: { label: "Check-off sound", line: "Plays when you finish something" },
@@ -71,16 +74,15 @@ function playOnPreview(id: string | null | undefined, e: React.MouseEvent) {
   else playFx(id, e.clientX, e.clientY);
 }
 
-export function Style({ r, name, initials, section: asked, onSection }: { r: R; name: string; initials: string; section: StyleSection; onSection: (s: StyleSection) => void }) {
+
+export function Style({ r, name, initials, section: asked, onSection, embedded = false }: { r: R; name: string; initials: string; section: StyleSection; onSection: (s: StyleSection) => void; embedded?: boolean }) {
   const { scene, setScene, theme } = useTheme();
   const today = DateTime.now().toISODate()!;
   const earnedBadges = useMemo(() => new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id)), [r.progress]);
   const section = SECTIONS.find((s) => s.id === asked) ?? SECTIONS[0];
   const [kindPick, setKind] = useState<Partial<Record<StyleSection, Kind>>>({});
-  // Wallpapers are free in Customize now, so Scenes only shows for people
-  // who bought one before.
-  const ownsScene = SHOP.some((i) => i.kind === "theme" && r.owns(i.id));
-  const kinds = section.kinds.filter((k) => k !== "theme" || ownsScene);
+  // Customize (where `embedded` renders this shelf) has its own Theme tab.
+  const kinds = section.kinds.filter((k) => k !== "theme" || !embedded);
   const kind = kindPick[section.id] ?? kinds[0];
   const [trying, setTrying] = useState<ShopItem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -140,7 +142,7 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
 
   return (
     <div className={cn("flex flex-col gap-4 transition-[padding] duration-300", trying && "pb-[76px]")}>
-      <SlidingSegment
+      {!embedded && <SlidingSegment
         fill
         label="Style"
         value={section.id}
@@ -148,21 +150,22 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
         className="glass w-full p-1 @min-[44rem]/rw:max-w-[520px]"
         itemClassName="px-2 py-2 text-[14px]"
         options={SECTIONS.map((s) => ({ value: s.id, label: s.label }))}
-      />
+      />}
 
       <ContentTransition id={section.id}>
       {section.id === "avatar" ? (
         <AvatarStudio r={r} name={name} />
       ) : (
-        <div className="grid gap-4 @min-[50rem]/rw:grid-cols-[300px_minmax(0,1fr)] @min-[50rem]/rw:items-start">
-          {/* You, the way it'll look. */}
-          <div className="@min-[50rem]/rw:sticky @min-[50rem]/rw:top-4">
+        <div className={cn("grid gap-4", !embedded && "@min-[50rem]/rw:grid-cols-[300px_minmax(0,1fr)] @min-[50rem]/rw:items-start")}>
+          {/* You, the way it'll look. In Customize the real page is the
+              preview, so there's no picture of it. */}
+          {!embedded && <div className="@min-[50rem]/rw:sticky @min-[50rem]/rw:top-4">
             {section.id === "profile" && <ProfilePreview r={r} look={look} name={name} initials={initials} />}
             {section.id === "docket" && <DocketPreview look={look} sceneItem={lookScene} theme={theme} />}
             {section.id === "companion" && <CompanionPreview r={r} pet={look.pet} />}
-          </div>
+          </div>}
 
-          <section className="glass rw-card flex min-w-0 flex-col gap-3 p-3 sm:p-4">
+          <section className={cn("flex min-w-0 flex-col gap-3", !embedded && "glass rw-card p-3 sm:p-4")}>
             {kinds.length > 1 && (
               <div className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
                 {kinds.map((k) => (
@@ -174,6 +177,7 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
               </div>
             )}
             <ContentTransition id={`${section.id}-${kind}`} className="flex flex-col gap-3">
+            {kind === "theme" ? <div className="px-1 pb-1"><p className="mb-4 text-[13px] text-foreground-muted">{KIND.theme!.line}</p><ThemeTab /></div> : <>
             <div className="flex items-baseline justify-between gap-3 px-1">
               <p className="min-w-0 text-[13px] text-foreground-muted">{KIND[kind]?.line}</p>
               <p className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-muted">{have} of {pieces.length} yours</p>
@@ -183,6 +187,7 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
                 <Piece key={i.id} item={i} owned={owns(i)} on={wearing(i)} trying={trying?.id === i.id} earnHint={earnable(i) && !owns(i) ? BADGES_BY_ID[i.badge!]?.name : undefined} initials={initials} icon={r.equipped.icon} theme={theme} onTap={(e) => tap(i, e)} />
               ))}
             </ul>
+            </>}
             </ContentTransition>
           </section>
         </div>
@@ -195,7 +200,7 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
           Below lg it leaves room on the right for the Ask button. */}
       {/* Sticky offsets count from inside main's bottom padding, which on
           phones is the tab bar clearance plus 5rem, so pull back the 5rem. */}
-      <div className="pointer-events-none sticky bottom-[calc(12px-5rem)] z-20 -mt-4 h-0 md:bottom-4">
+      <div className={cn("pointer-events-none sticky z-20 -mt-4 h-0", embedded ? "bottom-3" : "bottom-[calc(12px-5rem)] md:bottom-4")}>
         <AnimatePresence>
           {trying && shownTry && (
             <motion.div key="try" initial={{ "--lg-fade": 0, scale: 0.96, y: 16 }} animate={{ "--lg-fade": 1, scale: 1, y: 0, transition: MATERIALIZE.animate.transition }} exit={{ "--lg-fade": 0, scale: 0.98, y: 10, transition: MATERIALIZE.exit.transition }} className="lg-fade pointer-events-auto absolute inset-x-0 bottom-0 max-lg:right-[64px]">
@@ -279,7 +284,8 @@ function ProfilePreview({ r, look, name, initials }: { r: R; look: Look; name: s
   const title = look.title ? itemById(look.title)?.name : p.levelTitle;
   return (
     <section className="glass rw-card relative isolate flex flex-col items-center overflow-hidden pb-5 text-center">
-      <span aria-hidden className="block h-[92px] w-full transition-[background] duration-500" style={{ background: look.banner ? BANNERS[look.banner] : "linear-gradient(135deg, color-mix(in srgb, var(--accent) 24%, transparent), transparent 75%)" }} />
+      {/* The banner melts into the card instead of ending on a hard line. */}
+      <span aria-hidden className="block h-[92px] w-full transition-[background] duration-500" style={{ background: look.banner ? BANNERS[look.banner] : "color-mix(in srgb, var(--accent) 22%, transparent)", maskImage: "linear-gradient(to bottom, #000 35%, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000 35%, transparent)" }} />
       <RewardAvatar initials={initials} icon={look.icon} frame={look.frame} avatar={r.avatar} className="-mt-12 size-[104px] text-[32px] shadow-[var(--lg-shadow-2)]" />
       <p className="mt-3 max-w-[90%] truncate text-[24px] font-bold tracking-[-0.03em] text-foreground" style={nameStyle(look.namestyle)}>{name.split(" ")[0] || "You"}</p>
       <p className="text-[13px] text-foreground-muted">{title} · Level {p.level}</p>

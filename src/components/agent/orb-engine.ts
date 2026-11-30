@@ -244,7 +244,7 @@ export class OrbEngine {
   palette: number[][] = [hsl(228, 0.95, 0.52), hsl(262, 0.9, 0.6), hsl(195, 0.95, 0.6), hsl(300, 0.9, 0.62)];
   reduced = false;
   hidden = false;
-  restMs = 33;
+  restMs = 50;
 
   constructor(private g: GL, private sched: Scheduler, private onDrawn: (id: number) => void) {}
 

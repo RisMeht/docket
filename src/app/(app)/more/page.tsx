@@ -3,7 +3,7 @@
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
-import { Sun, ShoppingBag, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, Lightbulb, BookOpen, Layers, Megaphone } from "@/components/icons";
+import { Sun, Crown, Flame, Target, UserRound, Users, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, Lightbulb, Layers, Megaphone } from "@/components/icons";
 import { useAssignments, useMe } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
 import { useRewards } from "@/lib/use-rewards";
@@ -16,7 +16,7 @@ type Row = { href?: string; ui?: UiTarget; label: string; icon: typeof Sun; deta
 /**
  * Everything in Docket in one calm place, laid out like Apple's Reminders:
  * four tiles for the lists you check most, each with its count, then short
- * grouped lists for the rest. Every word sits on glass, and the icons are
+ * grouped lists for the rest, each page listed once. Every word sits on glass, and the icons are
  * the same quiet duotone set the sidebar uses.
  */
 export default function MorePage() {
@@ -25,6 +25,7 @@ export default function MorePage() {
   const starred = assignments.filter((a) => a.starred).length;
   const rewards = useRewards();
   const { data: me } = useMe();
+  const { data: friendCount } = useSWR<{ friends: number; requests: number }>(rewards.enabled && !rewards.shared ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
   const { data: notes } = useSWR<{ notes: NoteDTO[] }>("/api/notes", fetcher, { revalidateOnFocus: false });
   const initials = (me?.user?.name ?? "").split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
   const conn = me?.canvasConnection;
@@ -36,31 +37,40 @@ export default function MorePage() {
     { href: "/grades", label: "Grades", icon: GraduationCap, count: null },
   ];
 
+  // Every page appears once, in the group a student would look in. Rewards
+  // has a row for each of its places, so League is one tap from here.
+  const rp = rewards.progress;
   const groups: { label: string; rows: Row[] }[] = [
+    ...(rewards.enabled && !rewards.shared ? [{ label: "Rewards", rows: [
+      { href: "/rewards", label: "Progress", icon: Target, detail: rp ? `Level ${rp.level} · ${rp.streak} day streak` : undefined },
+      { href: "/rewards?tab=league", label: "League", icon: Crown },
+      { href: "/rewards?tab=invite", label: "Friends", icon: Users, detail: friendCount?.requests ? `${friendCount.requests} new` : undefined },
+      { href: "/rewards?tab=badges", label: "Awards", icon: Star },
+      { href: "/rewards?tab=style", label: "Style", icon: UserRound, detail: `${rewards.balance.toLocaleString()} gems` },
+    ] as Row[] }] : []),
     { label: "Your work", rows: [
       { href: "/today?tab=completed", label: "Done", icon: CheckCircle2 },
       { href: "/hidden", label: "Hidden", icon: EyeOff, detail: hiddenCount ? String(hiddenCount) : undefined },
+      { href: "/analytics", label: "Insights", icon: BarChart3 },
     ] },
     { label: "School", rows: [
-      { href: "/courses", label: "All classes", icon: BookOpen },
       { href: "/flashcards", label: "Flashcards", icon: Layers },
       { href: "/activity", label: "Recent activity", icon: History },
       { href: "/files", label: "My files", icon: Folder },
       { href: "/office-hours", label: "Office hours", icon: CalendarClock },
       { href: "/groups", label: "Groups", icon: UsersRound },
     ] },
-    { label: "Extras", rows: [
-      { href: "/rewards", label: "Rewards and shop", icon: ShoppingBag, detail: rewards.enabled ? undefined : "Off" },
-      { href: "/analytics", label: "Insights", icon: BarChart3 },
+    { label: "Docket", rows: [
+      { ui: "themes", label: "Customize Docket", icon: Palette, detail: "Theme, effects, layout" },
+      { href: "/settings", label: "Settings", icon: Settings },
+      { href: "/settings?tab=whatsnew", label: "What’s new", icon: Megaphone },
       { href: "/rewards?tab=refer", label: "Invite friends", icon: UserPlus },
       { href: "/rewards?tab=guide", label: me?.user?.isGuide ? "Guide desk" : "Docket Guides", icon: Star },
+      ...(rewards.state && !rewards.enabled ? [{ href: "/rewards", label: "Rewards", icon: Flame, detail: "Off" }] : []),
     ] },
     { label: "Help", rows: [
-      { href: "/settings", label: "Settings", icon: Settings },
-      { ui: "themes", label: "Customize Docket", icon: Palette },
       { ui: "tour", label: "Take the tour", icon: PlayCircle },
       { ui: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, desktopOnly: true },
-      { href: "/settings?tab=whatsnew", label: "What’s new", icon: Megaphone },
       { ui: "bug-report", label: "Report a bug", icon: Bug },
       { ui: "feature-request", label: "Suggest a feature", icon: Lightbulb },
     ] },
@@ -95,18 +105,6 @@ export default function MorePage() {
         <ChevronRight className="size-5 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
       </Link>
 
-
-      {/* Customize is a first-class thing to do, not a buried setting. */}
-      <button type="button" onClick={() => openUi("themes")} className="glass group flex items-center gap-3.5 rounded-[var(--radius-lg)] p-4 text-left transition-transform active:scale-[0.98]">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-accent text-accent-foreground">
-          <Palette className="size-[22px]" weight="duotone" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-semibold text-foreground">Make Docket yours</span>
-          <span className="block text-[13px] text-foreground-muted">Theme, glass, spacing and what Today shows</span>
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
-      </button>
 
       {/* The four lists you check most, Reminders style. */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">

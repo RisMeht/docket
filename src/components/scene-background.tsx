@@ -508,24 +508,13 @@ export function SceneBackground() {
   );
 }
 
-/** Christmas Eve, alive: three depths of gentle snowfall, twinkling
- * lights, a breathing star and flickering windows (points from
+/** Christmas Eve, alive: twinkling lights (its snow is SnowLayer, above
+ * the glass), a breathing star and flickering windows (points from
  * scripts/themes/christmas-eve.js). Each spark is its own small element over a frame
  * cover-fit like the picture, animated with transform and opacity only.
  * Both modes' sparks are here; the layer's data-scene-theme picks one.
  * Reduced motion and calm mode keep it still (see .xmas-* in themes.css). */
 function ChristmasEveLive() {
-  const flakes = (n: number, seedK: number, min: number, max: number) =>
-    Array.from({ length: n }, (_, i) => {
-      const r = (k: number) => (((i + 1) * 9301 * (k + seedK)) % 997) / 997;
-      return { left: `${r(1) * 100}%`, size: min + r(2) * (max - min), dur: 11 + r(3) * 12, delay: -r(4) * 20, drift: `${(r(5) - 0.5) * 120}px` };
-    });
-  const far = flakes(36, 3, 1.5, 3), mid = flakes(22, 7, 3, 5), near = flakes(8, 13, 6, 9);
-  const snow = (list: typeof far, k: number, cls = "") => (
-    <div className={`snow-layer ${cls}`} style={{ position: "absolute" }}>
-      {list.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur * k}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
-    </div>
-  );
   // Lights on the tree and the eaves twinkle, the star breathes, and the
   // windows and lanterns flicker like candlelight.
   const COLORS = ["#ff7a72", "#ffd86e", "#fff6e0", "#7ee0a4", "#8cc8ff"];
@@ -555,9 +544,6 @@ function ChristmasEveLive() {
     <div className="xmas-live absolute inset-0">
       {sparks("light")}
       {sparks("dark")}
-      {snow(far, 1.4, "xmas-snow-far")}
-      {snow(mid, 1)}
-      {snow(near, 0.7, "xmas-snow-near")}
     </div>
   );
 }
