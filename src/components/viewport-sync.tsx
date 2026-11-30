@@ -14,7 +14,36 @@ import { resetSafeInsets } from "@/lib/safe-area";
  * Writes only when a value changes, at most once a frame, so scrolling and
  * Safari's toolbar sliding in and out cost nothing.
  */
+/**
+ * Marks html[data-busy] while the student is scrolling, tapping, typing or
+ * switching pages, and clears it 900ms after they stop. CSS pauses the
+ * decorative background animations under it (globals.css), so they never
+ * compete with an interaction for frames.
+ */
+function useAmbientPause() {
+  useEffect(() => {
+    const root = document.documentElement;
+    let timer = 0;
+    let busy = false;
+    const calm = () => { busy = false; root.removeAttribute("data-busy"); };
+    const poke = () => {
+      if (!busy) { busy = true; root.setAttribute("data-busy", ""); }
+      clearTimeout(timer);
+      timer = window.setTimeout(calm, 900);
+    };
+    const opts: AddEventListenerOptions = { passive: true, capture: true };
+    const events = ["scroll", "wheel", "pointerdown", "touchstart", "keydown", "popstate"] as const;
+    for (const e of events) window.addEventListener(e, poke, opts);
+    return () => {
+      clearTimeout(timer);
+      for (const e of events) window.removeEventListener(e, poke, opts);
+      calm();
+    };
+  }, []);
+}
+
 export function ViewportSync() {
+  useAmbientPause();
   useEffect(() => {
     const root = document.documentElement;
     const vv = window.visualViewport;

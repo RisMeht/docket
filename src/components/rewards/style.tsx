@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeTab } from "@/components/dashboard/customize-dialog";
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
@@ -43,6 +44,8 @@ type Kind = ShopItem["kind"];
 const SECTIONS: { id: StyleSection; label: string; kinds: Kind[] }[] = [
   { id: "avatar", label: "Avatar", kinds: ["avatar"] },
   { id: "profile", label: "Profile", kinds: ["frame", "banner", "namestyle", "flame", "title"] },
+  // Theme first: it's what students look for here. It is Customize's own
+  // Theme picker, so both places change the same thing.
   { id: "docket", label: "Docket", kinds: ["theme", "glow", "effect", "sound"] },
   { id: "companion", label: "Companion", kinds: ["pet"] },
 ];
@@ -52,7 +55,7 @@ const KIND: Partial<Record<Kind, { label: string; line: string }>> = {
   namestyle: { label: "Name color", line: "Your name, the way friends see it" },
   flame: { label: "Streak flame", line: "The color of your streak" },
   title: { label: "Title", line: "Earned with awards, never bought" },
-  theme: { label: "Earlier scenes", line: "Scenes you bought before wallpapers went free" },
+  theme: { label: "Theme", line: "Wallpaper, light or dark, and accent. It's the same setting as in Customize." },
   glow: { label: "Glow", line: "Light across your Today card" },
   effect: { label: "Check-off effect", line: "Plays when you finish something" },
   sound: { label: "Check-off sound", line: "Plays when you finish something" },
@@ -71,10 +74,6 @@ function playOnPreview(id: string | null | undefined, e: React.MouseEvent) {
   else playFx(id, e.clientX, e.clientY);
 }
 
-/** The places on the Style page. Docket's own look (glow, check-off effects
- * and sounds) lives in Customize beside the wallpapers, which renders the
- * same shelf with `embedded`. */
-const PAGE_SECTIONS = SECTIONS.filter((s) => s.id !== "docket");
 
 export function Style({ r, name, initials, section: asked, onSection, embedded = false }: { r: R; name: string; initials: string; section: StyleSection; onSection: (s: StyleSection) => void; embedded?: boolean }) {
   const { scene, setScene, theme } = useTheme();
@@ -82,11 +81,8 @@ export function Style({ r, name, initials, section: asked, onSection, embedded =
   const earnedBadges = useMemo(() => new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id)), [r.progress]);
   const section = SECTIONS.find((s) => s.id === asked) ?? SECTIONS[0];
   const [kindPick, setKind] = useState<Partial<Record<StyleSection, Kind>>>({});
-  // Wallpapers are free in Customize now, so Scenes only shows for people
-  // who bought one before.
-  const ownsScene = SHOP.some((i) => i.kind === "theme" && r.owns(i.id));
-  // Customize already lists bought scenes under its wallpapers.
-  const kinds = section.kinds.filter((k) => k !== "theme" || (ownsScene && !embedded));
+  // Customize (where `embedded` renders this shelf) has its own Theme tab.
+  const kinds = section.kinds.filter((k) => k !== "theme" || !embedded);
   const kind = kindPick[section.id] ?? kinds[0];
   const [trying, setTrying] = useState<ShopItem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -151,9 +147,9 @@ export function Style({ r, name, initials, section: asked, onSection, embedded =
         label="Style"
         value={section.id}
         onChange={(id) => { setTrying(null); onSection(id); }}
-        className="glass w-full p-1 @min-[44rem]/rw:max-w-[400px]"
+        className="glass w-full p-1 @min-[44rem]/rw:max-w-[520px]"
         itemClassName="px-2 py-2 text-[14px]"
-        options={PAGE_SECTIONS.map((s) => ({ value: s.id, label: s.label }))}
+        options={SECTIONS.map((s) => ({ value: s.id, label: s.label }))}
       />}
 
       <ContentTransition id={section.id}>
@@ -181,6 +177,7 @@ export function Style({ r, name, initials, section: asked, onSection, embedded =
               </div>
             )}
             <ContentTransition id={`${section.id}-${kind}`} className="flex flex-col gap-3">
+            {kind === "theme" ? <div className="px-1 pb-1"><p className="mb-4 text-[13px] text-foreground-muted">{KIND.theme!.line}</p><ThemeTab /></div> : <>
             <div className="flex items-baseline justify-between gap-3 px-1">
               <p className="min-w-0 text-[13px] text-foreground-muted">{KIND[kind]?.line}</p>
               <p className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-muted">{have} of {pieces.length} yours</p>
@@ -190,6 +187,7 @@ export function Style({ r, name, initials, section: asked, onSection, embedded =
                 <Piece key={i.id} item={i} owned={owns(i)} on={wearing(i)} trying={trying?.id === i.id} earnHint={earnable(i) && !owns(i) ? BADGES_BY_ID[i.badge!]?.name : undefined} initials={initials} icon={r.equipped.icon} theme={theme} onTap={(e) => tap(i, e)} />
               ))}
             </ul>
+            </>}
             </ContentTransition>
           </section>
         </div>
