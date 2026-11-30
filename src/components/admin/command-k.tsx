@@ -58,7 +58,7 @@ export function CommandK({ open, onOpenChange, sections, go, openUser, newMessag
 
   return (
     <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setQ(""); }}>
-      <DialogContent showClose={false} className="admin-root top-[max(10vh,calc(env(safe-area-inset-top)+12px))] max-w-[560px] translate-y-0 overflow-hidden p-0">
+      <DialogContent phone="top" showClose={false} className="admin-root max-w-[560px] overflow-hidden p-0 sm:top-[12vh] sm:translate-y-0">
         <DialogTitle className="sr-only">Search the admin</DialogTitle>
         <label className="flex items-center gap-3 border-b border-[var(--admin-line)] px-4 py-3.5">
           <Search className="size-5 shrink-0 text-foreground-subtle" />

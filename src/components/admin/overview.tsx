@@ -413,7 +413,7 @@ function Comms({ go }: { go: Go }) {
   const scheduled = list.filter((b) => b.status === "scheduled");
   const shown = [...live, ...scheduled].slice(0, 4);
   return (
-    <Card title="Messages" action={<Link_ onClick={() => go("broadcasts")}>Sent</Link_>} className="h-full">
+    <Card title="Messages" action={<Link_ onClick={() => go("sent")}>Sent</Link_>} className="h-full">
       {!data ? (
         <Loading />
       ) : (
@@ -438,7 +438,7 @@ function Comms({ go }: { go: Go }) {
             <ul className="-mx-2 mt-2 flex flex-col">
               {shown.map((b) => (
                 <li key={b.id}>
-                  <button onClick={() => go("broadcasts")} className="admin-row flex min-h-11 w-full items-center gap-3 rounded-[12px] px-2 text-left">
+                  <button onClick={() => go("sent")} className="admin-row flex min-h-11 w-full items-center gap-3 rounded-[12px] px-2 text-left">
                     <span className={cn("size-2 shrink-0 rounded-full", b.status === "live" ? "bg-success" : "bg-warning")} />
                     <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{b.title}</span>
                     <span className="t-num shrink-0 text-[12px] text-foreground-muted">{b.status === "live" ? `${b.reach ? Math.round((b.seen / b.reach) * 100) : 0}% seen` : DateTime.fromISO(b.startsAt).toRelative()}</span>

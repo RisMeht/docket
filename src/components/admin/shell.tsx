@@ -174,7 +174,7 @@ export function AdminShell({ view, go, onSearch, onCompose, pulse, children }: {
       </nav>
 
       <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
-        <DialogContent variant="panel" className="admin-root flex flex-col overflow-y-auto p-4 lg:hidden">
+        <DialogContent className="admin-root flex flex-col p-4 lg:hidden">
           <DialogTitle className="mb-1 px-1 text-[20px]">More</DialogTitle>
           {AREAS.filter((a) => !PHONE_TABS.includes(a.id)).map((a) => (
             <div key={a.id} className="mt-3">

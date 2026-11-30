@@ -11,7 +11,9 @@ import { LeaguesSection } from "@/components/admin/leagues";
 import { UsersSection } from "@/components/admin/users";
 import { UserDrawer } from "@/components/admin/user-drawer";
 import { MessagesSection } from "@/components/admin/messages";
-import { BroadcastsSection } from "@/components/admin/broadcasts";
+import { ComposeSection } from "@/components/admin/compose";
+import { SentSection } from "@/components/admin/sent";
+import { TemplatesSection } from "@/components/admin/templates";
 import { AiSection, AuditSection, SiteSection } from "@/components/admin/system";
 import { UsersTab } from "@/components/admin/legacy";
 import { FeedbackSection } from "@/components/admin/feedback";
@@ -93,7 +95,9 @@ function Admin() {
         {s === "leagues" && <LeaguesSection openUser={openUser} />}
         {s === "users" && <UsersSection openUser={openUser} onBulk={toCompose} />}
         {s === "messages" && <MessagesSection key={preset?.n ?? 0} preset={preset?.ids ?? null} />}
-        {s === "broadcasts" && <BroadcastsSection key={preset?.n ?? 0} preset={preset?.ids ?? null} />}
+        {s === "broadcasts" && <ComposeSection key={preset?.n ?? 0} preset={preset?.ids ?? null} go={go} />}
+        {s === "sent" && <SentSection go={go} />}
+        {s === "templates" && <TemplatesSection go={go} />}
         {s === "rewards" && <RewardsSection openUser={openUser} />}
         {s === "features" && <FeaturesSection />}
         {s === "guides" && <GuidesSection openUser={openUser} />}
