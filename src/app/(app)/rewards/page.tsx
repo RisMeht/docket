@@ -6,7 +6,7 @@ import { DateTime } from "luxon";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
-import { Check, ArrowRight, ChevronLeft, Crown, Palette, Settings, Star, Target, Users } from "@/components/icons";
+import { Check, ArrowRight, ChevronLeft, Crown, Palette, Settings, ShieldCheck, Star, Target, Users } from "@/components/icons";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 import { AnimatedNumber } from "@/components/motion/animated-number";
@@ -41,15 +41,15 @@ type Tab = "overview" | "style" | "league" | "invite" | "refer" | "badges" | "hi
  * requests), Awards (every award) and Style (your look and Docket's). A
  * few pages open from them (inviting, your XP, Guides, the advent
  * calendar) and you come back with Back. Every older `?tab=` still opens
- * the place it belongs to.
+ * the place it belongs to. Guides get a sixth place, Guide, for their
+ * dashboard; everyone else finds their path to it in Rewards settings.
  */
-type Place = "progress" | "league" | "friends" | "awards" | "style";
-const PLACE_TAB: Record<Place, Tab> = { progress: "overview", league: "league", friends: "invite", awards: "badges", style: "style" };
+type Place = "progress" | "league" | "friends" | "awards" | "style" | "guide";
+const PLACE_TAB: Record<Place, Tab> = { progress: "overview", league: "league", friends: "invite", awards: "badges", style: "style", guide: "guide" };
 type Page = { tab: Tab; label: string };
 const PAGES: Page[] = [
   { tab: "refer", label: "Invite friends" },
   { tab: "history", label: "XP history" },
-  { tab: "guide", label: "Docket Guides" },
   { tab: "advent", label: "Advent calendar" },
 ];
 const TABS = new Set<string>([...Object.values(PLACE_TAB), ...PAGES.map((p) => p.tab)]);
@@ -80,7 +80,7 @@ function Rewards() {
   const section: StyleSection = askedSection && SECTIONS.has(askedSection) ? askedSection : legacy?.section ?? "avatar";
   const tab: Tab = !r.holiday && wanted === "advent" ? "overview" : wanted;
   const page = PAGES.find((p) => p.tab === tab) ?? null;
-  const place: Place = tab === "style" ? "style" : tab === "league" ? "league" : tab === "invite" || tab === "refer" ? "friends" : tab === "badges" ? "awards" : "progress";
+  const place: Place = tab === "style" ? "style" : tab === "league" ? "league" : tab === "invite" || tab === "refer" ? "friends" : tab === "badges" ? "awards" : tab === "guide" ? "guide" : "progress";
   const back = page ? BACK[page.tab] ?? { tab: "overview" as Tab, label: "Progress" } : null;
   const go = (value: string, s?: StyleSection) => {
     const t: Tab = LEGACY[value]?.tab ?? (TABS.has(value) ? (value as Tab) : "overview");
@@ -175,6 +175,7 @@ function Rewards() {
               { value: "friends", label: tabLabel(Users, "Friends", place === "friends", "#10b981", asks > 0 && badge(asks, `${asks} friend requests`)) },
               { value: "awards", label: tabLabel(Star, "Awards", place === "awards", "#d97706") },
               { value: "style", label: tabLabel(Palette, "Style", place === "style", "#ec4899") },
+              ...(me?.user?.isGuide || place === "guide" ? [{ value: "guide", label: tabLabel(ShieldCheck, "Guide", place === "guide", "#8b5cf6") }] : []),
             ]}
           />
         </header>
