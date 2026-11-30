@@ -46,6 +46,25 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.3.0",
+    date: "2026-11-30",
+    title: "Easier to find your way",
+    summary: "Rewards has five clear places, Leagues are one tap away, themes live where you'd look for them, and the holiday background is much smoother.",
+    highlights: [
+      { icon: "rewards", title: "Rewards, sorted", text: "Progress, League, Friends, Awards and Style each have their own place, so nothing hides inside another page." },
+      { icon: "palette", title: "Themes in two places", text: "Change your theme from Customize or from Rewards > Style. Both are the same setting." },
+      { icon: "zap", title: "Smoother holidays", text: "Snow falls over the page instead of behind the glass, and the background holds still while you scroll, so everything keeps up." },
+    ],
+    items: [
+      "Progress shows just your level, today's quests and your streak.",
+      "Glow, check-off effects and sounds are in Customize > Effects as well as Style.",
+      "More lists every page once, with a Rewards section that goes straight to League, Friends and Awards.",
+      "Search finds League, Friends, Style and Awards, and no longer offers pages that are gone.",
+      "Flashcards can be pinned to the sidebar.",
+      "The profile banner in Style fades out instead of ending on a hard line.",
+    ],
+  },
+  {
     version: "3.2.0",
     date: "2026-11-30",
     title: "Richer tasks, clearer turn-ins",
