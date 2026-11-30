@@ -279,7 +279,8 @@ function ProfilePreview({ r, look, name, initials }: { r: R; look: Look; name: s
   const title = look.title ? itemById(look.title)?.name : p.levelTitle;
   return (
     <section className="glass rw-card relative isolate flex flex-col items-center overflow-hidden pb-5 text-center">
-      <span aria-hidden className="block h-[92px] w-full transition-[background] duration-500" style={{ background: look.banner ? BANNERS[look.banner] : "linear-gradient(135deg, color-mix(in srgb, var(--accent) 24%, transparent), transparent 75%)" }} />
+      {/* The banner melts into the card instead of ending on a hard line. */}
+      <span aria-hidden className="block h-[92px] w-full transition-[background] duration-500" style={{ background: look.banner ? BANNERS[look.banner] : "color-mix(in srgb, var(--accent) 22%, transparent)", maskImage: "linear-gradient(to bottom, #000 35%, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000 35%, transparent)" }} />
       <RewardAvatar initials={initials} icon={look.icon} frame={look.frame} avatar={r.avatar} className="-mt-12 size-[104px] text-[32px] shadow-[var(--lg-shadow-2)]" />
       <p className="mt-3 max-w-[90%] truncate text-[24px] font-bold tracking-[-0.03em] text-foreground" style={nameStyle(look.namestyle)}>{name.split(" ")[0] || "You"}</p>
       <p className="text-[13px] text-foreground-muted">{title} · Level {p.level}</p>

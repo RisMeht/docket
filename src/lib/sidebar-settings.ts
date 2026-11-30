@@ -7,6 +7,7 @@ export const SIDEBAR_PAGES = [
   { id: "friends", href: "/friends", label: "Friends", hint: "Buddy streaks and friend requests", icon: "groups" },
   { id: "grades", href: "/grades", label: "Grades", hint: "Scores and what-if grades", icon: "grades" },
   { id: "notes", href: "/notes", label: "Notes", hint: "Your own notes and ideas", icon: "notes" },
+  { id: "flashcards", href: "/flashcards", label: "Flashcards", hint: "Study decks for your classes", icon: "layers" },
   { id: "starred", href: "/starred", label: "Starred", hint: "Work you want to keep close", icon: "star" },
   { id: "missing", href: "/missing", label: "Missing", hint: "Past due and unfinished", icon: "alert" },
   { id: "upcoming", href: "/upcoming", label: "Upcoming", hint: "What is coming up next", icon: "calendar" },
