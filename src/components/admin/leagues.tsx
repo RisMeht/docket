@@ -24,7 +24,7 @@ export function LeaguesSection({ openUser }: { openUser: (id: string) => void })
   const { data, mutate } = useSWR<Data>("/api/admin/leagues", fetcher, { refreshInterval: 120_000 });
   const [tier, setTier] = useState<number | "all">("all");
   const [busy, setBusy] = useState<string | null>(null);
-  if (!data) return <div className="h-96 animate-pulse rounded-[20px] bg-overlay-hover" />;
+  if (!data) return <div className="h-96 lg-skeleton rounded-[20px] bg-overlay-hover" />;
   const setup = <LeagueSetup config={data.config} onSaved={() => void mutate()} />;
   if (!data.week || !data.boards.length) return <div className="flex flex-col gap-5">{setup}<Empty>Nobody is in a league yet. Leagues start once students with Rewards on use Docket this week.</Empty></div>;
 

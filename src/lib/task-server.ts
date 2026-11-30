@@ -30,6 +30,7 @@ export async function spawnNextRepeat(existing: Task, timezone: string): Promise
       reminderAt: existing.reminderAt ? new Date(existing.reminderAt.getTime() + shift) : null,
       repeat: existing.repeat,
       estimateMinutes: existing.estimateMinutes,
+      links: existing.links,
     },
   });
   await prisma.task.update({ where: { id: existing.id }, data: { repeat: null } });

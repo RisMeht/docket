@@ -49,9 +49,9 @@ function People({ list, metric, openUser }: { list: Rewards["topStreaks"]; metri
   );
 }
 
-export function RewardsSection({ openUser }: { openUser: (id: string) => void }) {
+export function RewardsSection({ openUser, go }: { openUser: (id: string) => void; go: (id: string) => void }) {
   const { data, mutate } = useSWR<Rewards>("/api/admin/rewards", fetcher, { revalidateOnFocus: false });
-  if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
+  if (!data) return <div className="h-64 lg-skeleton rounded-[20px] bg-overlay-hover" />;
   const a = data.adoption;
   return (
     <div className="flex flex-col gap-4">
@@ -61,8 +61,6 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
         <Kpi label="Average level" value={data.avgLevel.toFixed(1)} sub={`${data.totalXp.toLocaleString()} XP earned by this group`} tone="var(--accent)" />
         <Kpi label="Gems spent, net of gifts" value={a.spentXp.toLocaleString()} sub={`${data.questsDone} quests done today`} tone="var(--success)" />
       </div>
-
-      <GiftEveryone onDone={() => void mutate()} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Longest streaks right now">
@@ -123,14 +121,14 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
         </Card>
       </div>
 
-      <Card title={`Leagues${data.league.week ? ` · week of ${data.league.week}` : ""}`}>
+      <Card title={`Leagues${data.league.week ? ` · week of ${data.league.week}` : ""}`} action={<button onClick={() => go("leagues")} className="text-[12px] font-semibold text-accent hover:underline">Every league</button>}>
         {data.league.players === 0 ? (
           <Empty>No one is in a league yet.</Empty>
         ) : (
           <div className="grid gap-5 lg:grid-cols-2">
             <div>
               <p className="mb-2 text-[13px] text-foreground-muted">
-                <b className="text-foreground">{data.league.players}</b> players ({pct(data.league.players, a.on)} of students with Rewards on)
+                <b className="text-foreground">{data.league.players}</b> players ({pct(data.league.players, a.totalUsers)} of all students)
               </p>
               <ul className="flex flex-col gap-1.5">
                 {data.league.tiers.map((t) => (
@@ -146,7 +144,7 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
               </ul>
             </div>
             <ol className="flex flex-col divide-y divide-border">
-              {data.league.top.map((p, i) => (
+              {data.league.top.slice(0, 5).map((p, i) => (
                 <li key={p.userId}>
                   <button onClick={() => openUser(p.userId)} className="flex w-full items-center gap-3 py-2 text-left hover:bg-overlay-hover">
                     <span className="w-5 text-center text-[12px] font-semibold tabular-nums text-foreground-subtle">{i + 1}</span>
@@ -160,6 +158,8 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
           </div>
         )}
       </Card>
+
+      <GiftEveryone count={a.on} onDone={() => void mutate()} />
     </div>
   );
 }
@@ -168,7 +168,7 @@ type Features = { total: number; rows: { id: string; label: string; group: strin
 
 export function FeaturesSection() {
   const { data } = useSWR<Features>("/api/admin/features", fetcher, { revalidateOnFocus: false });
-  if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
+  if (!data) return <div className="h-64 lg-skeleton rounded-[20px] bg-overlay-hover" />;
   const groups = [...new Set(data.rows.map((r) => r.group))];
   return (
     <div className="flex flex-col gap-4">
@@ -236,7 +236,7 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
       setBusy(null);
     }
   }
-  if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
+  if (!data) return <div className="h-64 lg-skeleton rounded-[20px] bg-overlay-hover" />;
   const ogCount = data.guides.filter((g) => g.tier === "og").length;
 
   const Person = ({ u, sub, action }: { u: GuideRow; sub?: string; action: React.ReactNode }) => (
@@ -262,7 +262,7 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
       value={u.tier ?? ""}
       disabled={busy === u.id}
       onChange={(e) => void setTier(u, (e.target.value || null) as GuideTierId | null)}
-      className="h-8 shrink-0 rounded-full border border-border bg-surface px-2.5 text-[12px] font-semibold text-foreground outline-none disabled:opacity-50"
+      className="h-8 shrink-0 rounded-full border border-[var(--admin-line)] bg-[var(--ag-control)] px-2.5 text-[12px] font-semibold text-foreground outline-none disabled:opacity-50"
     >
       <option value="og" disabled={u.tier !== "og" && ogCount >= 3}>OG</option>
       <option value="guide">Guide</option>
@@ -387,13 +387,13 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
   );
 }
 
-function GiftEveryone({ onDone }: { onDone: () => void }) {
+function GiftEveryone({ count, onDone }: { count: number; onDone: () => void }) {
   const [gems, setGems] = useState("50");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   async function send() {
     const n = Number(gems);
-    if (!n || !window.confirm(`Give ${n} gems to every student with Rewards on?`)) return;
+    if (!n || !window.confirm(`Give ${n} gems each to all ${count} ${count === 1 ? "student" : "students"} with Rewards on? This can't be taken back in one step.`)) return;
     setBusy(true);
     try {
       const res = await fetch("/api/admin/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gems: n, note: note || undefined }) });
@@ -409,11 +409,11 @@ function GiftEveryone({ onDone }: { onDone: () => void }) {
     }
   }
   return (
-    <Card title="Gift everyone">
+    <Card title="Gift everyone" sub={`Goes to the ${count} ${count === 1 ? "student" : "students"} with Rewards on`}>
       <div className="flex flex-wrap items-center gap-2">
-        <input value={gems} onChange={(e) => setGems(e.target.value.replace(/[^0-9]/g, ""))} className="h-9 w-24 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] tabular-nums outline-none" aria-label="Gems each" />
+        <input value={gems} onChange={(e) => setGems(e.target.value.replace(/[^0-9]/g, ""))} className="h-9 w-24 rounded-[10px] border border-[var(--admin-line)] bg-[var(--ag-control)] px-2.5 text-[13px] tabular-nums outline-none" aria-label="Gems each" />
         <span className="text-[13px] text-foreground-muted">gems each</span>
-        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder="Why (shows in their notifications)" className="h-9 min-w-0 flex-1 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] outline-none" />
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder="Why (shows in their notifications)" className="h-9 min-w-0 flex-1 rounded-[10px] border border-[var(--admin-line)] bg-[var(--ag-control)] px-2.5 text-[13px] outline-none" />
         <button disabled={busy || !Number(gems)} onClick={() => void send()} className="h-9 rounded-full bg-foreground px-4 text-[13px] font-semibold text-background disabled:opacity-50">
           Send to everyone
         </button>
@@ -465,10 +465,10 @@ function PollCard({ poll, onDone }: { poll: Guides["poll"]; onDone: () => void }
   const clean = opts.map((o) => o.trim()).filter(Boolean);
   return (
     <Card title="Start a Guide Council vote">
-      <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={160} placeholder="What should Docket build next?" className="h-9 w-full rounded-[10px] border border-border bg-surface px-2.5 text-[13px] outline-none" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={160} placeholder="What should Docket build next?" className="h-9 w-full rounded-[10px] border border-[var(--admin-line)] bg-[var(--ag-control)] px-2.5 text-[13px] outline-none" />
       <div className="mt-2 flex flex-col gap-1.5">
         {opts.map((o, i) => (
-          <input key={i} value={o} onChange={(e) => setOpts((cur) => cur.map((x, j) => (j === i ? e.target.value : x)))} maxLength={80} placeholder={`Option ${i + 1}`} className="h-9 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] outline-none" />
+          <input key={i} value={o} onChange={(e) => setOpts((cur) => cur.map((x, j) => (j === i ? e.target.value : x)))} maxLength={80} placeholder={`Option ${i + 1}`} className="h-9 rounded-[10px] border border-[var(--admin-line)] bg-[var(--ag-control)] px-2.5 text-[13px] outline-none" />
         ))}
       </div>
       <div className="mt-2 flex gap-2">

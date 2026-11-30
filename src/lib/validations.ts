@@ -68,6 +68,10 @@ export const assignmentUpdateSchema = z
   })
   .strict();
 
+const taskLinkSchema = z.object({ id: z.string().max(40), url: z.string().trim().min(1).max(2000), title: z.string().trim().max(120).nullable().optional() });
+const taskLinksSchema = z.array(taskLinkSchema).max(20).nullable().optional();
+const taskStatusSchema = z.enum(["doing"]).nullable().optional();
+
 export const taskCreateSchema = z.object({
   title: z.string().trim().min(1).max(300),
   description: z.string().max(10_000).nullable().optional(),
@@ -80,6 +84,8 @@ export const taskCreateSchema = z.object({
   reminderAt: z.string().datetime().nullable().optional(),
   repeat: z.enum(["daily", "weekdays", "weekly", "biweekly", "monthly"]).nullable().optional(),
   estimateMinutes: z.number().int().min(1).max(24 * 60).nullable().optional(),
+  links: taskLinksSchema,
+  status: taskStatusSchema,
 });
 
 export const taskUpdateSchema = z
@@ -97,6 +103,8 @@ export const taskUpdateSchema = z
     repeat: z.enum(["daily", "weekdays", "weekly", "biweekly", "monthly"]).nullable().optional(),
     estimateMinutes: z.number().int().min(1).max(24 * 60).nullable().optional(),
     addFocusMinutes: z.number().int().min(1).max(600).optional(),
+    links: taskLinksSchema,
+    status: taskStatusSchema,
   })
   .strict();
 

@@ -17,12 +17,14 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionReceipt } from "@/components/assignment/submission-receipt";
 import { MediaRecorderPanel } from "@/components/assignment/media-recorder";
 import { uploadRecording } from "@/lib/upload-recording";
+import { acceptAttr, extensionAllowed, formatExtensions } from "@/lib/submission-types";
 
 export type DocketSubmitType = "online_upload" | "online_text_entry" | "online_url" | "media_recording";
+type Mode = DocketSubmitType;
 
-const TYPE_META: Record<DocketSubmitType, { short: string; icon: typeof Upload }> = {
-  online_upload: { short: "Files", icon: Upload },
-  online_text_entry: { short: "Write", icon: FileText },
+const TYPE_META: Record<Mode, { short: string; icon: (p: { className?: string }) => React.ReactNode }> = {
+  online_upload: { short: "Upload", icon: Upload },
+  online_text_entry: { short: "Write", icon: PenLine },
   online_url: { short: "Link", icon: Link2 },
   media_recording: { short: "Record", icon: Mic },
 };
@@ -246,15 +248,21 @@ function send(
 
 type Phase = "idle" | "uploading" | "sending" | "done";
 
-export function SubmitPanel({ assignment, onSubmitted }: { assignment: AssignmentDTO; onSubmitted?: () => void }) {
+export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { assignment: AssignmentDTO; allowedExtensions?: string[] | null; onSubmitted?: () => void }) {
   const supported = docketSubmitTypes(assignment.submissionTypes);
   const canUpload = supported.includes("online_upload");
   const canLink = supported.includes("online_url");
+  const exts = allowedExtensions?.length ? allowedExtensions : null;
+  // Photos can still be added when only PDFs are accepted: they're combined
+  // into one PDF before turning in.
+  const pdfAllowed = extensionAllowed("x.pdf", exts);
+  const photosAllowed = !exts || pdfAllowed || extensionAllowed("x.jpg", exts);
+  const modes: Mode[] = supported;
 
   // Drafts are restored on open and saved as you go, so closing the
   // assignment mid-sentence (or mid-upload) never loses anything.
   const [initial] = useState(() => loadDraft(assignment.id));
-  const [mode, setMode] = useState<DocketSubmitType | null>(
+  const [mode, setMode] = useState<Mode | null>(
     initial.mode && supported.includes(initial.mode as DocketSubmitType) ? (initial.mode as DocketSubmitType) : (supported[0] ?? null)
   );
   const [files, setFiles] = useState<File[]>([]);
@@ -335,8 +343,9 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const totalBytes = files.reduce((s, f) => s + f.size, 0);
   const link = linkKind(url);
   const busy = phase === "uploading" || phase === "sending";
+  const blockedFiles = exts ? files.filter((f) => !extensionAllowed(f.name, exts)) : [];
   const ready =
-    (mode === "online_upload" && files.length > 0) ||
+    (mode === "online_upload" && files.length > 0 && blockedFiles.length === 0) ||
     (mode === "online_text_entry" && words > 0) ||
     (mode === "online_url" && link !== null) ||
     (mode === "media_recording" && mediaFile !== null);
@@ -349,13 +358,18 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     setMode("online_upload");
     setError(null);
     const seen = new Set(latest.current.files.map(keyOf));
-    const fresh = incoming.filter((f) => {
+    const refused = incoming.filter((f) => !extensionAllowed(f.name, exts) && !((isImage(f) || isHeic(f)) && pdfAllowed));
+    if (refused.length) {
+      setError(`${refused.length === 1 ? refused[0].name : `${refused.length} of those files`} can't be turned in here. This assignment takes ${formatExtensions(exts)} files.`);
+    }
+    const fresh = incoming.filter((f) => !refused.includes(f)).filter((f) => {
       const k = keyOf(f);
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
     });
     if (!fresh.length) {
+      if (refused.length) return;
       toast(incoming.length === 1 ? "That file's already attached" : "Those files are already attached");
       return;
     }
@@ -580,7 +594,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const readyLabel =
     mode === "media_recording" ? mediaFile ? "Turn in recording" : "Add a recording to turn in" : mode === "online_upload"
       ? files.length
-          ? `Turn in ${files.length === 1 ? "1 file" : `${files.length} files`}`
+          ? blockedFiles.length ? `Make a PDF to turn in` : `Turn in ${files.length === 1 ? "1 file" : `${files.length} files`}`
           : "Add a file to turn in"
       : mode === "online_text_entry"
         ? words
@@ -597,25 +611,27 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   return (
     <div ref={panelRef} className="relative flex flex-col gap-3.5" style={phase === "done" ? { height: receiptHeight, minHeight: 156 } : undefined}>
       {phase === "done" ? (
-        <SubmissionReceipt kind={receipt?.kind ?? mode} detail={receipt?.detail ?? "Received by Canvas"} />
+        <SubmissionReceipt kind={receipt?.kind ?? "online_upload"} detail={receipt?.detail ?? "Received by Canvas"} />
       ) : (
       <>
-      {supported.length > 1 && (
+      {modes.length > 1 && (
         <SlidingSegment
           fill
+          itemClassName={modes.length >= 4 ? "!px-1.5" : undefined}
           value={mode}
           onChange={(m) => {
             if (sending.current) return;
             setMode(m);
             setError(null);
           }}
-          options={supported.map((t) => {
+          options={modes.map((t) => {
             const meta = TYPE_META[t];
             return {
               value: t,
               label: (
                 <>
-                  <meta.icon className="size-3.5 shrink-0" />
+                  {/* Four choices only fit the side column as words. */}
+                  {modes.length < 4 && <meta.icon className="size-3.5 shrink-0" />}
                   <span className="truncate">{meta.short}</span>
                 </>
               ),
@@ -648,17 +664,18 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                       <span className="hidden md:inline">
                         or <span className="font-semibold text-accent">choose files</span> · paste with ⌘V
                       </span>
-                      <span className="md:hidden">Photos, PDFs, documents</span>
+                      <span className="md:hidden">{exts ? `${formatExtensions(exts)} only` : "Photos, PDFs, documents"}</span>
                     </span>
+                    {exts && <span className="hidden text-[12px] font-medium text-foreground-subtle md:inline">{formatExtensions(exts)} files only</span>}
                   </button>
                   {/* Phones: snap a worksheet straight into the submission. */}
-                  <button
+                  {photosAllowed && <button
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
                     className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground md:hidden"
                   >
                     <Camera className="size-4 text-accent" /> Take a photo
-                  </button>
+                  </button>}
                 </>
               ) : (
                 <>
@@ -680,6 +697,12 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                       </motion.li>
                     </AnimatePresence>
                   </ul>
+                  {blockedFiles.length > 0 && (
+                    <p className="flex gap-1.5 px-1 text-[12px] leading-snug text-warning">
+                      <AlertCircle className="mt-px size-3.5 shrink-0" />
+                      This assignment takes {formatExtensions(exts)} files. {blockedFiles.some(isImage) && pdfAllowed ? "Turn your photos into a PDF first." : "Remove the ones that don't fit."}
+                    </p>
+                  )}
                   {imageFiles.length > 0 && (
                     <button
                       type="button"
@@ -710,6 +733,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
               <input
                 ref={fileInputRef}
                 type="file"
+                accept={exts ? [acceptAttr(exts), pdfAllowed ? "image/*" : null].filter(Boolean).join(",") : undefined}
                 multiple
                 className="hidden"
                 onChange={(e) => {

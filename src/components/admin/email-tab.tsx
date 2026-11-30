@@ -115,7 +115,7 @@ export function EmailTab() {
   return (
     <div className="flex flex-col gap-5">
       {history && !history.configured && (
-        <p className="rounded-[var(--radius-md)] border border-warning/30 bg-warning-soft px-3 py-2 text-[13px] text-foreground">
+        <p className="rounded-[14px] border border-warning/30 bg-warning-soft px-3 py-2 text-[13px] text-foreground">
           No email provider is set up on this server. Previews work, sending won&apos;t.
         </p>
       )}
@@ -133,8 +133,8 @@ export function EmailTab() {
                     if (SUGGESTED_SEGMENT[x.id]) setSegment(SUGGESTED_SEGMENT[x.id]);
                   }}
                   className={cn(
-                    "rounded-[var(--radius-md)] border p-3 text-left transition-colors",
-                    template === x.id ? "border-accent bg-accent-soft" : "border-border bg-surface hover:bg-overlay-hover"
+                    "rounded-[14px] border p-3 text-left transition-colors",
+                    template === x.id ? "border-accent bg-accent-soft" : "border-[var(--admin-line)] bg-[var(--ag-control)] hover:bg-overlay-hover"
                   )}
                 >
                   <p className={cn("text-[13px] font-semibold", template === x.id ? "text-accent" : "text-foreground")}>{x.label}</p>
@@ -153,7 +153,7 @@ export function EmailTab() {
                   onClick={() => setSegment(s.id)}
                   className={cn(
                     "rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors",
-                    segment === s.id ? "border-foreground bg-foreground text-background" : "border-border text-foreground-muted hover:text-foreground"
+                    segment === s.id ? "border-foreground bg-foreground text-background" : "border-[var(--admin-line)] text-foreground-muted hover:text-foreground"
                   )}
                 >
                   {s.label}
@@ -161,8 +161,8 @@ export function EmailTab() {
               ))}
             </div>
             {segment === "users" && (
-              <div className="mt-3 rounded-[var(--radius-md)] border border-border bg-surface">
-                <div className="relative border-b border-border p-2">
+              <div className="mt-3 rounded-[14px] border border-[var(--admin-line)] bg-[var(--ag-control)]">
+                <div className="relative border-b border-[var(--admin-line)] p-2">
                   <Search className="absolute left-4 top-1/2 size-3.5 -translate-y-1/2 text-foreground-subtle" />
                   <input
                     value={userQuery}
@@ -180,7 +180,7 @@ export function EmailTab() {
                         onClick={() => setPicked((cur) => { const n = new Set(cur); if (on) n.delete(u.id); else n.add(u.id); return n; })}
                         className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-overlay-hover"
                       >
-                        <span className={cn("flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-accent bg-accent text-accent-foreground" : "border-border-strong")}>
+                        <span className={cn("flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-accent bg-accent text-accent-foreground" : "border-[var(--admin-line)]")}>
                           {on && <Check className="size-3" />}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{u.name}</span>
@@ -189,7 +189,7 @@ export function EmailTab() {
                     );
                   })}
                 </div>
-                <p className="border-t border-border px-3 py-1.5 text-[12px] text-foreground-muted">{picked.size} selected</p>
+                <p className="border-t border-[var(--admin-line)] px-3 py-1.5 text-[12px] text-foreground-muted">{picked.size} selected</p>
               </div>
             )}
           </section>
@@ -235,7 +235,7 @@ export function EmailTab() {
             </section>
           )}
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--admin-line)] pt-4">
             <Button onClick={() => send(false)} disabled={busy !== null || !preview?.deliverable || (template === "custom" && !message)}>
               <Send /> {busy === "send" ? "Sending…" : `Send to ${preview?.deliverable ?? 0}`}
             </Button>
@@ -244,20 +244,20 @@ export function EmailTab() {
             </Button>
           </div>
           {preview && preview.missing?.length > 0 && (
-            <p className="rounded-[var(--radius-md)] border border-warning/30 bg-warning-soft px-3 py-2 text-[13px] text-foreground">
+            <p className="rounded-[14px] border border-warning/30 bg-warning-soft px-3 py-2 text-[13px] text-foreground">
               <b>No email on file yet:</b> {preview.missing.slice(0, 8).join(", ")}
               {preview.missing.length > 8 ? ` and ${preview.missing.length - 8} more` : ""}. These are Canvas sign-ins; Docket fills in their
               school email from Canvas on their next sync, or they can add one in Settings.
             </p>
           )}
           {results && (
-            <div className="rounded-[var(--radius-md)] border border-border bg-surface">
-              <p className="border-b border-border px-3 py-2 text-[13px] font-semibold text-foreground">
+            <div className="rounded-[14px] border border-[var(--admin-line)] bg-[var(--ag-control)]">
+              <p className="border-b border-[var(--admin-line)] px-3 py-2 text-[13px] font-semibold text-foreground">
                 Last send: {results.filter((r) => r.ok).length} handed to {history?.provider ?? "the provider"} · {results.filter((r) => !r.ok).length} not sent
               </p>
               <div className="max-h-56 overflow-y-auto">
                 {results.map((r, i) => (
-                  <div key={i} className="flex items-center gap-2 border-b border-border/60 px-3 py-1.5 text-[12px] last:border-0">
+                  <div key={i} className="flex items-center gap-2 border-b border-[var(--admin-line)] px-3 py-1.5 text-[12px] last:border-0">
                     <span className={cn("size-2 shrink-0 rounded-full", r.ok ? "bg-success" : "bg-danger")} />
                     <span className="min-w-0 flex-1 truncate text-foreground">{r.name || r.to}</span>
                     <span className="truncate text-foreground-subtle">{r.to ?? "—"}</span>
@@ -274,8 +274,8 @@ export function EmailTab() {
             <Label>Preview</Label>
             {preview && <span className="truncate text-[12px] text-foreground-subtle">as {preview.sampleName} would see it</span>}
           </div>
-          <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface">
-            <div className="border-b border-border px-4 py-2.5">
+          <div className="overflow-hidden rounded-[22px] border border-[var(--admin-line)] bg-[var(--ag-control)]">
+            <div className="border-b border-[var(--admin-line)] px-4 py-2.5">
               <p className="text-[11px] text-foreground-subtle">Subject</p>
               <p className="truncate text-[14px] font-semibold text-foreground">{preview?.subject || "…"}</p>
             </div>
@@ -286,10 +286,10 @@ export function EmailTab() {
 
       <section>
         <Label className="mb-2 block">Sent campaigns</Label>
-        <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-border bg-surface">
+        <div className="overflow-x-auto rounded-[22px] border border-[var(--admin-line)] bg-[var(--ag-control)]">
           <table className="w-full min-w-[560px] text-[13px]">
             <thead>
-              <tr className="border-b border-border text-left text-foreground-muted">
+              <tr className="border-b border-[var(--admin-line)] text-left text-foreground-muted">
                 <th className="px-3 py-2 font-medium">When</th>
                 <th className="px-3 py-2 font-medium">Email</th>
                 <th className="px-3 py-2 font-medium">Audience</th>
@@ -304,7 +304,7 @@ export function EmailTab() {
                 </tr>
               )}
               {history?.campaigns.map((c) => (
-                <tr key={c.id} className="border-b border-border/60 last:border-0">
+                <tr key={c.id} className="border-b border-[var(--admin-line)] last:border-0">
                   <td className="whitespace-nowrap px-3 py-2 text-foreground-muted">{new Date(c.createdAt).toLocaleString()}</td>
                   <td className="px-3 py-2 text-foreground">{c.subject}</td>
                   <td className="px-3 py-2 text-foreground-muted">{c.audience}</td>

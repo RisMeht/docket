@@ -79,13 +79,13 @@ export function WatchSection({ openUser }: { openUser: (id: string) => void }) {
       {/* The floor: who's here right now. Names and presence only, never which page. */}
       <Card title="On the floor">
         {!data ? (
-          <div className="h-24 animate-pulse rounded-[14px] bg-overlay-hover" />
+          <div className="h-24 lg-skeleton rounded-[14px] bg-overlay-hover" />
         ) : people.length === 0 ? (
           <Empty>Nobody has Docket open right now. The feed below shows what happened recently.</Empty>
         ) : (
           <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
             {people.map((p) => (
-              <div key={p.userId} className="flex flex-col gap-2 rounded-[16px] border border-border/70 p-3">
+              <div key={p.userId} className="flex flex-col gap-2 rounded-[16px] border border-[var(--admin-line)] p-3">
                 <div className="flex items-center gap-2.5">
                   <span className="relative">
                     <Initials name={p.name} className="size-9" />
@@ -129,7 +129,7 @@ export function WatchSection({ openUser }: { openUser: (id: string) => void }) {
           )}
         </div>
         {!data ? (
-          <div className="h-40 animate-pulse rounded-[14px] bg-overlay-hover" />
+          <div className="h-40 lg-skeleton rounded-[14px] bg-overlay-hover" />
         ) : feed.length === 0 ? (
           <Empty>Nothing in this window yet.</Empty>
         ) : (
@@ -168,9 +168,9 @@ function TodayPanel({ userId, onClose, openUser }: { userId: string; onClose: ()
   const { data } = useSWR<Today>(`/api/admin/watch?u=${userId}`, fetcher, { refreshInterval: 120_000 });
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[2px]" onClick={onClose}>
-      <aside onClick={(e) => e.stopPropagation()} className="admin-rail flex h-full w-full max-w-[480px] flex-col overflow-y-auto border-l border-border bg-background p-5 shadow-2xl">
+      <aside onClick={(e) => e.stopPropagation()} className="admin-rail flex h-full w-full max-w-[480px] flex-col overflow-y-auto border-l border-[var(--admin-line)] bg-background p-5 shadow-2xl">
         <header className="mb-4 flex items-center gap-3">
-          {data ? <Initials name={data.user.name} className="size-11 text-[14px]" /> : <span className="size-11 animate-pulse rounded-full bg-overlay-hover" />}
+          {data ? <Initials name={data.user.name} className="size-11 text-[14px]" /> : <span className="size-11 lg-skeleton rounded-full bg-overlay-hover" />}
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 text-[17px] font-semibold text-foreground">
               {data?.user.name ?? "Loading"}
@@ -182,7 +182,7 @@ function TodayPanel({ userId, onClose, openUser }: { userId: string; onClose: ()
           <button onClick={onClose} aria-label="Close" className="flex size-8 items-center justify-center rounded-full bg-overlay-hover"><X className="size-4" /></button>
         </header>
         {!data ? (
-          <div className="h-48 animate-pulse rounded-[18px] bg-overlay-hover" />
+          <div className="h-48 lg-skeleton rounded-[18px] bg-overlay-hover" />
         ) : (
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-3 gap-2">
@@ -191,7 +191,7 @@ function TodayPanel({ userId, onClose, openUser }: { userId: string; onClose: ()
                 { label: "Got done", value: data.today.done + data.today.submitted + data.today.tasksDone, sub: `${data.today.submitted} turned in` },
                 { label: "Assistant", value: data.today.ai, sub: "questions today" },
               ].map((s) => (
-                <div key={s.label} className="rounded-[14px] border border-border/70 p-3">
+                <div key={s.label} className="rounded-[14px] border border-[var(--admin-line)] p-3">
                   <p className="text-[11px] font-semibold text-foreground-subtle">{s.label}</p>
                   <p className="text-[22px] font-semibold tabular-nums text-foreground">{s.value}</p>
                   <p className="text-[11px] text-foreground-muted">{s.sub}</p>

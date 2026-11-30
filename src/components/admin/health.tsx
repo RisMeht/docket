@@ -21,7 +21,7 @@ function StudentList({ drill, onClose, openUser }: { drill: Drill | null; onClos
   return (
     <Dialog open={!!drill} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex max-h-[80dvh] max-w-lg flex-col gap-0 p-0">
-        <div className="border-b border-border px-5 pb-4 pt-5">
+        <div className="border-b border-[var(--admin-line)] px-5 pb-4 pt-5">
           <DialogTitle className="pr-8 text-[18px]">{drill?.title}</DialogTitle>
           <DialogDescription className="mt-1">{data ? `${data.students.length}${data.students.length === 200 ? "+" : ""} student${data.students.length === 1 ? "" : "s"} · tap one for their full profile` : "Loading…"}</DialogDescription>
         </div>
@@ -103,7 +103,7 @@ export function HealthSection({ go, openUser }: { go: (id: string) => void; open
   const open: Open = (key, title) => setDrill({ key, title });
   const { data, error } = useSWR<Insights>("/api/admin/insights", fetcher, { refreshInterval: 120_000, revalidateOnFocus: false });
   if (error) return <Empty>Couldn&apos;t load health right now.</Empty>;
-  if (!data) return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-28 animate-pulse rounded-[18px] bg-overlay-hover" />)}</div>;
+  if (!data) return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-28 lg-skeleton rounded-[18px] bg-overlay-hover" />)}</div>;
   const { funnel: f, canvas: c, coursework: w, reach: r } = data;
   const errors = c.states.error ?? 0;
   const runs = Object.values(c.runs24h).reduce((a, b) => a + b, 0);

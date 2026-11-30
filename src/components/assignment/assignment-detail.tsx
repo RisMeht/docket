@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { acceptsCanvasSubmission, canvasSubmissionWindow, hasCanvasSubmission, needsCanvasSubmission } from "@/lib/status";
-import { primarySubmissionType } from "@/lib/submission-types";
+import { acceptsSentence, primarySubmissionType } from "@/lib/submission-types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
@@ -469,7 +469,7 @@ export function AssignmentDetail({
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
                     <h3 className="text-[18px] font-semibold tracking-tight text-foreground">{alreadySubmitted ? "Submit again" : "Turn it in"}</h3>
-                    <p className="mt-0.5 text-[13px] text-foreground-subtle">Goes straight to Canvas · drafts save as you go</p>
+                    <p className="mt-0.5 text-[13px] leading-snug text-foreground-muted">{acceptsSentence(assignment.submissionTypes, live?.allowed_extensions) ?? "Goes straight to Canvas."}</p>
                     {!alreadySubmitted && currentSubmission.submissionStatus === "graded" && <p className="mt-2 text-[13px] leading-relaxed text-foreground-muted">Canvas has a grade, but no submission is recorded. You can still turn in your work here.</p>}
                     {!alreadySubmitted && assignment.completedOverride === true && <p className="mt-2 text-[13px] leading-relaxed text-foreground-muted">Marked done in Docket. No Canvas submission is recorded.</p>}
                   </div>
@@ -481,6 +481,7 @@ export function AssignmentDetail({
                 </div>
                 <SubmitPanel
                   assignment={assignment}
+                  allowedExtensions={live?.allowed_extensions ?? null}
                   onSubmitted={() => {
                     const refresh = () => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
                     if (alreadySubmitted) {
@@ -545,7 +546,7 @@ export function AssignmentDetail({
                   <div>
                     <p className="text-[15px] font-semibold tracking-tight text-foreground">Turn it in on Canvas</p>
                     <p className="mt-0.5 text-[13px] leading-snug text-foreground-muted">
-                      {submissionType ? `${submissionType.label}s happen on Canvas. ` : ""}It&apos;ll show as done here once you finish.
+                      {acceptsSentence(assignment.submissionTypes) ?? "Canvas handles this submission."} It&apos;ll show as done here once you finish.
                     </p>
                   </div>
                 </div>

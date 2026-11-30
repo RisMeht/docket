@@ -2,6 +2,7 @@
 
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
+import { DEFAULT_PREFS, normalizePrefs, type AdminPrefs } from "@/lib/admin-prefs";
 
 export interface AdminUserRow {
   id: string;
@@ -23,6 +24,7 @@ export interface AdminUserRow {
   activeDays30: number;
   streak: number;
   canvas: string | null;
+  canvasBroken: boolean;
   assignments: number;
   completed: number;
   tasks: number;
@@ -62,9 +64,32 @@ export interface Overview {
   tablesReady: boolean;
 }
 
-export function useAnalytics() {
-  return useSWR<Analytics>("/api/admin/analytics", fetcher, { refreshInterval: 120_000 });
+export function useAnalytics(enabled = true) {
+  return useSWR<Analytics>(enabled ? "/api/admin/analytics" : null, fetcher, { refreshInterval: 120_000 });
 }
 export function useOverview() {
   return useSWR<Overview>("/api/admin/overview", fetcher, { refreshInterval: 120_000 });
+}
+
+export interface Pulse { live: number; openFeedback: number; unreadReplies: number; scheduled: number }
+/** Badges and the online dot in the admin chrome. Cheap counts only. */
+export function usePulse() {
+  return useSWR<Pulse>("/api/admin/pulse", fetcher, { refreshInterval: 120_000 });
+}
+
+/** The admin's saved layout. `save` updates the screen first, then the server. */
+export function usePrefs() {
+  const swr = useSWR<{ prefs: AdminPrefs }>("/api/admin/prefs", fetcher, { revalidateOnFocus: false });
+  const prefs = swr.data ? normalizePrefs(swr.data.prefs) : DEFAULT_PREFS;
+  const save = async (next: AdminPrefs) => {
+    await swr.mutate(
+      async () => {
+        const res = await fetch("/api/admin/prefs", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) });
+        if (!res.ok) throw new Error("save failed");
+        return (await res.json()) as { prefs: AdminPrefs };
+      },
+      { optimisticData: { prefs: next }, rollbackOnError: true, revalidate: false }
+    ).catch(() => {});
+  };
+  return { prefs, save, loaded: !!swr.data };
 }
