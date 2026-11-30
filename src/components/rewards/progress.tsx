@@ -1,38 +1,32 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import useSWR from "swr";
+import { useState } from "react";
 import { DateTime } from "luxon";
 import { motion } from "framer-motion";
-import { Check, ChevronRight, Gift, UserPlus } from "@/components/icons";
+import { Check, ChevronRight, Gift } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion/animated-number";
-import { Crystal, Flame, Gem, LeagueBadge, Medal, tierFor } from "@/components/rewards/art";
+import { Crystal, Flame, Gem } from "@/components/rewards/art";
 import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { Fluent } from "@/components/rewards/fluent";
 import { Cane } from "@/components/rewards/holiday-tab";
-import { RewardAvatar } from "@/components/rewards/parts";
 import { ArtFit } from "@/components/rewards/item-art";
 import { Bar, QuestRing, hoursLeft, type Go } from "@/components/rewards/home";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { useLeague } from "@/lib/use-league";
-import { useInviteGems } from "@/lib/use-invite-gems";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { useMe } from "@/lib/hooks";
-import { fetcher } from "@/lib/types";
-import { LEAGUES, RULES } from "@/lib/rewards/engine";
+import { openUi } from "@/lib/ui-bus";
+import { RULES } from "@/lib/rewards/engine";
 import { itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { giftGems, giftPieces } from "@/lib/rewards/gifts";
 import { HOLIDAY } from "@/lib/rewards/holiday";
-import type { FriendsOverview } from "@/lib/friends";
 import type { useRewards } from "@/lib/use-rewards";
 import { CALM_EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /*
  * Progress: how you're doing, as one calm scroll, the way Apple Fitness
- * shows a day. Today's quests first, then your streak and the season, then
- * the people you're doing it with, then what you're close to earning. Each
- * card says what it is in a line and opens its own page with "See all".
+ * shows a day: your level, then today's quests beside your streak. That's all it
+ * is. The league, friends and awards each have their own place in Rewards.
  */
 
 type R = ReturnType<typeof useRewards>;
@@ -68,9 +62,11 @@ export function ProgressPage({ r, go, name }: { r: R; go: Go; name: string }) {
     <div className="flex flex-col gap-4">
       <Level r={r} go={go} />
 
+      {/* Today's quests beside the streak they keep alive. */}
+      <div className="grid gap-4 @min-[50rem]/rw:grid-cols-2">
       {/* Today: the only thing that resets every day. */}
-      <Section title={left === 0 ? `All done today${first ? `, ${first}` : ""}` : `${left} ${left === 1 ? "quest" : "quests"} left today`} detail={<>{left === 0 ? `You got the +${RULES.allQuestsXp} bonus.` : `Finish all three for +${RULES.allQuestsXp} more.`} <span className="whitespace-nowrap">New ones in {hoursLeft().toLowerCase()}.</span></>}>
-        <ul className="grid gap-1.5 @min-[50rem]/rw:grid-cols-3">
+      <Section className="h-full" title={left === 0 ? `All done today${first ? `, ${first}` : ""}` : `${left} ${left === 1 ? "quest" : "quests"} left today`} detail={<>{left === 0 ? `You got the +${RULES.allQuestsXp} bonus.` : `Finish all three for +${RULES.allQuestsXp} more.`} <span className="whitespace-nowrap">New ones in {hoursLeft().toLowerCase()}.</span></>}>
+        <ul className="grid gap-1.5">
           {p.quests.map((q, i) => (
             <motion.li key={q.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: CALM_EASE, delay: 0.05 * i }} className="rw-quest flex items-center gap-3.5 px-3 py-2.5">
               <QuestRing value={q.progress} done={q.done} size={40} />
@@ -83,13 +79,8 @@ export function ProgressPage({ r, go, name }: { r: R; go: Go; name: string }) {
           ))}
         </ul>
       </Section>
-
-      <div className="grid gap-4 @min-[44rem]/rw:grid-cols-2">
         <Streak r={r} />
-        <People go={go} />
       </div>
-
-      <Awards r={r} go={go} />
 
       {r.holiday && <Holidays r={r} go={go} />}
     </div>
@@ -129,7 +120,7 @@ function Level({ r, go }: { r: R; go: Go }) {
             <Gift className="size-[18px]" /> Open your level {waiting[0]} gift{waiting.length > 1 ? ` (${waiting.length})` : ""}
           </button>
         ) : (
-          <button type="button" onClick={() => go("style")} className="rw-btn rw-btn-ghost h-11 shrink-0 px-5 text-[15px] max-[520px]:w-full">Style</button>
+          <button type="button" onClick={() => go("history")} className="rw-btn rw-btn-ghost h-11 shrink-0 px-5 text-[15px] max-[520px]:w-full">XP history</button>
         )}
       </div>
       <GiftDialog r={r} userId={userId} level={open} shownLevel={shown ?? null} onClose={() => setOpen(null)} go={go} />
@@ -153,7 +144,9 @@ function GiftDialog({ r, userId, level, shownLevel, onClose, go }: { r: R; userI
     try {
       if (await r.openGift(lv, item, item ? `${piece?.name} is yours` : `+${gems} gems`)) {
         onClose();
-        if (item) go("style");
+        // Glows and effects are worn in Customize; everything else in Style.
+        if (item && piece && ["glow", "effect", "sound", "theme"].includes(piece.kind)) openUi("effects");
+        else if (item) go("style");
       }
     } finally {
       setBusy(false);
@@ -235,90 +228,6 @@ function Streak({ r }: { r: R }) {
         <button type="button" disabled={busy || r.balance < (freeze?.price ?? 0)} onClick={() => void getFreeze()} className="rw-btn rw-btn-ghost mt-3 h-10 w-full text-[14px]">
           <Crystal className="size-4" /> Get a freeze <span className="flex items-center gap-0.5 tabular-nums text-foreground-muted"><Gem className="size-3.5" />{freeze?.price}</span>
         </button>
-      )}
-    </Section>
-  );
-}
-
-// ------------------------------------------------------------ people
-
-/** Friends and the weekly league, in one list: who's ahead this week, with
- * your buddy streak beside each friend. */
-function People({ go }: { go: Go }) {
-  const { league, join, isLoading } = useLeague(true);
-  const { data } = useSWR<FriendsOverview>("/api/friends", fetcher, { revalidateOnFocus: false, dedupingInterval: 60_000 });
-  const gems = useInviteGems().gems;
-  const buddy = useMemo(() => new Map((data?.friends ?? []).map((f) => [f.name, f.buddy.streak])), [data]);
-  const rows = useMemo(() => {
-    if (!league?.joined) return [];
-    const top = league.standings.slice(0, 3);
-    const you = league.standings.find((s) => s.you);
-    return you && !top.includes(you) ? [...top, you] : top;
-  }, [league]);
-  const days = league?.endsAt ? Math.max(0, Math.ceil(DateTime.fromISO(league.endsAt).diff(DateTime.now(), "days").days)) : null;
-  const friends = data?.friends.length ?? 0;
-  const asks = data?.incoming.length ?? 0;
-  return (
-    <Section
-      title="Friends"
-      detail={league?.joined ? `This week's ${league.tierName} League${days != null ? `, ends in ${days} ${days === 1 ? "day" : "days"}` : ""}. Top ${league.up || 3} move up.` : `Planning is easier together. You both get ${gems} gems when a friend joins.`}
-    >
-      {isLoading && !league ? (
-        <div className="h-32 animate-pulse rounded-[14px] bg-overlay-hover" />
-      ) : league?.joined ? (
-        <ol className="flex flex-col">
-          {rows.map((s, i) => (
-            <li key={s.rank + s.name} className={cn("flex items-center gap-3 rounded-[12px] px-2 py-2", s.you && "bg-accent-soft", i > 0 && !s.you && "rw-sep")}>
-              <span className={cn("w-5 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
-              <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className="size-8 text-[12px]" />
-              <span className={cn("min-w-0 flex-1 truncate text-[14px] font-semibold", s.you ? "text-accent" : "text-foreground")}>{s.you ? "You" : s.name}</span>
-              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-muted">{s.xp.toLocaleString()} XP</span>
-              {!s.you && (buddy.get(s.name) ?? 0) > 0 && <span className="flex w-9 shrink-0 items-center justify-end gap-0.5 text-[13px] font-semibold tabular-nums text-[#ea580c]" title="Buddy streak"><Flame state="lit" className="h-3.5 w-2.5" />{buddy.get(s.name)}</span>}
-            </li>
-          ))}
-          {rows.length === 0 && <li className="px-2 py-3 text-[14px] text-foreground-muted">Finish something this week to climb.</li>}
-        </ol>
-      ) : (
-        <div className="flex flex-1 flex-col items-center gap-3 py-2 text-center">
-          <LeagueBadge from={LEAGUES[2].from} to={LEAGUES[2].to} size={52} />
-          <button type="button" onClick={() => void join()} className="rw-btn rw-btn-ghost h-10 w-full text-[14px]">Join this week&apos;s league</button>
-        </div>
-      )}
-      <div className="mt-auto flex gap-2 pt-3">
-        <button type="button" onClick={() => go("invite")} className="rw-btn rw-btn-ghost relative h-10 flex-1 text-[14px]">
-          <UserPlus className="size-4" weight="bold" /> {friends ? "Friends" : "Add a friend"}
-          {asks > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-foreground">{asks}</span>}
-        </button>
-        {league?.joined && <button type="button" onClick={() => go("league")} className="rw-btn rw-btn-ghost h-10 flex-1 text-[14px]">See everyone</button>}
-      </div>
-    </Section>
-  );
-}
-
-// ------------------------------------------------------------ awards
-
-function Awards({ r, go }: { r: R; go: Go }) {
-  const p = r.progress!;
-  const earned = p.badges.filter((b) => b.earned).length;
-  const close = useMemo(() => p.badges.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal).slice(0, 4), [p.badges]);
-  return (
-    <Section title="Awards" detail={`${earned} of ${p.badges.length} earned. Each one pays gems. These are the closest.`} onMore={() => go("badges")}>
-      {close.length ? (
-        <ul className="grid grid-cols-2 gap-2 @min-[44rem]/rw:grid-cols-4">
-          {close.map((b) => (
-            <li key={b.id}>
-              <button type="button" onClick={() => go("badges")} className="rw-quest flex h-full w-full items-center gap-3 px-3 py-3 text-left max-[400px]:flex-col max-[400px]:items-start">
-                <Medal id={b.id} tier={tierFor(b.bonus)} earned={false} progress={b.value / b.goal} size={44} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-semibold text-foreground">{b.name}</span>
-                  <span className="flex items-center gap-1 text-[12px] tabular-nums text-foreground-muted">{Math.max(0, b.goal - b.value)} to go · <Gem className="size-3" />{b.bonus}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-[14px] text-foreground-muted">You&apos;ve earned every award there is.</p>
       )}
     </Section>
   );

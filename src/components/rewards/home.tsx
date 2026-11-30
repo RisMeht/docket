@@ -83,18 +83,6 @@ export function QuestRing({ value, done, size = 40 }: { value: number; done: boo
 }
 
 /** The small print at the bottom of the rail. */
-export function RailFooter({ openHow, openPrefs, turnOff, go }: { openHow: () => void; openPrefs: () => void; turnOff: () => void; go: Go }) {
-  const link = "hover-surface rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-foreground-muted hover:text-foreground";
-  return (
-    <nav aria-label="Rewards help" className="glass rw-card flex flex-wrap justify-center gap-0.5 p-1.5">
-      <button type="button" onClick={openHow} className={link}>How XP works</button>
-      <button type="button" onClick={openPrefs} className={link}>Settings</button>
-      <button type="button" onClick={() => go("guide")} className={link}>Docket Guides</button>
-      <button type="button" onClick={turnOff} className={link}>Turn off Rewards</button>
-    </nav>
-  );
-}
-
 export function RushBanner({ r }: { r: R }) {
   const now = Date.now();
   const active = (r.prefs.boosts ?? []).find((b) => Date.parse(b.end) > now);
