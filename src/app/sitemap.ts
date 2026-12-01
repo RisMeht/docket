@@ -1,22 +1,27 @@
 import type { MetadataRoute } from "next";
+import { GUIDES } from "@/components/marketing/guide-page";
+import { ARTICLES } from "@/lib/resources";
+import { SITE } from "@/lib/seo";
+
+// Dates are when a page's content last changed, not "now": a lastModified
+// that moves on every crawl teaches Google to ignore it.
+const GUIDE_DATES: Record<string, string> = {
+  "/canvas-planner": "2026-11-07", "/canvas-google-calendar": "2026-11-07", "/canvas-themes": "2026-11-07",
+  "/canvas-grade-calculator": "2026-11-07", "/canvas-reminders": "2026-11-07", "/canvas-to-do-list": "2026-11-10",
+  "/canvas-calendar": "2026-11-10", "/homework-planner": "2026-11-10", "/mystudylife-alternative": "2026-11-10",
+  "/canvas-student-app-alternative": "2026-11-10",
+};
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://docketplanner.me";
+  const at = (d: string) => new Date(`${d}T12:00:00Z`);
   return [
-    { url: base, lastModified: new Date(), changeFrequency: "weekly", priority: 1 },
-    { url: `${base}/canvas-planner`, lastModified: new Date("2026-11-07"), changeFrequency: "monthly", priority: 0.9 },
-    { url: `${base}/canvas-google-calendar`, lastModified: new Date("2026-11-07"), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/canvas-themes`, lastModified: new Date("2026-11-07"), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/canvas-grade-calculator`, lastModified: new Date("2026-11-07"), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/canvas-reminders`, lastModified: new Date("2026-11-07"), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/canvas-to-do-list`, lastModified: new Date("2026-11-10"), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/canvas-calendar`, lastModified: new Date("2026-11-10"), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/homework-planner`, lastModified: new Date("2026-11-10"), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/mystudylife-alternative`, lastModified: new Date("2026-11-10"), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/canvas-student-app-alternative`, lastModified: new Date("2026-11-10"), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/signup`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/login`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${base}/privacy`, lastModified: new Date("2026-10-13"), changeFrequency: "yearly", priority: 0.3 },
-    { url: `${base}/terms`, lastModified: new Date("2026-10-13"), changeFrequency: "yearly", priority: 0.3 },
+    { url: SITE, lastModified: at("2026-12-01"), changeFrequency: "weekly", priority: 1 },
+    ...GUIDES.map((g) => ({ url: `${SITE}${g.href}`, lastModified: at(GUIDE_DATES[g.href] ?? "2026-12-01"), changeFrequency: "monthly" as const, priority: g.href === "/canvas-planner" ? 0.9 : 0.8 })),
+    { url: `${SITE}/resources`, lastModified: at("2026-12-01"), changeFrequency: "weekly", priority: 0.8 },
+    ...ARTICLES.map((a) => ({ url: `${SITE}/resources/${a.slug}`, lastModified: at(a.updated ?? a.published), changeFrequency: "monthly" as const, priority: 0.7 })),
+    { url: `${SITE}/creators`, lastModified: at("2026-12-01"), changeFrequency: "monthly", priority: 0.4 },
+    { url: `${SITE}/signup`, lastModified: at("2026-12-01"), changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE}/privacy`, lastModified: at("2026-10-13"), changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE}/terms`, lastModified: at("2026-10-13"), changeFrequency: "yearly", priority: 0.3 },
   ];
 }

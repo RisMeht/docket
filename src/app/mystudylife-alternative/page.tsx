@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { GuidePage } from "@/components/marketing/guide-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "A MyStudyLife alternative that fills itself from Canvas",
   description: "Looking for a MyStudyLife, myHomework or Power Planner alternative? Docket is a free student planner that brings in your homework from Canvas, so you never type it in.",
-  alternates: { canonical: "/mystudylife-alternative" },
-};
+  path: "/mystudylife-alternative",
+});
 
 export default function MyStudyLifeAlternativePage() {
   return (

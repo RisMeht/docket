@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { GuidePage } from "@/components/marketing/guide-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "See every Canvas assignment in one to-do list",
   description: "Stop clicking into each class. Docket puts every Canvas assignment from every class in one to-do list, soonest first, and lets you check things off. Free for students.",
-  alternates: { canonical: "/canvas-to-do-list" },
-};
+  path: "/canvas-to-do-list",
+});
 
 export default function CanvasToDoListPage() {
   return (

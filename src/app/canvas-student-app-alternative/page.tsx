@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { GuidePage } from "@/components/marketing/guide-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "A Canvas Student app alternative built around your week",
   description: "Want more than the Canvas Student app? Docket shows every class's work in one week, with turn-in, what-if grades, reminders and your own tasks. Free, on any device.",
-  alternates: { canonical: "/canvas-student-app-alternative" },
-};
+  path: "/canvas-student-app-alternative",
+});
 
 export default function CanvasStudentAppAlternativePage() {
   return (

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { GuidePage } from "@/components/marketing/guide-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Canvas assignment reminders on your phone",
   description: "Get a heads-up before Canvas assignments are due, plus new grades, announcements and teacher messages, as notifications on your phone or computer. Free.",
-  alternates: { canonical: "/canvas-reminders" },
-};
+  path: "/canvas-reminders",
+});
 
 export default function CanvasRemindersPage() {
   return (

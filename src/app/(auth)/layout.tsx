@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { DocketWordmark } from "@/components/logo";
 import { AuthEntrance } from "@/components/motion/auth-entrance";
 import { AuthShowcase } from "@/components/auth/auth-showcase";
+import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
 
 /** Split like Linear's and Framer's: the form on the left, Docket on the right. */
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -17,6 +18,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
       <AuthShowcase />
+      <MarketingAnalytics />
     </div>
   );
 }
