@@ -408,9 +408,11 @@ export async function applyAction(userId: string, timezone: string, action: Acti
       const item = itemById(id);
       const kindOk = item && SLOT_KIND[action.slot] === item.kind;
       if (!item || !kindOk) return { ok: false, error: "Can't equip that there" };
-      if (item.kind === "title" && item.badge) {
+      // Award pieces (titles, and anything the admin set to be earned) are
+      // yours once the award is.
+      if (item.badge && item.price === 0 && !stored.unlocked.includes(id)) {
         const p = await serverProgress(userId, timezone, stored);
-        if (!p.badges.find((b) => b.id === item.badge)?.earned) return { ok: false, error: "Earn the badge first" };
+        if (!p.badges.find((b) => b.id === item.badge)?.earned) return { ok: false, error: "Earn the award first" };
       } else if (!stored.unlocked.includes(id)) return { ok: false, error: "Unlock it first" };
     }
     if (action.slot === "pet") {

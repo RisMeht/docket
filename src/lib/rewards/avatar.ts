@@ -86,7 +86,7 @@ export const DEFAULT_AVATAR: AvatarConfig = {
 
 /* ---------------------------------------------------------- backdrops */
 
-export type Backdrop = { from: string; to: string; dots?: string; dark?: boolean };
+export type Backdrop = { from: string; to: string; dots?: string; dark?: boolean; image?: string };
 /** Docket's backdrops: a soft gradient, and for some a quiet pattern. */
 export const BACKDROPS: Record<string, Backdrop> = {
   sky: { from: "#e3eeff", to: "#bcd3ff" },
@@ -112,13 +112,9 @@ export const BACKDROPS: Record<string, Backdrop> = {
   "aa-bg-library": { from: "#fff3dc", to: "#f0c27a", dots: "#ffffff" },
   "aa-bg-field": { from: "#e4f9d9", to: "#8fd47a", dots: "#ffffff" },
 };
-/** Admin-made backdrops (two colors each), filled in by shop-config. */
-export const CUSTOM_BACKDROPS: Record<string, [string, string]> = {};
-export function backdropOf(id: string): Backdrop {
-  const c = CUSTOM_BACKDROPS[id];
-  if (c) return { from: c[0], to: c[1] };
-  return BACKDROPS[id] ?? BACKDROPS.sky;
-}
+/** Admin-made backdrops (two colors, or an uploaded picture), filled in by shop-config. */
+export const CUSTOM_BACKDROPS: Record<string, Backdrop> = {};
+export const backdropOf = (id: string): Backdrop => CUSTOM_BACKDROPS[id] ?? BACKDROPS[id] ?? BACKDROPS.sky;
 
 /* ------------------------------------------------- item id -> drawing */
 

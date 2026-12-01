@@ -11,10 +11,13 @@
 import { BANNERS, NAME_STYLES, PRICE_TIERS, RARITIES, SHOP, tierPrice, type Rarity, type ShopItem } from "@/lib/rewards/catalog";
 import { CUSTOM_COLLECTIONS, type Collection, type CollectionKind } from "@/lib/rewards/shop";
 import { CUSTOM_BACKDROPS } from "@/lib/rewards/avatar";
+import { BADGES } from "@/lib/rewards/engine";
 
-export type ItemOverride = { price?: number; rarity?: Rarity; starts?: string | null; ends?: string | null; hidden?: boolean; collection?: string | null };
+/** `badge`: earned with that award instead of sold. */
+export type ItemOverride = { price?: number; rarity?: Rarity; starts?: string | null; ends?: string | null; hidden?: boolean; collection?: string | null; badge?: string | null };
 export type CustomKind = "banner" | "namestyle" | "backdrop";
-export type CustomItem = { id: string; kind: CustomKind; name: string; desc: string; price: number; rarity: Rarity; colors: string[]; draft: boolean; starts?: string | null; ends?: string | null };
+/** `image`: an uploaded picture (see /api/shop/asset), drawn instead of the colors. `badge`: earned with that award instead of sold. */
+export type CustomItem = { id: string; kind: CustomKind; name: string; desc: string; price: number; rarity: Rarity; colors: string[]; draft: boolean; starts?: string | null; ends?: string | null; image?: string | null; badge?: string | null };
 export type CustomCollection = { id: string; name: string; tagline: string; kind: Exclude<CollectionKind, "earned">; color: string; color2: string; starts?: string | null; ends?: string | null; items: string[]; draft: boolean };
 export type ShopConfig = { overrides: Record<string, ItemOverride>; items: CustomItem[]; collections: CustomCollection[] };
 export const EMPTY_SHOP_CONFIG: ShopConfig = { overrides: {}, items: [], collections: [] };
@@ -22,6 +25,9 @@ export const EMPTY_SHOP_CONFIG: ShopConfig = { overrides: {}, items: [], collect
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const HEX = /^#[0-9a-f]{6}$/i;
+/** Where uploaded pictures are served from. */
+export const ASSET = /^\/api\/shop\/asset\/[a-z0-9]{8,24}$/;
+const BADGE_IDS = new Set(BADGES.map((b) => b.id));
 const clean = (s: unknown, max: number) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const day = (s: unknown) => (typeof s === "string" && DAY.test(s) ? s : null);
 
@@ -38,6 +44,7 @@ export function normalizeShopConfig(raw: unknown): ShopConfig {
     if (o.ends !== undefined) v.ends = day(o.ends);
     if (typeof o.hidden === "boolean") v.hidden = o.hidden;
     if (o.collection !== undefined) v.collection = typeof o.collection === "string" ? clean(o.collection, 40) || null : null;
+    if (o.badge !== undefined) v.badge = typeof o.badge === "string" && BADGE_IDS.has(o.badge) ? o.badge : null;
     if (Object.keys(v).length) overrides[clean(id, 60)] = v;
   }
   const items: CustomItem[] = (Array.isArray(r.items) ? r.items : []).slice(0, 200).flatMap((i) => {
@@ -45,7 +52,7 @@ export function normalizeShopConfig(raw: unknown): ShopConfig {
     const colors = (Array.isArray(i.colors) ? i.colors : []).filter((c) => typeof c === "string" && HEX.test(c)).slice(0, 4);
     const id = clean(i.id, 40);
     if (!/^cx-[a-z0-9-]{2,36}$/.test(id) || colors.length < 2 || !clean(i.name, 40)) return [];
-    return [{ id, kind: i.kind, name: clean(i.name, 40), desc: clean(i.desc, 90), price: (PRICE_TIERS as readonly number[]).includes(i.price) ? i.price : 300, rarity: RARITIES.includes(i.rarity) ? i.rarity : "rare", colors, draft: i.draft !== false, starts: day(i.starts), ends: day(i.ends) }];
+    return [{ id, kind: i.kind, name: clean(i.name, 40), desc: clean(i.desc, 90), price: (PRICE_TIERS as readonly number[]).includes(i.price) ? i.price : 300, rarity: RARITIES.includes(i.rarity) ? i.rarity : "rare", colors, draft: i.draft !== false, starts: day(i.starts), ends: day(i.ends), image: typeof i.image === "string" && ASSET.test(i.image) ? i.image : null, badge: typeof i.badge === "string" && BADGE_IDS.has(i.badge) ? i.badge : null }];
   });
   const collections: CustomCollection[] = (Array.isArray(r.collections) ? r.collections : []).slice(0, 40).flatMap((c) => {
     const id = clean(c?.id, 40);
@@ -57,7 +64,7 @@ export function normalizeShopConfig(raw: unknown): ShopConfig {
 }
 
 /** The art each kind of custom piece gets. */
-export const customBanner = (c: string[]) => `linear-gradient(120deg, ${c.join(", ")})`;
+export const customBanner = (c: string[], image?: string | null) => (image ? `url("${image}") center / cover no-repeat, linear-gradient(120deg, ${c.join(", ")})` : `linear-gradient(120deg, ${c.join(", ")})`);
 export const customName = (c: string[]) => `linear-gradient(90deg, ${c.join(", ")})`;
 
 export function customToItem(c: CustomItem): ShopItem {
@@ -67,7 +74,8 @@ export function customToItem(c: CustomItem): ShopItem {
     ...(c.kind === "backdrop" ? { part: "bg" as const } : {}),
     name: c.name,
     desc: c.desc,
-    price: tierPrice(c.price),
+    price: c.badge ? 0 : tierPrice(c.price),
+    ...(c.badge ? { badge: c.badge } : {}),
     rarity: c.rarity,
     colors: c.colors,
     draft: c.draft,
@@ -81,7 +89,7 @@ export function customToItem(c: CustomItem): ShopItem {
 
 // The catalog's own values, so a changed or removed override can go back.
 const base = new Map<string, Partial<ShopItem>>();
-const KEYS = ["price", "rarity", "starts", "ends", "hidden", "collection"] as const;
+const KEYS = ["price", "rarity", "starts", "ends", "hidden", "collection", "badge"] as const;
 let applied = "";
 /** An item's own catalog value, before any admin override. */
 export function catalogValue<K extends (typeof KEYS)[number]>(item: ShopItem, k: K): ShopItem[K] {
@@ -111,9 +119,9 @@ export function applyShopConfig(cfg: ShopConfig, opts: { admin?: boolean } = {})
   for (const c of cfg.items) {
     if (c.draft && !opts.admin) continue;
     SHOP.push(customToItem(c));
-    if (c.kind === "banner") BANNERS[c.id] = customBanner(c.colors);
+    if (c.kind === "banner") BANNERS[c.id] = customBanner(c.colors, c.image);
     if (c.kind === "namestyle") NAME_STYLES[c.id] = customName(c.colors);
-    if (c.kind === "backdrop") CUSTOM_BACKDROPS[c.id] = [c.colors[0], c.colors[1]];
+    if (c.kind === "backdrop") CUSTOM_BACKDROPS[c.id] = { from: c.colors[0], to: c.colors[1], image: c.image ?? undefined };
   }
   // 3. Overrides.
   for (const [id, o] of Object.entries(cfg.overrides)) {
@@ -121,6 +129,11 @@ export function applyShopConfig(cfg: ShopConfig, opts: { admin?: boolean } = {})
     if (!item) continue;
     if (!base.has(id)) base.set(id, Object.fromEntries(KEYS.map((k) => [k, item[k]])));
     if (o.price !== undefined && item.price > 0) item.price = o.price;
+    // Earned with an award instead of sold, or (null) back on sale at its price.
+    if (o.badge) {
+      item.price = 0;
+      item.badge = o.badge;
+    }
     if (o.rarity) item.rarity = o.rarity;
     if (o.starts !== undefined) {
       if (o.starts) item.starts = o.starts;

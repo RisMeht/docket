@@ -27,7 +27,7 @@ function options(a: AvatarConfig) {
     top: top === "bald" ? [] : [top],
     topProbability: top === "bald" ? 0 : 100,
     hairColor: [hex(a.hairColor)],
-    hatColor: [hex(covering ? a.hatColor : a.hatColor)],
+    hatColor: [hex(a.hatColor)],
     accessories: a.glasses ? [artValue(a.glasses)] : [],
     accessoriesProbability: a.glasses ? 100 : 0,
     accessoriesColor: [hex(a.glassesColor)],
@@ -81,7 +81,7 @@ export function AvatarArt({ config, className, round = false, bust = false, focu
       role="img"
       aria-label="Avatar"
       className={cn("relative block overflow-hidden", round && "rounded-full", className)}
-      style={plain ? undefined : { background: `radial-gradient(120% 90% at 30% 15%, rgba(255,255,255,.55), transparent 55%), linear-gradient(160deg, ${bd.from}, ${bd.to})` }}
+      style={plain ? undefined : { background: bd.image ? `url("${bd.image}") center / cover no-repeat, ${bd.from}` : `radial-gradient(120% 90% at 30% 15%, rgba(255,255,255,.55), transparent 55%), linear-gradient(160deg, ${bd.from}, ${bd.to})` }}
     >
       {!plain && bd.dots && <span aria-hidden className="sx-bd-dots absolute inset-0" style={{ ["--dot" as string]: bd.dots }} />}
       <span aria-hidden className="absolute inset-0 [&>svg]:size-full" style={{ transform: frame, transformOrigin: "50% 100%" }} dangerouslySetInnerHTML={{ __html: svg }} />

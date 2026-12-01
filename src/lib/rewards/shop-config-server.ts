@@ -65,3 +65,22 @@ export async function readPopular(): Promise<string[]> {
   popular = { at: Date.now(), ids };
   return ids;
 }
+
+/* Uploaded pictures, one row each in the same table ("shop-asset:<id>"),
+   stored as a data URL. Small (under 400 KB) and few, so this stays cheap. */
+const assetTable = () => prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "LeagueSetting" ("key" TEXT PRIMARY KEY, "value" TEXT NOT NULL, "updatedAt" TEXT NOT NULL)`);
+export async function saveShopAsset(type: string, bytes: Buffer): Promise<string> {
+  await assetTable();
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => (b % 36).toString(36)).join("") + Date.now().toString(36);
+  await prisma.$executeRawUnsafe(`INSERT INTO "LeagueSetting" ("key","value","updatedAt") VALUES (${ph(1)},${ph(2)},${ph(3)})`, `shop-asset:${id}`, `data:${type};base64,${bytes.toString("base64")}`, new Date().toISOString());
+  return `/api/shop/asset/${id}`;
+}
+export async function readShopAsset(id: string): Promise<{ type: string; bytes: Buffer } | null> {
+  try {
+    const r = await prisma.$queryRawUnsafe<{ value: string }[]>(`SELECT "value" FROM "LeagueSetting" WHERE "key" = ${ph(1)}`, `shop-asset:${id}`);
+    const m = r[0] && /^data:([^;]+);base64,(.+)$/.exec(r[0].value);
+    return m ? { type: m[1], bytes: Buffer.from(m[2], "base64") } : null;
+  } catch {
+    return null;
+  }
+}

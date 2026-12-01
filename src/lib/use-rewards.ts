@@ -189,8 +189,9 @@ export function useRewards() {
     },
     owns: (id: string) => {
       if (state?.unlocked.includes(id)) return true;
-      const i = id.startsWith("aa-") ? itemById(id) : null;
-      return !!i && earnedPiece(i, earn);
+      // Earned pieces (an award, or classwork) are yours once you've done it.
+      const i = itemById(id);
+      return !!i && i.price === 0 && earnedPiece(i, earn);
     },
     earn,
     /** Your avatar (null until you make one) and whether it's your picture. */
