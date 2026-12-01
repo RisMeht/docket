@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { GuidePage } from "@/components/marketing/guide-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Canvas themes, dark mode and backgrounds",
   description: "Make Canvas look like yours: Docket shows your Canvas classes and assignments with dark mode, painted backgrounds, glass and your own colors. Free.",
-  alternates: { canonical: "/canvas-themes" },
-};
+  path: "/canvas-themes",
+});
 
 export default function CanvasThemesPage() {
   return (

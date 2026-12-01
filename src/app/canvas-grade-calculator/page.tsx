@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { GuidePage } from "@/components/marketing/guide-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Canvas grade calculator with what-if scores",
   description: "See every Canvas class grade in one place and try what-if scores to find out what you need on the next test. Free for students.",
-  alternates: { canonical: "/canvas-grade-calculator" },
-};
+  path: "/canvas-grade-calculator",
+});
 
 export default function CanvasGradeCalculatorPage() {
   return (

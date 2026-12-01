@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { GuidePage } from "@/components/marketing/guide-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Canvas assignments in Google Calendar",
   description: "Put every Canvas due date in Google Calendar (or Apple or Outlook) automatically, and see your other calendars in Docket next to your assignments.",
-  alternates: { canonical: "/canvas-google-calendar" },
-};
+  path: "/canvas-google-calendar",
+});
 
 export default function CanvasGoogleCalendarPage() {
   return (
