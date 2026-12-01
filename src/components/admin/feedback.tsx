@@ -7,7 +7,7 @@ import { Bug, Lightbulb, MessageSquare, Reply, Search, Star, Trash2, AlertTriang
 import { Card, Chip, Empty, Kpi, Segmented, timeAgo } from "@/components/admin/ui";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { AREAS, AREA_LABELS, SEVERITY_LABELS, STATUSES, deviceLine, isClosed, sortFeedback, type FeedbackTone, type Area, type DeviceInfo, type FeedbackKind, type FeedbackStatus, type Severity } from "@/lib/feedback";
+import { AREAS, AREA_LABELS, SEVERITY_LABELS, STATUSES, deviceLine, isClosed, sortFeedback, wishTone, type FeedbackTone, type Area, type DeviceInfo, type FeedbackKind, type FeedbackStatus, type Severity } from "@/lib/feedback";
 
 /*
  * Feedback, for the owner: one inbox of bug reports, ideas and notes with
@@ -285,7 +285,7 @@ export function ReviewsCard() {
   if (data.count === 0) return <Empty>No ratings yet. Send a rating check-in from Broadcasts and the answers land here.</Empty>;
   const list = data.reviews.filter((r) => filter == null || r.stars === filter);
   const top = Math.max(1, ...data.spread);
-  const wishes = data.reviews.filter((r) => r.wish);
+  const wishes = data.reviews.filter((r) => r.wish && wishTone(r.wish) === "want");
   return (
     <div className="flex flex-col gap-4">
       <Card title="Ratings" action={<span className="text-[12px] text-foreground-subtle">{data.count} {data.count === 1 ? "answer" : "answers"}</span>}>
@@ -344,7 +344,7 @@ export function ReviewsCard() {
               {(r.comment || r.wish) ? (
                 <div className="flex flex-col gap-1.5">
                   {r.comment && <Parts text={r.comment} fallback={r.stars >= 4 ? "like" : "note"} />}
-                  {r.wish && <Part tone="want" text={r.wish} />}
+                  {r.wish && <Part tone={wishTone(r.wish)} text={r.wish} />}
                 </div>
               ) : (
                 <p className="text-[12px] italic text-foreground-subtle">No comment</p>
@@ -419,7 +419,7 @@ async function copyAll(reports: Report[], rv: ReviewsData | undefined) {
   for (const r of rv?.reviews ?? []) {
     lines.push(`## RATING ${r.stars}/5 · ${r.createdAt.slice(0, 10)}`);
     for (const p of sortFeedback(r.comment, r.stars >= 4 ? "like" : "note")) lines.push(`${TAG[p.tone]}: ${p.text}`);
-    if (r.wish) lines.push(`WANTS: ${r.wish}`);
+    if (r.wish) lines.push(`${TAG[wishTone(r.wish)]}: ${r.wish}`);
     lines.push("");
   }
   try {

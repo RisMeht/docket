@@ -216,3 +216,20 @@ export function sortFeedback(text: string | null | undefined, fallback: Feedback
   }
   return parts;
 }
+
+const JUNK = /^(yay|yes|no|nope|none|nothing|n\/?a|idk|ok|okay|lol|name one feature|i haven'?t tried it( yet)?|not sure|.)$/i;
+const PRAISE_WISH = /\b(simplicity|simple|organi[sz]ation|organi[sz]ed|design|everything|all of it)\b/i;
+
+/** The rating pop-up used to ask for "one feature you'd love", and many students
+ * answer with something they already love ("the today page", "better than
+ * canvas"). Read the wish on its own terms: a request, praise, a problem,
+ * or a throwaway answer. */
+export function wishTone(wish: string | null | undefined): FeedbackTone {
+  const w = (wish ?? "").trim().replace(/[.!?]+$/, "");
+  if (w.length < 3 || JUNK.test(w) || /(.)\1{3,}|[bcdfghjklmnpqrstvwxz]{5,}/i.test(w)) return "note";
+  if (/\bbetter than\b/i.test(w)) return "like";
+  if (WANT.test(w) || /^(better|more|a|an|some|study|dark)\b/i.test(w)) return "want";
+  if (LIKE.test(w) || PRAISE_WISH.test(w) || /^the\b/i.test(w)) return "like";
+  if (PROBLEM.test(w) || /\b(suck|sucks|bad|hate)\b/i.test(w)) return "problem";
+  return "want";
+}
