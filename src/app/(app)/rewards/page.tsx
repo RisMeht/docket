@@ -18,7 +18,8 @@ import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { HowXp } from "@/components/rewards/home";
 import { ProgressPage } from "@/components/rewards/progress";
-import { Style, type StyleSection } from "@/components/rewards/style";
+import { Style, STYLE_LEGACY, type StyleSection } from "@/components/rewards/style";
+import type { Department } from "@/lib/rewards/shop";
 import { ArtWearerProvider } from "@/components/rewards/item-art";
 import "@/styles/rewards.css";
 import { PageHeading } from "@/components/page-heading";
@@ -56,14 +57,20 @@ const TABS = new Set<string>([...Object.values(PLACE_TAB), ...PAGES.map((p) => p
 /** Where Back goes from each page. */
 const BACK: Partial<Record<Tab, { tab: Tab; label: string }>> = { refer: { tab: "invite", label: "Friends" } };
 /** Old addresses from Rewards 1 and 2. */
-const LEGACY: Record<string, { tab: Tab; section?: StyleSection }> = {
-  shop: { tab: "style" }, avatar: { tab: "style", section: "avatar" }, browse: { tab: "style" }, sets: { tab: "style" }, useful: { tab: "overview" },
-  profile: { tab: "style", section: "profile" }, me: { tab: "style", section: "profile" }, locker: { tab: "style", section: "profile" },
+const LEGACY: Record<string, { tab: Tab; section?: string }> = {
+  shop: { tab: "style", section: "shop" }, avatar: { tab: "style", section: "avatar" }, browse: { tab: "style", section: "shop" }, sets: { tab: "style", section: "shop" }, useful: { tab: "overview" },
+  profile: { tab: "style", section: "profile" }, me: { tab: "style", section: "profile" }, locker: { tab: "style", section: "collection" }, collection: { tab: "style", section: "collection" },
   workspace: { tab: "style", section: "docket" }, celebrate: { tab: "style", section: "docket" }, background: { tab: "style", section: "docket" }, effects: { tab: "style", section: "docket" }, themes: { tab: "style", section: "docket" },
-  pet: { tab: "style", section: "companion" }, market: { tab: "style", section: "profile" },
+  pet: { tab: "style", section: "companion" }, market: { tab: "style", section: "shop" },
   pass: { tab: "overview" }, compete: { tab: "league" }, friends: { tab: "invite" }, awards: { tab: "badges" }, quests: { tab: "overview" },
 };
-const SECTIONS = new Set<StyleSection>(["avatar", "profile", "docket", "companion"]);
+const SECTIONS = new Set<string>(["shop", "avatar", "collection"]);
+/** A Style address (?s=), old or new, as a view and a department. */
+function styleTarget(s: string | null | undefined): { section: StyleSection; dept?: Department } {
+  if (s && SECTIONS.has(s)) return { section: s as StyleSection };
+  if (s && STYLE_LEGACY[s]) return STYLE_LEGACY[s];
+  return { section: "shop" };
+}
 type R = ReturnType<typeof useRewards>;
 const helpLink = "flex h-9 items-center rounded-full px-2.5 text-[14px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground";
 const EASE = CALM_EASE;
@@ -76,13 +83,13 @@ function Rewards() {
   const asked = params.get("tab") ?? "overview";
   const legacy = LEGACY[asked];
   const wanted: Tab = legacy?.tab ?? (TABS.has(asked) ? (asked as Tab) : "overview");
-  const askedSection = params.get("s") as StyleSection | null;
-  const section: StyleSection = askedSection && SECTIONS.has(askedSection) ? askedSection : legacy?.section ?? "avatar";
+  const target = styleTarget(params.get("s") ?? legacy?.section);
+  const section = target.section;
   const tab: Tab = !r.holiday && wanted === "advent" ? "overview" : wanted;
   const page = PAGES.find((p) => p.tab === tab) ?? null;
   const place: Place = tab === "style" ? "style" : tab === "league" ? "league" : tab === "invite" || tab === "refer" ? "friends" : tab === "badges" ? "awards" : tab === "guide" ? "guide" : "progress";
   const back = page ? BACK[page.tab] ?? { tab: "overview" as Tab, label: "Progress" } : null;
-  const go = (value: string, s?: StyleSection) => {
+  const go = (value: string, s?: string) => {
     const t: Tab = LEGACY[value]?.tab ?? (TABS.has(value) ? (value as Tab) : "overview");
     const sec = s ?? LEGACY[value]?.section;
     const q = new URLSearchParams();
@@ -193,7 +200,7 @@ function Rewards() {
         <ArtWearerProvider value={{ name, avatar: r.avatar, streak: r.progress.streak }}>
         <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
           {tab === "overview" && <ProgressPage r={r} go={go} name={name} />}
-          {tab === "style" && <Style r={r} name={name} initials={initials} section={section} onSection={setSection} />}
+          {tab === "style" && <Style key={target.dept ?? "all"} r={r} name={name} initials={initials} section={section} onSection={setSection} dept={target.dept} />}
           {tab === "advent" && r.holiday && <HolidayHero r={r} initials={initials} />}
           {tab === "advent" && r.holiday && <Advent r={r} />}
           {tab === "badges" && <Badges r={r} />}

@@ -102,7 +102,7 @@ function Level({ r, go }: { r: R; go: Go }) {
   return (
     <section className="glass rw-card relative overflow-hidden p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <button type="button" onClick={() => go("style")} aria-label="Open Style" className="group relative size-16 shrink-0 overflow-hidden rounded-full bg-[var(--lg-fill-well)] shadow-[inset_0_0_0_.5px_var(--lg-hairline)]">
+        <button type="button" onClick={() => go("avatar")} aria-label="Open Style" className="group relative size-16 shrink-0 overflow-hidden rounded-full bg-[var(--lg-fill-well)] shadow-[inset_0_0_0_.5px_var(--lg-hairline)]">
           <AvatarArt config={r.avatar} bust className={cn("size-full transition-transform duration-500 group-hover:scale-[1.05]", !r.avatar && "opacity-60 grayscale")} />
         </button>
         <div className="min-w-[200px] flex-1">

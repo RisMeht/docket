@@ -9,7 +9,8 @@ import { adventDoors, canes as canesFor, holidayDaysLeft, holidayGems, holidayOn
 import { giftsWaiting } from "@/lib/rewards/gifts";
 import { holidayPreviewHost } from "@/lib/holiday-preview-client";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
-import { earnedPiece, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
+import { earnedPiece, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx, type SavedLook } from "@/lib/rewards/avatar";
+import { applyShopConfig, type ShopConfig } from "@/lib/rewards/shop-config";
 import { companionGems, logPet, moodFor, perkFor, perkLevel, perkLine, stageFor } from "@/lib/rewards/pets";
 import { PETS, DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
 
@@ -25,7 +26,7 @@ export interface RewardsState {
   celebratedLevel: number;
 }
 
-type Payload = { state: RewardsState | null; shared: boolean };
+type Payload = { state: RewardsState | null; shared: boolean; shop?: ShopConfig };
 
 async function post(body: unknown) {
   const res = await fetch("/api/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -59,6 +60,9 @@ export function useRewards() {
   const minute = useMinute();
   const state = data?.state ?? null;
   const shared = data?.shared ?? false;
+  // The admin's Shop setup (prices, windows, new pieces and collections),
+  // layered onto the catalog before anything below reads it.
+  if (data?.shop) applyShopConfig(data.shop);
   const started = useRef(false);
 
   // First open: start counting now and keep the theme they already use.
@@ -194,9 +198,17 @@ export function useRewards() {
     avatarPic: state?.prefs.avatarPic !== false && !!state?.prefs.avatar,
     saveAvatar: (avatar: AvatarConfig, pic?: boolean) => {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, avatar, ...(pic === undefined ? {} : { avatarPic: pic }) } }));
-      return run({ type: "avatar", avatar, ...(pic === undefined ? {} : { pic }) }, "Avatar saved");
+      return run({ type: "avatar", avatar, ...(pic === undefined ? {} : { pic }) });
     },
-    setAvatarPic: (pic: boolean) => {
+    /** Saved looks (up to six whole outfits). */
+    looks: state?.prefs.looks ?? [],
+    saveLooks: (looks: SavedLook[], ok?: string) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, looks } }));
+      return run({ type: "looks", looks }, ok);
+    },
+    /** Shop config loaded for this session (admin-made pieces included). */
+    shopVersion: data?.shop ? JSON.stringify(data.shop).length : 0,
+        setAvatarPic: (pic: boolean) => {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, avatarPic: pic } }));
       return run({ type: "prefs", prefs: { avatarPic: pic } });
     },
