@@ -177,3 +177,42 @@ export function topWishes(wishes: string[], limit = 8): { word: string; count: n
 
 /** Days a new account gets before a required rating pop-up can show. */
 export const RATE_GRACE_DAYS = 3;
+
+/*
+ * Praise or request? Students often write both in one note ("love the
+ * calendar, wish it had a week view"). sortFeedback splits a note into
+ * sentences (and on "but" / "however") and tags each one, so the admin
+ * view can show what they like apart from what they want changed.
+ */
+export type FeedbackTone = "like" | "want" | "problem" | "note";
+export type FeedbackPart = { tone: FeedbackTone; text: string };
+
+const WANT = /\b(wish|would (love|like|be|help)|i'?d (love|like)|it'?d be|could (you|we|there|it)|can (you|we|there|it)|should|please|pls|plz|add(ing)?|i want|want(ed)? (to|a|an|it|the)|need(s|ed)?|make it|maybe|option (to|for)|ability|let (me|us)|allow|hope|feature|improve|better if|instead of|more (options|customi[sz]ation|themes|colors|items)|integrat|sync with)\b/i;
+const PROBLEM = /\b(bug|broken|break|doesn'?t|does not|didn'?t|can'?t|cannot|won'?t|isn'?t|aren'?t|crash|glitch|error|slow|lag|laggy|wrong|stuck|freez|not (working|good|great|helpful|loading|showing)|confus|hard to|annoying|missing|disappear|fail)/i;
+const LIKE = /\b(love|loving|like|liked|great|awesome|amazing|nice|good|helpful|cool|best|thank|thanks|perfect|clean|beautiful|pretty|easy|useful|fun|smooth|enjoy|fantastic|excellent|goat|fire|slay|better than)\b/i;
+
+export function toneOf(sentence: string): FeedbackTone | null {
+  if (WANT.test(sentence)) return "want";
+  if (PROBLEM.test(sentence)) return "problem";
+  if (LIKE.test(sentence)) return "like";
+  return null;
+}
+
+/** Splits a note into praise, requests and problems. Untagged sentences
+ * join the part before them, or take `fallback` when they come first. */
+export function sortFeedback(text: string | null | undefined, fallback: FeedbackTone = "note"): FeedbackPart[] {
+  const t = (text ?? "").trim();
+  if (!t) return [];
+  const pieces = t
+    .split(/(?<=[.!?])\s+|\n+|\s*[,;]?\s+(?=(?:but|however|although|though|except)\b)/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const parts: FeedbackPart[] = [];
+  for (const p of pieces) {
+    const tone = toneOf(p) ?? parts[parts.length - 1]?.tone ?? fallback;
+    const last = parts[parts.length - 1];
+    if (last && last.tone === tone) last.text += " " + p;
+    else parts.push({ tone, text: p });
+  }
+  return parts;
+}

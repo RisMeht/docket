@@ -47,3 +47,20 @@ describe("broadcast ideas", () => {
     expect(ideas.map((i) => i.template)).toEqual(["holidays", "finals"]);
   });
 });
+
+describe("sortFeedback", () => {
+  it("splits praise from a request in one sentence", async () => {
+    const { sortFeedback } = await import("@/lib/feedback");
+    expect(sortFeedback("I love the calendar but I wish it had a week view")).toEqual([
+      { tone: "like", text: "I love the calendar" },
+      { tone: "want", text: "but I wish it had a week view" },
+    ]);
+  });
+  it("tags problems, joins untagged sentences, and uses the fallback", async () => {
+    const { sortFeedback } = await import("@/lib/feedback");
+    expect(sortFeedback("Grades page is slow. It takes forever. Great app!").map((p) => p.tone)).toEqual(["problem", "like"]);
+    expect(sortFeedback("Dark mode toggle in the top bar", "want")).toEqual([{ tone: "want", text: "Dark mode toggle in the top bar" }]);
+    expect(sortFeedback("I would like a widget").map((p) => p.tone)).toEqual(["want"]);
+    expect(sortFeedback("")).toEqual([]);
+  });
+});
