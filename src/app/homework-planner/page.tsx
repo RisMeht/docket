@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { GuidePage } from "@/components/marketing/guide-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "A free homework planner for students",
   description: "Docket is a free homework planner that fills itself in from Canvas: every assignment, due date and grade, plus your own tasks and reminders. No ads.",
-  alternates: { canonical: "/homework-planner" },
-};
+  path: "/homework-planner",
+});
 
 export default function HomeworkPlannerPage() {
   return (
