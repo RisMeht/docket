@@ -46,6 +46,23 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.0",
+    date: "2026-12-01",
+    title: "Make it yours",
+    summary: "Style is rebuilt into a Shop, a Collection and an editor, with friendly new characters you build piece by piece.",
+    highlights: [
+      { icon: "rewards", title: "New characters", text: "Build your character from hair, faces, glasses, beards and backdrops, and try any piece on before you get it." },
+      { icon: "sparkles", title: "A real Shop", text: "One catalog with a sidebar that follows you, a bigger search, and every frame, banner, flame, sound and effect redrawn." },
+      { icon: "layers", title: "Glass pop-ups", text: "Menus, sheets and notices use the same Liquid Glass as the rest of Docket." },
+    ],
+    items: [
+      "Rewards > Style has three places: Shop, Collection and Edit look.",
+      "Your character fills its circle, centered, with the whole hairstyle in view.",
+      "Pieces you earn show how to earn them instead of a price.",
+      "Pieces from the old avatars were refunded in full.",
+    ],
+  },
+  {
     version: "3.3.0",
     date: "2026-11-30",
     title: "Easier to find your way",
