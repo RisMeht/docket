@@ -109,7 +109,7 @@ function EffectsTab({ rewards }: { rewards: ReturnType<typeof useRewards> }) {
   if (!rewards.progress || !rewards.state) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
   return (
     <div className="rw-root @container/rw">
-      <Style r={rewards} name={name} initials={initials} section="docket" onSection={() => {}} embedded />
+      <Style r={rewards} name={name} initials={initials} section="locker" onSection={() => {}} embedded />
     </div>
   );
 }

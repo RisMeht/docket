@@ -1,7 +1,6 @@
 "use client";
-import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
-import { Fluent, USEFUL_ART } from "@/components/rewards/fluent";
-import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
+import { AvatarArt, bustFor, withPiece } from "@/components/rewards/avatar-art";
+import { Fluent, SOUND_ART, USEFUL_ART } from "@/components/rewards/fluent";
 
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { AvatarConfig } from "@/lib/rewards/avatar";
@@ -72,12 +71,14 @@ export const ArtWearerProvider = ArtWearerContext.Provider;
  * so twenty effects no longer look like twenty identical green ticks. */
 function EffectStill({ id, px }: { id: string; px: number }) {
   const look = fxLook(id);
-  const n = 14;
-  const parts = Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2 + (i % 2 ? 0.12 : -0.08);
-    const d = 30 + ((i * 7) % 3) * 6;
-    return { x: 50 + Math.cos(a) * d, y: 50 + Math.sin(a) * d, c: look.colors[i % look.colors.length], s: 3.4 + ((i * 5) % 4) * 0.9, r: (a * 180) / Math.PI };
-  });
+  // Two rings, mid-burst: a dense inner one and a wider, smaller outer one.
+  const ring = (n: number, d: number, size: number, off: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2 + off + (i % 2 ? 0.1 : -0.06);
+      const dd = d + ((i * 7) % 3) * 3.5;
+      return { x: 50 + Math.cos(a) * dd, y: 50 + Math.sin(a) * dd, c: look.colors[(i + Math.round(off * 3)) % look.colors.length], s: size + ((i * 5) % 4) * 0.7, r: (a * 180) / Math.PI };
+    });
+  const parts = [...ring(10, 25, 3.6, 0.2), ...ring(16, 38, 2.6, 0)];
   const mark = (p: (typeof parts)[number], i: number) => {
     switch (look.shape) {
       case "star":
@@ -98,16 +99,34 @@ function EffectStill({ id, px }: { id: string; px: number }) {
   };
   return (
     <svg viewBox="0 0 100 100" width={px} height={px} aria-hidden className="art-fx overflow-visible">
-      {look.ring && <circle cx="50" cy="50" r="27" fill="none" stroke={look.ring} strokeOpacity={0.45} strokeWidth={1.5} />}
+      <defs>
+        <radialGradient id={`fxh-${id}`}><stop offset="0" stopColor={look.colors[0]} stopOpacity="0.45" /><stop offset="1" stopColor={look.colors[0]} stopOpacity="0" /></radialGradient>
+        <linearGradient id={`fxc-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4ade80" /><stop offset="1" stopColor="#16a34a" /></linearGradient>
+      </defs>
+      <circle cx="50" cy="50" r="46" fill={`url(#fxh-${id})`} />
+      {look.ring && <circle cx="50" cy="50" r="31" fill="none" stroke={look.ring} strokeOpacity={0.5} strokeWidth={1.4} strokeDasharray="2 3" />}
       <g className="art-fx-burst">{parts.map(mark)}</g>
-      <circle cx="50" cy="50" r="15" fill="var(--success, #22c55e)" />
-      <path d="M43.5 50.5 L48 55 L57 45.5" fill="none" stroke="#fff" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="50" cy="50" r="16" fill={`url(#fxc-${id})`} stroke="#fff" strokeOpacity="0.9" strokeWidth="1.6" />
+      <path d="M43 50.5 L48 55.5 L57.5 45.5" fill="none" stroke="#fff" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-/** A still of a sound: a little waveform of its own shape. */
+/** A still of a sound: what makes it, on a soft disc in its rarity color,
+ * with a little waveform under it. */
 function SoundStill({ id, px }: { id: string; px: number }) {
+  const art = SOUND_ART[id];
+  if (!art) return <SoundWave id={id} px={px} />;
+  return (
+    <span aria-hidden className="art-sound relative grid place-items-center" style={{ width: px, height: px }}>
+      <span className="absolute inset-[6%] rounded-full" style={{ background: "radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--rar) 34%, transparent), color-mix(in srgb, var(--rar) 10%, transparent) 70%)" }} />
+      <Fluent name={art} className="relative size-[66%] drop-shadow-[0_8px_12px_rgba(0,0,0,0.25)]" />
+    </span>
+  );
+}
+
+/** The fallback: a little waveform of its own shape. */
+function SoundWave({ id, px }: { id: string; px: number }) {
   const seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const bars = Array.from({ length: 9 }, (_, i) => {
     const h = Math.imul(seed ^ (i * 2654435761), 1103515245) >>> 0;
@@ -130,6 +149,8 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
   const z = S[size];
   const me = useContext(ArtWearerContext);
   const first = me.name.split(" ")[0] || "You";
+  // Pieces drawn on you use your initials when the caller didn't pass them.
+  const ini = initials !== "?" ? initials : me.name.split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
   if (still && (item.kind === "effect" || item.kind === "sound")) {
     const px = size === "lg" ? 150 : size === "md" ? 96 : 40;
     return item.kind === "effect" ? <EffectStill id={item.id} px={px} /> : <SoundStill id={item.id} px={px} />;
@@ -137,14 +158,13 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
   switch (item.kind) {
     case "avatar": {
       // The piece on a plain avatar, so you see exactly what you'd wear.
-      const part = item.part ?? "hat";
-      const config = { ...DEFAULT_AVATAR, bg: part === "bg" ? item.id : "sky", [part]: item.id, ...(part === "hair" ? { hat: null } : {}) };
-      return <span className={cn("block overflow-hidden rounded-[22%]", z.avatar)}><AvatarArt config={config} bust={bustFor(part, item.id)} className="size-full" /></span>;
+      const part = item.part ?? "head";
+      return <span className={cn("block overflow-hidden rounded-[22%]", z.avatar)}><AvatarArt config={withPiece(me.avatar, part, item.id)} bust={bustFor(part)} className="size-full" /></span>;
     }
     case "icon":
       return <span className={cn("block", z.icon)}><IconTile id={item.id} /></span>;
     case "frame":
-      return <RewardAvatar initials={initials} icon={icon} frame={item.id} avatar={me.avatar} className={size === "lg" ? "size-32" : size === "md" ? "size-[84px]" : z.avatar} />;
+      return <RewardAvatar initials={ini} icon={icon} frame={item.id} avatar={me.avatar} className={size === "lg" ? "size-32" : size === "md" ? "size-[84px]" : z.avatar} />;
     case "flame":
       return (
         <span className="relative inline-flex items-end" style={flameVars(item.id)}>
@@ -158,9 +178,12 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
       return <TryEffect id={item.id} size={size} />;
     case "sound":
       return (
-        <button type="button" onClick={(e) => { e.stopPropagation(); playRewardSound(item.id); }} aria-label={`Play ${item.name}`} className={cn("relative z-[2] grid place-items-center rounded-full bg-[var(--rar)] text-white shadow-md transition-transform active:scale-90", z.play)}>
-          <Play className="size-1/2" weight="bold" />
-        </button>
+        <span className="relative inline-grid place-items-center">
+          <SoundStill id={item.id} px={size === "lg" ? 150 : size === "md" ? 96 : 40} />
+          <button type="button" onClick={(e) => { e.stopPropagation(); playRewardSound(item.id); }} aria-label={`Play ${item.name}`} className={cn("absolute -bottom-1 -right-1 z-[2] grid place-items-center rounded-full bg-[var(--rar)] text-white shadow-md transition-transform active:scale-90", size === "lg" ? "size-12" : "size-8")}>
+            <Play className="size-1/2" weight="bold" />
+          </button>
+        </span>
       );
     case "title":
       return (
@@ -173,8 +196,14 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
       return <span className="absolute inset-0 block rounded-[inherit] bg-cover bg-center" style={{ backgroundImage: `url(${sceneAsset(item.id.replace("scene-", ""), theme)})` }} />;
     case "banner":
       return (
-        <span className="absolute inset-0 block rounded-[inherit]" style={{ background: BANNERS[item.id] }}>
-          <span className={cn("absolute bottom-2 left-3 font-semibold", z.text, DARK_BANNERS.has(item.id) ? "text-white" : "text-black/75")}>{initials}</span>
+        <span className="absolute inset-0 block overflow-hidden rounded-[inherit]" style={{ background: BANNERS[item.id] }}>
+          {/* A little profile on it, so you see it the way friends will. */}
+          <span className={cn("absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t px-3 pb-2.5 pt-6", DARK_BANNERS.has(item.id) ? "from-black/30 to-transparent" : "from-white/45 to-transparent")}>
+            <span className={cn("block shrink-0 overflow-hidden rounded-full shadow-[0_0_0_2px_rgba(255,255,255,.9),0_4px_10px_-4px_rgba(0,0,0,.4)]", size === "lg" ? "size-14" : size === "md" ? "size-9" : "size-6")}>
+              {me.avatar ? <AvatarArt config={me.avatar} round className="size-full" /> : <span className="grid size-full place-items-center bg-white/80 text-[11px] font-bold text-black/70">{ini}</span>}
+            </span>
+            {size !== "sm" && <span className={cn("min-w-0 truncate font-semibold", z.text, DARK_BANNERS.has(item.id) ? "text-white" : "text-black/80")}>{first}</span>}
+          </span>
         </span>
       );
     case "namestyle":

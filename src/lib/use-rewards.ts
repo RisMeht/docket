@@ -9,7 +9,8 @@ import { adventDoors, canes as canesFor, holidayDaysLeft, holidayGems, holidayOn
 import { giftsWaiting } from "@/lib/rewards/gifts";
 import { holidayPreviewHost } from "@/lib/holiday-preview-client";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
-import { earnedPiece, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
+import { earnedPiece, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx, type SavedLook } from "@/lib/rewards/avatar";
+import { applyShopConfig, type ShopConfig } from "@/lib/rewards/shop-config";
 import { companionGems, logPet, moodFor, perkFor, perkLevel, perkLine, stageFor } from "@/lib/rewards/pets";
 import { PETS, DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
 
@@ -25,7 +26,7 @@ export interface RewardsState {
   celebratedLevel: number;
 }
 
-type Payload = { state: RewardsState | null; shared: boolean };
+type Payload = { state: RewardsState | null; shared: boolean; shop?: ShopConfig; popular?: string[] };
 
 async function post(body: unknown) {
   const res = await fetch("/api/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -59,6 +60,9 @@ export function useRewards() {
   const minute = useMinute();
   const state = data?.state ?? null;
   const shared = data?.shared ?? false;
+  // The admin's Shop setup (prices, windows, new pieces and collections),
+  // layered onto the catalog before anything below reads it.
+  if (data?.shop) applyShopConfig(data.shop);
   const started = useRef(false);
 
   // First open: start counting now and keep the theme they already use.
@@ -70,7 +74,7 @@ export function useRewards() {
       scene = localStorage.getItem("docket-scene");
     } catch {}
     post({ type: "start", scene })
-      .then((s) => mutate({ state: s, shared: false }, { revalidate: false }))
+      .then((s) => mutate((cur) => ({ ...cur, state: s, shared: false }), { revalidate: false }))
       .catch(() => {
         started.current = false;
       });
@@ -136,7 +140,7 @@ export function useRewards() {
     freezing.current = key;
     post({ type: "use-freeze", days: progress.uncovered })
       .then((s) => {
-        mutate({ state: s, shared: false }, { revalidate: false });
+        mutate((cur) => ({ ...cur, state: s, shared: false }), { revalidate: false });
         toast.success("A streak freeze kept your streak alive");
       })
       .catch(() => {});
@@ -146,7 +150,7 @@ export function useRewards() {
     async (body: unknown, ok?: string) => {
       try {
         const s = await post(body);
-        await mutate({ state: s, shared: false }, { revalidate: false });
+        await mutate((cur) => ({ ...cur, state: s, shared: false }), { revalidate: false });
         if (ok) toast.success(ok);
         return true;
       } catch (e) {
@@ -185,8 +189,9 @@ export function useRewards() {
     },
     owns: (id: string) => {
       if (state?.unlocked.includes(id)) return true;
-      const i = id.startsWith("av-") ? itemById(id) : null;
-      return !!i && earnedPiece(i, earn);
+      // Earned pieces (an award, or classwork) are yours once you've done it.
+      const i = itemById(id);
+      return !!i && i.price === 0 && earnedPiece(i, earn);
     },
     earn,
     /** Your avatar (null until you make one) and whether it's your picture. */
@@ -194,9 +199,19 @@ export function useRewards() {
     avatarPic: state?.prefs.avatarPic !== false && !!state?.prefs.avatar,
     saveAvatar: (avatar: AvatarConfig, pic?: boolean) => {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, avatar, ...(pic === undefined ? {} : { avatarPic: pic }) } }));
-      return run({ type: "avatar", avatar, ...(pic === undefined ? {} : { pic }) }, "Avatar saved");
+      return run({ type: "avatar", avatar, ...(pic === undefined ? {} : { pic }) });
     },
-    setAvatarPic: (pic: boolean) => {
+    /** Saved looks (up to six whole outfits). */
+    looks: state?.prefs.looks ?? [],
+    saveLooks: (looks: SavedLook[], ok?: string) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, looks } }));
+      return run({ type: "looks", looks }, ok);
+    },
+    /** The pieces most students own, most first. */
+    popular: data?.popular ?? [],
+    /** Shop config loaded for this session (admin-made pieces included). */
+    shopVersion: data?.shop ? JSON.stringify(data.shop).length : 0,
+        setAvatarPic: (pic: boolean) => {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, avatarPic: pic } }));
       return run({ type: "prefs", prefs: { avatarPic: pic } });
     },
@@ -208,7 +223,7 @@ export function useRewards() {
     openChest: async () => {
       try {
         const s = await post({ type: "chest" });
-        await mutate({ state: s, shared: false }, { revalidate: false });
+        await mutate((cur) => ({ ...cur, state: s, shared: false }), { revalidate: false });
         return s.prefs.chest ?? null;
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "That didn't work");
@@ -253,6 +268,6 @@ export function useRewards() {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, snow: on } }));
       return run({ type: "snow", on });
     },
-    celebrate: (body: { level?: number; badges?: string[] }) => post({ type: "celebrate", ...body }).then((s) => mutate({ state: s, shared: false }, { revalidate: false })).catch(() => {}),
+    celebrate: (body: { level?: number; badges?: string[] }) => post({ type: "celebrate", ...body }).then((s) => mutate((cur) => ({ ...cur, state: s, shared: false }), { revalidate: false })).catch(() => {}),
   };
 }

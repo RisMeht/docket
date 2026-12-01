@@ -115,3 +115,124 @@
 @media (prefers-reduced-motion: reduce) {
   .rw-piece, .rw-piece:hover, .rw-piece:active { transition: none; transform: none; }
 }
+
+/* ------------------------------------------------------------ Style (Dec 2026)
+   Shop, Avatar and Collection share one card. Rarity is the card's light:
+   a tint rising from the bottom of the stage, a colored edge from Rare up,
+   a foil edge on Legendary and Mythic, and a sheen that crosses the stage
+   once when you point at an Epic or better. Nothing loops. */
+.sx-card {
+  border-radius: 20px;
+  padding: 5px;
+  background: var(--lg-fill-platter);
+  box-shadow: inset 0 0 0 .5px var(--lg-hairline);
+  transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease), box-shadow var(--m-quick, 200ms) var(--m-ease-out, ease), background-color var(--m-quick, 200ms) var(--m-ease-out, ease);
+  isolation: isolate;
+}
+.sx-card.rarity-uncommon, .sx-card.rarity-rare, .sx-card.rarity-epic { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rar) 38%, transparent); }
+.sx-card.rarity-legendary::before, .sx-card.rarity-mythic::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 2;
+  background: linear-gradient(135deg, #fde68a, var(--rar) 30%, #fff7d6 55%, var(--rar) 80%, #fbbf24);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.sx-card.rarity-mythic::before { background: linear-gradient(135deg, #f0abfc, #e11d48 25%, #fde68a 50%, #67e8f9 75%, #a78bfa); }
+.sx-stage {
+  border-radius: 15px;
+  background: radial-gradient(75% 60% at 50% 105%, color-mix(in srgb, var(--rar) 26%, transparent), transparent 75%), var(--lg-fill-well);
+}
+.sx-card.rarity-common .sx-stage { background: var(--lg-fill-well); }
+.sx-card.rarity-legendary .sx-stage, .sx-card.rarity-mythic .sx-stage {
+  background: radial-gradient(80% 70% at 50% 105%, color-mix(in srgb, var(--rar) 34%, transparent), transparent 75%), radial-gradient(60% 50% at 85% 0%, color-mix(in srgb, var(--rar) 14%, transparent), transparent 70%), var(--lg-fill-well);
+}
+.sx-card.rarity-epic .sx-stage::after, .sx-card.rarity-legendary .sx-stage::after, .sx-card.rarity-mythic .sx-stage::after {
+  content: ""; position: absolute; inset: -20%; pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.42) 50%, transparent 62%);
+  transform: translateX(-70%); opacity: 0;
+}
+.sx-stage-art > * { transition: transform 420ms var(--m-spring, ease); }
+.sx-card-on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
+@media (hover: hover) and (pointer: fine) {
+  .sx-card:hover { background: var(--lg-fill-well); transform: translateY(-2px); }
+  .sx-card:hover .sx-stage-art > * { transform: scale(1.04); }
+  .sx-card:hover .sx-stage::after { transform: translateX(70%); opacity: 1; transition: transform 900ms var(--m-ease-out, ease), opacity 200ms ease; }
+}
+.sx-card:active { transform: scale(.97); transition-duration: 90ms; }
+.sx-card:focus-visible { outline: 2px solid var(--accent-ring, var(--accent)); outline-offset: 2px; }
+
+.sx-rarity { color: var(--rar); }
+.sx-rarity-gem { display: inline-block; width: 7px; height: 7px; border-radius: 2px; rotate: 45deg; background: linear-gradient(135deg, color-mix(in srgb, var(--rar) 55%, #fff), var(--rar)); box-shadow: 0 0 0 .5px color-mix(in srgb, var(--rar) 70%, #000); flex-shrink: 0; }
+.sx-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.sx-tag-limited { background: linear-gradient(135deg, #f43f5e, #be123c); }
+.sx-tag-seasonal { background: linear-gradient(135deg, #dc2626, #15803d); }
+.sx-tag-new { background: var(--accent); color: var(--accent-foreground, #fff); }
+.sx-tag-earned { background: #059669; }
+
+/* Collection posters: the collection's two colors, still (no drift under glass). */
+.sx-poster { box-shadow: var(--lg-shadow-2); transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease); }
+.sx-poster-bg {
+  background:
+    radial-gradient(90% 110% at 100% 0%, color-mix(in oklab, var(--c2) 85%, transparent) 0%, transparent 60%),
+    radial-gradient(80% 120% at 0% 100%, color-mix(in oklab, var(--c1) 70%, #000) 0%, transparent 65%),
+    linear-gradient(135deg, var(--c1), color-mix(in oklab, var(--c1) 55%, var(--c2)));
+}
+.sx-poster-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(0,0,0,.32), rgba(0,0,0,.08) 55%, transparent 80%); }
+.sx-poster-figure { box-shadow: 0 24px 40px -18px rgba(0,0,0,.55), 0 0 0 3px rgba(255,255,255,.35); }
+.sx-poster-tile { background: rgba(255,255,255,.22); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.45), 0 10px 24px -10px rgba(0,0,0,.45); }
+@media (hover: hover) and (pointer: fine) { button.sx-poster:hover { transform: translateY(-2px); } }
+button.sx-poster:active { transform: scale(.985); }
+
+.sx-col-chip, .sx-theme-link, .sx-col-row { background: var(--lg-fill-platter); box-shadow: inset 0 0 0 .5px var(--lg-hairline); transition: background-color var(--m-quick, 200ms) ease, transform var(--m-spring-dur, 400ms) var(--m-spring, ease); }
+.sx-col-row { position: relative; overflow: hidden; }
+.sx-col-row::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--c1), var(--c2)); }
+@media (hover: hover) and (pointer: fine) { .sx-col-chip:not(:disabled):hover, .sx-theme-link:hover, .sx-col-row:hover { background: var(--lg-fill-well); } }
+.sx-col-row:active, .sx-theme-link:active { transform: scale(.98); }
+.sx-rarity-filter { background: var(--lg-fill-platter); box-shadow: inset 0 0 0 .5px var(--lg-hairline); }
+.sx-rarity-filter.sx-on { box-shadow: inset 0 0 0 2px var(--rar); background: color-mix(in srgb, var(--rar) 12%, var(--lg-fill-platter)); }
+.sx-note-limited { background: color-mix(in srgb, #e11d48 10%, transparent); color: #be123c; }
+[data-theme="dark"] .sx-note-limited { color: #fda4af; }
+
+/* The sheet: a stage lit by the piece's rarity, and a burst of light the
+   moment it becomes yours (plays once). */
+.sx-sheet-stage {
+  min-height: 248px;
+  background: radial-gradient(70% 70% at 50% 100%, color-mix(in srgb, var(--rar) 30%, transparent), transparent 72%), var(--lg-fill-well);
+}
+.sx-sheet-stage.rarity-common { background: var(--lg-fill-well); }
+.sx-rays { position: absolute; inset: -40%; opacity: 0; pointer-events: none; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rar) 40%, transparent) 0deg 8deg, transparent 8deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent); mask: radial-gradient(closest-side, #000 20%, transparent); }
+.sx-unlocked .sx-rays { animation: sx-rays 1800ms var(--m-ease-out, ease-out) forwards; }
+@keyframes sx-rays { 0% { opacity: 0; transform: rotate(-20deg) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(30deg) scale(1.1); } }
+
+/* Avatar editor */
+.sx-stage-figure { box-shadow: 0 22px 44px -26px rgba(0,0,0,.55), inset 0 0 0 .5px var(--lg-hairline); }
+.sx-look { background: var(--lg-fill-well); box-shadow: inset 0 0 0 .5px var(--lg-hairline); transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease), box-shadow var(--m-quick, 200ms) ease; }
+.sx-look:active { transform: scale(.94); }
+.sx-look-on { box-shadow: inset 0 0 0 2px var(--accent); }
+.sx-look-add { background: transparent; box-shadow: inset 0 0 0 1.5px var(--lg-hairline-strong, var(--lg-hairline)); border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-card, .sx-stage-art > *, .sx-poster, .sx-look, .sx-col-row { transition: none; }
+  .sx-card:hover, button.sx-poster:hover { transform: none; }
+  .sx-card:hover .sx-stage::after { transition: none; opacity: 0; }
+  .sx-unlocked .sx-rays { animation: none; }
+}
+
+/* Dec 2026 round 2: Locker chips, Customize "Get more" tile, backdrop dots,
+   Uncommon rarity. */
+.rarity-uncommon { --rar: #16a34a; }
+.sx-chip { height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--foreground-muted); background: var(--lg-fill-platter); transition: background-color .2s, color .2s; }
+.sx-chip:hover { color: var(--foreground); }
+.sx-chip.sx-on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.sx-more { background: color-mix(in srgb, var(--accent) 6%, var(--lg-fill-platter)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent); transition: background-color .2s; }
+.sx-more:hover { background: color-mix(in srgb, var(--accent) 11%, var(--lg-fill-platter)); }
+.sx-bd-dots { background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.6px), radial-gradient(circle, var(--dot) .8px, transparent 1.2px); background-size: 22px 22px, 13px 13px; background-position: 0 0, 7px 9px; opacity: .45; }
+
+/* Shop sidebar and phone bar */
+.sx-side-on { background: var(--accent-soft); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--accent) 28%, transparent); }
+.sx-search { background: var(--lg-fill-platter); box-shadow: inset 0 0 0 .5px var(--lg-hairline); transition: box-shadow var(--m-quick, 200ms) ease; }
+.sx-search:focus-within { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 55%, transparent); }
+
+/* Edit look: glass buttons that float on the stage, and try-on tiles. */
+.sx-float { background: color-mix(in srgb, var(--surface) 72%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 6px 18px -10px rgba(0,0,0,.35), inset 0 0 0 .5px var(--lg-hairline); color: var(--foreground); transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease); }
+button.sx-float:active { transform: scale(.92); }
+.sx-card-locked .sx-stage > [role="img"], .sx-card-locked .sx-stage > span > * { filter: saturate(.85); }
+.sx-side-list { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 18px), transparent); }

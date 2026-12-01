@@ -4,7 +4,12 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
 import { applyAction, grantWeekly, readState, refundRetired } from "@/lib/rewards/server";
 import { holidayPreview } from "@/lib/holiday-preview";
+import { loadShop, readPopular } from "@/lib/rewards/shop-config-server";
+import { publicShopConfig } from "@/lib/rewards/shop-config";
 
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+const id = z.string().max(40);
+const avatarShape = z.object({ v: z.literal(4).optional(), head: id, face: id, beard: id.nullable(), acc: id.nullable(), skin: hex, hair: hex, outfit: hex, bg: id });
 const slot = z.enum(["icon", "frame", "effect", "title", "flame", "glow", "sound", "banner", "namestyle", "pet"]);
 const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start"), scene: z.string().max(40).nullish() }),
@@ -22,7 +27,8 @@ const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("advent"), door: z.number().int().min(1).max(24) }),
   z.object({ type: z.literal("snow"), on: z.boolean() }),
   z.object({ type: z.literal("break"), start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable() }),
-  z.object({ type: z.literal("avatar"), pic: z.boolean().optional(), avatar: z.object({ skin: z.string().regex(/^#[0-9a-f]{6}$/i), hairColor: z.string().regex(/^#[0-9a-f]{6}$/i), outfitColor: z.string().regex(/^#[0-9a-f]{6}$/i), hair: z.string().max(40), face: z.string().max(40), outfit: z.string().max(40), hat: z.string().max(40).nullable(), acc: z.string().max(40).nullable(), bg: z.string().max(40), eyes: z.string().max(40).nullish(), brows: z.string().max(40).nullish(), mouth: z.string().max(40).nullish(), shape: z.string().max(20).nullish() }) }),
+  z.object({ type: z.literal("avatar"), pic: z.boolean().optional(), avatar: avatarShape }),
+  z.object({ type: z.literal("looks"), looks: z.array(z.object({ id: z.string().min(1).max(20), name: z.string().min(1).max(24), avatar: avatarShape })).max(6) }),
   z.object({ type: z.literal("chest") }),
   z.object({ type: z.literal("level-gift"), level: z.number().int().min(1).max(500), item: z.string().max(60).nullish() }),
   z.object({ type: z.literal("celebrate"), level: z.number().int().min(1).max(500).optional(), badges: z.array(z.string().max(40)).max(40).optional() }),
@@ -38,8 +44,8 @@ export async function GET() {
   try {
     const user = await requireUser();
     if (await shared()) return NextResponse.json({ state: null, shared: true });
-    const stored = await readState(user.id);
-    return NextResponse.json({ state: stored ? await grantWeekly(user.id, await refundRetired(user.id, stored)) : null, shared: false });
+    const [stored, shop, popular] = await Promise.all([readState(user.id), loadShop(), readPopular()]);
+    return NextResponse.json({ state: stored ? await grantWeekly(user.id, await refundRetired(user.id, stored)) : null, shared: false, shop: publicShopConfig(shop), popular });
   } catch (err) {
     return handleApiError(err);
   }

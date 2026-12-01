@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_AVATAR, earnedPiece, sanitizeAvatar, shownAvatar, subjectCountsSince, subjectOf, unownedParts } from "@/lib/rewards/avatar";
+import { DEFAULT_AVATAR, FREE, BACKDROPS, artValue, earnedPiece, sanitizeAvatar, shownAvatar, subjectCountsSince, subjectOf, unownedParts, upgradeAvatar } from "@/lib/rewards/avatar";
+import { RETIRED_AVATAR } from "@/lib/rewards/avatar-map";
 import { CHEST, chestPrize, chestState, chestTier } from "@/lib/rewards/daily";
 import { AVATAR_ITEMS, isEarnable } from "@/lib/rewards/catalog";
 import { BADGES } from "@/lib/rewards/engine";
@@ -24,28 +25,33 @@ describe("avatar", () => {
     expect(c.science).toBe(1);
   });
   it("earned pieces: class counts and awards", () => {
-    const goggles = AVATAR_ITEMS.find((i) => i.id === "av-acc-goggles")!;
-    const halo = AVATAR_ITEMS.find((i) => i.id === "av-hat-halo")!;
-    const ctx = { badges: new Set(["perfect-20"]), subjects: { science: 3, art: 0, math: 0, english: 0, sports: 0 } };
-    expect(earnedPiece(goggles, ctx)).toBe(true);
+    const lab = AVATAR_ITEMS.find((i) => i.id === "aa-bg-lab")!;
+    const halo = AVATAR_ITEMS.find((i) => i.id === "aa-bg-halo")!;
+    const ctx = { badges: new Set(["perfect-20"]), subjects: { science: 8, art: 0, math: 0, english: 0, sports: 0 } };
+    expect(earnedPiece(lab, ctx)).toBe(true);
     expect(earnedPiece(halo, ctx)).toBe(true);
-    expect(earnedPiece(goggles, { ...ctx, subjects: { ...ctx.subjects, science: 2 } })).toBe(false);
+    expect(earnedPiece(lab, { ...ctx, subjects: { ...ctx.subjects, science: 7 } })).toBe(false);
   });
   it("every award piece points at a real award", () => {
     const ids = new Set(BADGES.map((b) => b.id));
     for (const i of AVATAR_ITEMS.filter((x) => x.badge)) expect(ids.has(i.badge!)).toBe(true);
     for (const i of AVATAR_ITEMS.filter((x) => x.price === 0 && !x.giftOnly)) expect(isEarnable(i)).toBe(true);
   });
-  it("refuses parts you don't own and swaps them back", () => {
-    const raw = { ...DEFAULT_AVATAR, hair: "av-hair-mohawk", hat: "av-hat-crown", skin: "#123456" };
-    expect(unownedParts(raw, () => false)).toEqual(["av-hair-mohawk", "av-hat-crown"]);
-    const clean = sanitizeAvatar(raw, (id) => id === "av-hat-crown");
-    expect(clean.hair).toBe(DEFAULT_AVATAR.hair);
-    expect(clean.hat).toBe("av-hat-crown");
-    expect(clean.skin).toBe(DEFAULT_AVATAR.skin);
+  it("refuses parts you don't own or that don't fit, and swaps them back", () => {
+    const part = (id: string) => AVATAR_ITEMS.find((i) => i.id === id)?.part;
+    const raw = { ...DEFAULT_AVATAR, head: "op-head-mohawk", acc: "op-acc-sunglasses", skin: "#123456" };
+    expect(unownedParts(raw, () => false)).toEqual(["op-head-mohawk", "op-acc-sunglasses"]);
+    const clean = sanitizeAvatar(raw, (id) => id === "op-acc-sunglasses", part);
+    expect(clean.head).toBe(DEFAULT_AVATAR.head);
+    expect(clean.acc).toBe("op-acc-sunglasses");
+    expect(clean.skin).not.toBe("#123456");
+    // A piece only goes in its own slot, even if you own it.
+    expect(sanitizeAvatar({ ...DEFAULT_AVATAR, acc: "op-head-mohawk" }, () => true, part).acc).toBeNull();
+    // Retired pieces fall back to free ones.
+    expect(sanitizeAvatar({ ...DEFAULT_AVATAR, head: "aa-hair-mullet" }, () => true, part).head).toBe(DEFAULT_AVATAR.head);
   });
   it("shows the avatar only when it's switched on", () => {
-    expect(shownAvatar({ avatar: DEFAULT_AVATAR })).toEqual(DEFAULT_AVATAR);
+    expect(shownAvatar({ avatar: DEFAULT_AVATAR })).toEqual(upgradeAvatar(DEFAULT_AVATAR));
     expect(shownAvatar({ avatar: DEFAULT_AVATAR, avatarPic: false })).toBeNull();
     expect(shownAvatar(null)).toBeNull();
   });
@@ -76,27 +82,43 @@ describe("daily chest", () => {
   });
 });
 
-describe("Adventurer art", () => {
-  it("draws every hair, and every expression uses real Adventurer parts", async () => {
-    const { createAvatar } = await import("@dicebear/core");
-    const adv = await import("@dicebear/adventurer");
-    const { HAIR_ART, FACE_PARTS, EYE_IDS, BROW_IDS, MOUTH_IDS, ACC_GLASSES, ACC_PIN, adventurerOptions } = await import("@/lib/rewards/avatar-map");
-    const { FREE } = await import("@/lib/rewards/avatar");
-    const hairs = adv.schema.properties!.hair as { items: { enum: string[] } };
-    // Every Adventurer hairstyle is used exactly once.
-    expect(new Set(Object.values(HAIR_ART)).size).toBe(Object.values(HAIR_ART).length);
-    expect(Object.values(HAIR_ART).sort()).toEqual([...hairs.items.enum].sort());
-    // Every hair a student can pick has art.
-    for (const id of [...FREE.hair, ...AVATAR_ITEMS.filter((i) => i.part === "hair").map((i) => i.id)]) expect(HAIR_ART[id], id).toBeTruthy();
-    for (const f of Object.values(FACE_PARTS)) {
-      expect(EYE_IDS).toContain(f.eyes);
-      expect(BROW_IDS).toContain(f.eyebrows);
-      expect(MOUTH_IDS).toContain(f.mouth);
+describe("Docket character art", () => {
+  it("every piece has art in its slot, and every piece looks different", async () => {
+    const { characterSvg } = await import("@/components/rewards/avatar-art");
+    const op = (await import("@dicebear/open-peeps")).schema.properties as Record<string, { items?: { enum?: string[] } }>;
+    const values: Record<string, string[]> = { head: op.head.items!.enum!, face: op.face.items!.enum!, beard: op.facialHair.items!.enum!, acc: op.accessories.items!.enum! };
+    const base = { ...DEFAULT_AVATAR, beard: null, acc: null };
+    const seen = new Map<string, string>();
+    const pieces: [string, string][] = [
+      ...(Object.entries(FREE) as [string, string[]][]).flatMap(([p, ids]) => ids.map((id) => [p, id] as [string, string])),
+      ...AVATAR_ITEMS.map((i) => [i.part!, i.id] as [string, string]),
+    ];
+    for (const [part, id] of pieces) {
+      if (part === "bg") {
+        expect(BACKDROPS[id], `${id} has no backdrop`).toBeDefined();
+        continue;
+      }
+      expect(values[part], `${id}`).toContain(artValue(id));
+      const svg = characterSvg(upgradeAvatar({ ...base, [part]: id }));
+      if ((base as Record<string, unknown>)[part] === id) continue;
+      expect(svg, `${part} ${id} draws nothing new`).not.toBe(characterSvg(upgradeAvatar(base)));
+      const dup = seen.get(svg);
+      expect(dup, `${id} looks the same as ${dup}`).toBeUndefined();
+      seen.set(svg, id);
     }
-    // Pins point at art that exists in public/shop-art.
-    const fs = await import("node:fs");
-    for (const name of Object.values(ACC_PIN)) expect(fs.existsSync(`public/shop-art/${name}.png`), name).toBe(true);
-    const svg = createAvatar(adv, adventurerOptions({ ...DEFAULT_AVATAR, acc: Object.keys(ACC_GLASSES)[0] }) as never).toString();
-    expect(svg).toContain("<svg");
+  });
+  it("reads older saves the new way, and refunds what it can't draw", () => {
+    const old = { skin: "#ffe0c4", hairColor: "#3b2416", hair: "av-hair-afro", face: "wink", outfit: "tee", outfitColor: "#ef4444", hat: "av-hat-crown", acc: "av-acc-roundglasses", bg: "mint" };
+    const a = upgradeAvatar(old);
+    expect(a.v).toBe(4);
+    expect(a.bg).toBe("mint");
+    expect(a.head).toBe(DEFAULT_AVATAR.head);
+    // An Avataaars save keeps its colors and its (still sold) backdrop.
+    const v2 = upgradeAvatar({ v: 2, skin: "#ae5d29", hair: "fro", hairColor: "#c93305", glasses: "round", beard: "beardMedium", eyes: "wink", outfit: "hoodie", outfitColor: "#5199e4", bg: "aa-bg-aurora" } as Record<string, unknown>);
+    expect(v2).toMatchObject({ skin: "#ae5d29", hair: "#c93305", head: "afro", acc: "glasses", beard: "full2", face: "cheeky", bg: "aa-bg-aurora" });
+    expect(v2.outfit).toMatch(/^#/);
+    // Every bought piece from before has a refund, and nothing sold now does.
+    for (const id of ["av-hair-afro", "av-fit-varsity", "av-hat-wizard", "av-bg-galaxy", "aa-hair-mullet", "aa-hat-fedora", "aa-tee-diamond"]) expect(RETIRED_AVATAR[id], id).toBeGreaterThan(0);
+    for (const i of AVATAR_ITEMS) expect(RETIRED_AVATAR[i.id], i.id).toBeUndefined();
   });
 });

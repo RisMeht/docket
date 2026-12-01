@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { Check, ChevronRight, Gift } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem } from "@/components/rewards/art";
-import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
+import { AvatarArt, bustFor, withPiece } from "@/components/rewards/avatar-art";
 import { Fluent } from "@/components/rewards/fluent";
 import { Cane } from "@/components/rewards/holiday-tab";
 import { ArtFit } from "@/components/rewards/item-art";
@@ -102,7 +102,7 @@ function Level({ r, go }: { r: R; go: Go }) {
   return (
     <section className="glass rw-card relative overflow-hidden p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <button type="button" onClick={() => go("style")} aria-label="Open Style" className="group relative size-16 shrink-0 overflow-hidden rounded-full bg-[var(--lg-fill-well)] shadow-[inset_0_0_0_.5px_var(--lg-hairline)]">
+        <button type="button" onClick={() => go("avatar")} aria-label="Open Style" className="group relative size-16 shrink-0 overflow-hidden rounded-full bg-[var(--lg-fill-well)] shadow-[inset_0_0_0_.5px_var(--lg-hairline)]">
           <AvatarArt config={r.avatar} bust className={cn("size-full transition-transform duration-500 group-hover:scale-[1.05]", !r.avatar && "opacity-60 grayscale")} />
         </button>
         <div className="min-w-[200px] flex-1">
@@ -161,7 +161,7 @@ function GiftDialog({ r, userId, level, shownLevel, onClose, go }: { r: R; userI
           {piece && (
             <button type="button" disabled={busy} onClick={() => void pick(piece.id)} className="rw-piece flex flex-col items-center gap-2 rounded-[20px] p-2 pb-3 text-center">
               <span className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-[14px] bg-[var(--lg-fill-well)]">
-                {piece.kind === "avatar" ? <AvatarArt config={{ ...(r.avatar ?? {}), [piece.part ?? "hat"]: piece.id }} bust={bustFor(piece.part ?? "hat", piece.id)} className="size-full" /> : <ArtFit still scale="0.9" item={piece} size="md" />}
+                {piece.kind === "avatar" ? <AvatarArt config={withPiece(r.avatar, piece.part ?? "head", piece.id)} bust={bustFor(piece.part ?? "head")} className="size-full" /> : <ArtFit still scale="0.9" item={piece} size="md" />}
               </span>
               <span className="text-[15px] font-semibold text-foreground">{piece.name}</span>
               <span className="text-[12px] text-foreground-muted">Worth {piece.price.toLocaleString()} gems</span>

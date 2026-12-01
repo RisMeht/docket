@@ -1,94 +1,23 @@
 /*
- * How a Docket avatar maps onto the Adventurer art (by Lisa Wischofsky,
- * CC BY 4.0, via DiceBear; credited in the avatar studio). Adventurer draws
- * the head: hair, eyes, eyebrows, mouth, glasses, earrings, freckles, blush
- * and a moustache. Docket adds its own hats and overlays on top, a 3D pin in
- * the corner, and the background behind. Ids stay Docket's, so saved avatars
- * and owned items keep working; this file only says how each one is drawn.
+ * Avatar pieces the current art doesn't draw. Owners get their gems back
+ * once (see refundRetired in server.ts); the number is what's refunded.
+ *
+ * Nov 2026: the earlier outfits, a few hats and extras (Adventurer art).
+ * Dec 2026: Docket's own characters replaced Adventurer (near-duplicate
+ * hairstyles left), then Avataaars replaced those, so every piece sold for
+ * either is refunded. Later in Dec 2026 Open Peeps replaced Avataaars;
+ * its pieces are refunded too (backdrops kept their ids). Saved avatars switch to the closest free style
+ * (upgradeAvatar in avatar.ts).
  */
-
-/** Hair: Docket id to Adventurer hair. */
-export const HAIR_ART: Record<string, string> = {
-  // free
-  short: "short01", long: "long07", bun: "long11", bob: "long01", buzz: "short04", ponytail: "long19",
-  pigtails: "long14", curlytop: "short03", sideswoop: "short08", bald: "short19",
-  // shop
-  "av-hair-curly": "long22", "av-hair-wavy": "long06", "av-hair-pixie": "short09", "av-hair-sidepart": "short10", "av-hair-braids": "long16",
-  "av-hair-afro": "long24", "av-hair-spacebuns": "long13", "av-hair-mohawk": "short15", "av-hair-locs": "long17", "av-hair-undercut": "short13",
-  "av-hair-shaggy": "short17", "av-hair-frizzle": "short18", "av-hair-shortcurly": "short07", "av-hair-shortround": "short11", "av-hair-bighair": "long09",
-  "av-hair-twists": "long15", "av-hair-shortlocs": "short05", "av-hair-sleek": "long21", "av-hair-shoulder": "long05", "av-hair-blunt": "long26",
-  "av-hair-spiky": "short16", "av-hair-topknot": "short12", "av-hair-swoop": "short06", "av-hair-choppy": "short02", "av-hair-tousled": "short14",
-  "av-hair-curtain": "long20", "av-hair-flower": "long18", "av-hair-highpony": "long10", "av-hair-messybun": "long12", "av-hair-flowerbangs": "long08",
-  "av-hair-sidebob": "long04", "av-hair-meadow": "long03", "av-hair-fluffybob": "long02", "av-hair-swept": "long25", "av-hair-twinbuns": "long23",
-};
-
-/** Expressions: eyes, eyebrows and mouth (Adventurer variants). */
-export const FACE_PARTS: Record<string, { eyes: string; eyebrows: string; mouth: string; blush?: boolean }> = {
-  smile: { eyes: "variant01", eyebrows: "variant10", mouth: "variant30" },
-  grin: { eyes: "variant26", eyebrows: "variant10", mouth: "variant23" },
-  calm: { eyes: "variant20", eyebrows: "variant12", mouth: "variant29" },
-  wink: { eyes: "variant21", eyebrows: "variant10", mouth: "variant27" },
-  surprised: { eyes: "variant05", eyebrows: "variant08", mouth: "variant18" },
-  cool: { eyes: "variant15", eyebrows: "variant13", mouth: "variant19" },
-  "av-face-starry": { eyes: "variant06", eyebrows: "variant10", mouth: "variant26" },
-  "av-face-blush": { eyes: "variant19", eyebrows: "variant12", mouth: "variant28", blush: true },
-  "av-face-tongue": { eyes: "variant21", eyebrows: "variant03", mouth: "variant16" },
-  "av-face-side": { eyes: "variant09", eyebrows: "variant05", mouth: "variant19" },
-  "av-face-focused": { eyes: "variant14", eyebrows: "variant02", mouth: "variant21" },
-};
-
-/** Extras Adventurer draws itself. */
-export const ACC_GLASSES: Record<string, string> = {
-  "av-acc-roundglasses": "variant01", "av-acc-sunglasses": "variant02", "av-acc-wayfarers": "variant03", "av-acc-prescription": "variant04", "av-acc-kurt": "variant05",
-};
-export const ACC_FEATURE: Record<string, string> = { "av-acc-freckles": "freckles", "av-acc-blush": "blush", "av-acc-birthmark": "birthmark", "av-acc-moustache": "mustache" };
-export const ACC_EARRINGS: Record<string, string> = { "av-acc-earrings": "variant02", "av-acc-hoops": "variant05" };
-
-/** Pins: a 3D sticker (Fluent Emoji) in the avatar's corner. */
-export const ACC_PIN: Record<string, string> = {
-  "av-acc-pipin": "bullseye", "av-acc-whistle": "sports-medal", "av-acc-rosette": "1st-place-medal",
-  "av-outfit-labcoat": "test-tube", "av-outfit-smock": "artist-palette", "av-outfit-mathtee": "light-bulb", "av-outfit-cardigan": "open-book", "av-outfit-jersey": "running-shoe",
-};
-
-/** Pieces from the earlier art that this one can't draw. Owners get their
- * gems back once (see refundRetired in server.ts); the price is what's refunded. */
 export const RETIRED_AVATAR: Record<string, number> = {
+  // Dec 2026: Open Peeps replaced Avataaars, so every Avataaars piece (backdrops stay).
+  ...{ "aa-hair-shaggy": 100, "aa-hair-frizzle": 100, "aa-hair-sweep": 300, "aa-hair-sharpbob": 300, "aa-hair-strand": 300, "aa-hair-curvy": 300, "aa-hair-twists": 300, "aa-hair-dreads": 300, "aa-hair-bighair": 300, "aa-hair-mullet": 800, "aa-hair-froband": 800, "aa-hair-frida": 2400, "aa-hat-fedora": 800, "aa-hat-catbeanie": 800, "aa-glasses-wayfarers": 300, "aa-glasses-bigframes": 300, "aa-glasses-aviators": 800, "aa-fit-collar": 300, "aa-fit-overalls": 300, "aa-fit-blazer": 800, "aa-fit-blazersweater": 800, "aa-tee-pizza": 100, "aa-tee-hola": 100, "aa-tee-bear": 100, "aa-tee-deer": 300, "aa-tee-bat": 300, "aa-tee-skullline": 300, "aa-tee-skull": 300, "aa-eyes-wow": 100, "aa-eyes-roll": 300, "aa-eyes-wacky": 300, "aa-mouth-tongue": 100, "aa-mouth-snack": 100, "aa-mouth-disbelief": 300, "aa-mouth-grimace": 300, "aa-mouth-gasp": 300, "aa-hat-pombeanie": 300, "aa-hat-earflap": 300, "aa-hat-santa": 300, "aa-tee-diamond": 800 },
+  // Dec 2026: Avataaars replaced Docket's own drawings, so every piece sold for those.
+  ...{ "av-hair-afro": 300, "av-hair-curly": 300, "av-hair-wavy": 300, "av-hair-locs": 300, "av-hair-braids": 300, "av-hair-boxbraids": 300, "av-hair-dreadlocs": 300, "av-hair-spacebuns": 300, "av-hair-messybun": 300, "av-hair-highpony": 300, "av-hair-curtain": 300, "av-hair-pixie": 100, "av-hair-undercut": 300, "av-hair-spiky": 300, "av-hair-mohawk": 800, "av-hair-topknot": 300, "av-hair-flower": 300, "av-face-blush": 100, "av-face-tongue": 100, "av-face-side": 100, "av-face-focused": 300, "av-fit-denim": 300, "av-fit-varsity": 800, "av-fit-buttonup": 100, "av-fit-overalls": 300, "av-fit-turtleneck": 100, "av-fit-puffer": 300, "av-fit-blazer": 800, "av-fit-starry": 800, "av-fit-astronaut": 2400, "av-hat-beanie": 100, "av-hat-cap": 100, "av-hat-bucket": 300, "av-hat-flowers": 300, "av-hat-headphones": 300, "av-hat-wizard": 800, "av-hat-catears": 300, "av-hat-bandana": 100, "av-acc-roundglasses": 100, "av-acc-wayfarers": 300, "av-acc-sunglasses": 300, "av-acc-prescription": 100, "av-acc-kurt": 300, "av-acc-heartshades": 300, "av-acc-starshades": 800, "av-acc-earrings": 100, "av-acc-hoops": 300, "av-acc-freckles": 100, "av-acc-blush": 100, "av-acc-birthmark": 100, "av-acc-moustache": 300, "av-acc-bandaid": 100, "av-acc-star": 100, "av-bg-notebook": 100, "av-bg-confetti": 100, "av-bg-sunset": 300, "av-bg-galaxy": 800, "av-bg-aurora": 800, "av-bg-library": 300, "av-bg-beach": 300, "av-bg-city": 300, "av-fit-holiday": 800, "av-fit-peacoat": 300, "av-hat-santa": 300, "av-hat-earmuffs": 100, "av-hat-antlers": 300, "av-bg-snow": 100, "av-fit-finals": 800, "av-acc-snowflake": 300, "av-fit-sequin": 800, "av-hat-party": 300 },
   "av-outfit-sweater": 180, "av-outfit-overalls": 180, "av-outfit-denim": 200, "av-outfit-varsity": 350, "av-outfit-xmas": 300, "av-outfit-suit": 650,
   "av-outfit-astronaut": 1200, "av-outfit-puffer": 280, "av-outfit-band": 200, "av-outfit-pizza": 160, "av-outfit-bear": 160, "av-outfit-bat": 180, "av-outfit-diamond": 240,
   "av-hat-fedora": 260, "av-hat-earflap": 220, "av-hat-cozy": 160, "av-hat-catbeanie": 280, "av-acc-beard": 180, "av-acc-scarf": 140, "av-acc-bubble": 160,
+  "av-hair-frizzle": 300, "av-hair-shortcurly": 300, "av-hair-shortround": 100, "av-hair-bighair": 300, "av-hair-twists": 300, "av-hair-shortlocs": 300,
+  "av-hair-sleek": 300, "av-hair-shoulder": 300, "av-hair-blunt": 300, "av-hair-swoop": 300, "av-hair-choppy": 300, "av-hair-tousled": 100,
+  "av-hair-flowerbangs": 300, "av-hair-sidebob": 300, "av-hair-meadow": 300, "av-hair-fluffybob": 300, "av-hair-swept": 300, "av-hair-twinbuns": 300, "av-hair-sidepart": 100,
 };
-
-/** The fine-tune lists: every eye, eyebrow and mouth Adventurer has. */
-const v = (n: number) => Array.from({ length: n }, (_, i) => `variant${String(i + 1).padStart(2, "0")}`);
-export const EYE_IDS = v(26);
-export const BROW_IDS = v(15);
-export const MOUTH_IDS = v(30);
-
-const hex = (c: string) => c.replace("#", "").toLowerCase();
-
-/** The Adventurer options for a Docket avatar. */
-export function adventurerOptions(a: { skin: string; hairColor: string; hair: string; face: string; acc: string | null; eyes?: string | null; brows?: string | null; mouth?: string | null }) {
-  const face = FACE_PARTS[a.face] ?? FACE_PARTS.smile;
-  const glasses = a.acc ? ACC_GLASSES[a.acc] : undefined;
-  const feature = a.acc ? ACC_FEATURE[a.acc] : undefined;
-  const earrings = a.acc ? ACC_EARRINGS[a.acc] : undefined;
-  // Adventurer shows one feature at a time: the extra you wear wins over an expression's blush.
-  const shown = feature ?? (face.blush ? "blush" : undefined);
-  const hair = HAIR_ART[a.hair] ?? "short01";
-  return {
-    seed: "docket",
-    skinColor: [hex(a.skin)],
-    hairColor: [hex(a.hairColor)],
-    hair: [hair],
-    hairProbability: 100,
-    eyes: [a.eyes && EYE_IDS.includes(a.eyes) ? a.eyes : face.eyes],
-    eyebrows: [a.brows && BROW_IDS.includes(a.brows) ? a.brows : face.eyebrows],
-    mouth: [a.mouth && MOUTH_IDS.includes(a.mouth) ? a.mouth : face.mouth],
-    glasses: [glasses ?? "variant01"],
-    glassesProbability: glasses ? 100 : 0,
-    earrings: [earrings ?? "variant01"],
-    earringsProbability: earrings ? 100 : 0,
-    features: [shown ?? "blush"],
-    featuresProbability: shown ? 100 : 0,
-  };
-}
