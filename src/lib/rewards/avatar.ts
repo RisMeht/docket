@@ -32,7 +32,7 @@ export type AvatarConfig = {
 /* ------------------------------------------------------------- colors */
 
 export const SKINS = ["#ffdbb4", "#f5c9a0", "#edb98a", "#e0a46e", "#d08b5b", "#ae5d29", "#8d4a2b", "#694d3d", "#4a2f25"] as const;
-export const HAIR_COLORS = ["#2c1b18", "#4a312c", "#724133", "#a55728", "#b58143", "#d6b370", "#ecdcbf", "#e8e1e1", "#c93305", "#f59797", "#7c5cf0", "#3f8fd8", "#2fa38f"] as const;
+export const HAIR_COLORS = ["#16161a", "#2c1b18", "#4a312c", "#724133", "#a55728", "#b58143", "#d6b370", "#ecdcbf", "#e8e1e1", "#c93305", "#f59797", "#7c5cf0", "#3f8fd8", "#2fa38f"] as const;
 export const OUTFIT_COLORS = ["#8fa7df", "#3f8fd8", "#9ddadb", "#78e185", "#2fa38f", "#fdea6b", "#ffcf77", "#e78276", "#ff5c5c", "#e279c7", "#b38cf5", "#3c4f5c", "#262e33", "#e6e6e6"] as const;
 
 /* ---------------------------------------------------- free and labels */
@@ -74,7 +74,7 @@ export const HAIR_INK = new Set(["afro", "bangs2", "bantuKnots", "bun", "bun2", 
 export const HAIR_TINT = new Set([...HAIR_ART, ...HAIR_INK]);
 export const freeLabel = (part: AvatarPart, v: string) => FREE_LABEL[part]?.[v] ?? v;
 
-export const DEFAULT_AVATAR: AvatarConfig = { v: 4, head: "short3", face: "smile", beard: null, acc: null, skin: SKINS[2], hair: HAIR_COLORS[1], outfit: OUTFIT_COLORS[1], bg: "sky" };
+export const DEFAULT_AVATAR: AvatarConfig = { v: 4, head: "short3", face: "smile", beard: null, acc: null, skin: SKINS[2], hair: "#4a312c", outfit: OUTFIT_COLORS[1], bg: "sky" };
 
 /* ---------------------------------------------------------- backdrops */
 

@@ -70,7 +70,7 @@ const SECTIONS = new Set<string>(["shop", "locker", "customize"]);
 function styleTarget(s: string | null | undefined): { section: StyleSection; dept?: Department; group?: Group } {
   if (s && SECTIONS.has(s)) return { section: s as StyleSection };
   if (s && STYLE_LEGACY[s]) return STYLE_LEGACY[s];
-  return { section: "shop" };
+  return { section: "customize" };
 }
 type R = ReturnType<typeof useRewards>;
 const helpLink = "flex h-9 items-center rounded-full px-2.5 text-[14px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground";
