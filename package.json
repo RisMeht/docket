@@ -21,6 +21,8 @@
   "dependencies": {
     "@dicebear/avataaars": "9.4.2",
     "@dicebear/core": "9.4.2",
+    "@dicebear/micah": "9.4.2",
+    "@dicebear/open-peeps": "9.4.2",
     "@prisma/adapter-better-sqlite3": "^7.9.1",
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.1",
