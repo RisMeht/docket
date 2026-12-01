@@ -144,7 +144,7 @@ export function ReviewCard({
       {required && (
         <div className="w-full text-left">
           <label htmlFor="rate-wish" className="mb-1.5 block px-1 text-[13px] font-semibold text-foreground">
-            One feature you&apos;d love in Docket
+            One feature you wish Docket had
           </label>
           <input
             id="rate-wish"

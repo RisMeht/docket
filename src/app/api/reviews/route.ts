@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     // The rating check-in needs a feature wish as well as the stars.
     if (id) {
       const b = await prisma.broadcast.findUnique({ where: { id }, select: { kind: true } }).catch(() => null);
-      if (b?.kind === "rate" && (!wish || wish.length < 2)) return jsonError("Tell me one feature you'd love", 422);
+      if (b?.kind === "rate" && (!wish || wish.length < 2)) return jsonError("Tell me one feature you wish Docket had", 422);
     }
     const existing = id ? await prisma.appReview.findFirst({ where: { userId: user.id, broadcastId: id }, select: { id: true } }) : null;
     const review = existing
