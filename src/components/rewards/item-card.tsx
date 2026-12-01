@@ -5,7 +5,7 @@ import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Clock, Heart, Lock, Play } from "@/components/icons";
 import { Gem } from "@/components/rewards/art";
-import { AvatarArt, withPiece } from "@/components/rewards/avatar-art";
+import { AvatarArt, bustFor, withPiece } from "@/components/rewards/avatar-art";
 import { ArtFit, ItemArt, fillsStage } from "@/components/rewards/item-art";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { RARITY, SLOT_KIND, type ShopItem, type Slot } from "@/lib/rewards/catalog";
@@ -78,8 +78,7 @@ export function earnProgress(r: R, i: ShopItem): { have: number; need: number; l
 export function PieceArt({ item, avatar, size = "md" }: { item: ShopItem; avatar: AvatarConfig; size?: "md" | "lg" }) {
   if (item.kind === "avatar") {
     const part = item.part ?? "hat";
-    const config = withPiece(part === "hair" ? { ...avatar, hat: null } : avatar, part, item.id);
-    return <AvatarArt config={config} bust={size === "md"} focus={size === "md" && part === "outfit" ? "body" : undefined} className="size-full" />;
+    return <AvatarArt config={withPiece(avatar, part, item.id)} bust={bustFor(part)} className="size-full" />;
   }
   if (item.kind === "title") return <span className="art-title-chip rounded-full px-3 py-1.5 text-center text-[13px] font-semibold leading-tight">{item.name}</span>;
   return fillsStage(item) ? <ItemArt still={size === "md"} item={item} size={size} /> : <ArtFit still={size === "md"} scale={size === "lg" ? "1" : "0.8"} item={item} size={size} />;
@@ -178,7 +177,7 @@ export function ItemSheet({ r, item, onClose, onCollection, onCustomize }: { r: 
   const buyable = !owned && !isEarned(i) && !i.giftOnly && i.price > 0 && avail.tag !== "gone";
   const wished = r.wishlist.includes(i.id);
   const fresh = unlocked === i.id;
-  const canTakeOff = i.kind !== "avatar" || !!OPTIONAL[i.part ?? "hair"];
+  const canTakeOff = i.kind !== "avatar" || !!OPTIONAL[i.part ?? "head"];
 
   async function get() {
     if (!i || busy) return;

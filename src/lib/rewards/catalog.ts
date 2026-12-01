@@ -776,84 +776,72 @@ const HOLIDAY_ITEMS: ShopItem[] = [
 export const WINTER_MARKET = HOLIDAY_ITEMS.filter((i) => i.canes);
 
 /* -------------------------------------------------------------- Avatar
-   Style pieces for your character (Avataaars art, see lib/rewards/avatar.ts).
-   Who you are is always free (skin, every hair texture, head coverings,
-   brows, facial hair, every color); these are the fun parts. Each bought
+   Pieces for your character (KayKit Adventurers art, see
+   lib/rewards/avatar.ts). Who you are is always free (every head, skin and
+   hair color, every outfit color); these are the fun parts. Each bought
    piece belongs to one line (see LINES in shop.ts). Earned pieces unlock
    with an award (price 0 + badge) or by finishing work in a kind of class
-   (price 0 + subject + count). Dec 2026: every piece from the earlier
-   characters was refunded (RETIRED_AVATAR), so all ids here are new. */
+   (price 0 + subject + count). Dec 2026: the Avataaars pieces were refunded
+   (RETIRED_AVATAR); backdrops kept their ids, so they stay yours. */
 const NEW = "2026-12-01";
-const av = (id: string, part: AvatarPart, name: string, desc: string, price: number, rarity: Rarity, extra: Partial<ShopItem> = {}): ShopItem => ({ id: `aa-${id}`, kind: "avatar", part, name, desc, price, rarity, added: NEW, ...extra });
+const kk = (id: string, part: AvatarPart, name: string, desc: string, price: number, rarity: Rarity, extra: Partial<ShopItem> = {}): ShopItem => ({ id: `kk-${id}`, kind: "avatar", part, name, desc, price, rarity, added: NEW, ...extra });
+const bg = (id: string, name: string, desc: string, price: number, rarity: Rarity, extra: Partial<ShopItem> = {}): ShopItem => ({ id: `aa-bg-${id}`, kind: "avatar", part: "bg", name, desc, price, rarity, added: NEW, ...extra });
 export const AVATAR_ITEMS: ShopItem[] = [
-  // Hair
-  av("hair-shaggy", "hair", "Shaggy", "Grown out and effortless", 100, "common", { collection: "campus" }),
-  av("hair-frizzle", "hair", "Frizz", "Big texture, short sides", 100, "common", { collection: "campus" }),
-  av("hair-sweep", "hair", "Shaved sides", "Long on top, swept over", 300, "uncommon", { collection: "main" }),
-  av("hair-sharpbob", "hair", "Blunt bob", "Sharp lines and a heavy fringe", 300, "uncommon", { collection: "main" }),
-  av("hair-strand", "hair", "Long with a strand", "One piece that won't stay back", 300, "uncommon", { collection: "daydream" }),
-  av("hair-curvy", "hair", "Big waves", "Long, glossy waves", 300, "rare", { collection: "daydream" }),
-  av("hair-twists", "hair", "Twists", "Short and springy", 300, "rare", { collection: "nightowl" }),
-  av("hair-dreads", "hair", "Long locs", "Past the shoulders", 300, "rare", { collection: "nightowl" }),
-  av("hair-bighair", "hair", "Big hair", "Volume, all day", 300, "rare", { collection: "main" }),
-  av("hair-mullet", "hair", "Mullet", "Business up front", 800, "epic", { collection: "nightowl" }),
-  av("hair-froband", "hair", "Afro with a headband", "A bright band through the curls", 800, "epic", { collection: "daydream" }),
-  av("hair-frida", "hair", "Flower braid", "Braided up, with flowers", 2400, "legendary", { collection: "daydream" }),
-  // Hats
-  av("hat-fedora", "hat", "Wide brim hat", "Takes any color", 800, "epic", { collection: "main" }),
-  av("hat-catbeanie", "hat", "Cat beanie", "Ears included", 800, "epic", { collection: "nightowl" }),
-  // Glasses
-  av("glasses-wayfarers", "glasses", "Wayfarers", "Dark lenses, square frames", 300, "uncommon", { collection: "campus" }),
-  av("glasses-bigframes", "glasses", "Big frames", "Oversized, tinted lenses", 300, "rare", { collection: "nightowl" }),
-  av("glasses-aviators", "glasses", "Aviators", "Mirror lenses", 800, "epic", { collection: "main" }),
-  // Outfits
-  av("fit-collar", "outfit", "Collar and sweater", "A crisp collar under a crewneck", 300, "uncommon", { collection: "campus" }),
-  av("fit-overalls", "outfit", "Overalls", "Over a tee, any color", 300, "uncommon", { collection: "daydream" }),
-  av("fit-blazer", "outfit", "Blazer", "Over a white tee", 800, "epic", { collection: "main" }),
-  av("fit-blazersweater", "outfit", "Blazer and sweater", "Presentation day", 800, "epic", { collection: "campus" }),
-  av("tee-pizza", "outfit", "Pizza tee", "A slice on the front", 100, "common", { collection: "campus" }),
-  av("tee-hola", "outfit", "Hola tee", "A speech bubble that says hi", 100, "common", { collection: "daydream" }),
-  av("tee-bear", "outfit", "Bear tee", "A little bear face", 100, "common", { collection: "daydream" }),
-  av("tee-deer", "outfit", "Deer tee", "Antlers on the front", 300, "uncommon", { collection: "campus" }),
-  av("tee-bat", "outfit", "Bat tee", "For night owls", 300, "uncommon", { collection: "nightowl" }),
-  av("tee-skullline", "outfit", "Skull outline tee", "Drawn in one line", 300, "rare", { collection: "nightowl" }),
-  av("tee-skull", "outfit", "Skull tee", "Bold and graphic", 300, "rare", { collection: "main" }),
-  // Faces
-  av("eyes-wow", "eyes", "Wide eyes", "Wait, it's due when?", 100, "common", { collection: "campus" }),
-  av("eyes-roll", "eyes", "Eye roll", "Group project energy", 300, "uncommon", { collection: "main" }),
-  av("eyes-wacky", "eyes", "Wacky wink", "One eye shut, one wide open", 300, "rare", { collection: "daydream" }),
-  av("mouth-tongue", "mouth", "Tongue out", "Silly on purpose", 100, "common", { collection: "daydream" }),
-  av("mouth-snack", "mouth", "Snacking", "Study snacks", 100, "common", { collection: "nightowl" }),
-  av("mouth-disbelief", "mouth", "Disbelief", "No way", 300, "uncommon", { collection: "main" }),
-  av("mouth-grimace", "mouth", "Grimace", "Pop quiz", 300, "uncommon", { collection: "campus" }),
-  av("mouth-gasp", "mouth", "Gasp", "When the grade posts", 300, "rare", { collection: "nightowl" }),
+  // Scholar's Guild (the mage)
+  kk("top-mage", "top", "Scholar's robe", "Long sleeves and a gold trim", 800, "epic", { collection: "scholar" }),
+  kk("legs-mage", "legs", "Robe hem", "Goes with the robe, or doesn't", 300, "uncommon", { collection: "scholar" }),
+  kk("back-mage", "back", "Starry cape", "Flows when you turn", 300, "rare", { collection: "scholar" }),
+  kk("hat-wizard", "hat", "Pointed hat", "Wide brim, tall point", 800, "epic", { collection: "scholar" }),
+  kk("hand-wand", "hand", "Wand", "For pointing at the board", 300, "uncommon", { collection: "scholar" }),
+  kk("hand-staff", "hand", "Staff", "Taller than you", 800, "epic", { collection: "scholar" }),
+  // Honor Guard (the knight)
+  kk("top-knight", "top", "Plate armor", "Polished for presentation day", 800, "epic", { collection: "guard" }),
+  kk("legs-knight", "legs", "Armored boots", "Clank down the hallway", 300, "uncommon", { collection: "guard" }),
+  kk("back-knight", "back", "Royal cape", "Deep red, ankle length", 800, "epic", { collection: "guard" }),
+  kk("hat-helmet", "hat", "Helmet", "Open face, plumed top", 800, "epic", { collection: "guard" }),
+  kk("hat-visor", "hat", "Visor helmet", "Full armor, all business", 2400, "legendary", { collection: "guard" }),
+  kk("hand-sword", "hand", "Sword", "Practice blade, blunt edge", 800, "epic", { collection: "guard" }),
+  kk("off-badge", "off", "Crest shield", "With the guild's crest", 300, "rare", { collection: "guard" }),
+  kk("off-square", "off", "Tower shield", "Square and sturdy", 300, "uncommon", { collection: "guard" }),
+  // Wildwood (the barbarian)
+  kk("top-barbarian", "top", "Fur vest", "Warm, and a little wild", 300, "rare", { collection: "wild" }),
+  kk("legs-barbarian", "legs", "Fur boots", "Built for the trail", 100, "common", { collection: "wild" }),
+  kk("hat-bear", "hat", "Bear hood", "A whole bear, on your head", 2400, "legendary", { collection: "wild" }),
+  kk("hand-mug", "hand", "Mug", "Hot cocoa for the long nights", 100, "common", { collection: "wild" }),
+  kk("off-round", "off", "Round shield", "Wood with an iron rim", 100, "common", { collection: "wild" }),
+  kk("off-spikes", "off", "Spiked shield", "Nobody cuts the lunch line", 800, "epic", { collection: "wild" }),
+  // Night Owl (the hooded rogue)
+  kk("head-hooded", "head", "Deep hood", "Up for late study sessions", 300, "rare", { collection: "nightowl" }),
+  kk("top-hooded", "top", "Hooded tunic", "Dark, quiet, many pockets", 300, "rare", { collection: "nightowl" }),
+  kk("legs-hooded", "legs", "Night trousers", "Soft boots, no squeaks", 100, "common", { collection: "nightowl" }),
+  kk("back-hooded", "back", "Night cloak", "Pulls the whole look together", 300, "uncommon", { collection: "nightowl" }),
+  kk("back-rogue", "back", "Short cape", "Just past the shoulders", 100, "common", { collection: "nightowl" }),
+  kk("hat-mask", "hat", "Face scarf", "Up over the nose", 300, "uncommon", { collection: "nightowl" }),
+  kk("back-quiver", "back", "Quiver", "Arrows over the shoulder", 300, "uncommon", { collection: "nightowl" }),
+  kk("off-bow", "off", "Longbow", "Strung and ready", 300, "uncommon", { collection: "nightowl" }),
   // Backdrops
-  av("bg-citrus", "bg", "Citrus", "Lemon to tangerine", 100, "common", { collection: "campus" }),
-  av("bg-lagoon", "bg", "Lagoon", "Aqua to ocean blue", 300, "uncommon", { collection: "daydream" }),
-  av("bg-bloom", "bg", "Bloom", "Pink, with soft spots", 300, "rare", { collection: "daydream" }),
-  av("bg-sunset", "bg", "Sunset", "Gold into pink", 300, "rare", { collection: "main" }),
-  av("bg-dusk", "bg", "Dusk", "Violet into rose", 800, "epic", { collection: "main" }),
-  av("bg-midnight", "bg", "Midnight", "Deep blue with stars", 800, "epic", { collection: "nightowl" }),
-  av("bg-aurora", "bg", "Aurora", "Teal and violet lights", 2400, "legendary", { collection: "nightowl" }),
+  bg("citrus", "Citrus", "Lemon to tangerine", 100, "common", { collection: "wild" }),
+  bg("lagoon", "Lagoon", "Aqua to ocean blue", 300, "uncommon", { collection: "scholar" }),
+  bg("bloom", "Bloom", "Pink, with soft spots", 300, "rare", { collection: "scholar" }),
+  bg("sunset", "Sunset", "Gold into pink", 300, "rare", { collection: "guard" }),
+  bg("dusk", "Dusk", "Violet into rose", 800, "epic", { collection: "guard" }),
+  bg("midnight", "Midnight", "Deep blue with stars", 800, "epic", { collection: "nightowl" }),
+  bg("aurora", "Aurora", "Teal and violet lights", 2400, "legendary", { collection: "wild" }),
   // Earned with awards
-  av("eyes-hearts", "eyes", "Heart eyes", "Finish 10 things early", 0, "rare", { badge: "early-10" }),
-  av("bg-spotlight", "bg", "Spotlight", "Reach level 10", 0, "epic", { badge: "level-10" }),
-  av("bg-gold", "bg", "Gold", "Reach level 20", 0, "legendary", { badge: "level-20" }),
-  av("bg-halo", "bg", "Halo", "Clear 20 days", 0, "legendary", { badge: "perfect-20" }),
+  kk("hand-book", "hand", "Open book", "Finish 10 things early", 0, "rare", { badge: "early-10" }),
+  bg("spotlight", "Spotlight", "Reach level 10", 0, "epic", { badge: "level-10" }),
+  bg("gold", "Gold", "Reach level 20", 0, "legendary", { badge: "level-20" }),
+  bg("halo", "Halo", "Clear 20 days", 0, "legendary", { badge: "perfect-20" }),
   // Class collections: earned by finishing work in that kind of class.
-  av("bg-lab", "bg", "Lab", "Finish 8 science assignments", 0, "rare", { subject: "science", count: 8 }),
-  av("bg-studio", "bg", "Studio", "Finish 8 art or music assignments", 0, "rare", { subject: "art", count: 8 }),
-  av("bg-graph", "bg", "Graph paper", "Finish 8 math assignments", 0, "rare", { subject: "math", count: 8 }),
-  av("bg-library", "bg", "Library", "Finish 8 English, history or language assignments", 0, "rare", { subject: "english", count: 8 }),
-  av("bg-field", "bg", "Field day", "Finish 8 PE or health assignments", 0, "rare", { subject: "sports", count: 8 }),
+  bg("lab", "Lab", "Finish 8 science assignments", 0, "rare", { subject: "science", count: 8 }),
+  bg("studio", "Studio", "Finish 8 art or music assignments", 0, "rare", { subject: "art", count: 8 }),
+  bg("graph", "Graph paper", "Finish 8 math assignments", 0, "rare", { subject: "math", count: 8 }),
+  bg("library", "Library", "Finish 8 English, history or language assignments", 0, "rare", { subject: "english", count: 8 }),
+  bg("field", "Field day", "Finish 8 PE or health assignments", 0, "rare", { subject: "sports", count: 8 }),
   // Winter Market (holiday season only)
-  av("hat-pombeanie", "hat", "Pom beanie", "Knit, with a pom-pom", 300, "rare", { holiday: true }),
-  av("hat-earflap", "hat", "Earflap hat", "Ties and two little poms", 300, "rare", { holiday: true }),
-  av("hat-santa", "hat", "Winter cap", "Red with a white cuff", 300, "uncommon", { holiday: true }),
-  av("bg-snow", "bg", "Snow day", "Pale blue with flakes", 100, "common", { holiday: true }),
+  bg("snow", "Snow day", "Pale blue with flakes", 100, "common", { holiday: true }),
   // Drops (limited: they leave for good when the drop ends)
-  av("tee-diamond", "outfit", "Diamond tee", "Pressure makes diamonds. Finals Season only", 800, "epic", { drop: "finals" }),
-  av("bg-confetti", "bg", "Countdown", "Gold confetti at midnight. New Year only", 800, "epic", { drop: "new-year" }),
+  bg("confetti", "Countdown", "Gold confetti at midnight. New Year only", 800, "epic", { drop: "new-year" }),
 ];
 /** Earned, not bought: by an award or a class collection. */
 export const isEarnable = (i: ShopItem) => i.price === 0 && (!!i.badge || !!i.subject) && i.kind !== "title";

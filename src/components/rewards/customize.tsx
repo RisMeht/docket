@@ -1,92 +1,116 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Plus, RefreshCw, RotateCcw, ShoppingBag, X } from "@/components/icons";
+import { Check, Lock, Plus, RefreshCw, RotateCcw, ShoppingBag, X } from "@/components/icons";
 import { ThemeTab } from "@/components/dashboard/customize-dialog";
-import { AvatarArt } from "@/components/rewards/avatar-art";
+import { Gem } from "@/components/rewards/art";
+import { AvatarArt, bustFor, withPiece } from "@/components/rewards/avatar-art";
 import { PieceArt, RarityPill, rarityOfItem, useItemState, type R } from "@/components/rewards/item-card";
 import { ProfileCard } from "@/components/rewards/profile-card";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
-import { SHOP, SLOT_KIND, type Equipped, type ShopItem, type Slot } from "@/lib/rewards/catalog";
-import { DEFAULT_AVATAR, FREE, FREE_LABEL, GLASSES_COLORS, HAIR_COLORS, HAT_COLORS, MAX_LOOKS, OPTIONAL, OUTFIT_COLORS, SKINS, artValue, shuffleAvatar, upgradeAvatar, type AvatarConfig, type AvatarPart, type SavedLook } from "@/lib/rewards/avatar";
-import { RARITY_RANK } from "@/lib/rewards/shop";
+import { SHOP, SLOT_KIND, itemById, type Equipped, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { DEFAULT_AVATAR, FREE, HAIR_COLORS, MAX_LOOKS, OPTIONAL, OUTFIT_COLORS, SKINS, backdropOf, freeLabel, lookOf, shuffleAvatar, unownedParts, upgradeAvatar, type AvatarConfig, type AvatarPart, type SavedLook } from "@/lib/rewards/avatar";
+import { RARITY_RANK, shopVisible } from "@/lib/rewards/shop";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /*
- * Customize: where you put on what you own (Wayground's Qbit editor, with
- * the Locker's equip slots). A big live preview, and three groups:
- *  - Character: hair, hats, glasses, outfits, face, facial hair, backdrop.
- *  - Profile: frame, banner, name color, streak flame (what friends see).
- *  - Docket: theme, glow, check-off effect, sound, companion.
- * Only free and owned pieces show here; each tab ends with a way to the Shop
- * for more. Nothing changes until Save (themes save as you pick, as they do
- * in Customize Docket). Up to six outfits can be saved and swapped.
+ * Edit look: where you put on what you own (Wayground's Qbit editor). Your
+ * character stands large and live on the left (drag to turn it); every
+ * choice is on the right in one list you scroll, with a jump bar, not tabs
+ * inside tabs. Three groups: Character, Profile (what friends see) and
+ * Docket (theme, glow, check-off, sound, companion).
+ *
+ * Each section shows what you're wearing, what you own and what's free,
+ * then what you could get. Pieces you don't own can be tried on: they show
+ * on the character, and Save turns into "Get it" until you take them off
+ * or buy them. Nothing changes until Save (themes save as you pick, as in
+ * Customize Docket). Up to six outfits can be saved and swapped.
  */
 
 export type Group = "character" | "profile" | "docket";
-type Tab = AvatarPart | "face" | Slot | "theme";
-const GROUP_TABS: Record<Group, { id: Tab; label: string }[]> = {
+type Sec = { id: string; label: string; part?: AvatarPart; slot?: Slot; colors?: true; theme?: true; shelf?: string };
+const GROUPS: Record<Group, Sec[]> = {
   character: [
-    { id: "hair", label: "Hair" }, { id: "hat", label: "Hats" }, { id: "glasses", label: "Glasses" }, { id: "outfit", label: "Outfits" },
-    { id: "face", label: "Face" }, { id: "beard", label: "Facial hair" }, { id: "bg", label: "Backdrop" },
+    { id: "colors", label: "Colors", colors: true },
+    { id: "head", label: "Heads", part: "head", shelf: "head" },
+    { id: "hat", label: "Headwear", part: "hat", shelf: "head" },
+    { id: "top", label: "Tops", part: "top", shelf: "top" },
+    { id: "legs", label: "Bottoms", part: "legs", shelf: "top" },
+    { id: "back", label: "Capes", part: "back", shelf: "back" },
+    { id: "hand", label: "In hand", part: "hand", shelf: "gear" },
+    { id: "off", label: "Shields and bows", part: "off", shelf: "gear" },
+    { id: "bg", label: "Backdrop", part: "bg", shelf: "bg" },
   ],
-  profile: [{ id: "frame", label: "Frame" }, { id: "banner", label: "Banner" }, { id: "namestyle", label: "Name color" }, { id: "flame", label: "Streak flame" }],
-  docket: [{ id: "theme", label: "Theme" }, { id: "glow", label: "Glow" }, { id: "effect", label: "Check-off" }, { id: "sound", label: "Sound" }, { id: "pet", label: "Companion" }],
+  profile: [
+    { id: "frame", label: "Frame", slot: "frame", shelf: "frame" },
+    { id: "banner", label: "Banner", slot: "banner", shelf: "banner" },
+    { id: "namestyle", label: "Name color", slot: "namestyle", shelf: "namestyle" },
+    { id: "flame", label: "Streak flame", slot: "flame", shelf: "flame" },
+  ],
+  docket: [
+    { id: "theme", label: "Theme", theme: true },
+    { id: "glow", label: "Glow", slot: "glow", shelf: "glow" },
+    { id: "effect", label: "Check-off", slot: "effect", shelf: "effect" },
+    { id: "sound", label: "Sound", slot: "sound", shelf: "sound" },
+    { id: "pet", label: "Companion", slot: "pet", shelf: "pet" },
+  ],
 };
-/** The Shop shelf each tab's "Get more" goes to. */
-const SHELF: Partial<Record<Tab, string>> = { hair: "hair", hat: "hat", glasses: "glasses", outfit: "outfit", face: "face", bg: "bg", frame: "frame", banner: "banner", namestyle: "namestyle", flame: "flame", glow: "glow", effect: "effect", sound: "sound", pet: "pet" };
-const SLOTS: Slot[] = ["frame", "banner", "namestyle", "flame", "glow", "effect", "sound", "pet"];
-const isSlot = (t: Tab): t is Slot => (SLOTS as string[]).includes(t);
-const COVERINGS = new Set(["hijab", "turban"]);
 const NONE = "__none";
+const byRarity = (a: ShopItem, b: ShopItem) => RARITY_RANK[rarityOfItem(b)] - RARITY_RANK[rarityOfItem(a)] || a.name.localeCompare(b.name);
 
-type Choice = { id: string; label: string; item: ShopItem | null };
+type Choice = { id: string; label: string; item: ShopItem | null; locked?: boolean };
 
-export function Customize({ r, name, initials, start, onShop }: { r: R; name: string; initials: string; start?: { group: Group; tab?: Tab }; onShop: (shelf?: string) => void }) {
+export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; name: string; initials: string; start?: { group: Group; tab?: string }; onShop: (shelf?: string) => void; onOpen?: (i: ShopItem) => void }) {
   const s = useItemState(r);
   const saved = useMemo(() => upgradeAvatar(r.avatar ?? DEFAULT_AVATAR), [r.avatar]);
   const [draft, setDraft] = useState<AvatarConfig>(saved);
   const [eq, setEq] = useState<Partial<Equipped>>({});
   const [group, setGroup] = useState<Group>(start?.group ?? "character");
-  const [tab, setTab] = useState<Tab>(start?.tab ?? GROUP_TABS[start?.group ?? "character"][0].id);
   const [busy, setBusy] = useState(false);
-  const [pop, setPop] = useState(0);
-  const bump = () => setPop((n) => n + 1);
 
+  const owned = (i: ShopItem) => s.owns(i) && !i.draft;
+  const ownsId = (id: string) => { const i = itemById(id); return !!i && owned(i); };
   const equipped: Equipped = { ...r.equipped, ...eq };
+  const trying = unownedParts(draft, ownsId).map((id) => itemById(id)).filter((i): i is ShopItem => !!i);
   const avatarChanged = JSON.stringify(draft) !== JSON.stringify(saved) || !r.avatar;
   const slotChanges = (Object.keys(eq) as Slot[]).filter((k) => eq[k] !== r.equipped[k]);
   const changed = avatarChanged || slotChanges.length > 0;
 
-  const owned = (i: ShopItem) => s.owns(i) && !i.draft;
   const avatarChoices = (p: AvatarPart): Choice[] => {
     const none = OPTIONAL[p] ? [{ id: NONE, label: "None", item: null }] : [];
-    const free = FREE[p].map((id) => ({ id, label: FREE_LABEL[id] ?? id, item: null }));
-    const mine = SHOP.filter((i) => i.kind === "avatar" && i.part === p && owned(i)).sort((a, b) => RARITY_RANK[rarityOfItem(b)] - RARITY_RANK[rarityOfItem(a)]);
-    return [...none, ...mine.map((i) => ({ id: i.id, label: i.name, item: i })), ...free];
+    const free = FREE[p].map((id) => ({ id, label: freeLabel(p, id), item: null }));
+    const pieces = SHOP.filter((i) => i.kind === "avatar" && i.part === p);
+    const mine = pieces.filter(owned).sort(byRarity).map((i) => ({ id: i.id, label: i.name, item: i }));
+    const more = pieces.filter((i) => !owned(i) && shopVisible(i)).sort((a, b) => a.price - b.price || byRarity(a, b)).map((i) => ({ id: i.id, label: i.name, item: i, locked: true }));
+    return [...none, ...mine, ...free, ...more];
   };
-  const slotChoices = (slot: Slot): Choice[] => [{ id: NONE, label: slot === "pet" ? "No companion" : "Default", item: null }, ...SHOP.filter((i) => i.kind === SLOT_KIND[slot] && owned(i)).sort((a, b) => RARITY_RANK[rarityOfItem(b)] - RARITY_RANK[rarityOfItem(a)]).map((i) => ({ id: i.id, label: i.name, item: i }))];
+  const slotChoices = (slot: Slot): Choice[] => {
+    const pieces = SHOP.filter((i) => i.kind === SLOT_KIND[slot]);
+    return [
+      { id: NONE, label: slot === "pet" ? "No companion" : "Default", item: null },
+      ...pieces.filter(owned).sort(byRarity).map((i) => ({ id: i.id, label: i.name, item: i })),
+      ...pieces.filter((i) => !owned(i) && shopVisible(i)).sort((a, b) => a.price - b.price || byRarity(a, b)).map((i) => ({ id: i.id, label: i.name, item: i, locked: true })),
+    ];
+  };
 
-  const setPart = (p: AvatarPart, id: string) => {
-    setDraft((d) => ({ ...d, [p]: id === NONE ? null : id }));
-    bump();
-  };
-  const setSlot = (slot: Slot, id: string, e?: React.MouseEvent) => {
-    const v = id === NONE ? null : id;
+  const setPart = (p: AvatarPart, id: string) => setDraft((d) => (id === NONE ? { ...d, [p]: null } : withPiece(d, p, id)));
+  const setSlot = (slot: Slot, c: Choice, e?: React.MouseEvent) => {
+    if (c.locked && c.item) return onOpen ? onOpen(c.item) : onShop(slot);
+    const v = c.id === NONE ? null : c.id;
     setEq((x) => ({ ...x, [slot]: v }));
     if (v && slot === "effect") playFx(v, e?.clientX ?? window.innerWidth / 2, e?.clientY ?? window.innerHeight / 2);
     if (v && slot === "sound") playRewardSound(v);
-    bump();
   };
 
   async function save() {
     if (busy || !changed) return;
+    if (trying.length) return onOpen?.(trying[0]);
     setBusy(true);
     try {
       let ok = true;
@@ -100,69 +124,69 @@ export function Customize({ r, name, initials, start, onShop }: { r: R; name: st
       setBusy(false);
     }
   }
-  function undo() {
+  const undo = () => {
     setDraft(saved);
     setEq({});
-    bump();
-  }
+  };
+  const takeOff = (i: ShopItem) => setDraft((d) => ({ ...d, [i.part!]: OPTIONAL[i.part!] ? null : DEFAULT_AVATAR[i.part!] }));
   function shuffle() {
-    const opts = Object.fromEntries((["hair", "hat", "glasses", "outfit", "eyes", "brows", "mouth", "beard", "bg"] as AvatarPart[]).map((p) => [p, avatarChoices(p).filter((c) => c.id !== NONE).map((c) => c.id)])) as Record<AvatarPart, string[]>;
+    const opts = Object.fromEntries(GROUPS.character.filter((x) => x.part).map((x) => [x.part!, avatarChoices(x.part!).filter((c) => c.id !== NONE && !c.locked).map((c) => c.id)])) as Record<AvatarPart, string[]>;
     setDraft((d) => shuffleAvatar(d, opts));
-    bump();
   }
 
   // Saved outfits
   const looks = r.looks;
   const same = (a: AvatarConfig, b: AvatarConfig) => JSON.stringify(upgradeAvatar(a)) === JSON.stringify(upgradeAvatar(b));
   const current = looks.find((l) => same(l.avatar, draft));
-  function saveLook() {
-    const look: SavedLook = { id: Math.random().toString(36).slice(2, 10), name: `Outfit ${looks.length + 1}`, avatar: draft };
-    void r.saveLooks([...looks, look], "Outfit saved");
-  }
+  const saveLook = () => void r.saveLooks([...looks, { id: Math.random().toString(36).slice(2, 10), name: `Outfit ${looks.length + 1}`, avatar: draft } as SavedLook], "Outfit saved");
 
-  const covering = COVERINGS.has(artValue(draft.hair));
-  const colorRows: { key: keyof AvatarConfig; label: string; list: readonly string[] }[] =
-    tab === "hair" ? (covering ? [{ key: "hatColor", label: "Color", list: HAT_COLORS }] : [{ key: "hairColor", label: "Color", list: HAIR_COLORS }])
-    : tab === "beard" ? [{ key: "hairColor", label: "Color", list: HAIR_COLORS }]
-    : tab === "hat" && draft.hat ? [{ key: "hatColor", label: "Color", list: HAT_COLORS }]
-    : tab === "glasses" && draft.glasses ? [{ key: "glassesColor", label: "Color", list: GLASSES_COLORS }]
-    : tab === "outfit" ? [{ key: "outfitColor", label: "Color", list: OUTFIT_COLORS }]
-    : tab === "face" ? [{ key: "skin", label: "Skin", list: SKINS }]
-    : [];
-
-  const tabs = GROUP_TABS[group];
+  const secs = GROUPS[group];
   const showAvatar = r.avatarPic || !r.avatar ? draft : null;
+  const label = trying.length ? `Get ${trying.length === 1 ? trying[0].name : `${trying.length} pieces`}` : busy ? "Saving" : changed ? "Save" : "Saved";
 
   return (
-    <div className="grid gap-4 @min-[58rem]/rw:grid-cols-[minmax(0,360px)_minmax(0,1fr)] @min-[58rem]/rw:items-start">
-      {/* The preview */}
-      <section className="glass rw-card flex flex-col items-center gap-4 overflow-hidden p-5 @min-[58rem]/rw:sticky @min-[58rem]/rw:top-4">
+    <div className="grid gap-4 @min-[58rem]/rw:grid-cols-[minmax(0,400px)_minmax(0,1fr)] @min-[58rem]/rw:items-start">
+      {/* The stage */}
+      <section className="glass rw-card flex flex-col gap-3 overflow-hidden p-3 @min-[58rem]/rw:sticky @min-[58rem]/rw:top-4">
         {group === "character" ? (
-          <motion.div key={pop} initial={{ scale: 0.96, y: 3 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 520, damping: 26 }} className="sx-stage-figure w-full max-w-[300px] overflow-hidden rounded-[40px] @max-[58rem]/rw:max-w-[220px]">
-            <AvatarArt config={draft} className="aspect-square w-full" />
-          </motion.div>
-        ) : (
-          <ProfileCard r={r} name={name} initials={initials} avatar={showAvatar} eq={equipped} className="-mx-5 -mt-5 w-[calc(100%+40px)]" />
-        )}
-        {group === "character" && (
-          <div className="flex w-full gap-2">
-            <button type="button" onClick={shuffle} className="rw-btn rw-btn-ghost h-10 flex-1 px-3 text-[14px]"><RefreshCw className="size-4" /> Shuffle</button>
-            <button type="button" onClick={undo} disabled={!changed || !r.avatar} className="rw-btn rw-btn-ghost h-10 flex-1 px-3 text-[14px]"><RotateCcw className="size-4" /> Undo</button>
+          <div className="sx-stage-figure relative overflow-hidden rounded-[26px]" style={stageBg(draft.bg)}>
+            {backdropOf(draft.bg).dots && <span aria-hidden className="sx-bd-dots absolute inset-0" style={{ ["--dot" as string]: backdropOf(draft.bg).dots }} />}
+            <LiveCharacter avatar={draft} className="relative h-[min(56vh,460px)] w-full @max-[58rem]/rw:h-[min(46vh,340px)]" />
+            <div className="absolute right-2.5 top-2.5 flex gap-1.5">
+              <button type="button" onClick={shuffle} aria-label="Shuffle" title="Shuffle" className="sx-float grid size-10 place-items-center rounded-full"><RefreshCw className="size-[18px]" /></button>
+              <button type="button" onClick={undo} disabled={!changed || !r.avatar} aria-label="Undo changes" title="Undo changes" className="sx-float grid size-10 place-items-center rounded-full disabled:opacity-40"><RotateCcw className="size-[18px]" /></button>
+            </div>
+            <AnimatePresence initial={false}>
+              {trying.length > 0 && (
+                <motion.ul initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={SPRING.snappy} className="absolute inset-x-2.5 bottom-2.5 flex flex-wrap gap-1.5">
+                  {trying.map((i) => (
+                    <li key={i.id} className="sx-float flex items-center gap-1.5 rounded-full py-1 pl-3 pr-1 text-[12.5px] font-semibold text-foreground">
+                      Trying on {i.name}
+                      <button type="button" onClick={() => takeOff(i)} aria-label={`Take off ${i.name}`} className="grid size-6 place-items-center rounded-full hover:bg-[var(--lg-fill-platter)]"><X className="size-3.5" weight="bold" /></button>
+                    </li>
+                  ))}
+                </motion.ul>
+              )}
+            </AnimatePresence>
+            {trying.length === 0 && <p className="pointer-events-none absolute inset-x-0 bottom-2.5 text-center text-[11.5px] font-semibold text-black/45">Drag to turn</p>}
           </div>
+        ) : (
+          <ProfileCard r={r} name={name} initials={initials} avatar={showAvatar} eq={equipped} className="-mx-3 -mt-3 w-[calc(100%+24px)]" />
         )}
-        <button type="button" onClick={() => void save()} disabled={busy || !changed} className={cn("rw-btn h-12 w-full text-[15px]", !changed && !busy && "rw-btn-ghost")}>
-          {busy ? "Saving" : changed ? <><Check className="size-4" weight="bold" /> Save</> : <><Check className="size-4" weight="bold" /> Saved</>}
+        <button type="button" onClick={() => void save()} disabled={busy || (!changed && !trying.length)} className={cn("rw-btn h-12 w-full text-[15px]", !changed && !busy && "rw-btn-ghost")}>
+          {trying.length ? <Gem className="size-[18px]" /> : <Check className="size-4" weight="bold" />} {label}
         </button>
-        {changed && group !== "character" && <button type="button" onClick={undo} className="-mt-2 text-[13px] font-semibold text-foreground-muted">Undo changes</button>}
+        {trying.length > 0 && <p className="-mt-1 text-center text-[12px] text-foreground-muted">Pieces you&apos;re trying on need to be yours before you save.</p>}
+        {changed && group !== "character" && <button type="button" onClick={undo} className="-mt-1 text-[13px] font-semibold text-foreground-muted">Undo changes</button>}
 
         {group === "character" && (
-          <div className="flex w-full flex-col gap-2">
-            <p className="px-0.5 text-[13px] font-semibold text-foreground-muted">Saved outfits</p>
+          <div className="flex flex-col gap-2 px-1">
+            <p className="text-[13px] font-semibold text-foreground-muted">Saved outfits</p>
             <ul className="flex flex-wrap gap-2">
               <AnimatePresence initial={false}>
                 {looks.map((l) => (
                   <motion.li key={l.id} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={SPRING.snappy} className="group relative">
-                    <button type="button" onClick={() => { setDraft(upgradeAvatar(l.avatar)); bump(); }} aria-label={`Put on ${l.name}`} aria-pressed={current?.id === l.id} className={cn("sx-look block size-14 overflow-hidden rounded-[16px]", current?.id === l.id && "sx-look-on")}>
+                    <button type="button" onClick={() => setDraft(upgradeAvatar(l.avatar))} aria-label={`Put on ${l.name}`} aria-pressed={current?.id === l.id} className={cn("sx-look block size-14 overflow-hidden rounded-[16px]", current?.id === l.id && "sx-look-on")}>
                       <AvatarArt config={l.avatar} bust className="size-full" />
                     </button>
                     <button type="button" onClick={() => void r.saveLooks(looks.filter((x) => x.id !== l.id))} aria-label={`Remove ${l.name}`} className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-foreground text-background opacity-0 shadow transition-opacity focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"><X className="size-3" weight="bold" /></button>
@@ -171,7 +195,7 @@ export function Customize({ r, name, initials, start, onShop }: { r: R; name: st
               </AnimatePresence>
               {looks.length < MAX_LOOKS && (
                 <li>
-                  <button type="button" onClick={saveLook} disabled={!!current} title={current ? "This outfit is saved" : "Save this outfit"} aria-label="Save this outfit" className="sx-look sx-look-add grid size-14 place-items-center rounded-[16px] text-foreground-muted disabled:opacity-40">
+                  <button type="button" onClick={saveLook} disabled={!!current || trying.length > 0} title={current ? "This outfit is saved" : "Save this outfit"} aria-label="Save this outfit" className="sx-look sx-look-add grid size-14 place-items-center rounded-[16px] text-foreground-muted disabled:opacity-40">
                     <Plus className="size-5" />
                   </button>
                 </li>
@@ -181,7 +205,7 @@ export function Customize({ r, name, initials, start, onShop }: { r: R; name: st
         )}
 
         {r.avatar && group === "character" && (
-          <label className="flex w-full items-center justify-between gap-3 rounded-[16px] bg-[var(--lg-fill-platter)] px-3.5 py-2.5 text-[14px] font-semibold text-foreground">
+          <label className="flex items-center justify-between gap-3 rounded-[16px] bg-[var(--lg-fill-platter)] px-3.5 py-2.5 text-[14px] font-semibold text-foreground">
             <span>
               Use as my picture
               <span className="block text-[12px] font-normal text-foreground-muted">Your profile, friends, leagues and the top bar</span>
@@ -191,94 +215,183 @@ export function Customize({ r, name, initials, start, onShop }: { r: R; name: st
         )}
       </section>
 
-      {/* The wardrobe */}
-      <section className="glass rw-card flex min-w-0 flex-col gap-3 p-3 sm:p-4">
-        <SlidingSegment
-          fill
-          label="Customize"
-          value={group}
-          onChange={(g) => { setGroup(g); setTab(GROUP_TABS[g][0].id); }}
-          className="w-full bg-[var(--lg-fill-platter)] p-1"
-          itemClassName="px-2 py-1.5 text-[14px]"
-          options={[{ value: "character" as Group, label: "Character" }, { value: "profile" as Group, label: "Profile" }, { value: "docket" as Group, label: "Docket" }]}
-        />
-        {/* On a phone the big preview scrolls away, so a small one rides along with the tabs. */}
-        <div className={cn("flex items-center gap-2", group === "character" && "@max-[58rem]/rw:sticky @max-[58rem]/rw:top-2 @max-[58rem]/rw:z-10 @max-[58rem]/rw:rounded-[18px] @max-[58rem]/rw:p-1 @max-[58rem]/rw:[background:color-mix(in_srgb,var(--surface)_88%,transparent)] @max-[58rem]/rw:shadow-[var(--lg-shadow-1)] @max-[58rem]/rw:backdrop-blur-md")}>
-          {group === "character" && <span className="hidden size-10 shrink-0 overflow-hidden rounded-[12px] @max-[58rem]/rw:block"><AvatarArt config={draft} bust className="size-full" /></span>}
-          <div className="-mx-1 min-w-0 flex-1 overflow-x-auto px-1 [scrollbar-width:none]">
-            <SlidingSegment value={tab} onChange={setTab} options={tabs.map((t) => ({ value: t.id, label: t.label }))} label="Part" itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]" />
-          </div>
+      {/* Everything you can put on, in one list */}
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="glass rw-card sticky top-2 z-20 flex flex-col gap-2 p-2 @min-[58rem]/rw:top-4">
+          <SlidingSegment
+            fill
+            label="Edit"
+            value={group}
+            onChange={(g) => { setGroup(g); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            className="w-full bg-[var(--lg-fill-platter)] p-1"
+            itemClassName="px-2 py-1.5 text-[14px]"
+            options={[{ value: "character" as Group, label: "Character" }, { value: "profile" as Group, label: "Profile" }, { value: "docket" as Group, label: "Docket" }]}
+          />
+          <JumpBar key={group} secs={secs} start={start?.group === group ? start.tab : undefined} lead={group === "character" ? <span className="hidden size-9 shrink-0 overflow-hidden rounded-[11px] @max-[58rem]/rw:block"><AvatarArt config={draft} bust className="size-full" /></span> : null} />
         </div>
 
-        {colorRows.map((row) => (
-          <Swatches key={row.key} label={row.label} list={row.list} value={draft[row.key] as string} onPick={(c) => { setDraft((d) => ({ ...d, [row.key]: c })); bump(); }} />
-        ))}
-        {tab === "hat" && covering && <p className="px-1 text-[13px] text-foreground-muted">Your {FREE_LABEL[draft.hair]?.toLowerCase()} stays on. Hats show with other hair.</p>}
-
-        {tab === "theme" ? (
-          <div className="p-1">
-            <p className="mb-3 text-[13px] text-foreground-muted">Wallpaper, light or dark, and accent. Saves as you pick, and it&apos;s the same setting as Customize Docket.</p>
-            <ThemeTab />
-          </div>
-        ) : tab === "face" ? (
-          (["eyes", "brows", "mouth"] as AvatarPart[]).map((p) => (
-            <div key={p} className="flex flex-col gap-2">
-              <p className="px-1 pt-1 text-[13px] font-semibold text-foreground-muted">{p === "eyes" ? "Eyes" : p === "brows" ? "Brows" : "Mouth"}</p>
+        {secs.map((sec) => (
+          <section key={sec.id} id={`edit-${sec.id}`} className="glass rw-card flex scroll-mt-[150px] flex-col gap-3 p-3 sm:p-4">
+            <h2 className="px-1 text-[17px] font-semibold tracking-[-0.01em] text-foreground">{sec.label}</h2>
+            {sec.colors ? (
+              <div className="flex flex-col gap-2.5">
+                <Swatches label="Skin" list={SKINS} value={draft.skin} onPick={(c) => setDraft((d) => ({ ...d, skin: c }))} />
+                <Swatches label="Hair" list={HAIR_COLORS} value={draft.hair} onPick={(c) => setDraft((d) => ({ ...d, hair: c }))} />
+                <Swatches label="Outfit" list={OUTFIT_COLORS} value={draft.outfit} onPick={(c) => setDraft((d) => ({ ...d, outfit: c }))} original={() => setDraft((d) => ({ ...d, outfit: null }))} />
+              </div>
+            ) : sec.theme ? (
+              <div className="px-1">
+                <p className="mb-3 text-[13px] text-foreground-muted">Wallpaper, light or dark, and accent. Saves as you pick, and it&apos;s the same setting as Customize Docket.</p>
+                <ThemeTab />
+              </div>
+            ) : sec.part ? (
               <Grid>
-                {avatarChoices(p).map((c) => <AvatarTile key={c.id} c={c} on={(draft[p] ?? NONE) === c.id} preview={{ ...draft, [p]: c.id }} onPick={() => setPart(p, c.id)} />)}
+                {avatarChoices(sec.part).map((c) => {
+                  const p = sec.part!;
+                  const on = (draft[p] ?? NONE) === c.id;
+                  return <AvatarTile key={c.id} c={c} on={on} preview={c.id === NONE ? draft : withPiece(draft, p, c.id)} bust={bustFor(p)} onPick={() => setPart(p, c.id)} onInfo={c.item && onOpen ? () => onOpen(c.item!) : undefined} />;
+                })}
+                <MoreTile onClick={() => onShop(sec.shelf)} />
               </Grid>
-            </div>
-          ))
-        ) : isSlot(tab) ? (
-          <Grid>
-            {slotChoices(tab).map((c) => (
-              <li key={c.id} className="min-w-0">
-                <button type="button" onClick={(e) => setSlot(tab, c.id, e)} aria-pressed={(equipped[tab] ?? NONE) === c.id} className={cn("sx-card sx-card-mini flex w-full flex-col text-left", c.item && `rarity-${rarityOfItem(c.item)}`, (equipped[tab] ?? NONE) === c.id && "sx-card-on")}>
-                  <span className={cn("sx-stage relative grid aspect-square place-items-center overflow-hidden", c.item?.kind === "banner" ? "p-0" : "p-2")}>
-                    <span className="grid size-full place-items-center [&>*]:max-h-full [&>*]:max-w-full">{c.item ? <PieceArt item={c.item} avatar={draft} /> : <NoneMark />}</span>
-                    {(equipped[tab] ?? NONE) === c.id && <OnMark />}
-                  </span>
-                  <span className="flex min-w-0 flex-col gap-0.5 px-2 pb-2 pt-1.5">
-                    <span className="truncate text-[12.5px] font-semibold leading-tight text-foreground">{c.label}</span>
-                    {c.item ? <RarityPill item={c.item} className="truncate" /> : <span className="h-4" />}
-                  </span>
-                </button>
-              </li>
-            ))}
-            <MoreTile onClick={() => onShop(SHELF[tab])} />
-          </Grid>
-        ) : (
-          <Grid>
-            {avatarChoices(tab as AvatarPart).map((c) => {
-              const p = tab as AvatarPart;
-              const preview = { ...draft, [p]: c.id === NONE ? null : c.id, ...(p === "hair" ? { hat: null } : {}) };
-              return <AvatarTile key={c.id} c={c} on={(draft[p] ?? NONE) === c.id} preview={preview} onPick={() => setPart(p, c.id)} focus={p === "outfit" ? "body" : undefined} />;
-            })}
-            {SHELF[tab] && <MoreTile onClick={() => onShop(SHELF[tab])} />}
-          </Grid>
-        )}
-        {tab === "face" && <ul className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2"><MoreTile onClick={() => onShop("face")} /></ul>}
-      </section>
+            ) : sec.slot ? (
+              <Grid>
+                {slotChoices(sec.slot).map((c) => {
+                  const on = !c.locked && (equipped[sec.slot!] ?? NONE) === c.id;
+                  return (
+                    <li key={c.id} className="min-w-0">
+                      <button type="button" onClick={(e) => setSlot(sec.slot!, c, e)} aria-pressed={on} className={cn("sx-card sx-card-mini flex w-full flex-col text-left", c.item && `rarity-${rarityOfItem(c.item)}`, on && "sx-card-on", c.locked && "sx-card-locked")}>
+                        <span className={cn("sx-stage relative grid aspect-square place-items-center overflow-hidden", c.item?.kind === "banner" ? "p-0" : "p-2")}>
+                          <span className="grid size-full place-items-center [&>*]:max-h-full [&>*]:max-w-full">{c.item ? <PieceArt item={c.item} avatar={draft} /> : <NoneMark />}</span>
+                          {on && <OnMark />}
+                          {c.locked && <LockMark />}
+                        </span>
+                        <TileLabel c={c} />
+                      </button>
+                    </li>
+                  );
+                })}
+                <MoreTile onClick={() => onShop(sec.shelf)} />
+              </Grid>
+            ) : null}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
 
-const Grid = ({ children }: { children: React.ReactNode }) => <ul className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2">{children}</ul>;
+const stageBg = (id: string): React.CSSProperties => {
+  const bd = backdropOf(id);
+  return { background: bd.image ? `url("${bd.image}") center / cover no-repeat, ${bd.from}` : `radial-gradient(120% 80% at 30% 10%, rgba(255,255,255,.6), transparent 55%), linear-gradient(165deg, ${bd.from}, ${bd.to})` };
+};
+
+/** The editor's character: live, idling, and turnable by dragging. Falls
+ * back to the picture where WebGL isn't available. */
+function LiveCharacter({ avatar, className }: { avatar: AvatarConfig; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<Awaited<ReturnType<typeof import("@/lib/rewards/character3d").liveStage>> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const look = useMemo(() => lookOf(avatar), [avatar]);
+  const first = useRef(look);
+  useEffect(() => {
+    let gone = false;
+    import("@/lib/rewards/character3d")
+      .then(async (m) => {
+        if (gone || !ref.current) return;
+        const st = await m.liveStage(ref.current, "full");
+        if (gone) return st.dispose();
+        stage.current = st;
+        await st.set(first.current);
+      })
+      .catch(() => !gone && setFailed(true));
+    return () => {
+      gone = true;
+      stage.current?.dispose();
+      stage.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    first.current = look;
+    void stage.current?.set(look, { bounce: true });
+  }, [look]);
+  if (failed) return <AvatarArt config={avatar} plain className={className} />;
+  return <canvas ref={ref} aria-label="Your character. Drag to turn it." role="img" className={cn("block cursor-grab touch-pan-y active:cursor-grabbing", className)} />;
+}
+
+/** Chips that jump to each section, and show the one you're in. */
+function JumpBar({ secs, start, lead }: { secs: Sec[]; start?: string; lead: React.ReactNode }) {
+  const [on, setOn] = useState(secs[0].id);
+  const lock = useRef(false);
+  const row = useRef<HTMLDivElement>(null);
+  const jump = (id: string) => {
+    setOn(id);
+    lock.current = true;
+    document.getElementById(`edit-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const free = () => { lock.current = false; window.removeEventListener("scrollend", free, true); };
+    window.addEventListener("scrollend", free, true);
+    setTimeout(free, 900);
+  };
+  useEffect(() => {
+    if (start && secs.some((x) => x.id === start)) jump(start);
+    let raf = 0;
+    const spy = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (lock.current) return;
+        let cur = secs[0].id;
+        for (const x of secs) {
+          const el = document.getElementById(`edit-${x.id}`);
+          if (el && el.getBoundingClientRect().top <= 170) cur = x.id;
+        }
+        setOn(cur);
+      });
+    };
+    window.addEventListener("scroll", spy, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", spy, true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const el = row.current?.querySelector<HTMLElement>(`[data-id="${on}"]`);
+    if (el && row.current) row.current.scrollTo({ left: el.offsetLeft - row.current.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  }, [on]);
+  return (
+    <div className="flex items-center gap-2">
+      {lead}
+      <div ref={row} className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
+        {secs.map((x) => (
+          <button key={x.id} data-id={x.id} type="button" onClick={() => jump(x.id)} aria-current={on === x.id ? "true" : undefined} className={cn("sx-chip shrink-0 whitespace-nowrap", on === x.id && "sx-on")}>{x.label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const Grid = ({ children }: { children: React.ReactNode }) => <ul className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">{children}</ul>;
 const NoneMark = () => <span aria-hidden className="block size-9 rounded-full border-2 border-dashed border-[var(--lg-hairline-strong,var(--border))] opacity-70" />;
 const OnMark = () => <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-white shadow"><Check className="size-3.5" weight="bold" /></span>;
+const LockMark = () => <span className="sx-float absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full text-foreground-muted"><Lock className="size-3.5" /></span>;
 
-function AvatarTile({ c, on, preview, onPick, focus }: { c: Choice; on: boolean; preview: AvatarConfig; onPick: () => void; focus?: "body" }) {
+function TileLabel({ c }: { c: Choice }) {
+  return (
+    <span className="flex min-w-0 flex-col gap-0.5 px-2 pb-2 pt-1.5">
+      <span className="truncate text-[12.5px] font-semibold leading-tight text-foreground">{c.label}</span>
+      {c.locked && c.item ? (
+        c.item.price > 0 ? <span className="flex items-center gap-1 text-[11.5px] font-semibold tabular-nums text-foreground-muted"><Gem className="size-3.5" /> {c.item.price.toLocaleString()}</span> : <span className="truncate text-[11.5px] font-semibold text-foreground-subtle">Earned</span>
+      ) : c.item ? <RarityPill item={c.item} className="truncate" /> : <span className="text-[11px] font-semibold text-foreground-subtle">{c.id === NONE ? "" : "Free"}</span>}
+    </span>
+  );
+}
+
+function AvatarTile({ c, on, preview, bust, onPick, onInfo }: { c: Choice; on: boolean; preview: AvatarConfig; bust: boolean; onPick: () => void; onInfo?: () => void }) {
   return (
     <li className="min-w-0">
-      <button type="button" onClick={onPick} aria-pressed={on} aria-label={c.label} className={cn("sx-card sx-card-mini flex w-full flex-col text-left", c.item && `rarity-${rarityOfItem(c.item)}`, on && "sx-card-on")}>
+      <button type="button" onClick={onPick} onDoubleClick={onInfo} aria-pressed={on} aria-label={c.locked ? `Try on ${c.label}` : c.label} className={cn("sx-card sx-card-mini flex w-full flex-col text-left", c.item && `rarity-${rarityOfItem(c.item)}`, on && "sx-card-on", c.locked && "sx-card-locked")}>
         <span className="sx-stage relative block aspect-square overflow-hidden p-0">
-          {c.id === NONE ? <span className="grid size-full place-items-center"><NoneMark /></span> : <AvatarArt config={preview} bust={focus !== "body"} focus={focus} className="size-full" />}
+          {c.id === NONE ? <span className="grid size-full place-items-center"><NoneMark /></span> : <AvatarArt config={preview} bust={bust} className="size-full" />}
           {on && <OnMark />}
+          {c.locked && !on && <LockMark />}
         </span>
-        <span className="flex min-w-0 flex-col gap-0.5 px-2 pb-2 pt-1.5">
-          <span className="truncate text-[12.5px] font-semibold leading-tight text-foreground">{c.label}</span>
-          {c.item ? <RarityPill item={c.item} className="truncate" /> : <span className="text-[11px] font-semibold text-foreground-subtle">{c.id === NONE ? "" : "Free"}</span>}
-        </span>
+        <TileLabel c={c} />
       </button>
     </li>
   );
@@ -289,17 +402,20 @@ function MoreTile({ onClick }: { onClick: () => void }) {
     <li className="min-w-0">
       <button type="button" onClick={onClick} className="sx-more flex aspect-[1/1.22] w-full flex-col items-center justify-center gap-2 rounded-[18px] p-3 text-center text-[13px] font-semibold text-accent">
         <span className="grid size-10 place-items-center rounded-full bg-[color-mix(in_srgb,var(--accent)_14%,transparent)]"><ShoppingBag className="size-5" /></span>
-        Get more in the Shop
+        See it in the Shop
       </button>
     </li>
   );
 }
 
-function Swatches({ label, list, value, onPick }: { label: string; list: readonly string[]; value: string; onPick: (c: string) => void }) {
+function Swatches({ label, list, value, onPick, original }: { label: string; list: readonly string[]; value: string | null; onPick: (c: string) => void; original?: () => void }) {
   return (
     <div className="flex items-center gap-3 px-1">
-      <span className="w-[44px] shrink-0 text-[13px] font-semibold text-foreground-muted">{label}</span>
-      <div className="-my-1 flex gap-2 overflow-x-auto py-1 pr-1 [scrollbar-width:none]">
+      <span className="w-[48px] shrink-0 text-[13px] font-semibold text-foreground-muted">{label}</span>
+      <div className="-my-1 flex gap-2 overflow-x-auto py-1 pl-0.5 pr-1 [scrollbar-width:none]">
+        {original && (
+          <button type="button" onClick={original} aria-label={`${label}: original colors`} aria-pressed={value === null} title="Original colors" className={cn("sx-swatch-orig size-8 shrink-0 rounded-full ring-offset-2 ring-offset-[var(--surface)] transition-shadow", value === null ? "ring-2 ring-accent" : "ring-1 ring-black/10")} />
+        )}
         {list.map((c) => (
           <button key={c} type="button" onClick={() => onPick(c)} aria-label={`${label} ${c}`} aria-pressed={value === c} className={cn("size-8 shrink-0 rounded-full ring-offset-2 ring-offset-[var(--surface)] transition-shadow", value === c ? "ring-2 ring-accent" : "ring-1 ring-black/10")} style={{ background: c }} />
         ))}

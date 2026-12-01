@@ -9,7 +9,7 @@ import { publicShopConfig } from "@/lib/rewards/shop-config";
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 const id = z.string().max(40);
-const avatarShape = z.object({ v: z.literal(2).optional(), skin: hex, hair: id, hairColor: hex, hat: id.nullable(), hatColor: hex, glasses: id.nullable(), glassesColor: hex, outfit: id, outfitColor: hex, eyes: id, brows: id, mouth: id, beard: id.nullable(), bg: id });
+const avatarShape = z.object({ v: z.literal(3).optional(), head: id, top: id, legs: id, hat: id.nullable(), back: id.nullable(), hand: id.nullable(), off: id.nullable(), skin: hex, hair: hex, outfit: hex.nullable(), bg: id });
 const slot = z.enum(["icon", "frame", "effect", "title", "flame", "glow", "sound", "banner", "namestyle", "pet"]);
 const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start"), scene: z.string().max(40).nullish() }),

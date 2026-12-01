@@ -80,7 +80,7 @@ export function Style({ r, name, initials, section, onSection, embedded = false,
           ) : section === "shop" ? (
             <ShopView r={r} onOpen={setOpen} onCollection={openCollection} browse={browse} />
           ) : section === "customize" ? (
-            <Customize key={studio?.group ?? "c"} r={r} name={name} initials={initials} start={studio} onShop={toShop} />
+            <Customize key={studio?.group ?? "c"} r={r} name={name} initials={initials} start={studio} onShop={toShop} onOpen={setOpen} />
           ) : (
             <CollectionView r={r} onOpen={setOpen} onCustomize={() => go("customize")} onCollection={openCollection} onShop={() => go("shop")} startDept={dept} />
           )}

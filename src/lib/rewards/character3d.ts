@@ -124,6 +124,7 @@ async function palette(char: Char, paints: [[number, number], string][]): Promis
 
 /* ------------------------------------------------------------- building */
 
+const BODY = new Set(["Head", "Body", "ArmLeft", "ArmRight", "LegLeft", "LegRight"]);
 const suffix = (name: string) => name.split("_").slice(1).join("_");
 
 /** Puts a character together from its parts, posed. */
@@ -209,7 +210,13 @@ async function stageFor(t: Three, r: T.WebGLRenderer) {
 /** Points a camera at a character. */
 function frame(t: Three, root: T.Object3D, cam: T.PerspectiveCamera, framing: Framing) {
   root.updateMatrixWorld(true);
-  const box = new t.Box3().setFromObject(root);
+  // Framed on the body alone, so a tall hat or a staff doesn't shrink the
+  // character: every look sits at the same size and place.
+  const box = new t.Box3();
+  root.traverse((o) => {
+    if ((o as T.Mesh).isMesh && BODY.has(suffix(o.name))) box.expandByObject(o);
+  });
+  if (box.isEmpty()) box.setFromObject(root);
   const c = box.getCenter(new t.Vector3());
   const h = box.max.y - box.min.y;
   if (framing === "bust") {
@@ -223,16 +230,21 @@ function frame(t: Three, root: T.Object3D, cam: T.PerspectiveCamera, framing: Fr
 }
 
 const pictures = new Map<string, Promise<string>>();
+const done = new Map<string, string>();
 let queue: Promise<unknown> = Promise.resolve();
+let sharedStage: T.Scene | null = null;
 
 export const lookKey = (l: Look, framing: Framing) => `${framing}|${l.head}|${l.top}|${l.legs}|${l.hat}|${l.cape}|${+l.mask}|${+l.quiver}|${l.hand}|${l.off}|${l.skin}|${l.hair}|${l.outfit}`;
+
+/** A picture already drawn, if there is one (so it shows without a flash). */
+export const readyPicture = (look: Look, framing: Framing = "full") => done.get(lookKey(look, framing)) ?? null;
 
 /** A transparent picture of a look, cached (object URL). */
 export function picture(look: Look, framing: Framing = "full"): Promise<string> {
   const key = lookKey(look, framing);
   const hit = pictures.get(key);
   if (hit) return hit;
-  const job = (queue = queue.then(async () => {
+  const job = queue.then(async () => {
     const t = await three();
     if (!shared) {
       shared = new t.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -245,7 +257,8 @@ export function picture(look: Look, framing: Framing = "full"): Promise<string> 
     const H = framing === "bust" ? 384 : 512;
     r.setPixelRatio(1);
     r.setSize(W, H, false);
-    const s = await stageFor(t, r);
+    sharedStage ??= await stageFor(t, r);
+    const s = sharedStage;
     const { root } = await buildCharacter(look);
     s.add(root);
     const cam = new t.PerspectiveCamera(24, W / H, 0.01, 100);
@@ -253,14 +266,19 @@ export function picture(look: Look, framing: Framing = "full"): Promise<string> 
     r.setClearColor(0x000000, 0);
     r.render(s, cam);
     const blob: Blob = await new Promise((ok) => r.domElement.toBlob((b) => ok(b!), "image/png"));
-    s.environment?.dispose();
-    return URL.createObjectURL(blob);
-  })) as Promise<string>;
+    s.remove(root);
+    const url = URL.createObjectURL(blob);
+    done.set(key, url);
+    return url;
+  }) as Promise<string>;
+  // One failed drawing mustn't stop the ones after it.
+  queue = job.catch(() => pictures.delete(key));
   pictures.set(key, job);
   if (pictures.size > 300) {
     const first = pictures.keys().next().value!;
-    void pictures.get(first)?.then((u) => URL.revokeObjectURL(u));
+    void pictures.get(first)?.then((u) => URL.revokeObjectURL(u), () => {});
     pictures.delete(first);
+    done.delete(first);
   }
   return job;
 }

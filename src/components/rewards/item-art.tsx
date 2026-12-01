@@ -140,8 +140,7 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
     case "avatar": {
       // The piece on a plain avatar, so you see exactly what you'd wear.
       const part = item.part ?? "hat";
-      const config = withPiece(part === "hair" ? { ...upgradeAvatar(me.avatar), hat: null } : me.avatar, part, item.id);
-      return <span className={cn("block overflow-hidden rounded-[22%]", z.avatar)}><AvatarArt config={config} bust={bustFor(part, item.id)} focus={part === "outfit" ? "body" : undefined} className="size-full" /></span>;
+      return <span className={cn("block overflow-hidden rounded-[22%]", z.avatar)}><AvatarArt config={withPiece(me.avatar, part, item.id)} bust={bustFor(part)} className="size-full" /></span>;
     }
     case "icon":
       return <span className={cn("block", z.icon)}><IconTile id={item.id} /></span>;

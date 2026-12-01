@@ -19,10 +19,10 @@ export type Collection = { id: string; name: string; tagline: string; kind: Coll
 
 /** The avatar lines (new Dec 2026), the earlier sets, and admin-made ones. */
 const LINES: Collection[] = [
-  { id: "campus", name: "Campus Classics", tagline: "Collars, graphic tees and wayfarers", kind: "core", color: "#2563eb", color2: "#f59e0b" },
-  { id: "nightowl", name: "Night Owl", tagline: "Cat beanies, locs and a midnight sky", kind: "core", color: "#4338ca", color2: "#22d3ee" },
-  { id: "daydream", name: "Daydream", tagline: "A flower braid, big waves and bloom", kind: "core", color: "#ec4899", color2: "#fbbf24" },
-  { id: "main", name: "Main Character", tagline: "Blazers, aviators and a wide brim hat", kind: "core", color: "#0f172a", color2: "#e11d48" },
+  { id: "scholar", name: "Scholar's Guild", tagline: "A starry cape, a pointed hat and a staff", kind: "core", color: "#4f46e5", color2: "#f59e0b" },
+  { id: "guard", name: "Honor Guard", tagline: "Plate armor, a royal cape and a crest shield", kind: "core", color: "#334155", color2: "#dc2626" },
+  { id: "wild", name: "Wildwood", tagline: "A bear hood, fur and a spiked shield", kind: "core", color: "#92400e", color2: "#65a30d" },
+  { id: "nightowl", name: "Night Owl", tagline: "A deep hood, a night cloak and a longbow", kind: "core", color: "#1e1b4b", color2: "#22d3ee" },
 ];
 const SEASON: Collection = { id: "winter-market", name: "Winter Market", tagline: "Holiday pieces for the season", kind: "seasonal", color: "#b91c1c", color2: "#15803d", starts: HOLIDAY.starts, ends: HOLIDAY.ends };
 const DROP_COLORS: Record<string, [string, string]> = { "first-frost": ["#0ea5e9", "#e0f2fe"], finals: ["#f59e0b", "#1e1b4b"], "new-year": ["#eab308", "#7c3aed"], "deep-winter": ["#0f766e", "#6366f1"] };
@@ -133,11 +133,10 @@ export const newArrivals = (day: string, now = Date.now()) => SHOP.filter((i) =>
 export type Department = "avatar" | "profile" | "docket" | "companion";
 export type Shelf = { id: string; label: string; dept: Department; match: (i: ShopItem) => boolean };
 export const SHELVES: Shelf[] = [
-  { id: "outfit", label: "Outfits", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "outfit" },
-  { id: "hair", label: "Hair", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "hair" },
-  { id: "hat", label: "Hats", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "hat" },
-  { id: "glasses", label: "Glasses", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "glasses" },
-  { id: "face", label: "Expressions", dept: "avatar", match: (i) => i.kind === "avatar" && (i.part === "eyes" || i.part === "mouth" || i.part === "brows") },
+  { id: "top", label: "Outfits", dept: "avatar", match: (i) => i.kind === "avatar" && (i.part === "top" || i.part === "legs") },
+  { id: "head", label: "Heads and headwear", dept: "avatar", match: (i) => i.kind === "avatar" && (i.part === "head" || i.part === "hat") },
+  { id: "back", label: "Capes", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "back" },
+  { id: "gear", label: "Gear", dept: "avatar", match: (i) => i.kind === "avatar" && (i.part === "hand" || i.part === "off") },
   { id: "bg", label: "Backdrops", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "bg" },
   { id: "frame", label: "Frames", dept: "profile", match: (i) => i.kind === "frame" },
   { id: "banner", label: "Banners", dept: "profile", match: (i) => i.kind === "banner" },

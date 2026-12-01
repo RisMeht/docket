@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { Check, ChevronRight, Gift } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem } from "@/components/rewards/art";
-import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
+import { AvatarArt, bustFor, withPiece } from "@/components/rewards/avatar-art";
 import { Fluent } from "@/components/rewards/fluent";
 import { Cane } from "@/components/rewards/holiday-tab";
 import { ArtFit } from "@/components/rewards/item-art";
@@ -161,7 +161,7 @@ function GiftDialog({ r, userId, level, shownLevel, onClose, go }: { r: R; userI
           {piece && (
             <button type="button" disabled={busy} onClick={() => void pick(piece.id)} className="rw-piece flex flex-col items-center gap-2 rounded-[20px] p-2 pb-3 text-center">
               <span className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-[14px] bg-[var(--lg-fill-well)]">
-                {piece.kind === "avatar" ? <AvatarArt config={{ ...(r.avatar ?? {}), [piece.part ?? "hat"]: piece.id }} bust={bustFor(piece.part ?? "hat", piece.id)} className="size-full" /> : <ArtFit still scale="0.9" item={piece} size="md" />}
+                {piece.kind === "avatar" ? <AvatarArt config={withPiece(r.avatar, piece.part ?? "hat", piece.id)} bust={bustFor(piece.part ?? "hat")} className="size-full" /> : <ArtFit still scale="0.9" item={piece} size="md" />}
               </span>
               <span className="text-[15px] font-semibold text-foreground">{piece.name}</span>
               <span className="text-[12px] text-foreground-muted">Worth {piece.price.toLocaleString()} gems</span>
