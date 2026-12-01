@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_AVATAR, earnedPiece, sanitizeAvatar, shownAvatar, subjectCountsSince, subjectOf, unownedParts } from "@/lib/rewards/avatar";
+import { DEFAULT_AVATAR, HAIR_FALLBACK, earnedPiece, sanitizeAvatar, shownAvatar, subjectCountsSince, subjectOf, unownedParts, upgradeAvatar } from "@/lib/rewards/avatar";
+import { RETIRED_AVATAR } from "@/lib/rewards/avatar-map";
 import { CHEST, chestPrize, chestState, chestTier } from "@/lib/rewards/daily";
 import { AVATAR_ITEMS, isEarnable } from "@/lib/rewards/catalog";
 import { BADGES } from "@/lib/rewards/engine";
@@ -45,7 +46,7 @@ describe("avatar", () => {
     expect(clean.skin).toBe(DEFAULT_AVATAR.skin);
   });
   it("shows the avatar only when it's switched on", () => {
-    expect(shownAvatar({ avatar: DEFAULT_AVATAR })).toEqual(DEFAULT_AVATAR);
+    expect(shownAvatar({ avatar: DEFAULT_AVATAR })).toEqual(upgradeAvatar(DEFAULT_AVATAR));
     expect(shownAvatar({ avatar: DEFAULT_AVATAR, avatarPic: false })).toBeNull();
     expect(shownAvatar(null)).toBeNull();
   });
@@ -76,27 +77,41 @@ describe("daily chest", () => {
   });
 });
 
-describe("Adventurer art", () => {
-  it("draws every hair, and every expression uses real Adventurer parts", async () => {
-    const { createAvatar } = await import("@dicebear/core");
-    const adv = await import("@dicebear/adventurer");
-    const { HAIR_ART, FACE_PARTS, EYE_IDS, BROW_IDS, MOUTH_IDS, ACC_GLASSES, ACC_PIN, adventurerOptions } = await import("@/lib/rewards/avatar-map");
+describe("Docket character art", () => {
+  it("draws every piece, and each one changes the drawing", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { AvatarArt } = await import("@/components/rewards/avatar-art");
     const { FREE } = await import("@/lib/rewards/avatar");
-    const hairs = adv.schema.properties!.hair as { items: { enum: string[] } };
-    // Every Adventurer hairstyle is used exactly once.
-    expect(new Set(Object.values(HAIR_ART)).size).toBe(Object.values(HAIR_ART).length);
-    expect(Object.values(HAIR_ART).sort()).toEqual([...hairs.items.enum].sort());
-    // Every hair a student can pick has art.
-    for (const id of [...FREE.hair, ...AVATAR_ITEMS.filter((i) => i.part === "hair").map((i) => i.id)]) expect(HAIR_ART[id], id).toBeTruthy();
-    for (const f of Object.values(FACE_PARTS)) {
-      expect(EYE_IDS).toContain(f.eyes);
-      expect(BROW_IDS).toContain(f.eyebrows);
-      expect(MOUTH_IDS).toContain(f.mouth);
+    const draw = (c: Record<string, unknown>) => renderToStaticMarkup(createElement(AvatarArt, { config: c })).replace(/id="[^"]*"|url\(#[^)]*\)|clip-path="[^"]*"/g, "");
+    const base = { ...DEFAULT_AVATAR, hat: null, glasses: null, acc: null };
+    const seen = new Map<string, string>();
+    const pieces: [string, string][] = [
+      ...(Object.entries(FREE) as [string, string[]][]).flatMap(([p, ids]) => ids.map((id) => [p, id] as [string, string])),
+      ...AVATAR_ITEMS.map((i) => [i.part!, i.id] as [string, string]),
+    ];
+    for (const [part, id] of pieces) {
+      if ((base as Record<string, unknown>)[part] === id) continue;
+      const svg = draw({ ...base, [part]: id });
+      expect(svg, `${part} ${id} draws nothing`).not.toBe(draw(base));
+      const dup = seen.get(svg);
+      expect(dup, `${id} looks the same as ${dup}`).toBeUndefined();
+      seen.set(svg, id);
     }
-    // Pins point at art that exists in public/shop-art.
-    const fs = await import("node:fs");
-    for (const name of Object.values(ACC_PIN)) expect(fs.existsSync(`public/shop-art/${name}.png`), name).toBe(true);
-    const svg = createAvatar(adv, adventurerOptions({ ...DEFAULT_AVATAR, acc: Object.keys(ACC_GLASSES)[0] }) as never).toString();
-    expect(svg).toContain("<svg");
+  });
+  it("reads older saves the new way", () => {
+    const old = { ...DEFAULT_AVATAR, acc: "av-acc-roundglasses", hair: "av-hair-sleek", skin: "#ffe0c4" };
+    const a = upgradeAvatar(old);
+    expect(a.glasses).toBe("av-acc-roundglasses");
+    expect(a.acc).toBeNull();
+    expect(a.hair).toBe("bob");
+    expect(a.skin).toBe("#fde4d0");
+    // Every retired hair has a free fallback and a refund.
+    for (const id of Object.keys(HAIR_FALLBACK)) {
+      expect(RETIRED_AVATAR[id], id).toBeGreaterThan(0);
+      expect(AVATAR_ITEMS.find((i) => i.id === id), id).toBeUndefined();
+    }
+    // Nothing sold is also refunded.
+    for (const i of AVATAR_ITEMS) expect(RETIRED_AVATAR[i.id], i.id).toBeUndefined();
   });
 });

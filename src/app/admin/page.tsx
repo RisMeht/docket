@@ -20,6 +20,7 @@ import { FeedbackSection } from "@/components/admin/feedback";
 import { AnalyticsTab } from "@/components/admin/analytics-tab";
 import { EmailTab } from "@/components/admin/email-tab";
 import { FeaturesSection, GuidesSection, RewardsSection } from "@/components/admin/growth";
+import { ShopAdminSection } from "@/components/admin/shop-admin";
 import { CommandK } from "@/components/admin/command-k";
 import { AdminShell } from "@/components/admin/shell";
 import { VIEWS, resolveView } from "@/components/admin/nav";
@@ -101,6 +102,7 @@ function Admin() {
         {s === "sent" && <SentSection go={go} />}
         {s === "templates" && <TemplatesSection go={go} />}
         {s === "rewards" && <RewardsSection openUser={openUser} go={go} />}
+        {s === "shop" && <ShopAdminSection />}
         {s === "features" && <FeaturesSection />}
         {s === "guides" && <GuidesSection openUser={openUser} />}
         {s === "growth" && <GrowthSection openUser={openUser} go={go} />}

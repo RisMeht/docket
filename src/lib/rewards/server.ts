@@ -10,7 +10,8 @@ import { ADVENT, EMPTY_HOLIDAY, HOLIDAY, adventDoors, canes, holidayGems, holida
 import { companionGems, logPet } from "@/lib/rewards/pets";
 import { displayName } from "@/lib/rewards/league-rules";
 import { guideTierFromJson, tierRank } from "@/lib/guide";
-import { earnedPiece, sanitizeAvatar, subjectCountsSince, unownedParts, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
+import { earnedPiece, MAX_LOOKS, sanitizeAvatar, subjectCountsSince, unownedParts, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
+import { loadShop } from "@/lib/rewards/shop-config-server";
 import { chestPrize, chestState, chestTier } from "@/lib/rewards/daily";
 import { RETIRED_AVATAR } from "@/lib/rewards/avatar-map";
 import { giftGems, giftPieces, giftsWaiting } from "@/lib/rewards/gifts";
@@ -217,10 +218,12 @@ export type Action =
   | { type: "snow"; on: boolean }
   | { type: "break"; start: string | null; end: string | null }
   | { type: "avatar"; avatar: Partial<AvatarConfig>; pic?: boolean }
+  | { type: "looks"; looks: { id: string; name: string; avatar: Partial<AvatarConfig> }[] }
   | { type: "chest" }
   | { type: "level-gift"; level: number; item?: string | null };
 
 export async function applyAction(userId: string, timezone: string, action: Action, opts: { preview?: boolean } = {}): Promise<{ ok: true; state: StoredState; prize?: string } | { ok: false; error: string }> {
+  await loadShop();
   if (action.type === "start") return { ok: true, state: (await readState(userId)) ?? (await startState(userId, action.scene ?? null)) };
   const stored = await readState(userId);
   if (!stored) return { ok: false, error: "Open Rewards first" };
@@ -250,7 +253,7 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     const u = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
     const tier = guideTierFromJson(u?.workspaceEmoji);
     const open = availability(item, day, { earlyHours: tier ? TIERS[tier].early : 0, guide: !!tier, userId });
-    if (!open.ok) return { ok: false, error: open.reason === "Back in rotation soon" ? "That one isn't in the shop this week" : open.reason === "Guides only" ? "Only Docket Guides can buy this one" : open.reason === "Not out yet" ? "That drop isn't open yet" : "That drop is over. It's gone for good" };
+    if (!open.ok) return { ok: false, error: open.reason === "Guides only" ? "Only Docket Guides can buy this one" : open.reason === "Not out yet" ? "That isn't out yet" : open.reason === "Gone for good" ? "That drop is over. It's gone for good" : open.reason === "Back next December" ? "That's back next December" : "That isn't in the Shop right now" };
     if (item.supply && stored.unlocked.includes(item.id)) return { ok: false, error: "You already own that" };
     if (item.supply && (await ownersOf(item.id)) >= item.supply) return { ok: false, error: "Sold out. Every one has been claimed" };
     if (stored.unlocked.includes(item.id) && item.kind !== "freeze") return { ok: false, error: "You already own that" };
@@ -443,6 +446,16 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     return { ok: true, state: (await readState(userId))! };
   }
 
+  if (action.type === "looks") {
+    // Saved looks: up to six, each only with pieces you own (anything else
+    // goes back to a free part, the same as your avatar).
+    const earn = await serverEarn(userId, timezone, stored);
+    const owns = (id: string) => stored.unlocked.includes(id) || (() => { const i = itemById(id); return !!i && i.kind === "avatar" && earnedPiece(i, earn); })();
+    const looks = action.looks.slice(0, MAX_LOOKS).map((l) => ({ id: l.id.slice(0, 20), name: l.name.replace(/\s+/g, " ").trim().slice(0, 24) || "Look", avatar: sanitizeAvatar(l.avatar, owns) }));
+    await save(userId, { prefs: { ...stored.prefs, looks } });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
   if (action.type === "chest") {
     const p = await serverProgress(userId, timezone, stored);
     const st = chestState(p.todayDone, p.today, stored.prefs.chest);
@@ -544,7 +557,7 @@ export async function refundRetired(userId: string, stored: StoredState): Promis
     before
   );
   if (!changed) return stored;
-  await prisma.adminNotification.create({ data: { userId, batchId: `refund-avatar:${userId}`, title: `${gems} gems back`, body: "Avatars have new art, and some pieces you owned (like outfits) aren't in it. You got back what they cost." } }).catch(() => {});
+  await prisma.adminNotification.create({ data: { userId, batchId: `refund-avatar:${userId}:${due.length}:${done.size}`, title: `${gems} gems back`, body: "Characters have all-new art, and a few pieces you owned aren't part of it. You got back what they cost, and your saved look switched to the closest free style." } }).catch(() => {});
   return (await readState(userId)) ?? stored;
 }
 

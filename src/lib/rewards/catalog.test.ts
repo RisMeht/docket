@@ -55,12 +55,15 @@ describe("the economy", () => {
     // Common and Rare never leave.
     expect(SHOP.filter((i) => i.rarity === "common" && !i.drop).every((i) => inRotation(i, "2026-11-19"))).toBe(true);
   });
-  it("retires drops, numbered pieces, icons, titles and boosts from sale, and keeps the rest always open", () => {
+  it("sells limited drops only in their window, retires icons, titles and boosts, and keeps the rest always open", () => {
     const mythic = itemById("flame-frostbite")!;
-    expect(availability(mythic, "2026-11-15")).toEqual({ ok: false, reason: "No longer sold" });
+    const at = (d: string) => new Date(`${d}T20:00:00Z`).getTime();
+    expect(availability(mythic, "2026-11-15", { now: at("2026-11-15") })).toEqual({ ok: false, reason: "Not out yet" });
+    expect(availability(mythic, "2026-11-20", { now: at("2026-11-20") })).toEqual({ ok: true });
+    expect(availability(mythic, "2026-12-02", { now: at("2026-12-02") })).toEqual({ ok: false, reason: "Gone for good" });
     for (const id of ["icon-spark", "title-goat", "mystery", "boost-rush", "perk-stash"]) expect(forSale(itemById(id)!), id).toBe(false);
     expect(SHOP.filter((i) => forSale(i) && i.price > 0).length).toBeGreaterThan(150);
-    for (const i of SHOP.filter((x) => forSale(x) && !x.holiday)) expect(availability(i, "2026-11-19").ok, i.id).toBe(true);
+    for (const i of SHOP.filter((x) => forSale(x) && !x.holiday && !x.drop)) expect(availability(i, "2026-11-19").ok, i.id).toBe(true);
     for (const i of SHOP.filter((x) => x.drop)) expect(DROPS.some((d) => d.id === i.drop), i.id).toBe(true);
   });
   it("sells holiday pieces in gems, only through the season", () => {

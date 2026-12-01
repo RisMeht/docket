@@ -130,6 +130,8 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
   const z = S[size];
   const me = useContext(ArtWearerContext);
   const first = me.name.split(" ")[0] || "You";
+  // Pieces drawn on you use your initials when the caller didn't pass them.
+  const ini = initials !== "?" ? initials : me.name.split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
   if (still && (item.kind === "effect" || item.kind === "sound")) {
     const px = size === "lg" ? 150 : size === "md" ? 96 : 40;
     return item.kind === "effect" ? <EffectStill id={item.id} px={px} /> : <SoundStill id={item.id} px={px} />;
@@ -138,13 +140,13 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
     case "avatar": {
       // The piece on a plain avatar, so you see exactly what you'd wear.
       const part = item.part ?? "hat";
-      const config = { ...DEFAULT_AVATAR, bg: part === "bg" ? item.id : "sky", [part]: item.id, ...(part === "hair" ? { hat: null } : {}) };
-      return <span className={cn("block overflow-hidden rounded-[22%]", z.avatar)}><AvatarArt config={config} bust={bustFor(part, item.id)} className="size-full" /></span>;
+      const config = { ...DEFAULT_AVATAR, ...(me.avatar ?? {}), [part]: item.id, ...(part === "hair" ? { hat: null } : {}) };
+      return <span className={cn("block overflow-hidden rounded-[22%]", z.avatar)}><AvatarArt config={config} bust={bustFor(part, item.id)} focus={part === "outfit" ? "body" : undefined} className="size-full" /></span>;
     }
     case "icon":
       return <span className={cn("block", z.icon)}><IconTile id={item.id} /></span>;
     case "frame":
-      return <RewardAvatar initials={initials} icon={icon} frame={item.id} avatar={me.avatar} className={size === "lg" ? "size-32" : size === "md" ? "size-[84px]" : z.avatar} />;
+      return <RewardAvatar initials={ini} icon={icon} frame={item.id} avatar={me.avatar} className={size === "lg" ? "size-32" : size === "md" ? "size-[84px]" : z.avatar} />;
     case "flame":
       return (
         <span className="relative inline-flex items-end" style={flameVars(item.id)}>
@@ -174,7 +176,7 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
     case "banner":
       return (
         <span className="absolute inset-0 block rounded-[inherit]" style={{ background: BANNERS[item.id] }}>
-          <span className={cn("absolute bottom-2 left-3 font-semibold", z.text, DARK_BANNERS.has(item.id) ? "text-white" : "text-black/75")}>{initials}</span>
+          <span className={cn("absolute bottom-2 left-3 font-semibold", z.text, DARK_BANNERS.has(item.id) ? "text-white" : "text-black/75")}>{ini}</span>
         </span>
       );
     case "namestyle":

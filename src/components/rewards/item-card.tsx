@@ -1,0 +1,297 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { DateTime } from "luxon";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check, Clock, Heart, Lock, Play } from "@/components/icons";
+import { Gem } from "@/components/rewards/art";
+import { AvatarArt } from "@/components/rewards/avatar-art";
+import { ArtFit, ItemArt, fillsStage } from "@/components/rewards/item-art";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { RARITY, SLOT_KIND, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { BADGES } from "@/lib/rewards/engine";
+import { DEFAULT_AVATAR, SUBJECTS, upgradeAvatar, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
+import { collectionById, collectionOf, isNew, itemAvailability, shelfOf } from "@/lib/rewards/shop";
+import { playFx } from "@/lib/rewards/fx";
+import { playRewardSound } from "@/lib/rewards/sounds";
+import { SPRING } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+import type { useRewards } from "@/lib/use-rewards";
+
+/*
+ * One piece, the same everywhere in Style: a card (Shop, Collection,
+ * collection pages) and its detail sheet, where you preview, buy, wear or
+ * save it for later. Rarity is the card's light: a tint on the stage, a
+ * colored edge from Rare up, a foil edge on Legendary and Mythic, and the
+ * rarity's name in its color under the piece.
+ */
+
+export type R = ReturnType<typeof useRewards>;
+const BADGE_NAME: Record<string, string> = Object.fromEntries(BADGES.map((b) => [b.id, b.name]));
+export const today = () => DateTime.now().toISODate()!;
+
+export const slotOf = (k: ShopItem["kind"]): Slot | null => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
+export const rarityOfItem = (i: ShopItem) => i.rarity ?? "common";
+export const rarityLabel = (i: ShopItem) => RARITY[rarityOfItem(i)].label;
+export const isEarned = (i: ShopItem) => i.price === 0 && (!!i.badge || !!i.subject);
+
+/** Everything Style needs to know about a piece for this student. */
+export function useItemState(r: R) {
+  const avatar = useMemo(() => upgradeAvatar(r.avatar ?? DEFAULT_AVATAR), [r.avatar]);
+  const earnedBadges = useMemo(() => new Set((r.progress?.badges ?? []).filter((b) => b.earned).map((b) => b.id)), [r.progress]);
+  const owns = (i: ShopItem) => (i.kind === "title" && i.badge ? earnedBadges.has(i.badge) : r.owns(i.id));
+  const wearing = (i: ShopItem) => {
+    if (i.kind === "avatar") return !!r.avatar && (avatar as Record<string, unknown>)[i.part ?? ""] === i.id;
+    const s = slotOf(i.kind);
+    return !!s && r.equipped[s] === i.id;
+  };
+  /** Puts a piece on (or takes it off). Avatar pieces change your saved look. */
+  const wear = async (i: ShopItem, on = true) => {
+    if (i.kind === "avatar") {
+      const part = i.part as AvatarPart;
+      if (!on && (part === "hair" || part === "face" || part === "outfit" || part === "bg")) return false;
+      const next: AvatarConfig = { ...avatar, [part]: on ? i.id : null };
+      return r.saveAvatar(next, r.avatar ? undefined : true);
+    }
+    const s = slotOf(i.kind);
+    if (!s) return false;
+    return r.equip(s, on ? i.id : null);
+  };
+  return { avatar, owns, wearing, wear, earnedBadges };
+}
+
+/** How far along an earned piece is. */
+export function earnProgress(r: R, i: ShopItem): { have: number; need: number; line: string } | null {
+  if (!isEarned(i)) return null;
+  if (i.subject) {
+    const need = i.count ?? 1;
+    return { have: Math.min(need, r.earn.subjects[i.subject] ?? 0), need, line: `${SUBJECTS[i.subject].name}: ${i.desc}` };
+  }
+  if (i.badge) {
+    const b = r.progress?.badges.find((x) => x.id === i.badge);
+    return { have: b?.earned ? 1 : 0, need: 1, line: `Earn the ${BADGE_NAME[i.badge] ?? "matching"} award. ${b && !b.earned ? `${b.value} of ${b.goal}` : ""}`.trim() };
+  }
+  return null;
+}
+
+/** The art for a piece, drawn on you where it can be. */
+export function PieceArt({ item, avatar, size = "md" }: { item: ShopItem; avatar: AvatarConfig; size?: "md" | "lg" }) {
+  if (item.kind === "avatar") {
+    const part = item.part ?? "hat";
+    const config = { ...avatar, [part]: item.id, ...(part === "hair" ? { hat: null } : {}) };
+    return <AvatarArt config={config} bust={size === "md"} focus={size === "md" && part === "outfit" ? "body" : undefined} className="size-full" />;
+  }
+  if (item.kind === "title") return <span className="art-title-chip rounded-full px-3 py-1.5 text-center text-[13px] font-semibold leading-tight">{item.name}</span>;
+  return fillsStage(item) ? <ItemArt still={size === "md"} item={item} size={size} /> : <ArtFit still={size === "md"} scale={size === "lg" ? "1" : "0.8"} item={item} size={size} />;
+}
+
+export function RarityPill({ item, className, compact = false }: { item: ShopItem; className?: string; compact?: boolean }) {
+  const r = rarityOfItem(item);
+  if (compact) return <span title={RARITY[r].label} aria-label={RARITY[r].label} className={cn("sx-rarity inline-flex items-center", `rarity-${r}`, className)}><span aria-hidden className="sx-rarity-gem" /></span>;
+  return (
+    <span className={cn("sx-rarity inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.06em]", `rarity-${r}`, className)}>
+      <span aria-hidden className="sx-rarity-gem" />
+      {RARITY[r].label}
+    </span>
+  );
+}
+
+function Tag({ tag }: { tag: "limited" | "seasonal" | "new" | "earned" }) {
+  const label = { limited: "Limited", seasonal: "Seasonal", new: "New", earned: "Earn it" }[tag];
+  return <span className={cn("sx-tag", `sx-tag-${tag}`)}>{label}</span>;
+}
+
+/** A piece's card. */
+export function ItemCard({ r, item, onOpen, dense = false }: { r: R; item: ShopItem; onOpen: (i: ShopItem) => void; dense?: boolean }) {
+  const s = useItemState(r);
+  const day = today();
+  const owned = s.owns(item);
+  const on = owned && s.wearing(item);
+  const avail = itemAvailability(item, day);
+  const tag = owned ? null : avail.tag === "limited" || avail.tag === "seasonal" ? avail.tag : isEarned(item) ? "earned" : isNew(item, day) ? "new" : null;
+  const prog = !owned ? earnProgress(r, item) : null;
+  const rar = rarityOfItem(item);
+  return (
+    <li className="min-w-0">
+      <button
+        type="button"
+        onClick={() => onOpen(item)}
+        aria-label={`${item.name}, ${RARITY[rar].label}${owned ? (on ? ", wearing" : ", in your collection") : isEarned(item) ? ", earn it" : `, ${item.price} gems`}`}
+        className={cn("sx-card group relative flex w-full flex-col text-left", `rarity-${rar}`, on && "sx-card-on", owned && "sx-card-owned")}
+      >
+        <span className={cn("sx-stage relative grid aspect-square w-full place-items-center overflow-hidden", item.kind === "avatar" || fillsStage(item) ? "p-0" : "p-2")}>
+          <span className="sx-stage-art grid size-full place-items-center [&>*]:max-h-full [&>*]:max-w-full">
+            <PieceArt item={item} avatar={s.avatar} />
+          </span>
+          {tag && <span className="absolute left-1.5 top-1.5"><Tag tag={tag} /></span>}
+          <AnimatePresence initial={false}>
+            {on && <motion.span key="on" initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.12 } }} transition={SPRING.snappy} className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-accent-foreground shadow-sm"><Check className="size-3.5" weight="bold" /></motion.span>}
+          </AnimatePresence>
+          {(item.kind === "effect" || item.kind === "sound") && <span className="absolute bottom-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-surface/85 text-foreground-muted opacity-0 shadow-sm transition-opacity group-hover:opacity-100"><Play className="size-3" weight="bold" /></span>}
+        </span>
+        <span className={cn("flex min-w-0 flex-col gap-0.5 px-2 pb-2 pt-1.5", dense && "pb-1.5")}>
+          <span className="truncate text-[13px] font-semibold leading-tight text-foreground">{item.name}</span>
+          <span className="flex min-h-[16px] items-center justify-between gap-1">
+            <RarityPill item={item} className="min-w-0 truncate" />
+            {owned ? (
+              <span className="shrink-0 text-[11px] font-semibold text-foreground-muted">{on ? "Wearing" : "Yours"}</span>
+            ) : prog ? (
+              <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold tabular-nums text-foreground-muted"><Lock className="size-3" />{prog.need > 1 ? `${prog.have}/${prog.need}` : ""}</span>
+            ) : item.giftOnly ? (
+              <Lock className="size-3 shrink-0 text-foreground-subtle" />
+            ) : (
+              <span className="flex shrink-0 items-center gap-0.5 text-[12px] font-semibold tabular-nums text-foreground"><Gem className="size-3" />{item.price.toLocaleString()}</span>
+            )}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+const KIND_LABEL: Partial<Record<ShopItem["kind"], string>> = { frame: "Frame", banner: "Banner", namestyle: "Name color", flame: "Streak flame", title: "Title", glow: "Glow", effect: "Check-off effect", sound: "Check-off sound", pet: "Companion" };
+export const kindLabel = (i: ShopItem) => (i.kind === "avatar" ? (shelfOf(i)?.label.replace(/s$/, "").replace(/^Glasse$/, "Glasses").replace(/^Backdrop$/, "Backdrop") ?? "Avatar") : KIND_LABEL[i.kind] ?? "Piece");
+
+/**
+ * The detail sheet: a big preview on you, where it's from, whether it's
+ * leaving, and the one action that fits (get, wear, take off, or how to
+ * earn it). Buying turns into a short unlock moment in place.
+ */
+export function ItemSheet({ r, item, onClose, onCollection, onTryOn }: { r: R; item: ShopItem | null; onClose: () => void; onCollection?: (id: string) => void; onTryOn?: (i: ShopItem) => void }) {
+  // The last piece stays drawn while the sheet slides away.
+  const [shown, setShown] = useState<ShopItem | null>(item);
+  if (item && item !== shown) setShown(item);
+  const s = useItemState(r);
+  const [busy, setBusy] = useState(false);
+  const [unlocked, setUnlocked] = useState<string | null>(null);
+  if (!item && unlocked) setUnlocked(null);
+  const i = item ?? shown;
+  if (!i) return null;
+  const day = today();
+  const owned = s.owns(i);
+  const on = owned && s.wearing(i);
+  const avail = itemAvailability(i, day);
+  const prog = earnProgress(r, i);
+  const col = collectionOf(i);
+  const colInfo = col ? collectionById(col) : null;
+  const short = i.price - r.balance;
+  const buyable = !owned && !isEarned(i) && !i.giftOnly && i.price > 0 && avail.tag !== "gone";
+  const wished = r.wishlist.includes(i.id);
+  const fresh = unlocked === i.id;
+  const canTakeOff = i.kind !== "avatar" || i.part === "hat" || i.part === "glasses" || i.part === "acc";
+
+  async function get() {
+    if (!i || busy) return;
+    setBusy(true);
+    try {
+      if (await r.purchase(i.id, i.name)) {
+        setUnlocked(i.id);
+        const big = rarityOfItem(i) === "epic" || rarityOfItem(i) === "legendary" || rarityOfItem(i) === "mythic";
+        playFx(big ? "fx-confetti" : "fx-stars", window.innerWidth / 2, window.innerHeight / 2.6);
+        if (r.wishlist.includes(i.id)) void r.setWishlist(r.wishlist.filter((x) => x !== i.id));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function toggleWear() {
+    if (!i || busy) return;
+    setBusy(true);
+    try {
+      await s.wear(i, !on);
+      if (i.kind === "sound" && !on) playRewardSound(i.id);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const rar = rarityOfItem(i);
+
+  return (
+    <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent phone="sheet" className="sx-sheet max-w-[440px] overflow-hidden p-0">
+        <div className={cn("sx-sheet-stage relative grid place-items-center overflow-hidden", `rarity-${rar}`, fresh && "sx-unlocked")}>
+          <span aria-hidden className="sx-rays" />
+          <motion.div key={`${i.id}-${fresh}`} initial={{ scale: fresh ? 0.7 : 0.94, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} transition={fresh ? { type: "spring", stiffness: 300, damping: 14 } : SPRING.snappy} className={cn("relative grid place-items-center", i.kind === "avatar" ? "size-[200px] overflow-hidden rounded-[40px] shadow-[var(--lg-shadow-3)]" : "min-h-[180px] w-full px-6 py-8")}>
+            <PieceArt item={i} avatar={s.avatar} size="lg" />
+          </motion.div>
+          {(i.kind === "effect" || i.kind === "sound") && (
+            <button type="button" onClick={(e) => (i.kind === "effect" ? playFx(i.id, e.clientX, e.clientY) : playRewardSound(i.id))} className="glass-control absolute bottom-3 right-3 flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
+              <Play className="size-3.5" weight="bold" /> Play
+            </button>
+          )}
+        </div>
+        <div className="flex flex-col gap-4 p-5 pt-4">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <RarityPill item={i} />
+              <span className="text-[12px] font-semibold text-foreground-muted">{kindLabel(i)}</span>
+              {i.supply && <span className="text-[12px] font-semibold text-foreground-muted">· Numbered, {i.supply} ever</span>}
+            </div>
+            <DialogTitle className="text-[24px] font-bold tracking-[-0.03em] text-foreground">{fresh ? `${i.name} is yours` : i.name}</DialogTitle>
+            <DialogDescription className="text-[14px] text-foreground-muted">{i.desc}</DialogDescription>
+          </div>
+
+          {(avail.tag === "limited" || avail.tag === "seasonal" || avail.tag === "gone") && !isEarned(i) && (
+            <p className={cn("flex items-start gap-2 rounded-[14px] px-3 py-2.5 text-[13px] font-medium", avail.tag === "limited" ? "sx-note-limited" : "bg-[var(--lg-fill-platter)] text-foreground-muted")}>
+              <Clock className="mt-0.5 size-4 shrink-0" /> {owned ? (avail.tag === "limited" ? "From a limited drop. You'll always keep it." : avail.text) : avail.text}
+            </p>
+          )}
+          {prog && !owned && (
+            <div className="rounded-[14px] bg-[var(--lg-fill-platter)] px-3 py-2.5">
+              <p className="text-[13px] font-medium text-foreground">{prog.line}</p>
+              {prog.need > 1 && (
+                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[var(--lg-fill-well)]"><span className="block h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${(prog.have / prog.need) * 100}%` }} /></span>
+              )}
+            </div>
+          )}
+          {colInfo && (
+            <button type="button" onClick={() => onCollection?.(colInfo.id)} disabled={!onCollection} className="sx-col-chip flex items-center gap-2.5 rounded-[14px] px-3 py-2 text-left disabled:cursor-default" style={{ "--c1": colInfo.color, "--c2": colInfo.color2 } as React.CSSProperties}>
+              <span aria-hidden className="size-7 shrink-0 rounded-[9px]" style={{ background: `linear-gradient(135deg, ${colInfo.color}, ${colInfo.color2})` }} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-muted">Collection</span>
+                <span className="block truncate text-[14px] font-semibold text-foreground">{colInfo.name}</span>
+              </span>
+              {onCollection && <span className="text-[13px] font-semibold text-accent">See all</span>}
+            </button>
+          )}
+
+          <div className="flex items-center gap-2">
+            {!owned && buyable && (
+              <button type="button" onClick={() => void r.setWishlist(wished ? r.wishlist.filter((x) => x !== i.id) : [...r.wishlist, i.id].slice(-12))} aria-pressed={wished} aria-label={wished ? "Saved for later" : "Save for later"} className={cn("rw-btn rw-btn-ghost size-12 shrink-0 p-0", wished && "text-rose-500")}>
+                <Heart className="size-5" weight={wished ? "bold" : "linear"} />
+              </button>
+            )}
+            {!owned && i.kind === "avatar" && onTryOn && (
+              <button type="button" onClick={() => onTryOn(i)} className="rw-btn rw-btn-ghost h-12 shrink-0 px-4 text-[15px]">Try on</button>
+            )}
+            {owned ? (
+              on && !canTakeOff ? (
+                <span className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--lg-fill-platter)] text-[15px] font-semibold text-foreground-muted"><Check className="size-4" weight="bold" /> Wearing</span>
+              ) : (
+                <button type="button" onClick={() => void toggleWear()} disabled={busy} className={cn("rw-btn h-12 flex-1 text-[15px]", on && "rw-btn-ghost")}>
+                  {on ? "Take off" : fresh ? "Wear it now" : "Wear"}
+                </button>
+              )
+            ) : buyable ? (
+              short > 0 ? (
+                <span className="flex h-12 flex-1 flex-col items-center justify-center rounded-full bg-[var(--lg-fill-platter)] text-center leading-tight">
+                  <span className="flex items-center gap-1 text-[15px] font-semibold tabular-nums text-foreground"><Gem className="size-4" />{i.price.toLocaleString()}</span>
+                  <span className="text-[11px] font-semibold tabular-nums text-foreground-muted">{short.toLocaleString()} more to go</span>
+                </span>
+              ) : (
+                <button type="button" onClick={() => void get()} disabled={busy} className="rw-btn h-12 flex-1 text-[15px]">
+                  {busy ? "Getting it" : <>Get <Gem className="size-4" /><span className="tabular-nums">{i.price.toLocaleString()}</span></>}
+                </button>
+              )
+            ) : (
+              <span className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--lg-fill-platter)] text-[14px] font-semibold text-foreground-muted">
+                <Lock className="size-4" /> {isEarned(i) ? "Earned by doing the work" : i.giftOnly ? "Given by Docket" : "Not sold right now"}
+              </span>
+            )}
+          </div>
+          {!owned && buyable && <p className="-mt-2 text-center text-[12px] text-foreground-subtle">You have {r.balance.toLocaleString()} gems. Cosmetic only, it never changes your grades or league points.</p>}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

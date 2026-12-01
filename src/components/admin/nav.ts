@@ -54,7 +54,8 @@ export const AREAS = [
     icon: Gift,
     views: [
       { id: "growth", label: "Referrals", desc: "Invites, Ambassadors, the leaderboard and boosts." },
-      { id: "rewards", label: "Rewards", desc: "Streaks, levels, gems and the shop." },
+      { id: "rewards", label: "Rewards", desc: "Streaks, levels and gems." },
+      { id: "shop", label: "Shop", desc: "Pieces, prices, rarity, collections and what's on sale when." },
       { id: "leagues", label: "Leagues", desc: "Every league this week, the ladder and prizes." },
     ],
   },
