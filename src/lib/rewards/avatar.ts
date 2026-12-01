@@ -65,8 +65,13 @@ export const FREE_LABEL: Partial<Record<AvatarPart, Record<string, string>>> = {
   acc: { glasses: "Glasses", glasses2: "Rectangle frames" },
   bg: { sky: "Sky", mint: "Mint", peach: "Peach", lilac: "Lilac", cloud: "Cloud" },
 };
-/** Heads whose hair takes a color (in the rest, hair is drawn in ink). */
-export const HAIR_TINT = new Set(["bangs", "cornrows", "grayBun", "grayMedium", "grayShort", "mediumBangs2", "mohawk", "mohawk2", "noHair3", "short4"]);
+/** Heads Open Peeps colors itself (headContrastColor). */
+const HAIR_ART = ["bangs", "cornrows", "grayBun", "grayMedium", "grayShort", "mediumBangs2", "mohawk", "mohawk2", "noHair3", "short4"];
+/** Heads whose hair is drawn in ink, which Docket fills with the hair color
+ * (avatar-art.tsx). Bald heads, hats and head coverings are left as drawn. */
+export const HAIR_INK = new Set(["afro", "bangs2", "bantuKnots", "bun", "bun2", "buns", "cornrows2", "dreads1", "dreads2", "flatTop", "flatTopLong", "hatBeanie", "long", "longAfro", "longBangs", "longCurly", "medium1", "medium2", "medium3", "mediumBangs", "mediumBangs3", "mediumStraight", "pomp", "shaved1", "shaved2", "shaved3", "short1", "short2", "short3", "short5", "twists", "twists2"]);
+/** Heads whose hair takes a color. */
+export const HAIR_TINT = new Set([...HAIR_ART, ...HAIR_INK]);
 export const freeLabel = (part: AvatarPart, v: string) => FREE_LABEL[part]?.[v] ?? v;
 
 export const DEFAULT_AVATAR: AvatarConfig = { v: 4, head: "short3", face: "smile", beard: null, acc: null, skin: SKINS[2], hair: HAIR_COLORS[1], outfit: OUTFIT_COLORS[1], bg: "sky" };
