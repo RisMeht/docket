@@ -9,6 +9,7 @@ import { Card, Chip, Empty, Kpi } from "@/components/admin/ui";
 import { ArtWearerProvider } from "@/components/rewards/item-art";
 import { PieceArt, kindLabel } from "@/components/rewards/item-card";
 import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
+import { BADGES } from "@/lib/rewards/engine";
 import {
   PRICE_TIERS,
   RARITIES,
@@ -51,7 +52,7 @@ const KINDS: { id: CustomKind; label: string }[] = [
   { id: "namestyle", label: "Name color" },
   { id: "backdrop", label: "Avatar backdrop" },
 ];
-const KIND_NAMES: Record<string, string> = { frame: "Frames", effect: "Check-off effects", flame: "Streak flames", glow: "Glows", sound: "Sounds", theme: "Themes", banner: "Banners", namestyle: "Name colors", pet: "Companions", avatar: "Character" };
+const KIND_NAMES: Record<string, string> = { frame: "Frames", effect: "Check-off effects", flame: "Streak flames", glow: "Glows", sound: "Sounds", theme: "Themes", banner: "Banners", namestyle: "Name colors", pet: "Companions", avatar: "Character", freeze: "Streak freezes" };
 const slug = (s: string) =>
   s
     .toLowerCase()
@@ -293,6 +294,7 @@ function Pieces({
                 <th className="py-2 pr-3 font-semibold">Piece</th>
                 <th className="px-2 font-semibold">Rarity</th>
                 <th className="px-2 font-semibold">Price</th>
+                <th className="px-2 font-semibold">Unlock</th>
                 <th className="px-2 font-semibold">On sale</th>
                 <th className="px-2 font-semibold">Collection</th>
                 <th className="px-2 text-right font-semibold">Owners</th>
@@ -356,6 +358,13 @@ function Pieces({
                             </option>
                           ))}
                         </select>
+                      )}
+                    </td>
+                    <td className="px-2">
+                      {catalogValue(i, "price") === 0 ? (
+                        <span className="text-[12px] text-foreground-muted">Catalog</span>
+                      ) : (
+                        <UnlockSelect value={o?.badge ?? null} onChange={(badge) => set(i.id, { badge: badge ?? undefined })} />
                       )}
                     </td>
                     <td className="px-2">
@@ -441,6 +450,76 @@ function Pieces({
   );
 }
 
+/** Sold for gems, or earned with one of the awards. */
+function UnlockSelect({ value, onChange }: { value: string | null; onChange: (badge: string | null) => void }) {
+  return (
+    <select aria-label="How it unlocks" value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={cn(field, "w-[170px]")}>
+      <option value="">Sold for gems</option>
+      <optgroup label="Earned with an award">
+        {BADGES.map((b) => (
+          <option key={b.id} value={b.id}>{b.name}</option>
+        ))}
+      </optgroup>
+    </select>
+  );
+}
+
+/** Shrinks a picture to WebP in the browser, uploads it, and gives back its URL. */
+async function uploadPicture(file: File, wide: boolean): Promise<string> {
+  const bmp = await createImageBitmap(file);
+  const w = wide ? 1200 : 600;
+  const h = wide ? Math.round((bmp.height / bmp.width) * w) : 600;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = Math.min(h, wide ? 600 : 600);
+  const ctx = canvas.getContext("2d")!;
+  // Cover-crop to the canvas.
+  const scale = Math.max(canvas.width / bmp.width, canvas.height / bmp.height);
+  ctx.drawImage(bmp, (canvas.width - bmp.width * scale) / 2, (canvas.height - bmp.height * scale) / 2, bmp.width * scale, bmp.height * scale);
+  const dataUrl = canvas.toDataURL("image/webp", 0.86);
+  const res = await fetch("/api/admin/shop/asset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl, name: file.name }) });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.url) throw new Error(json?.error ?? "Couldn't upload that");
+  return json.url as string;
+}
+
+function PictureField({ value, wide, onChange }: { value: string | null; wide: boolean; onChange: (url: string | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex items-center gap-3 rounded-[12px] bg-overlay-hover p-2">
+      {value ? (
+        <span className={cn("shrink-0 rounded-[8px] bg-cover bg-center", wide ? "h-10 w-20" : "size-10")} style={{ backgroundImage: `url("${value}")` }} />
+      ) : (
+        <span className={cn("grid shrink-0 place-items-center rounded-[8px] border border-dashed border-separator text-[11px] text-foreground-subtle", wide ? "h-10 w-20" : "size-10")}>None</span>
+      )}
+      <p className="min-w-0 flex-1 text-[12px] text-foreground-muted">{value ? "Picture drawn instead of the colors." : `Optional picture. ${wide ? "Wide works best." : "Square works best."} Shrunk to WebP before upload.`}</p>
+      <label className={cn(pill(false), "cursor-pointer", busy && "opacity-60")}>
+        {busy ? "Uploading" : value ? "Replace" : "Upload"}
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="sr-only"
+          disabled={busy}
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setBusy(true);
+            try {
+              onChange(await uploadPicture(f, wide));
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : "Couldn't upload that");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      </label>
+      {value && <button type="button" onClick={() => onChange(null)} className="text-[12px] font-semibold text-danger">Remove</button>}
+    </div>
+  );
+}
+
 /* ----------------------------------------------------------- new pieces */
 
 const BLANK_ITEM = (): CustomItem => ({
@@ -487,7 +566,7 @@ function NewPieces({
   return (
     <Card
       title="Made here"
-      sub="Banners, name colors and avatar backdrops built from colors. New pieces are drafts until you publish them."
+      sub="Banners, name colors and avatar backdrops, from colors or an uploaded picture, sold or earned with an award. New pieces are drafts until you publish them."
       action={
         !form && (
           <button
@@ -581,6 +660,13 @@ function NewPieces({
                 )}
               </div>
             </div>
+          </div>
+          {form.kind !== "namestyle" && (
+            <PictureField value={form.image ?? null} wide={form.kind === "banner"} onChange={(image) => setForm({ ...form, image })} />
+          )}
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-semibold text-foreground-muted">Unlock</span>
+            <UnlockSelect value={form.badge ?? null} onChange={(badge) => setForm({ ...form, badge })} />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <select

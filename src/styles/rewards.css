@@ -129,7 +129,7 @@
   transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease), box-shadow var(--m-quick, 200ms) var(--m-ease-out, ease), background-color var(--m-quick, 200ms) var(--m-ease-out, ease);
   isolation: isolate;
 }
-.sx-card.rarity-rare, .sx-card.rarity-epic { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rar) 38%, transparent); }
+.sx-card.rarity-uncommon, .sx-card.rarity-rare, .sx-card.rarity-epic { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rar) 38%, transparent); }
 .sx-card.rarity-legendary::before, .sx-card.rarity-mythic::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 2;
   background: linear-gradient(135deg, #fde68a, var(--rar) 30%, #fff7d6 55%, var(--rar) 80%, #fbbf24);
@@ -215,3 +215,13 @@ button.sx-poster:active { transform: scale(.985); }
   .sx-card:hover .sx-stage::after { transition: none; opacity: 0; }
   .sx-unlocked .sx-rays { animation: none; }
 }
+
+/* Dec 2026 round 2: Locker chips, Customize "Get more" tile, backdrop dots,
+   Uncommon rarity. */
+.rarity-uncommon { --rar: #16a34a; }
+.sx-chip { height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--foreground-muted); background: var(--lg-fill-platter); transition: background-color .2s, color .2s; }
+.sx-chip:hover { color: var(--foreground); }
+.sx-chip.sx-on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.sx-more { background: color-mix(in srgb, var(--accent) 6%, var(--lg-fill-platter)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent); transition: background-color .2s; }
+.sx-more:hover { background: color-mix(in srgb, var(--accent) 11%, var(--lg-fill-platter)); }
+.sx-bd-dots { background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.6px), radial-gradient(circle, var(--dot) .8px, transparent 1.2px); background-size: 22px 22px, 13px 13px; background-position: 0 0, 7px 9px; opacity: .45; }

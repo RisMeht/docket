@@ -10,10 +10,13 @@ import { ADVENT, EMPTY_HOLIDAY, HOLIDAY, adventDoors, canes, holidayGems, holida
 import { companionGems, logPet } from "@/lib/rewards/pets";
 import { displayName } from "@/lib/rewards/league-rules";
 import { guideTierFromJson, tierRank } from "@/lib/guide";
-import { earnedPiece, MAX_LOOKS, sanitizeAvatar, subjectCountsSince, unownedParts, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
+import { earnedPiece, MAX_LOOKS, type AvatarPart, sanitizeAvatar, subjectCountsSince, unownedParts, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
 import { loadShop } from "@/lib/rewards/shop-config-server";
 import { chestPrize, chestState, chestTier } from "@/lib/rewards/daily";
 import { RETIRED_AVATAR } from "@/lib/rewards/avatar-map";
+
+/** Which avatar slot a Shop piece is for (pieces only fit their own slot). */
+const partOf = (id: string): AvatarPart | undefined => { const i = itemById(id); return i?.kind === "avatar" ? i.part : undefined; };
 import { giftGems, giftPieces, giftsWaiting } from "@/lib/rewards/gifts";
 
 /* One small table, created on demand (additive, IF NOT EXISTS; approved by
@@ -405,9 +408,11 @@ export async function applyAction(userId: string, timezone: string, action: Acti
       const item = itemById(id);
       const kindOk = item && SLOT_KIND[action.slot] === item.kind;
       if (!item || !kindOk) return { ok: false, error: "Can't equip that there" };
-      if (item.kind === "title" && item.badge) {
+      // Award pieces (titles, and anything the admin set to be earned) are
+      // yours once the award is.
+      if (item.badge && item.price === 0 && !stored.unlocked.includes(id)) {
         const p = await serverProgress(userId, timezone, stored);
-        if (!p.badges.find((b) => b.id === item.badge)?.earned) return { ok: false, error: "Earn the badge first" };
+        if (!p.badges.find((b) => b.id === item.badge)?.earned) return { ok: false, error: "Earn the award first" };
       } else if (!stored.unlocked.includes(id)) return { ok: false, error: "Unlock it first" };
     }
     if (action.slot === "pet") {
@@ -442,7 +447,7 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     const owns = (id: string) => stored.unlocked.includes(id) || (() => { const i = itemById(id); return !!i && i.kind === "avatar" && earnedPiece(i, earn); })();
     const missing = unownedParts(action.avatar, owns);
     if (missing.length) return { ok: false, error: `Get ${itemById(missing[0])?.name ?? "that piece"} first` };
-    await save(userId, { prefs: { ...stored.prefs, avatar: sanitizeAvatar(action.avatar, owns), ...(action.pic === undefined ? {} : { avatarPic: action.pic }) } });
+    await save(userId, { prefs: { ...stored.prefs, avatar: sanitizeAvatar(action.avatar, owns, partOf), ...(action.pic === undefined ? {} : { avatarPic: action.pic }) } });
     return { ok: true, state: (await readState(userId))! };
   }
 
@@ -451,7 +456,7 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     // goes back to a free part, the same as your avatar).
     const earn = await serverEarn(userId, timezone, stored);
     const owns = (id: string) => stored.unlocked.includes(id) || (() => { const i = itemById(id); return !!i && i.kind === "avatar" && earnedPiece(i, earn); })();
-    const looks = action.looks.slice(0, MAX_LOOKS).map((l) => ({ id: l.id.slice(0, 20), name: l.name.replace(/\s+/g, " ").trim().slice(0, 24) || "Look", avatar: sanitizeAvatar(l.avatar, owns) }));
+    const looks = action.looks.slice(0, MAX_LOOKS).map((l) => ({ id: l.id.slice(0, 20), name: l.name.replace(/\s+/g, " ").trim().slice(0, 24) || "Look", avatar: sanitizeAvatar(l.avatar, owns, partOf) }));
     await save(userId, { prefs: { ...stored.prefs, looks } });
     return { ok: true, state: (await readState(userId))! };
   }

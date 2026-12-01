@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "@/components/icons";
-import { AvatarStudio } from "@/components/rewards/avatar-studio";
+import { Customize, type Group } from "@/components/rewards/customize";
 import { CollectionView } from "@/components/rewards/collection-view";
 import { ItemCard, ItemSheet, useItemState, type R } from "@/components/rewards/item-card";
 import { CollectionPage, ShopView } from "@/components/rewards/shop-view";
@@ -14,35 +14,46 @@ import { SHOP, type ShopItem } from "@/lib/rewards/catalog";
 import type { Department } from "@/lib/rewards/shop";
 
 /*
- * Style: one place for how you look on Docket. Three views, one idea each:
- *  - Shop: discover and get pieces (featured and limited collections, this
- *    week's picks, what's new, every department).
- *  - Avatar: the character editor, with saved looks.
- *  - Collection: everything you own, to wear and manage, with your profile
- *    as friends see it, collection progress, and Themes (the same picker as
- *    Customize Docket).
- * Any piece opens the same detail sheet, wherever you tap it.
+ * Style: everything about how you look on Docket, as three places with one
+ * job each (Gimkit's Shop and Locker, Wayground's Qbit editor):
+ *  - Shop: find and get pieces. Every cosmetic is sold here and only here.
+ *  - Locker: everything you own, and nothing you don't. Tap to equip.
+ *  - Customize: put a look together from what you own (character, profile
+ *    and Docket itself), see it live, save it.
+ * One inventory underneath: buy in the Shop, it's in your Locker and in
+ * Customize at once; equip anywhere, it shows everywhere.
  */
 
-export type StyleSection = "shop" | "avatar" | "collection";
-/** Older links (?s=profile and so on) land in the right place. */
-export const STYLE_LEGACY: Record<string, { section: StyleSection; dept?: Department }> = {
-  profile: { section: "collection", dept: "profile" },
-  docket: { section: "collection", dept: "docket" },
-  companion: { section: "collection", dept: "companion" },
+export type StyleSection = "shop" | "locker" | "customize";
+/** Older links (?s=avatar, ?s=collection and so on) land in the right place. */
+export const STYLE_LEGACY: Record<string, { section: StyleSection; dept?: Department; group?: Group }> = {
+  avatar: { section: "customize", group: "character" },
+  collection: { section: "locker" },
+  profile: { section: "customize", group: "profile" },
+  docket: { section: "customize", group: "docket" },
+  companion: { section: "locker", dept: "companion" },
 };
 
-export function Style({ r, name, initials, section, onSection, embedded = false, dept }: { r: R; name: string; initials: string; section: StyleSection; onSection: (s: StyleSection) => void; embedded?: boolean; dept?: Department }) {
+export function Style({ r, name, initials, section, onSection, embedded = false, dept, group }: { r: R; name: string; initials: string; section: StyleSection; onSection: (s: StyleSection) => void; embedded?: boolean; dept?: Department; group?: Group }) {
   const [open, setOpen] = useState<ShopItem | null>(null);
   const [page, setPage] = useState<string | null>(null);
-  const [tryOn, setTryOn] = useState<ShopItem | null>(null);
-  const cleared = useCallback(() => setTryOn(null), []);
+  const [browse, setBrowse] = useState<string | null>(null);
+  const [studio, setStudio] = useState<{ group: Group } | undefined>(group ? { group } : undefined);
   const wearer = useMemo(() => ({ name, avatar: r.avatar, streak: r.progress?.streak ?? 0 }), [name, r.avatar, r.progress?.streak]);
+  const toShop = useCallback(
+    (shelf?: string) => {
+      setPage(null);
+      setBrowse(shelf ?? null);
+      onSection("shop");
+    },
+    [onSection]
+  );
 
   if (embedded) return <DocketShelf r={r} />;
 
   const go = (s: StyleSection) => {
     setPage(null);
+    setBrowse(null);
     onSection(s);
   };
   const openCollection = (id: string) => {
@@ -61,17 +72,17 @@ export function Style({ r, name, initials, section, onSection, embedded = false,
           onChange={go}
           className="glass w-full p-1 @min-[44rem]/rw:max-w-[460px]"
           itemClassName="px-2 py-2 text-[14px]"
-          options={[{ value: "shop", label: "Shop" }, { value: "avatar", label: "Avatar" }, { value: "collection", label: "Collection" }]}
+          options={[{ value: "shop", label: "Shop" }, { value: "locker", label: "Locker" }, { value: "customize", label: "Customize" }]}
         />
-        <ContentTransition id={page ? `page-${page}` : section}>
+        <ContentTransition id={page ? `page-${page}` : `${section}-${browse ?? ""}`}>
           {page ? (
             <CollectionPage r={r} id={page} onBack={() => setPage(null)} onOpen={setOpen} />
           ) : section === "shop" ? (
-            <ShopView r={r} onOpen={setOpen} onCollection={openCollection} />
-          ) : section === "avatar" ? (
-            <AvatarStudio r={r} name={name} tryOn={tryOn} onTried={cleared} />
+            <ShopView r={r} onOpen={setOpen} onCollection={openCollection} browse={browse} />
+          ) : section === "customize" ? (
+            <Customize key={studio?.group ?? "c"} r={r} name={name} initials={initials} start={studio} onShop={toShop} />
           ) : (
-            <CollectionView r={r} name={name} initials={initials} onOpen={setOpen} onEdit={() => go("avatar")} onCollection={openCollection} startDept={dept} />
+            <CollectionView r={r} onOpen={setOpen} onCustomize={() => go("customize")} onCollection={openCollection} onShop={() => go("shop")} startDept={dept} />
           )}
         </ContentTransition>
         <ItemSheet
@@ -79,10 +90,10 @@ export function Style({ r, name, initials, section, onSection, embedded = false,
           item={open}
           onClose={() => setOpen(null)}
           onCollection={openCollection}
-          onTryOn={(i) => {
+          onCustomize={() => {
             setOpen(null);
-            setTryOn(i);
-            go("avatar");
+            setStudio({ group: "character" });
+            go("customize");
           }}
         />
       </div>
@@ -91,7 +102,7 @@ export function Style({ r, name, initials, section, onSection, embedded = false,
 }
 
 /** Inside Customize Docket: your glows, check-off effects and sounds, to
- * wear right there, with a way to the Shop for more. */
+ * equip right there, with a way to the Shop for more. */
 function DocketShelf({ r }: { r: R }) {
   const s = useItemState(r);
   const [open, setOpen] = useState<ShopItem | null>(null);

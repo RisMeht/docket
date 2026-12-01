@@ -19,6 +19,7 @@ import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { HowXp } from "@/components/rewards/home";
 import { ProgressPage } from "@/components/rewards/progress";
 import { Style, STYLE_LEGACY, type StyleSection } from "@/components/rewards/style";
+import type { Group } from "@/components/rewards/customize";
 import type { Department } from "@/lib/rewards/shop";
 import { ArtWearerProvider } from "@/components/rewards/item-art";
 import "@/styles/rewards.css";
@@ -59,14 +60,14 @@ const BACK: Partial<Record<Tab, { tab: Tab; label: string }>> = { refer: { tab: 
 /** Old addresses from Rewards 1 and 2. */
 const LEGACY: Record<string, { tab: Tab; section?: string }> = {
   shop: { tab: "style", section: "shop" }, avatar: { tab: "style", section: "avatar" }, browse: { tab: "style", section: "shop" }, sets: { tab: "style", section: "shop" }, useful: { tab: "overview" },
-  profile: { tab: "style", section: "profile" }, me: { tab: "style", section: "profile" }, locker: { tab: "style", section: "collection" }, collection: { tab: "style", section: "collection" },
+  profile: { tab: "style", section: "profile" }, me: { tab: "style", section: "profile" }, locker: { tab: "style", section: "locker" }, collection: { tab: "style", section: "collection" },
   workspace: { tab: "style", section: "docket" }, celebrate: { tab: "style", section: "docket" }, background: { tab: "style", section: "docket" }, effects: { tab: "style", section: "docket" }, themes: { tab: "style", section: "docket" },
   pet: { tab: "style", section: "companion" }, market: { tab: "style", section: "shop" },
   pass: { tab: "overview" }, compete: { tab: "league" }, friends: { tab: "invite" }, awards: { tab: "badges" }, quests: { tab: "overview" },
 };
-const SECTIONS = new Set<string>(["shop", "avatar", "collection"]);
+const SECTIONS = new Set<string>(["shop", "locker", "customize"]);
 /** A Style address (?s=), old or new, as a view and a department. */
-function styleTarget(s: string | null | undefined): { section: StyleSection; dept?: Department } {
+function styleTarget(s: string | null | undefined): { section: StyleSection; dept?: Department; group?: Group } {
   if (s && SECTIONS.has(s)) return { section: s as StyleSection };
   if (s && STYLE_LEGACY[s]) return STYLE_LEGACY[s];
   return { section: "shop" };
@@ -200,7 +201,7 @@ function Rewards() {
         <ArtWearerProvider value={{ name, avatar: r.avatar, streak: r.progress.streak }}>
         <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
           {tab === "overview" && <ProgressPage r={r} go={go} name={name} />}
-          {tab === "style" && <Style key={target.dept ?? "all"} r={r} name={name} initials={initials} section={section} onSection={setSection} dept={target.dept} />}
+          {tab === "style" && <Style key={`${target.dept ?? "all"}-${target.group ?? ""}`} r={r} name={name} initials={initials} section={section} onSection={setSection} dept={target.dept} group={target.group} />}
           {tab === "advent" && r.holiday && <HolidayHero r={r} initials={initials} />}
           {tab === "advent" && r.holiday && <Advent r={r} />}
           {tab === "badges" && <Badges r={r} />}

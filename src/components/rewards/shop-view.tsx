@@ -1,14 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, ChevronRight, Clock, Heart, Palette } from "@/components/icons";
 import { AvatarArt } from "@/components/rewards/avatar-art";
 import { ItemCard, PieceArt, rarityOfItem, useItemState, isEarned, today, type R } from "@/components/rewards/item-card";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { SHOP, itemById, type ShopItem } from "@/lib/rewards/catalog";
+import { SHOP, availability, itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { CUSTOM_COLLECTIONS, DEPARTMENTS, RARITY_RANK, SHELVES, collectionById, collectionItems, collectionStatus, featuredCollections, itemAvailability, newArrivals, shopVisible, weeklyPicks, type Collection, type Department } from "@/lib/rewards/shop";
-import type { AvatarConfig } from "@/lib/rewards/avatar";
+import { upgradeAvatar, type AvatarConfig } from "@/lib/rewards/avatar";
 import { SPRING } from "@/lib/motion";
 import { openUi } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
@@ -25,12 +25,13 @@ import { cn } from "@/lib/utils";
 export function mannequin(base: AvatarConfig, items: ShopItem[]): AvatarConfig | null {
   const parts = items.filter((i) => i.kind === "avatar" && i.part);
   if (!parts.length) return null;
-  const look: AvatarConfig = { ...base };
-  for (const p of ["outfit", "hair", "hat", "glasses", "bg", "acc"] as const) {
-    const pick = parts.find((i) => i.part === p);
+  // The line's best pieces on you: one per slot, rarest first.
+  const look: AvatarConfig = { ...upgradeAvatar(base) };
+  const ranked = [...parts].sort((x, y) => RARITY_RANK[rarityOfItem(y)] - RARITY_RANK[rarityOfItem(x)]);
+  for (const p of ["outfit", "hair", "hat", "glasses", "bg"] as const) {
+    const pick = ranked.find((i) => i.part === p);
     if (pick) (look as Record<string, unknown>)[p] = pick.id;
   }
-  if (parts.some((i) => i.part === "hat") && parts.some((i) => i.part === "hair")) look.hat = parts.find((i) => i.part === "hat")!.id;
   return look;
 }
 
@@ -102,16 +103,23 @@ const Strip = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
-export function ShopView({ r, onOpen, onCollection }: { r: R; onOpen: (i: ShopItem) => void; onCollection: (id: string) => void }) {
+export function ShopView({ r, onOpen, onCollection, browse }: { r: R; onOpen: (i: ShopItem) => void; onCollection: (id: string) => void; browse?: string | null }) {
   const day = today();
   const s = useItemState(r);
   const featured = useMemo(() => featuredCollections(day), [day, r.shopVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   const picks = useMemo(() => weeklyPicks(day), [day, r.shopVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   const fresh = useMemo(() => newArrivals(day).filter((i) => !s.owns(i)).slice(0, 12), [day, r.state]); // eslint-disable-line react-hooks/exhaustive-deps
   const wished = r.wishlist.map(itemById).filter((i): i is ShopItem => !!i && !s.owns(i));
-  const [dept, setDept] = useState<Department>("avatar");
+  // Customize's "Get more" opens a shelf here.
+  const asked = browse ? SHELVES.find((x) => x.id === browse) : undefined;
+  const [dept, setDept] = useState<Department>(asked?.dept ?? "avatar");
+  const browseRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asked) browseRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [asked]);
+  const popular = useMemo(() => r.popular.map(itemById).filter((i): i is ShopItem => !!i && shopVisible(i) && i.price > 0 && availability(i, day).ok).slice(0, 10), [r.popular, day, r.shopVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   const shelves = SHELVES.filter((x) => x.dept === dept && SHOP.some((i) => x.match(i) && shopVisible(i)));
-  const [shelfPick, setShelf] = useState<Record<string, string>>({});
+  const [shelfPick, setShelf] = useState<Record<string, string>>(asked ? { [asked.dept]: asked.id } : {});
   const shelf = shelves.find((x) => x.id === shelfPick[dept]) ?? shelves[0];
   const pieces = useMemo(() => {
     if (!shelf) return [];
@@ -137,6 +145,12 @@ export function ShopView({ r, onOpen, onCollection }: { r: R; onOpen: (i: ShopIt
         <Strip>{picks.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}</Strip>
       </Row>
 
+      {popular.length >= 4 && (
+        <Row title="Popular" line="What students are getting most">
+          <Strip>{popular.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}</Strip>
+        </Row>
+      )}
+
       {fresh.length > 0 && (
         <Row title="Just in" line="New this month">
           <Strip>{fresh.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}</Strip>
@@ -156,7 +170,7 @@ export function ShopView({ r, onOpen, onCollection }: { r: R; onOpen: (i: ShopIt
       </Row>
 
       <Row title="Browse everything">
-        <div className="flex flex-col gap-3">
+        <div ref={browseRef} className="flex scroll-mt-4 flex-col gap-3">
           <SlidingSegment fill label="Department" value={dept} onChange={setDept} className="glass w-full p-1 @min-[44rem]/rw:max-w-[560px]" itemClassName="px-2 py-2 text-[14px]" options={DEPARTMENTS.map((d) => ({ value: d.id, label: d.label }))} />
           {shelves.length > 1 && (
             <div className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">

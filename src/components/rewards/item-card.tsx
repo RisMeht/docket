@@ -5,12 +5,12 @@ import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Clock, Heart, Lock, Play } from "@/components/icons";
 import { Gem } from "@/components/rewards/art";
-import { AvatarArt } from "@/components/rewards/avatar-art";
+import { AvatarArt, withPiece } from "@/components/rewards/avatar-art";
 import { ArtFit, ItemArt, fillsStage } from "@/components/rewards/item-art";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { RARITY, SLOT_KIND, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { BADGES } from "@/lib/rewards/engine";
-import { DEFAULT_AVATAR, SUBJECTS, upgradeAvatar, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
+import { DEFAULT_AVATAR, OPTIONAL, SUBJECTS, upgradeAvatar, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
 import { collectionById, collectionOf, isNew, itemAvailability, shelfOf } from "@/lib/rewards/shop";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
@@ -49,7 +49,7 @@ export function useItemState(r: R) {
   const wear = async (i: ShopItem, on = true) => {
     if (i.kind === "avatar") {
       const part = i.part as AvatarPart;
-      if (!on && (part === "hair" || part === "face" || part === "outfit" || part === "bg")) return false;
+      if (!on && !OPTIONAL[part]) return false;
       const next: AvatarConfig = { ...avatar, [part]: on ? i.id : null };
       return r.saveAvatar(next, r.avatar ? undefined : true);
     }
@@ -69,7 +69,7 @@ export function earnProgress(r: R, i: ShopItem): { have: number; need: number; l
   }
   if (i.badge) {
     const b = r.progress?.badges.find((x) => x.id === i.badge);
-    return { have: b?.earned ? 1 : 0, need: 1, line: `Earn the ${BADGE_NAME[i.badge] ?? "matching"} award. ${b && !b.earned ? `${b.value} of ${b.goal}` : ""}`.trim() };
+    return { have: b?.earned ? 1 : 0, need: 1, line: `${BADGE_NAME[i.badge] ? `Earn the “${BADGE_NAME[i.badge]}” award.` : "Earn the matching award."} ${b && !b.earned ? `${b.value} of ${b.goal}` : ""}`.trim() };
   }
   return null;
 }
@@ -78,7 +78,7 @@ export function earnProgress(r: R, i: ShopItem): { have: number; need: number; l
 export function PieceArt({ item, avatar, size = "md" }: { item: ShopItem; avatar: AvatarConfig; size?: "md" | "lg" }) {
   if (item.kind === "avatar") {
     const part = item.part ?? "hat";
-    const config = { ...avatar, [part]: item.id, ...(part === "hair" ? { hat: null } : {}) };
+    const config = withPiece(part === "hair" ? { ...avatar, hat: null } : avatar, part, item.id);
     return <AvatarArt config={config} bust={size === "md"} focus={size === "md" && part === "outfit" ? "body" : undefined} className="size-full" />;
   }
   if (item.kind === "title") return <span className="art-title-chip rounded-full px-3 py-1.5 text-center text-[13px] font-semibold leading-tight">{item.name}</span>;
@@ -102,13 +102,13 @@ function Tag({ tag }: { tag: "limited" | "seasonal" | "new" | "earned" }) {
 }
 
 /** A piece's card. */
-export function ItemCard({ r, item, onOpen, dense = false }: { r: R; item: ShopItem; onOpen: (i: ShopItem) => void; dense?: boolean }) {
+export function ItemCard({ r, item, onOpen, dense = false, fresh = false }: { r: R; item: ShopItem; onOpen: (i: ShopItem) => void; dense?: boolean; fresh?: boolean }) {
   const s = useItemState(r);
   const day = today();
   const owned = s.owns(item);
   const on = owned && s.wearing(item);
   const avail = itemAvailability(item, day);
-  const tag = owned ? null : avail.tag === "limited" || avail.tag === "seasonal" ? avail.tag : isEarned(item) ? "earned" : isNew(item, day) ? "new" : null;
+  const tag = owned ? (fresh ? "new" : null) : avail.tag === "limited" || avail.tag === "seasonal" ? avail.tag : isEarned(item) ? "earned" : isNew(item, day) ? "new" : null;
   const prog = !owned ? earnProgress(r, item) : null;
   const rar = rarityOfItem(item);
   return (
@@ -116,7 +116,7 @@ export function ItemCard({ r, item, onOpen, dense = false }: { r: R; item: ShopI
       <button
         type="button"
         onClick={() => onOpen(item)}
-        aria-label={`${item.name}, ${RARITY[rar].label}${owned ? (on ? ", wearing" : ", in your collection") : isEarned(item) ? ", earn it" : `, ${item.price} gems`}`}
+        aria-label={`${item.name}, ${RARITY[rar].label}${owned ? (on ? ", equipped" : ", owned") : isEarned(item) ? ", earn it" : `, ${item.price} gems`}`}
         className={cn("sx-card group relative flex w-full flex-col text-left", `rarity-${rar}`, on && "sx-card-on", owned && "sx-card-owned")}
       >
         <span className={cn("sx-stage relative grid aspect-square w-full place-items-center overflow-hidden", item.kind === "avatar" || fillsStage(item) ? "p-0" : "p-2")}>
@@ -134,7 +134,7 @@ export function ItemCard({ r, item, onOpen, dense = false }: { r: R; item: ShopI
           <span className="flex min-h-[16px] items-center justify-between gap-1">
             <RarityPill item={item} className="min-w-0 truncate" />
             {owned ? (
-              <span className="shrink-0 text-[11px] font-semibold text-foreground-muted">{on ? "Wearing" : "Yours"}</span>
+              <span className={cn("flex shrink-0 items-center gap-0.5 text-[11px] font-semibold", on ? "text-accent" : "text-foreground-muted")}>{on ? "Equipped" : <><Check className="size-3" weight="bold" />Owned</>}</span>
             ) : prog ? (
               <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold tabular-nums text-foreground-muted"><Lock className="size-3" />{prog.need > 1 ? `${prog.have}/${prog.need}` : ""}</span>
             ) : item.giftOnly ? (
@@ -157,7 +157,7 @@ export const kindLabel = (i: ShopItem) => (i.kind === "avatar" ? (shelfOf(i)?.la
  * leaving, and the one action that fits (get, wear, take off, or how to
  * earn it). Buying turns into a short unlock moment in place.
  */
-export function ItemSheet({ r, item, onClose, onCollection, onTryOn }: { r: R; item: ShopItem | null; onClose: () => void; onCollection?: (id: string) => void; onTryOn?: (i: ShopItem) => void }) {
+export function ItemSheet({ r, item, onClose, onCollection, onCustomize }: { r: R; item: ShopItem | null; onClose: () => void; onCollection?: (id: string) => void; onCustomize?: (i: ShopItem) => void }) {
   // The last piece stays drawn while the sheet slides away.
   const [shown, setShown] = useState<ShopItem | null>(item);
   if (item && item !== shown) setShown(item);
@@ -178,7 +178,7 @@ export function ItemSheet({ r, item, onClose, onCollection, onTryOn }: { r: R; i
   const buyable = !owned && !isEarned(i) && !i.giftOnly && i.price > 0 && avail.tag !== "gone";
   const wished = r.wishlist.includes(i.id);
   const fresh = unlocked === i.id;
-  const canTakeOff = i.kind !== "avatar" || i.part === "hat" || i.part === "glasses" || i.part === "acc";
+  const canTakeOff = i.kind !== "avatar" || !!OPTIONAL[i.part ?? "hair"];
 
   async function get() {
     if (!i || busy) return;
@@ -261,15 +261,12 @@ export function ItemSheet({ r, item, onClose, onCollection, onTryOn }: { r: R; i
                 <Heart className="size-5" weight={wished ? "bold" : "linear"} />
               </button>
             )}
-            {!owned && i.kind === "avatar" && onTryOn && (
-              <button type="button" onClick={() => onTryOn(i)} className="rw-btn rw-btn-ghost h-12 shrink-0 px-4 text-[15px]">Try on</button>
-            )}
             {owned ? (
               on && !canTakeOff ? (
-                <span className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--lg-fill-platter)] text-[15px] font-semibold text-foreground-muted"><Check className="size-4" weight="bold" /> Wearing</span>
+                <span className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--lg-fill-platter)] text-[15px] font-semibold text-foreground-muted"><Check className="size-4" weight="bold" /> Equipped</span>
               ) : (
                 <button type="button" onClick={() => void toggleWear()} disabled={busy} className={cn("rw-btn h-12 flex-1 text-[15px]", on && "rw-btn-ghost")}>
-                  {on ? "Take off" : fresh ? "Wear it now" : "Wear"}
+                  {on ? "Unequip" : fresh ? "Equip it now" : "Equip"}
                 </button>
               )
             ) : buyable ? (
@@ -289,7 +286,10 @@ export function ItemSheet({ r, item, onClose, onCollection, onTryOn }: { r: R; i
               </span>
             )}
           </div>
-          {!owned && buyable && <p className="-mt-2 text-center text-[12px] text-foreground-subtle">You have {r.balance.toLocaleString()} gems. Cosmetic only, it never changes your grades or league points.</p>}
+          {owned && i.kind === "avatar" && onCustomize && (
+            <button type="button" onClick={() => onCustomize(i)} className="-mt-1 text-center text-[13px] font-semibold text-accent">Mix it with other pieces in Customize</button>
+          )}
+          {!owned && buyable && <p className="-mt-2 text-center text-[12px] text-foreground-subtle">You have {r.balance.toLocaleString()} gems. It goes to your Locker. Cosmetic only, it never changes your grades or league points.</p>}
         </div>
       </DialogContent>
     </Dialog>

@@ -19,10 +19,10 @@ export type Collection = { id: string; name: string; tagline: string; kind: Coll
 
 /** The avatar lines (new Dec 2026), the earlier sets, and admin-made ones. */
 const LINES: Collection[] = [
-  { id: "campus", name: "Campus Classics", tagline: "Denim, varsity and a library at golden hour", kind: "core", color: "#2563eb", color2: "#f59e0b" },
-  { id: "nightowl", name: "Night Owl", tagline: "Headphones on, galaxy out the window", kind: "core", color: "#4338ca", color2: "#22d3ee" },
-  { id: "daydream", name: "Daydream", tagline: "Flower crowns, sunsets and heart shades", kind: "core", color: "#ec4899", color2: "#fbbf24" },
-  { id: "main", name: "Main Character", tagline: "Blazers, shades and a city skyline", kind: "core", color: "#0f172a", color2: "#e11d48" },
+  { id: "campus", name: "Campus Classics", tagline: "Collars, graphic tees and wayfarers", kind: "core", color: "#2563eb", color2: "#f59e0b" },
+  { id: "nightowl", name: "Night Owl", tagline: "Cat beanies, locs and a midnight sky", kind: "core", color: "#4338ca", color2: "#22d3ee" },
+  { id: "daydream", name: "Daydream", tagline: "A flower braid, big waves and bloom", kind: "core", color: "#ec4899", color2: "#fbbf24" },
+  { id: "main", name: "Main Character", tagline: "Blazers, aviators and a wide brim hat", kind: "core", color: "#0f172a", color2: "#e11d48" },
 ];
 const SEASON: Collection = { id: "winter-market", name: "Winter Market", tagline: "Holiday pieces for the season", kind: "seasonal", color: "#b91c1c", color2: "#15803d", starts: HOLIDAY.starts, ends: HOLIDAY.ends };
 const DROP_COLORS: Record<string, [string, string]> = { "first-frost": ["#0ea5e9", "#e0f2fe"], finals: ["#f59e0b", "#1e1b4b"], "new-year": ["#eab308", "#7c3aed"], "deep-winter": ["#0f766e", "#6366f1"] };
@@ -137,8 +137,7 @@ export const SHELVES: Shelf[] = [
   { id: "hair", label: "Hair", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "hair" },
   { id: "hat", label: "Hats", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "hat" },
   { id: "glasses", label: "Glasses", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "glasses" },
-  { id: "acc", label: "Extras", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "acc" },
-  { id: "face", label: "Faces", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "face" },
+  { id: "face", label: "Expressions", dept: "avatar", match: (i) => i.kind === "avatar" && (i.part === "eyes" || i.part === "mouth" || i.part === "brows") },
   { id: "bg", label: "Backdrops", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "bg" },
   { id: "frame", label: "Frames", dept: "profile", match: (i) => i.kind === "frame" },
   { id: "banner", label: "Banners", dept: "profile", match: (i) => i.kind === "banner" },
@@ -161,7 +160,7 @@ export const shelfOf = (i: ShopItem) => SHELVES.find((s) => s.match(i)) ?? null;
 /* -------------------------------------------------------------- rarity */
 
 /** Rarity order for sorting, low to high. */
-export const RARITY_RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2, legendary: 3, mythic: 4 };
+export const RARITY_RANK: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
 
 /** What the status line on an item says. */
 export function itemAvailability(i: ShopItem, day: string, now = Date.now()): { tag: "limited" | "seasonal" | "earned" | "gone" | null; text: string } {
