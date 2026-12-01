@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { track } from "@/lib/marketing-analytics";
 import useSWR from "swr";
 import { DateTime } from "luxon";
 import { motion } from "framer-motion";
@@ -250,6 +251,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
   const pending = data.friends.filter((f) => !f.paid).length;
 
   function copy(what: "link" | "msg") {
+    track("referral_share_clicked", { method: what === "link" ? "copy_link" : "copy_message" });
     void navigator.clipboard.writeText(what === "link" ? data!.link : message).then(() => {
       setCopied(what);
       toast.success(what === "link" ? "Link copied" : "Message copied");
@@ -257,6 +259,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
     });
   }
   function share() {
+    track("referral_share_clicked", { method: "share_sheet" });
     if (typeof navigator.share === "function") void navigator.share({ title: "Join me on Docket", text: message, url: data!.link }).catch(() => {});
     else copy("msg");
   }

@@ -56,10 +56,11 @@ export function LandingTopNav() {
           <a href="#connect">How it works</a>
           <a href="#canvas">Canvas</a>
           <a href="#faq">FAQ</a>
+          <Link href="/resources">Guides</Link>
         </nav>
         <div className="lp-nav-end">
           <Link href="/login" className="lp-nav-login">Log in</Link>
-          <Link href="/signup" className="lp-btn lp-btn-blue lp-btn-sm">Get Docket free</Link>
+          <Link href="/signup" data-track="get_docket_clicked" data-track-placement="nav" className="lp-btn lp-btn-blue lp-btn-sm">Get Docket free</Link>
         </div>
       </div>
     </header>
@@ -119,10 +120,11 @@ export function LandingHeroSection() {
     <section id="top" className="lp-hero">
       <div className="lp-wrap relative text-center">
         <PaperPlane aria-hidden className="lp-doodle lp-doodle-plane" />
-        <Rise><Headline /></Rise>
+        <Rise><p className="lp-eyebrow">The free student planner for Canvas</p></Rise>
+        <Rise delay={40}><Headline /></Rise>
         <Rise delay={90}><p className="lp-lede">Assignments, grades and teacher updates from Canvas, sorted into one calm planner. Connect in three clicks.</p></Rise>
         <Rise delay={160} className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/signup" className="lp-btn lp-btn-blue">Get Docket free <ArrowRight className="size-4" /></Link>
+          <Link href="/signup" data-track="get_docket_clicked" data-track-placement="hero" className="lp-btn lp-btn-blue">Get Docket free <ArrowRight className="size-4" /></Link>
           <button type="button" onClick={openFilm} className="lp-btn lp-btn-ghost"><Play className="size-4" weight="bold" /> Watch the film</button>
         </Rise>
         <Rise delay={220}><p className="lp-fine">Free for students. Works with any school that uses Canvas.</p></Rise>
@@ -462,7 +464,7 @@ export function LandingConnect() {
       <div className="lp-wrap lp-connect">
         <div>
           <SectionHead title="Connected in three clicks." text="No codes to copy, no password to share. Drag one button to your bookmarks bar, open Canvas, click it. Docket does the rest." />
-          <Rise delay={120} className="mt-8"><Link href="/signup" className="lp-btn lp-btn-dark">Connect my Canvas <ArrowRight className="size-4" /></Link></Rise>
+          <Rise delay={120} className="mt-8"><Link href="/signup" data-track="get_docket_clicked" data-track-placement="connect" className="lp-btn lp-btn-dark">Connect my Canvas <ArrowRight className="size-4" /></Link></Rise>
           <Rise delay={180}><p className="lp-fine text-left">On a phone or a locked-down school laptop? A guided setup with video takes about a minute.</p></Rise>
         </div>
         <Rise delay={100}><ConnectDemo school="yourschool" /></Rise>
@@ -568,7 +570,7 @@ export function LandingClose() {
               <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-white/50" />
               <input value={picked ? picked.name : q} onChange={(e) => { setPicked(null); setQ(e.target.value); }} placeholder="Find your school" aria-label="School name" autoComplete="off" />
             </span>
-            <button type="button" onClick={start} className="lp-btn lp-btn-blue lp-btn-sm lp-finder-go">{picked ? "Start" : "Get Docket free"} <ArrowRight className="size-4" /></button>
+            <button type="button" onClick={start} data-track="get_docket_clicked" data-track-placement="close_finder" className="lp-btn lp-btn-blue lp-btn-sm lp-finder-go">{picked ? "Start" : "Get Docket free"} <ArrowRight className="size-4" /></button>
           </div>
           <div className="lp-finder-results" aria-live="polite">
             {picked ? <p className="flex items-center justify-center gap-2 text-[#7ee2a8]"><Check className="size-4" weight="bold" /> Docket works with {picked.domain}</p>
