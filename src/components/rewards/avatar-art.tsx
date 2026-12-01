@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { createAvatar } from "@dicebear/core";
 import * as openPeeps from "@dicebear/open-peeps";
 import { cn } from "@/lib/utils";
-import { artValue, backdropOf, upgradeAvatar, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
+import { HAIR_INK, artValue, backdropOf, upgradeAvatar, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
 
 /*
  * A Docket character: Open Peeps (Pablo Stanley, CC0) drawn by DiceBear, on
@@ -32,12 +32,29 @@ function options(a: AvatarConfig) {
   } as Parameters<typeof createAvatar<typeof openPeeps>>[1];
 }
 
+/** Fills ink-drawn hair with the hair color: the head's ink, opened (eroded
+ * then grown back a little less) so only its solid areas take the color and
+ * the outlines, strands and face lines stay ink. */
+const HAIR_FILTER = '<defs><filter id="dk-hair" x="-10%" y="-10%" width="120%" height="120%"><feMorphology operator="erode" radius="13"/><feMorphology operator="dilate" radius="10"/></filter></defs>';
+function tintInk(svg: string, color: string) {
+  const i = svg.indexOf('<g transform="matrix');
+  const j = svg.indexOf("<g transform=\"translate(315");
+  if (i < 0 || j < i) return svg;
+  const head = svg.slice(i, j);
+  const ink = head.match(/<path[^>]*fill="#000"[^>]*\/>|<g fill="#000">[\s\S]*?<\/g>/g);
+  if (!ink) return svg;
+  const k = head.lastIndexOf("</g>");
+  const fill = `<g filter="url(#dk-hair)">${ink.join("").replaceAll('fill="#000"', `fill="${color}"`)}</g>`;
+  return svg.slice(0, i).replace("<g", HAIR_FILTER + "<g") + head.slice(0, k) + fill + head.slice(k) + svg.slice(j);
+}
+
 /** The character's SVG markup (no background). */
 export function characterSvg(a: AvatarConfig): string {
   const key = JSON.stringify(a);
   let svg = cache.get(key);
   if (!svg) {
     svg = createAvatar(openPeeps, options(a)).toString().replace(' mask="url(#viewboxMask)"', "");
+    if (HAIR_INK.has(artValue(a.head))) svg = tintInk(svg, a.hair);
     if (cache.size > 400) cache.clear();
     cache.set(key, svg);
   }
