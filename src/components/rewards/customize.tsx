@@ -141,7 +141,9 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
 
   const secs = GROUPS[group];
   const showAvatar = r.avatarPic || !r.avatar ? draft : null;
-  const label = trying.length ? `Get ${trying.length === 1 ? trying[0].name : `${trying.length} pieces`}` : busy ? "Saving" : changed ? "Save" : "Saved";
+  // A piece you can only earn says how; a piece you can buy says Get.
+  const earnOnly = trying.length === 1 && trying[0].price <= 0;
+  const label = trying.length ? (earnOnly ? `How to earn ${trying[0].name}` : `Get ${trying.length === 1 ? trying[0].name : `${trying.length} pieces`}`) : busy ? "Saving" : changed ? "Save" : "Saved";
 
   return (
     <div className="grid gap-4 @min-[58rem]/rw:grid-cols-[minmax(0,400px)_minmax(0,1fr)] @min-[58rem]/rw:items-start">
@@ -174,9 +176,9 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
           <ProfileCard r={r} name={name} initials={initials} avatar={showAvatar} eq={equipped} className="-mx-3 -mt-3 w-[calc(100%+24px)]" />
         )}
         <button type="button" onClick={() => void save()} disabled={busy || (!changed && !trying.length)} className={cn("rw-btn h-12 w-full text-[15px]", !changed && !busy && "rw-btn-ghost")}>
-          {trying.length ? <Gem className="size-[18px]" /> : <Check className="size-4" weight="bold" />} {label}
+          {earnOnly ? <Lock className="size-4" /> : trying.length ? <Gem className="size-[18px]" /> : <Check className="size-4" weight="bold" />} {label}
         </button>
-        {trying.length > 0 && <p className="-mt-1 text-center text-[12px] text-foreground-muted">Pieces you&apos;re trying on need to be yours before you save.</p>}
+        {trying.length > 0 && <p className="-mt-1 text-center text-[12px] text-foreground-muted">{earnOnly ? `${trying[0].desc} to unlock it, then save.` : "Pieces you’re trying on need to be yours before you save."}</p>}
         {changed && group !== "character" && <button type="button" onClick={undo} className="-mt-1 text-[13px] font-semibold text-foreground-muted">Undo changes</button>}
 
         {group === "character" && (
@@ -294,14 +296,21 @@ function JumpBar({ secs, start, lead }: { secs: Sec[]; start?: string; lead: Rea
     setOn(id);
     lock.current = true;
     document.getElementById(`edit-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    const free = () => { lock.current = false; window.removeEventListener("scrollend", free, true); };
+    const free = (e?: Event) => {
+      if (e?.target instanceof Element && e.target.closest("[data-jump]")) return;
+      lock.current = false;
+      window.removeEventListener("scrollend", free, true);
+    };
     window.addEventListener("scrollend", free, true);
-    setTimeout(free, 900);
+    setTimeout(free, 3000);
   };
   useEffect(() => {
     if (start && secs.some((x) => x.id === start)) jump(start); // eslint-disable-line react-hooks/set-state-in-effect -- one jump on arrival
     let raf = 0;
-    const spy = () => {
+    let top = 0;
+    const spy = (e?: Event) => {
+      const t = e?.target;
+      if (t instanceof Element && t.scrollHeight > t.clientHeight + 40 && !t.closest("[data-jump]")) top = Math.max(0, t.getBoundingClientRect().top);
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
@@ -309,7 +318,7 @@ function JumpBar({ secs, start, lead }: { secs: Sec[]; start?: string; lead: Rea
         let cur = secs[0].id;
         for (const x of secs) {
           const el = document.getElementById(`edit-${x.id}`);
-          if (el && el.getBoundingClientRect().top <= 170) cur = x.id;
+          if (el && el.getBoundingClientRect().top <= top + 170) cur = x.id;
         }
         setOn(cur);
       });
@@ -324,7 +333,7 @@ function JumpBar({ secs, start, lead }: { secs: Sec[]; start?: string; lead: Rea
   return (
     <div className="flex items-center gap-2">
       {lead}
-      <div ref={row} className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
+      <div ref={row} data-jump className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
         {secs.map((x) => (
           <button key={x.id} data-id={x.id} type="button" onClick={() => jump(x.id)} aria-current={on === x.id ? "true" : undefined} className={cn("sx-chip shrink-0 whitespace-nowrap", on === x.id && "sx-on")}>{x.label}</button>
         ))}
@@ -343,7 +352,7 @@ function TileLabel({ c }: { c: Choice }) {
     <span className="flex min-w-0 flex-col gap-0.5 px-2 pb-2 pt-1.5">
       <span className="truncate text-[12.5px] font-semibold leading-tight text-foreground">{c.label}</span>
       {c.locked && c.item ? (
-        c.item.price > 0 ? <span className="flex items-center gap-1 text-[11.5px] font-semibold tabular-nums text-foreground-muted"><Gem className="size-3.5" /> {c.item.price.toLocaleString()}</span> : <span className="truncate text-[11.5px] font-semibold text-foreground-subtle">Earned</span>
+        c.item.price > 0 ? <span className="flex items-center gap-1 text-[11.5px] font-semibold tabular-nums text-foreground-muted"><Gem className="size-3.5" /> {c.item.price.toLocaleString()}</span> : <span title={c.item.desc} className="truncate text-[11.5px] font-semibold text-foreground-muted">{c.item.desc}</span>
       ) : c.item ? <RarityPill item={c.item} className="truncate" /> : <span className="text-[11px] font-semibold text-foreground-subtle">{c.id === NONE ? "" : "Free"}</span>}
     </span>
   );

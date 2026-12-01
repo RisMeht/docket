@@ -21,37 +21,70 @@ export function Catalog({ label, sections, q, setQ, browse, empty, footer }: { l
   const lock = useRef(0);
   useEffect(() => {
     let raf = 0;
+    let scroller: Element | null = null;
     const spy = () => {
       raf = 0;
       if (Date.now() < lock.current) return;
-      const line = window.innerWidth < 900 ? 190 : 140;
+      // The line sits just under where a jump lands (the scroller's top plus
+      // the section's scroll margin), so a tapped section is the one lit.
+      const top = scroller && scroller !== document.scrollingElement ? Math.max(0, scroller.getBoundingClientRect().top) : 0;
+      const line = top + (window.innerWidth < 900 ? 170 : 72);
       let cur = sections[0]?.id;
       for (const x of sections) {
         const el = document.getElementById(`shop-${x.id}`);
         if (el && el.getBoundingClientRect().top <= line) cur = x.id;
       }
+      // At the very bottom the last sections can't reach the line: the last
+      // one on screen is where you are.
+      const sc = scroller ?? document.scrollingElement;
+      if (sc && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) {
+        for (const x of sections) {
+          const el = document.getElementById(`shop-${x.id}`);
+          if (el && el.getBoundingClientRect().top < window.innerHeight - 160) cur = x.id;
+        }
+      }
       if (cur) setActive(cur);
     };
-    const on = () => { if (!raf) raf = requestAnimationFrame(spy); };
+    const on = (e: Event) => {
+      const t = e.target;
+      if (t instanceof Element && t.scrollHeight > t.clientHeight + 40 && !t.closest("nav")) scroller = t;
+      else if (t === document) scroller = document.scrollingElement;
+      if (!raf) raf = requestAnimationFrame(spy);
+    };
     window.addEventListener("scroll", on, { passive: true, capture: true });
     return () => { window.removeEventListener("scroll", on, { capture: true }); if (raf) cancelAnimationFrame(raf); };
   }, [sections]);
   const jump = (id: string) => {
     setActive(id);
-    lock.current = Date.now() + 2500;
-    const done = () => { lock.current = 0; };
-    window.addEventListener("scrollend", done, { once: true, capture: true });
+    // Hold the highlight until the page's own scroll settles (not the
+    // sidebar's, which scrolls to follow), or 3s at most.
+    lock.current = Date.now() + 3000;
+    const done = (e: Event) => {
+      const t = e.target;
+      if (t instanceof Element && (t.closest("aside") || t === barRef.current)) return;
+      lock.current = 0;
+      window.removeEventListener("scrollend", done, true);
+    };
+    window.addEventListener("scrollend", done, true);
     document.getElementById(`shop-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   // Customize's "Get more" lands on a shelf.
   useEffect(() => {
     if (browse) requestAnimationFrame(() => jump(browse));
   }, [browse]);
-  // Keep the phone bar's chip in view.
+  // Keep the active row in view: the phone bar's chip, and the sidebar's row
+  // (the sidebar scrolls on its own when it's taller than the window).
   const barRef = useRef<HTMLDivElement>(null);
+  const sideRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = barRef.current?.querySelector<HTMLElement>(`[data-sec="${active}"]`);
     if (el && barRef.current) barRef.current.scrollTo({ left: el.offsetLeft - 16, behavior: "smooth" });
+    const nav = sideRef.current;
+    const row = nav?.querySelector<HTMLElement>(`[data-sec="${active}"]`);
+    if (nav && row) {
+      const top = row.offsetTop - nav.clientHeight / 2 + row.clientHeight / 2;
+      nav.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
   }, [active]);
 
   const groups = sections.reduce<{ name: string; items: Sec[] }[]>((acc, x) => {
@@ -62,35 +95,37 @@ export function Catalog({ label, sections, q, setQ, browse, empty, footer }: { l
   }, []);
 
   const search = (
-    <label className="sx-search flex h-10 items-center gap-2 rounded-[14px] px-3">
-      <Search className="size-4 shrink-0 text-foreground-subtle" />
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${label.toLowerCase()}`} aria-label={`Search ${label.toLowerCase()}`} className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[14px] shadow-none ring-0 focus:ring-0 focus-visible:outline-none text-foreground outline-none placeholder:text-foreground-subtle" />
+    <label className="sx-search flex h-12 shrink-0 items-center gap-2.5 rounded-[16px] px-3.5">
+      <Search className="size-[18px] shrink-0 text-foreground-subtle" />
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search the ${label.toLowerCase()}`} aria-label={`Search the ${label.toLowerCase()}`} className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[16px] [&::-webkit-search-cancel-button]:hidden shadow-none ring-0 focus:ring-0 focus-visible:outline-none text-foreground outline-none placeholder:text-foreground-subtle" />
       {q && <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="text-foreground-subtle hover:text-foreground"><X className="size-4" /></button>}
     </label>
   );
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @min-[52rem]/rw:grid-cols-[232px_minmax(0,1fr)] @min-[52rem]/rw:gap-5">
-      <nav aria-label={label} className="glass rw-card sx-side sticky top-4 hidden max-h-[calc(100dvh-120px)] flex-col gap-3 overflow-y-auto p-2.5 [scrollbar-width:thin] @min-[52rem]/rw:flex">
-        {search}
-        {groups.map((g) => (
-          <div key={g.name} className="flex flex-col gap-0.5">
-            <p className="px-2.5 pb-1 pt-1 text-[11px] font-bold uppercase tracking-[0.08em] text-foreground-subtle">{g.name}</p>
-            {g.items.map((x) => {
-              const Icon = x.icon;
-              const on = x.id === active;
-              return (
-                <button key={x.id} type="button" onClick={() => jump(x.id)} aria-current={on ? "true" : undefined} className={cn("relative isolate flex h-9 items-center gap-2.5 rounded-[12px] px-2.5 text-left text-[14px] font-medium transition-colors duration-150", on ? "font-semibold text-accent" : "text-foreground-muted hover:bg-[var(--lg-fill-platter)] hover:text-foreground")}>
-                  {on && <motion.span layoutId={`${label}-side`} transition={SPRING.snappy} className="sx-side-on absolute inset-0 -z-10 rounded-[12px]" />}
-                  <Icon className="size-[17px] shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{x.label}</span>
-                  {x.count > 0 && <span className="shrink-0 text-[12px] font-semibold tabular-nums text-foreground-subtle">{x.count}</span>}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @min-[52rem]/rw:grid-cols-[264px_minmax(0,1fr)] @min-[52rem]/rw:gap-5">
+      <aside className="glass rw-card sx-side sticky top-4 hidden max-h-[calc(100dvh-112px)] flex-col overflow-hidden @min-[52rem]/rw:flex">
+        <div className="shrink-0 p-3 pb-2">{search}</div>
+        <nav ref={sideRef} aria-label={label} className="sx-side-list relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 pt-1 [scrollbar-width:none]">
+          {groups.map((g) => (
+            <div key={g.name} className="flex flex-col gap-1">
+              <p className="px-2 pb-0.5 text-[12px] font-semibold text-foreground-subtle">{g.name}</p>
+              {g.items.map((x) => {
+                const Icon = x.icon;
+                const on = x.id === active;
+                return (
+                  <button key={x.id} data-sec={x.id} type="button" onClick={() => jump(x.id)} aria-current={on ? "true" : undefined} className={cn("sx-side-row relative isolate flex h-11 items-center gap-3 rounded-[14px] px-2 text-left text-[15px] transition-colors duration-150", on ? "font-semibold text-foreground" : "font-medium text-foreground-muted hover:bg-[var(--lg-fill-platter)] hover:text-foreground")}>
+                    {on && <motion.span layoutId={`${label}-side`} transition={SPRING.snappy} className="sx-side-on absolute inset-0 -z-10 rounded-[14px]" />}
+                    <span className={cn("grid size-8 shrink-0 place-items-center rounded-[10px] transition-colors", on ? "bg-accent text-white shadow-[0_4px_12px_-6px_var(--accent)]" : "bg-[var(--lg-fill-platter)] text-foreground-muted")}><Icon className="size-[17px]" /></span>
+                    <span className="min-w-0 flex-1 truncate">{x.label}</span>
+                    {x.count > 0 && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums", on ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-accent" : "text-foreground-subtle")}>{x.count}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+      </aside>
 
       <div className="glass rw-card sticky top-2 z-20 flex flex-col gap-2 p-2 @min-[52rem]/rw:hidden">
         {search}

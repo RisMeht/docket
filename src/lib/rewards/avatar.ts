@@ -39,7 +39,7 @@ export const OUTFIT_COLORS = ["#8fa7df", "#3f8fd8", "#9ddadb", "#78e185", "#2fa3
 
 /** Free for everyone, by slot. Anything not here is a Shop item id. */
 export const FREE: Record<AvatarPart, string[]> = {
-  head: ["short1", "short2", "short3", "short5", "shaved1", "flatTop", "afro", "twists", "dreads1", "cornrows", "bun", "bangs", "medium1", "mediumStraight", "long", "longCurly", "grayShort", "grayMedium", "grayBun", "hijab", "turban", "noHair1", "noHair2"],
+  head: ["short1", "short2", "short3", "short5", "shaved1", "flatTop", "afro", "twists", "dreads1", "cornrows", "bun", "bangs", "medium1", "mediumStraight", "long", "longCurly", "grayShort", "grayMedium", "grayBun", "hijab", "turban", "noHair1", "noHair2", "bear"],
   face: ["smile", "smileBig", "calm", "cute", "cheeky", "blank", "serious", "eyesClosed"],
   beard: ["chin", "full", "full2", "full3", "full4", "goatee1", "goatee2", "moustache1", "moustache2", "moustache3", "moustache4", "moustache5", "moustache6", "moustache7", "moustache8", "moustache9"],
   acc: ["glasses", "glasses2"],
@@ -55,7 +55,7 @@ export const FREE_LABEL: Partial<Record<AvatarPart, Record<string, string>>> = {
   head: {
     short1: "Short", short2: "Neat", short3: "Short waves", short5: "Side part", shaved1: "Close shave", flatTop: "Flat top", afro: "Afro", twists: "Twists",
     dreads1: "Locs", cornrows: "Cornrows", bun: "Top bun", bangs: "Bangs", medium1: "Shoulder length", mediumStraight: "Straight", long: "Long", longCurly: "Long curls",
-    grayShort: "Short, gray", grayMedium: "Medium, gray", grayBun: "Bun, gray", hijab: "Hijab", turban: "Turban", noHair1: "Bald", noHair2: "Buzz cut",
+    grayShort: "Short, gray", grayMedium: "Medium, gray", grayBun: "Bun, gray", bear: "Balding", hijab: "Hijab", turban: "Turban", noHair1: "Bald", noHair2: "Buzz cut",
   },
   face: { smile: "Smile", smileBig: "Big smile", calm: "Calm", cute: "Sweet", cheeky: "Cheeky", blank: "Neutral", serious: "Serious", eyesClosed: "Eyes closed" },
   beard: {

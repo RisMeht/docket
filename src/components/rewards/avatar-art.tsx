@@ -54,7 +54,7 @@ export const bustFor = (part: string) => part === "face" || part === "acc" || pa
 
 /** How each framing crops the drawing: the whole character, or closer in
  * on the face (small pictures). */
-const FRAME = { full: "scale(0.86) translateY(1%)", bust: "scale(1.18) translateY(3%)" } as const;
+const FRAME = { full: "scale(0.86) translateY(1%)", bust: "scale(1) translateX(-2%)", round: "scale(0.9) translate(-3%, -2%)" } as const;
 
 /** A whole character on its backdrop. `bust` frames a little tighter;
  * `round` crops to a circle (profile pictures). */
@@ -70,7 +70,7 @@ export function AvatarArt({ config, className, round = false, bust = false, plai
       style={plain ? undefined : { background: bd.image ? `url("${bd.image}") center / cover no-repeat, ${bd.from}` : `radial-gradient(120% 90% at 30% 15%, rgba(255,255,255,.55), transparent 55%), linear-gradient(160deg, ${bd.from}, ${bd.to})` }}
     >
       {!plain && bd.dots && <span aria-hidden className="sx-bd-dots absolute inset-0" style={{ ["--dot" as string]: bd.dots }} />}
-      <span aria-hidden className="absolute inset-0 [&>svg]:size-full" style={{ transform: bust || round ? FRAME.bust : FRAME.full, transformOrigin: "50% 100%" }} dangerouslySetInnerHTML={{ __html: svg }} />
+      <span aria-hidden className="absolute inset-0 [&>svg]:size-full" style={{ transform: round ? FRAME.round : bust ? FRAME.bust : FRAME.full, transformOrigin: "50% 100%" }} dangerouslySetInnerHTML={{ __html: svg }} />
     </span>
   );
 }
