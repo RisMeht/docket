@@ -9,6 +9,8 @@ import "@/components/landing/landing.css";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
+import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
+import { CHROME_EXTENSION_URL } from "@/lib/seo";
 
 // Maintenance-mode and admin-bypass checks hit the database on every
 // request — without this, Next tries to prerender this page statically at
@@ -42,6 +44,18 @@ const FAQ = [
   {
     q: "Will my teachers see anything different?",
     a: "No. Docket reads your Canvas the way you do. Work you turn in through Docket arrives in Canvas exactly as if you'd used Canvas.",
+  },
+  {
+    q: "What else can Docket do?",
+    a: "Plan tonight helps you pick tonight's work and see when you'll finish, a Focus timer tracks your work blocks, and Today shows about how many hours of homework the week holds. Grades has what-if scores and an estimate of where each grade is heading. If you like, there are streaks, a weekly league with friends and an avatar you can dress up.",
+  },
+  {
+    q: "Is there a Chrome extension?",
+    a: "Yes. Docket for Canvas on the Chrome Web Store connects Docket using your Canvas sign-in, so there's no token to make. You don't need it to use Docket.",
+  },
+  {
+    q: "What does Docket do with my data?",
+    a: "It only uses it to run Docket for you. Docket has no ads, never sells your data and never shares it for marketing. You can disconnect Canvas or delete your account any time.",
   },
   {
     q: "Is Docket made by Instructure?",
@@ -79,6 +93,7 @@ export default async function LandingPage() {
     <LandingMotionProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <NeutralThemeScope />
+      <MarketingAnalytics view="landing_page_view" />
       <div className="landing-v3">
         <LandingTopNav />
         <FilmPlayer />
@@ -115,6 +130,11 @@ export default async function LandingPage() {
                 <Link href="/canvas-to-do-list">Canvas to-do list</Link>
                 <Link href="/canvas-calendar">Canvas calendar</Link>
                 <Link href="/homework-planner">Homework planner</Link>
+                <Link href="/mystudylife-alternative">MyStudyLife alternative</Link>
+                <Link href="/canvas-student-app-alternative">Canvas Student app alternative</Link>
+                <Link href="/resources">Guides for students</Link>
+                <Link href="/creators">For creators</Link>
+                <a href={CHROME_EXTENSION_URL} data-track="extension_install_clicked" data-track-placement="footer">Chrome extension</a>
               </nav>
             </div>
             <div className="mt-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#5b616e]">

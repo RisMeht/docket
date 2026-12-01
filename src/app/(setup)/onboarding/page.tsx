@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { track } from "@/lib/marketing-analytics";
+import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Lock, CheckCircle2, CalendarDays, Star, CalendarClock } from "@/components/icons";
 import { useTheme } from "@/components/theme-provider";
@@ -108,6 +110,9 @@ export default function OnboardingPage() {
   const showDemo = !done && !connecting && !intro && stage === 1 && method === "quick" && !inApp;
   const showPreview = !done && !connecting && (intro || stage === 0);
   const first = (me?.user?.name ?? "").split(" ")[0];
+  // Funnel counts only (no school, no Canvas details). See docs/marketing/analytics-measurement-plan.md.
+  useEffect(() => { if (connecting) track("canvas_connect_started", { method: step }); }, [connecting, step]);
+  useEffect(() => { if (done) track("canvas_connect_success", { method: step }); }, [done, step]);
   function finish(tour: boolean) {
     // "Jump right in" skips the in-app tour; "Show me around" lets it start on Today.
     if (!tour) try { localStorage.setItem("docket-tour-seen", "1"); } catch {}
@@ -130,6 +135,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="onboarding-design flex w-full max-w-[1120px] flex-1 flex-col py-2 sm:py-6">
+      <MarketingAnalytics />
       {/* School, Connect, Done: where you are, at a glance. */}
       <ol className="ob-progress glass-lite mx-auto mb-8 flex w-full max-w-[440px] items-center gap-2 rounded-[18px] px-3.5 pb-2 pt-2.5 sm:mb-12" aria-label={`Step ${progress + 1} of 4`}>
         {["Welcome", "School", "Connect", "Done"].map((label, i) => (

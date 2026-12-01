@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { GuidePage } from "@/components/marketing/guide-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "A Canvas calendar that shows your whole week",
   description: "Docket's calendar shows every Canvas due date, your own tasks and your other calendars together, by day, week or month. Free for students.",
-  alternates: { canonical: "/canvas-calendar" },
-};
+  path: "/canvas-calendar",
+});
 
 export default function CanvasCalendarPage() {
   return (

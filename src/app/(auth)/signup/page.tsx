@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { track } from "@/lib/marketing-analytics";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   // From the Docket Chrome extension (or a school link): ?school=<Canvas
   // address> picks the school, so onboarding skips straight to connecting.
+  useEffect(() => { track("signup_started"); }, []);
   useEffect(() => {
     const school = new URLSearchParams(window.location.search).get("school")?.trim().toLowerCase() ?? "";
     if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(school) && school.length < 120) {
@@ -41,6 +43,7 @@ export default function SignupPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't create your account");
+      track("signup_completed", { method: "email" });
       router.push("/onboarding");
       router.refresh();
     } catch (err) {
