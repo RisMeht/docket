@@ -74,6 +74,10 @@ export function earnProgress(r: R, i: ShopItem): { have: number; need: number; l
   return null;
 }
 
+/** How big each kind's art may grow on a card: small art (a ring, a flame)
+ * would otherwise float in an empty tile. ArtFit still keeps it inside. */
+const CARD_SCALE: Partial<Record<ShopItem["kind"], number>> = { frame: 1.5, flame: 1.7, pet: 1.25, icon: 1.5, namestyle: 1.4, effect: 1.5, sound: 1.3, title: 1.15 };
+
 /** The art for a piece, drawn on you where it can be. */
 export function PieceArt({ item, avatar, size = "md" }: { item: ShopItem; avatar: AvatarConfig; size?: "md" | "lg" }) {
   if (item.kind === "avatar") {
@@ -81,7 +85,7 @@ export function PieceArt({ item, avatar, size = "md" }: { item: ShopItem; avatar
     return <AvatarArt config={withPiece(avatar, part, item.id)} bust={bustFor(part)} className="size-full" />;
   }
   if (item.kind === "title") return <span className="art-title-chip rounded-full px-3 py-1.5 text-center text-[13px] font-semibold leading-tight">{item.name}</span>;
-  return fillsStage(item) ? <ItemArt still={size === "md"} item={item} size={size} /> : <ArtFit still={size === "md"} scale={size === "lg" ? "1" : "0.8"} item={item} size={size} />;
+  return fillsStage(item) ? <ItemArt still={size === "md"} item={item} size={size} /> : <ArtFit still={size === "md"} scale={size === "lg" ? "1" : String(CARD_SCALE[item.kind] ?? 0.8)} item={item} size={size} />;
 }
 
 export function RarityPill({ item, className, compact = false }: { item: ShopItem; className?: string; compact?: boolean }) {

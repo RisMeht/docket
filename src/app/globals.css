@@ -5988,19 +5988,24 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
   place-items: center;
   border-radius: inherit;
   background:
-    radial-gradient(80% 70% at 70% 20%, color-mix(in srgb, var(--gl-2) 14%, transparent), transparent 70%),
+    radial-gradient(70% 60% at 78% 18%, color-mix(in srgb, var(--gl-2) 42%, transparent), transparent 72%),
+    radial-gradient(70% 60% at 18% 86%, color-mix(in srgb, var(--gl-1) 36%, transparent), transparent 72%),
     var(--surface);
 }
 .glow-preview-card {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  width: 78%;
+  width: 80%;
   border-radius: 14px;
   padding: 10% 9%;
   background: var(--surface-glass);
   border: 1px solid var(--glass-rim-weak);
-  box-shadow: 0 14px 30px -20px color-mix(in srgb, var(--gl-2) 80%, transparent), 0 6px 20px -16px color-mix(in srgb, var(--gl-1) 70%, transparent);
+  border-color: color-mix(in srgb, var(--gl-1) 55%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gl-2) 30%, transparent),
+    0 0 22px 2px color-mix(in srgb, var(--gl-1) 55%, transparent),
+    0 0 46px 6px color-mix(in srgb, var(--gl-2) 38%, transparent);
 }
 .glow-preview-card .bar {
   display: block;

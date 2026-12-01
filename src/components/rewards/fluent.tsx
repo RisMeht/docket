@@ -39,3 +39,10 @@ export const PET_ART: Record<string, { art: string; filter?: string }> = {
   "pet-frostfox": { art: "fox", filter: "hue-rotate(175deg) saturate(0.8) brightness(1.1)" }, "pet-goldowl": { art: "owl", filter: "sepia(0.7) saturate(2.2) hue-rotate(-8deg) brightness(1.08)" },
   "pet-penguin": { art: "penguin" }, "pet-reindeer": { art: "deer" }, "pet-snowmochi": { art: "polar-bear" },
 };
+
+/** Sounds: the thing that makes the sound, so each one reads at a glance. */
+export const SOUND_ART: Record<string, string> = {
+  "sound-pop": "balloon", "sound-bubble": "bubbles", "sound-chime": "wind-chime", "sound-arcade": "joystick", "sound-harp": "violin",
+  "sound-marimba": "musical-keyboard", "sound-zen": "lotus", "sound-levelup": "glowing-star", "sound-fanfare": "trumpet", "sound-boarding": "airplane",
+  "sound-encore": "microphone", "sound-glass": "gem-stone", "sound-sleighbells": "bell", "sound-musicbox": "musical-notes",
+};

@@ -235,3 +235,4 @@ button.sx-poster:active { transform: scale(.985); }
 .sx-float { background: color-mix(in srgb, var(--surface) 72%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 6px 18px -10px rgba(0,0,0,.35), inset 0 0 0 .5px var(--lg-hairline); color: var(--foreground); transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease); }
 button.sx-float:active { transform: scale(.92); }
 .sx-card-locked .sx-stage > [role="img"], .sx-card-locked .sx-stage > span > * { filter: saturate(.85); }
+.sx-side-list { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 18px), transparent); }

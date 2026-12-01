@@ -19,8 +19,8 @@ export type Collection = { id: string; name: string; tagline: string; kind: Coll
 
 /** The avatar lines (new Dec 2026), the earlier sets, and admin-made ones. */
 const LINES: Collection[] = [
-  { id: "campus", name: "Campus Classics", tagline: "A cool cap, round frames and a gap-tooth grin", kind: "core", color: "#2563eb", color2: "#f59e0b" },
-  { id: "nightowl", name: "Night Owl", tagline: "A bear hood, a mohawk and a midnight sky", kind: "core", color: "#4338ca", color2: "#22d3ee" },
+  { id: "campus", name: "Campus Classics", tagline: "A wide-brim hat, round frames and a gap grin", kind: "core", color: "#2563eb", color2: "#f59e0b" },
+  { id: "nightowl", name: "Night Owl", tagline: "A spiked crest, an eye patch and a midnight sky", kind: "core", color: "#4338ca", color2: "#22d3ee" },
   { id: "daydream", name: "Daydream", tagline: "Bantu knots, space buns and bloom", kind: "core", color: "#ec4899", color2: "#fbbf24" },
   { id: "main", name: "Main Character", tagline: "A pompadour, shades and a big afro", kind: "core", color: "#0f172a", color2: "#e11d48" },
 ];
