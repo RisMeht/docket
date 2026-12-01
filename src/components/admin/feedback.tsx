@@ -410,14 +410,14 @@ const TAG: Record<FeedbackTone, string> = { like: "LIKES", want: "WANTS", proble
 async function copyAll(reports: Report[], rv: ReviewsData | undefined) {
   const lines: string[] = [];
   for (const r of reports) {
-    lines.push(`## ${r.kind.toUpperCase()} · ${ADMIN_STATUS[r.status]} · ${AREA_LABELS[r.area]} · ${r.createdAt.slice(0, 10)}`);
+    lines.push(`## ${r.kind.toUpperCase()} · ${ADMIN_STATUS[r.status]} · ${AREA_LABELS[r.area]} · ${r.createdAt.slice(0, 10)} · from ${r.name}`);
     for (const p of sortFeedback(r.message, r.kind === "idea" ? "want" : r.kind === "bug" ? "problem" : "note")) lines.push(`${TAG[p.tone]}: ${p.text}`);
     if (r.expected) lines.push(`${r.kind === "bug" ? "EXPECTED" : "WHY"}: ${r.expected}`);
     if (r.reply) lines.push(`REPLIED: ${r.reply}`);
     lines.push("");
   }
   for (const r of rv?.reviews ?? []) {
-    lines.push(`## RATING ${r.stars}/5 · ${r.createdAt.slice(0, 10)}`);
+    lines.push(`## RATING ${r.stars}/5 · ${r.createdAt.slice(0, 10)} · from ${r.name}`);
     for (const p of sortFeedback(r.comment, r.stars >= 4 ? "like" : "note")) lines.push(`${TAG[p.tone]}: ${p.text}`);
     if (r.wish) lines.push(`${TAG[wishTone(r.wish)]}: ${r.wish}`);
     lines.push("");
