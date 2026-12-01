@@ -287,9 +287,9 @@ export function ItemSheet({ r, item, onClose, onCollection, onCustomize }: { r: 
             )}
           </div>
           {owned && i.kind === "avatar" && onCustomize && (
-            <button type="button" onClick={() => onCustomize(i)} className="-mt-1 text-center text-[13px] font-semibold text-accent">Mix it with other pieces in Customize</button>
+            <button type="button" onClick={() => onCustomize(i)} className="-mt-1 text-center text-[13px] font-semibold text-accent">Mix it with other pieces in Edit look</button>
           )}
-          {!owned && buyable && <p className="-mt-2 text-center text-[12px] text-foreground-subtle">You have {r.balance.toLocaleString()} gems. It goes to your Locker. Cosmetic only, it never changes your grades or league points.</p>}
+          {!owned && buyable && <p className="-mt-2 text-center text-[12px] text-foreground-subtle">You have {r.balance.toLocaleString()} gems. It goes to your Collection. Cosmetic only, it never changes your grades or league points.</p>}
         </div>
       </DialogContent>
     </Dialog>

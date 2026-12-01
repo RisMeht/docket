@@ -66,7 +66,7 @@ export function CollectionView({ r, onOpen, onCustomize, onCollection, onShop, s
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="text-[13px] font-semibold text-foreground-muted">In your Locker</p>
+              <p className="text-[13px] font-semibold text-foreground-muted">In your Collection</p>
               <p className="text-[36px] font-bold leading-none tracking-[-0.04em] tabular-nums text-foreground">{mine.length}<span className="text-[18px] text-foreground-muted"> of {total}</span></p>
             </div>
             {fresh.size > 0 && <span className="sx-tag sx-tag-new">{fresh.size} new</span>}
@@ -81,7 +81,7 @@ export function CollectionView({ r, onOpen, onCustomize, onCollection, onShop, s
           </ul>
           <p className="text-[12px] text-foreground-subtle">Collection score {collectionScore(r.state?.unlocked ?? []).toLocaleString()}. Rarer pieces count for more.</p>
         </div>
-        <button type="button" onClick={onCustomize} className="rw-btn h-11 shrink-0 px-5 text-[15px]"><Pencil className="size-4" /> Customize your look</button>
+        <button type="button" onClick={onCustomize} className="rw-btn h-11 shrink-0 px-5 text-[15px]"><Pencil className="size-4" /> Edit your look</button>
       </section>
 
       {cols.length > 0 && (
