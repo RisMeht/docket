@@ -52,7 +52,7 @@ const KINDS: { id: CustomKind; label: string }[] = [
   { id: "namestyle", label: "Name color" },
   { id: "backdrop", label: "Avatar backdrop" },
 ];
-const KIND_NAMES: Record<string, string> = { frame: "Frames", effect: "Check-off effects", flame: "Streak flames", glow: "Glows", sound: "Sounds", theme: "Themes", banner: "Banners", namestyle: "Name colors", pet: "Companions", avatar: "Character" };
+const KIND_NAMES: Record<string, string> = { frame: "Frames", effect: "Check-off effects", flame: "Streak flames", glow: "Glows", sound: "Sounds", theme: "Themes", banner: "Banners", namestyle: "Name colors", pet: "Companions", avatar: "Character", freeze: "Streak freezes" };
 const slug = (s: string) =>
   s
     .toLowerCase()

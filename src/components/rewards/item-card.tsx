@@ -69,7 +69,7 @@ export function earnProgress(r: R, i: ShopItem): { have: number; need: number; l
   }
   if (i.badge) {
     const b = r.progress?.badges.find((x) => x.id === i.badge);
-    return { have: b?.earned ? 1 : 0, need: 1, line: `Earn the ${BADGE_NAME[i.badge] ?? "matching"} award. ${b && !b.earned ? `${b.value} of ${b.goal}` : ""}`.trim() };
+    return { have: b?.earned ? 1 : 0, need: 1, line: `${BADGE_NAME[i.badge] ? `Earn the “${BADGE_NAME[i.badge]}” award.` : "Earn the matching award."} ${b && !b.earned ? `${b.value} of ${b.goal}` : ""}`.trim() };
   }
   return null;
 }

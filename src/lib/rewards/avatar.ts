@@ -64,7 +64,7 @@ export const OPTIONAL: Partial<Record<AvatarPart, true>> = { hat: true, glasses:
 export const PART_LABEL: Record<AvatarPart, string> = { hair: "Hair", hat: "Hats", glasses: "Glasses", outfit: "Outfits", eyes: "Eyes", brows: "Brows", mouth: "Mouths", beard: "Facial hair", bg: "Backdrops" };
 
 export const FREE_LABEL: Record<string, string> = {
-  shortFlat: "Short and flat", shortRound: "Short and round", shortWaved: "Short waves", shortCurly: "Short curls", theCaesar: "Caesar", theCaesarAndSidePart: "Side part",
+  shortFlat: "Crop", shortRound: "Rounded crop", shortWaved: "Short waves", shortCurly: "Short curls", theCaesar: "Caesar", theCaesarAndSidePart: "Side part",
   sides: "Shaved top", fro: "Afro", dreads01: "Short locs", curly: "Curls", bob: "Bob", bun: "Top bun", straight01: "Long and straight", straight02: "Long, tucked",
   longButNotTooLong: "Shoulder length", hijab: "Hijab", turban: "Turban", bald: "Bald",
   prescription01: "Half rims", prescription02: "Classic frames", round: "Round frames", eyepatch: "Eye patch",

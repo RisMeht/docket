@@ -107,7 +107,7 @@ export function CollectionView({ r, onOpen, onCustomize, onCollection, onShop, s
       <section className="flex flex-col gap-3">
         <SlidingSegment fill label="Show" value={dept} onChange={(d) => { setDept(d); setShelf(null); }} className="glass w-full p-1 @min-[44rem]/rw:max-w-[600px]" itemClassName="px-2 py-2 text-[14px] whitespace-nowrap" options={[{ value: "all" as Dept, label: "All" }, ...DEPARTMENTS.map((d) => ({ value: d.id as Dept, label: d.id === "companion" ? "Pets" : d.label }))]} />
         <div className="flex flex-wrap items-center gap-2 px-1">
-          <div className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
+          <div className="-mx-1 flex min-w-0 flex-1 basis-[16rem] gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
             {shelves.length > 1 && [{ id: null, label: "Everything" }, ...shelves].map((x) => (
               <button key={x.id ?? "all"} type="button" aria-pressed={shelf === x.id} onClick={() => setShelf(x.id)} className={cn("sx-chip shrink-0", shelf === x.id && "sx-on")}>{x.label}</button>
             ))}

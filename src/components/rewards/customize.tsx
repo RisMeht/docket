@@ -150,7 +150,7 @@ export function Customize({ r, name, initials, start, onShop }: { r: R; name: st
             <button type="button" onClick={undo} disabled={!changed || !r.avatar} className="rw-btn rw-btn-ghost h-10 flex-1 px-3 text-[14px]"><RotateCcw className="size-4" /> Undo</button>
           </div>
         )}
-        <button type="button" onClick={() => void save()} disabled={busy || !changed} className="rw-btn h-12 w-full text-[15px]">
+        <button type="button" onClick={() => void save()} disabled={busy || !changed} className={cn("rw-btn h-12 w-full text-[15px]", !changed && !busy && "rw-btn-ghost")}>
           {busy ? "Saving" : changed ? <><Check className="size-4" weight="bold" /> Save</> : <><Check className="size-4" weight="bold" /> Saved</>}
         </button>
         {changed && group !== "character" && <button type="button" onClick={undo} className="-mt-2 text-[13px] font-semibold text-foreground-muted">Undo changes</button>}
