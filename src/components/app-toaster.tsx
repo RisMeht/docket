@@ -36,7 +36,7 @@ const LoadingIcon = (
 );
 
 /**
- * Toasts as a Dynamic-Island-style liquid-glass capsule at the top: it grows
+ * Toasts as a floating island of overlay glass at the top: it grows
  * out of a small pill, its icon animates, then the words fade in.
  * Styles: "Toasts" in globals.css.
  */

@@ -3374,121 +3374,149 @@ html[data-perf="lite"] .scene-picture {
 }
 
 /* ============================================================
-   Toasts (app-toaster.tsx): a Dynamic-Island-style liquid glass capsule
+   Toasts (app-toaster.tsx): a floating island of overlay glass.
+   The material comes from liquid-glass.css (overlay layer); this block is
+   only layout and motion. Sonner owns position, stacking and swipe; we add
+   a `scale` (a separate property from its `transform`) so the island grows
+   out of the top as it slides in and settles back as it leaves.
    ============================================================ */
-.docket-toast {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: max-content;
-  max-width: min(440px, calc(100vw - 28px));
-  min-height: 44px;
-  margin: 0 auto;
+[data-sonner-toaster] { --width: min(420px, calc(100vw - 24px)) !important; }
+[data-sonner-toast].docket-toast {
+  /* Sized to its words, never wider than the toaster, always centred. */
   left: 0;
   right: 0;
-  padding: 8px 18px 8px 8px;
-  border-radius: 22px;
-  /* An inverted Dynamic-Island capsule: dark on light pages, a step
-     lighter than the page in dark mode, so it always reads at a glance. */
-  color: #fff;
-  background: rgb(17 18 21 / 0.9);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
+  width: fit-content;
+  min-width: min(240px, 100%);
+  max-width: 100%;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 52px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 26px;
+  color: var(--foreground);
+  background-image: var(--lg-specular);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.08),
-    0 18px 40px -16px rgb(0 0 0 / 0.45),
-    0 2px 6px rgb(0 0 0 / 0.12);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    inset 0 1px 0 var(--lg-rim),
+    inset 0 0 0 .5px var(--lg-hairline-strong),
+    var(--lg-shadow-4);
+  font-family: var(--lg-font);
   font-size: 14px;
-  font-weight: 560;
-  line-height: 1.35;
-  letter-spacing: -0.012em;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  transform-origin: 50% 0;
+  transition-property: transform, opacity, height, box-shadow, scale;
+  transition-duration: var(--m-spring-dur), 260ms, var(--m-spring-dur), 200ms, var(--m-spring-dur);
+  transition-timing-function: var(--m-spring);
 }
-:root[data-theme="dark"] .docket-toast { background: rgb(44 46 52 / 0.92); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 18px 40px -16px rgb(0 0 0 / 0.7); }
-/* Plain toasts carry Docket's mark so every pop-up has the same shape. */
+/* No action: the words get the last column too, with even padding. */
+[data-sonner-toast].docket-toast:not(:has([data-button])) { grid-template-columns: auto minmax(0, 1fr); padding-right: 18px; }
+[data-sonner-toast].docket-toast[data-mounted="false"] { scale: .9; }
+[data-sonner-toast].docket-toast[data-removed="true"] { scale: .94; transition-duration: var(--m-exit); transition-timing-function: var(--m-ease-out); }
+/* Toasts waiting behind the front one show only their glass. */
+/* Sonner only hides these for its own styled toasts, so we do it: a toast
+   waiting behind the front one shows just its glass edge, never its words. */
+[data-sonner-toaster] .docket-toast[data-front="false"][data-expanded="false"] { overflow: hidden; }
+[data-sonner-toaster] .docket-toast[data-front="false"][data-expanded="false"]::before,
+[data-sonner-toaster] .docket-toast[data-front="false"][data-expanded="false"] > * { opacity: 0; transition: opacity 200ms var(--m-ease-out); }
+[data-sonner-toaster] .docket-toast > * { transition: opacity 260ms var(--m-ease-out); }
+
+/* Plain toasts carry Docket's mark so every island has the same shape. */
 .docket-toast:not(:has(.toast-badge))::before {
   content: "";
-  width: 26px; height: 26px; flex-shrink: 0; border-radius: 999px;
-  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.2 8.3l2.5 2.4 5-5.3' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
-  animation: toast-badge-pop 0.5s 0.06s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  width: 30px; height: 30px; flex-shrink: 0; border-radius: 999px;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.2 8.3l2.5 2.4 5-5.3' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 15px no-repeat;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), var(--lg-shadow-accent);
+  animation: toast-badge-pop 0.5s 0.08s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-
-.docket-toast-desc { color: rgb(255 255 255 / 0.68) !important; }
-/* Sonner owns root translation, opacity, stacking and swipe dismissal.
-   Animating those here made rapid toasts overlap and snap into position. */
 .docket-toast-content {
   display: flex;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
-  overflow-wrap: anywhere;
-  animation: toast-text-in 0.22s 0.04s var(--motion-ease) both;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  animation: toast-text-in 0.28s 0.06s var(--m-ease-out) both;
 }
 @keyframes toast-text-in {
-  from {
-    opacity: 0;
-    transform: translateX(-6px);
-    filter: blur(3px);
-  }
+  from { opacity: 0; transform: translateY(3px); }
 }
-.docket-toast-title {
-  line-height: 1.3;
-}
-.docket-toast-desc {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--foreground-muted);
-}
-.docket-toast-icon {
-  display: flex;
-  flex-shrink: 0;
-}
+.docket-toast-title { font-weight: 600; color: var(--foreground); }
+.docket-toast-desc { font-size: 13px; font-weight: 450; line-height: 1.35; color: var(--foreground-muted); }
+.docket-toast-icon { display: flex; flex-shrink: 0; width: 30px; height: 30px; }
 .toast-badge {
   display: flex;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
   color: #fff;
-  animation: toast-badge-pop 0.5s 0.06s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  animation: toast-badge-pop 0.5s 0.08s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 4px 10px -4px rgb(var(--lg-ink) / .35);
 }
 .toast-badge-success { background: linear-gradient(180deg, #34d27b, #1fa860); }
 .toast-badge-error { background: linear-gradient(180deg, #ff6b6b, #e03e3e); animation-name: toast-badge-shake; }
 .toast-badge-info { background: linear-gradient(180deg, var(--accent), var(--accent-hover)); }
-.toast-badge-loading { background: rgb(255 255 255 / 0.14); color: #fff; box-shadow: none; }
+.toast-badge-loading { background: var(--lg-fill-well); color: var(--foreground-muted); box-shadow: none; }
 @keyframes toast-badge-pop {
-  from { transform: scale(0.4) rotate(-20deg); opacity: 0; }
+  from { transform: scale(0.5) rotate(-16deg); opacity: 0; }
 }
 @keyframes toast-badge-shake {
-  from { transform:scale(.97); opacity:0; }
-  to { transform:scale(1); opacity:1; }
+  0% { transform: scale(.6); opacity: 0; }
+  45% { transform: scale(1.04) translateX(-2px); opacity: 1; }
+  65% { transform: translateX(2px); }
+  85% { transform: translateX(-1px); }
 }
-
 .toast-check {
   stroke-dasharray: 14;
   stroke-dashoffset: 14;
-  animation: toast-check 0.4s 0.3s var(--motion-ease) forwards;
+  animation: toast-check 0.4s 0.3s var(--m-ease-out) forwards;
 }
 @keyframes toast-check {
   to { stroke-dashoffset: 0; }
 }
-.docket-toast-action,
-.docket-toast-cancel {
-  margin-left: 6px;
+/* Actions never wrap or squeeze: the words give way first. */
+.docket-toast [data-button] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 14px;
   border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 12px;
+  white-space: nowrap;
+  font-size: 13px;
   font-weight: 600;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  transition: scale 120ms var(--m-ease-out), background-color 160ms var(--m-ease-out);
+}
+.docket-toast [data-button]:active { scale: .96; }
+.docket-toast-action {
   background: var(--accent);
   color: var(--accent-foreground);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), var(--lg-shadow-accent);
 }
+.docket-toast-action:hover { background: var(--accent-hover); }
 .docket-toast-cancel {
-  background: rgb(255 255 255 / 0.14);
-  color: #fff;
+  background: var(--lg-fill-well);
+  color: var(--foreground);
+}
+.docket-toast-cancel:hover { background: color-mix(in srgb, var(--foreground) 9%, transparent); }
+/* With both buttons, they sit side by side in the last column. */
+.docket-toast:has(.docket-toast-cancel):has(.docket-toast-action) { grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 8px; }
+.docket-toast:has(.docket-toast-cancel):has(.docket-toast-action) .docket-toast-content { margin-right: 4px; }
+@media (max-width: 480px) {
+  .docket-toast { min-height: 50px; border-radius: 24px; }
+  .docket-toast [data-button] { height: 30px; padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .docket-toast[data-mounted="true"], .docket-toast-content, .toast-badge, .toast-check { animation: none; stroke-dashoffset: 0; }
+  [data-sonner-toast].docket-toast { transition-property: opacity; transition-duration: 200ms; scale: 1 !important; }
+  .docket-toast-content, .toast-badge, .docket-toast::before { animation: none; }
+  .toast-check { animation: none; stroke-dashoffset: 0; }
 }
 
 /* The app shell is pinned to the whole screen and only its content area
@@ -4928,8 +4956,6 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 }
 @media(prefers-reduced-motion:reduce) { .writer-body,.writer-prompt { transition:none!important; } }
 
-[data-sonner-toaster] [data-sonner-toast] { transition-duration:var(--motion-content), var(--motion-content), var(--motion-layout), var(--motion-feedback); transition-timing-function:var(--motion-ease); }
-@media(prefers-reduced-motion:reduce) { [data-sonner-toaster] [data-sonner-toast] { transition:none!important; } }
 
 
 /* Moved to src/styles/liquid-glass.css (the one owner of glass). */
