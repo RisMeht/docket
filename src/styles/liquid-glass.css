@@ -264,7 +264,7 @@ body {
 :where(.material-chrome)::after { opacity: 1; }
 
 /* Overlay glass: windows, sheets, menus, popovers, search. */
-:where(.dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass, .lg-overlay) {
+:where(.dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass, .lg-overlay, .docket-toast) {
   background-color: var(--lg-fill-thick);
   -webkit-backdrop-filter: blur(var(--lg-blur-thick)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
   backdrop-filter: blur(var(--lg-blur-thick)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
@@ -534,7 +534,7 @@ html[data-perf="lite"] :where(.glass, .glass-control, .reward-glass) {
   backdrop-filter: none;
   background-color: color-mix(in srgb, var(--lg-base) 92%, transparent);
 }
-html[data-perf="lite"] :where(.material-chrome, .mobile-tabbar, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass) {
+html[data-perf="lite"] :where(.material-chrome, .mobile-tabbar, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass, .docket-toast) {
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
   backdrop-filter: blur(12px) saturate(1.4);
   background-color: color-mix(in srgb, var(--lg-base) 90%, transparent);
@@ -542,7 +542,7 @@ html[data-perf="lite"] :where(.material-chrome, .mobile-tabbar, .dialog-surface,
 html[data-perf="lite"] .dialog-overlay { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :where(.glass, .glass-control, .reward-glass, .material-chrome, .mobile-tabbar, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass, .glass-lite) {
+  :where(.glass, .glass-control, .reward-glass, .material-chrome, .mobile-tabbar, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass, .glass-lite, .docket-toast) {
     background-color: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
