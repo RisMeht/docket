@@ -391,15 +391,12 @@ import {
   CrownLinearIcon,
   CrownBoldIcon,
   CrownBoldDuotoneIcon,
-  HangerLinearIcon,
-  HangerBoldIcon,
-  HangerBoldDuotoneIcon,
-  ShieldLinearIcon,
-  ShieldBoldIcon,
-  ShieldBoldDuotoneIcon,
-  BackpackLinearIcon,
-  BackpackBoldIcon,
-  BackpackBoldDuotoneIcon,
+  GlassesLinearIcon,
+  GlassesBoldIcon,
+  GlassesBoldDuotoneIcon,
+  SmileCircleLinearIcon,
+  SmileCircleBoldIcon,
+  SmileCircleBoldDuotoneIcon,
 } from "@solar-icons/react";
 
 export type IconWeight = "linear" | "bold" | "duotone";
@@ -544,9 +541,8 @@ export const Sparkle = /* @__PURE__ */ icon(StarShineLinearIcon, StarShineBoldIc
 export const Sparkles = /* @__PURE__ */ icon(StarsLinearIcon, StarsBoldIcon, StarsBoldDuotoneIcon, "Sparkles");
 export const SquarePen = /* @__PURE__ */ icon(PenNewSquareLinearIcon, PenNewSquareBoldIcon, PenNewSquareBoldDuotoneIcon, "SquarePen");
 export const SquarePlus = /* @__PURE__ */ icon(AddSquareLinearIcon, AddSquareBoldIcon, AddSquareBoldDuotoneIcon, "SquarePlus");
-export const Hanger = /* @__PURE__ */ icon(HangerLinearIcon, HangerBoldIcon, HangerBoldDuotoneIcon, "Hanger");
-export const Shield = /* @__PURE__ */ icon(ShieldLinearIcon, ShieldBoldIcon, ShieldBoldDuotoneIcon, "Shield");
-export const Backpack = /* @__PURE__ */ icon(BackpackLinearIcon, BackpackBoldIcon, BackpackBoldDuotoneIcon, "Backpack");
+export const Glasses = /* @__PURE__ */ icon(GlassesLinearIcon, GlassesBoldIcon, GlassesBoldDuotoneIcon, "Glasses");
+export const Smile = /* @__PURE__ */ icon(SmileCircleLinearIcon, SmileCircleBoldIcon, SmileCircleBoldDuotoneIcon, "Smile");
 export const Crown = /* @__PURE__ */ icon(CrownLinearIcon, CrownBoldIcon, CrownBoldDuotoneIcon, "Crown");
 export const Star = /* @__PURE__ */ icon(StarLinearIcon, StarBoldIcon, StarBoldDuotoneIcon, "Star");
 export const StickyNote = /* @__PURE__ */ icon(NotebookMinimalisticLinearIcon, NotebookMinimalisticBoldIcon, NotebookMinimalisticBoldDuotoneIcon, "StickyNote");

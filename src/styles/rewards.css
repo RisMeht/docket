@@ -231,15 +231,7 @@ button.sx-poster:active { transform: scale(.985); }
 .sx-search { background: var(--lg-fill-platter); box-shadow: inset 0 0 0 .5px var(--lg-hairline); transition: box-shadow var(--m-quick, 200ms) ease; }
 .sx-search:focus-within { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 55%, transparent); }
 
-/* KayKit characters: the picture fades in once drawn; until then a soft silhouette waits. */
-.sx-char { animation: sx-char-in 260ms ease-out both; }
-@keyframes sx-char-in { from { opacity: 0; transform: translateY(2%); } }
-.sx-char-wait { background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.12)); animation: sx-char-wait 1.4s ease-in-out infinite alternate; }
-@keyframes sx-char-wait { from { opacity: .45; } to { opacity: .9; } }
-@media (prefers-reduced-motion: reduce) { .sx-char, .sx-char-wait { animation: none; } }
-
-/* Edit look: glass buttons that float on the stage, try-on tiles, the "original colors" swatch. */
+/* Edit look: glass buttons that float on the stage, and try-on tiles. */
 .sx-float { background: color-mix(in srgb, var(--surface) 72%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 6px 18px -10px rgba(0,0,0,.35), inset 0 0 0 .5px var(--lg-hairline); color: var(--foreground); transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease); }
 button.sx-float:active { transform: scale(.92); }
 .sx-card-locked .sx-stage > [role="img"], .sx-card-locked .sx-stage > span > * { filter: saturate(.85); }
-.sx-swatch-orig { background: conic-gradient(from 210deg, #c0392b, #c9a227, #2f8f6b, #2f6fd6, #7a4fd6, #c0392b); }

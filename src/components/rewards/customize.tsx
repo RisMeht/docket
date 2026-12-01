@@ -12,7 +12,7 @@ import { ProfileCard } from "@/components/rewards/profile-card";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
 import { SHOP, SLOT_KIND, itemById, type Equipped, type ShopItem, type Slot } from "@/lib/rewards/catalog";
-import { DEFAULT_AVATAR, FREE, HAIR_COLORS, MAX_LOOKS, OPTIONAL, OUTFIT_COLORS, SKINS, backdropOf, freeLabel, lookOf, shuffleAvatar, unownedParts, upgradeAvatar, type AvatarConfig, type AvatarPart, type SavedLook } from "@/lib/rewards/avatar";
+import { DEFAULT_AVATAR, FREE, HAIR_COLORS, HAIR_TINT, MAX_LOOKS, OPTIONAL, artValue, OUTFIT_COLORS, SKINS, backdropOf, freeLabel, shuffleAvatar, unownedParts, upgradeAvatar, type AvatarConfig, type AvatarPart, type SavedLook } from "@/lib/rewards/avatar";
 import { RARITY_RANK, shopVisible } from "@/lib/rewards/shop";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 
 /*
  * Edit look: where you put on what you own (Wayground's Qbit editor). Your
- * character stands large and live on the left (drag to turn it); every
+ * character stands large on the left; every
  * choice is on the right in one list you scroll, with a jump bar, not tabs
  * inside tabs. Three groups: Character, Profile (what friends see) and
  * Docket (theme, glow, check-off, sound, companion).
@@ -38,13 +38,10 @@ type Sec = { id: string; label: string; part?: AvatarPart; slot?: Slot; colors?:
 const GROUPS: Record<Group, Sec[]> = {
   character: [
     { id: "colors", label: "Colors", colors: true },
-    { id: "head", label: "Heads", part: "head", shelf: "head" },
-    { id: "hat", label: "Headwear", part: "hat", shelf: "head" },
-    { id: "top", label: "Tops", part: "top", shelf: "top" },
-    { id: "legs", label: "Bottoms", part: "legs", shelf: "top" },
-    { id: "back", label: "Capes", part: "back", shelf: "back" },
-    { id: "hand", label: "In hand", part: "hand", shelf: "gear" },
-    { id: "off", label: "Shields and bows", part: "off", shelf: "gear" },
+    { id: "head", label: "Hair and hats", part: "head", shelf: "head" },
+    { id: "face", label: "Faces", part: "face", shelf: "face" },
+    { id: "acc", label: "Glasses", part: "acc", shelf: "acc" },
+    { id: "beard", label: "Facial hair", part: "beard" },
     { id: "bg", label: "Backdrop", part: "bg", shelf: "bg" },
   ],
   profile: [
@@ -73,6 +70,8 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
   const [eq, setEq] = useState<Partial<Equipped>>({});
   const [group, setGroup] = useState<Group>(start?.group ?? "character");
   const [busy, setBusy] = useState(false);
+  // Each change gives the character a little hop.
+  const pop = JSON.stringify(draft);
 
   const owned = (i: ShopItem) => s.owns(i) && !i.draft;
   const ownsId = (id: string) => { const i = itemById(id); return !!i && owned(i); };
@@ -151,7 +150,9 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
         {group === "character" ? (
           <div className="sx-stage-figure relative overflow-hidden rounded-[26px]" style={stageBg(draft.bg)}>
             {backdropOf(draft.bg).dots && <span aria-hidden className="sx-bd-dots absolute inset-0" style={{ ["--dot" as string]: backdropOf(draft.bg).dots }} />}
-            <LiveCharacter avatar={draft} className="relative h-[min(56vh,460px)] w-full @max-[58rem]/rw:h-[min(46vh,340px)]" />
+            <motion.div key={pop} initial={{ scale: 0.95, y: 6 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 520, damping: 26 }} className="relative mx-auto aspect-square w-full max-w-[360px] @max-[58rem]/rw:max-w-[220px]">
+              <AvatarArt config={draft} plain className="size-full" />
+            </motion.div>
             <div className="absolute right-2.5 top-2.5 flex gap-1.5">
               <button type="button" onClick={shuffle} aria-label="Shuffle" title="Shuffle" className="sx-float grid size-10 place-items-center rounded-full"><RefreshCw className="size-[18px]" /></button>
               <button type="button" onClick={undo} disabled={!changed || !r.avatar} aria-label="Undo changes" title="Undo changes" className="sx-float grid size-10 place-items-center rounded-full disabled:opacity-40"><RotateCcw className="size-[18px]" /></button>
@@ -168,7 +169,6 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
                 </motion.ul>
               )}
             </AnimatePresence>
-            {trying.length === 0 && <p className="pointer-events-none absolute inset-x-0 bottom-2.5 text-center text-[11.5px] font-semibold text-black/45">Drag to turn</p>}
           </div>
         ) : (
           <ProfileCard r={r} name={name} initials={initials} avatar={showAvatar} eq={equipped} className="-mx-3 -mt-3 w-[calc(100%+24px)]" />
@@ -236,8 +236,8 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
             {sec.colors ? (
               <div className="flex flex-col gap-2.5">
                 <Swatches label="Skin" list={SKINS} value={draft.skin} onPick={(c) => setDraft((d) => ({ ...d, skin: c }))} />
-                <Swatches label="Hair" list={HAIR_COLORS} value={draft.hair} onPick={(c) => setDraft((d) => ({ ...d, hair: c }))} />
-                <Swatches label="Outfit" list={OUTFIT_COLORS} value={draft.outfit} onPick={(c) => setDraft((d) => ({ ...d, outfit: c }))} original={() => setDraft((d) => ({ ...d, outfit: null }))} />
+                {HAIR_TINT.has(artValue(draft.head)) && <Swatches label="Hair" list={HAIR_COLORS} value={draft.hair} onPick={(c) => setDraft((d) => ({ ...d, hair: c }))} />}
+                <Swatches label="Clothes" list={OUTFIT_COLORS} value={draft.outfit} onPick={(c) => setDraft((d) => ({ ...d, outfit: c }))} />
               </div>
             ) : sec.theme ? (
               <div className="px-1">
@@ -285,39 +285,6 @@ const stageBg = (id: string): React.CSSProperties => {
   return { background: bd.image ? `url("${bd.image}") center / cover no-repeat, ${bd.from}` : `radial-gradient(120% 80% at 30% 10%, rgba(255,255,255,.6), transparent 55%), linear-gradient(165deg, ${bd.from}, ${bd.to})` };
 };
 
-/** The editor's character: live, idling, and turnable by dragging. Falls
- * back to the picture where WebGL isn't available. */
-function LiveCharacter({ avatar, className }: { avatar: AvatarConfig; className?: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<Awaited<ReturnType<typeof import("@/lib/rewards/character3d").liveStage>> | null>(null);
-  const [failed, setFailed] = useState(false);
-  const look = useMemo(() => lookOf(avatar), [avatar]);
-  const first = useRef(look);
-  useEffect(() => {
-    let gone = false;
-    import("@/lib/rewards/character3d")
-      .then(async (m) => {
-        if (gone || !ref.current) return;
-        const st = await m.liveStage(ref.current, "full");
-        if (gone) return st.dispose();
-        stage.current = st;
-        await st.set(first.current);
-      })
-      .catch(() => !gone && setFailed(true));
-    return () => {
-      gone = true;
-      stage.current?.dispose();
-      stage.current = null;
-    };
-  }, []);
-  useEffect(() => {
-    first.current = look;
-    void stage.current?.set(look, { bounce: true });
-  }, [look]);
-  if (failed) return <AvatarArt config={avatar} plain className={className} />;
-  return <canvas ref={ref} aria-label="Your character. Drag to turn it." role="img" className={cn("block cursor-grab touch-pan-y active:cursor-grabbing", className)} />;
-}
-
 /** Chips that jump to each section, and show the one you're in. */
 function JumpBar({ secs, start, lead }: { secs: Sec[]; start?: string; lead: React.ReactNode }) {
   const [on, setOn] = useState(secs[0].id);
@@ -332,7 +299,7 @@ function JumpBar({ secs, start, lead }: { secs: Sec[]; start?: string; lead: Rea
     setTimeout(free, 900);
   };
   useEffect(() => {
-    if (start && secs.some((x) => x.id === start)) jump(start);
+    if (start && secs.some((x) => x.id === start)) jump(start); // eslint-disable-line react-hooks/set-state-in-effect -- one jump on arrival
     let raf = 0;
     const spy = () => {
       if (raf) return;
@@ -408,14 +375,11 @@ function MoreTile({ onClick }: { onClick: () => void }) {
   );
 }
 
-function Swatches({ label, list, value, onPick, original }: { label: string; list: readonly string[]; value: string | null; onPick: (c: string) => void; original?: () => void }) {
+function Swatches({ label, list, value, onPick }: { label: string; list: readonly string[]; value: string; onPick: (c: string) => void }) {
   return (
     <div className="flex items-center gap-3 px-1">
-      <span className="w-[48px] shrink-0 text-[13px] font-semibold text-foreground-muted">{label}</span>
+      <span className="w-[56px] shrink-0 text-[13px] font-semibold text-foreground-muted">{label}</span>
       <div className="-my-1 flex gap-2 overflow-x-auto py-1 pl-0.5 pr-1 [scrollbar-width:none]">
-        {original && (
-          <button type="button" onClick={original} aria-label={`${label}: original colors`} aria-pressed={value === null} title="Original colors" className={cn("sx-swatch-orig size-8 shrink-0 rounded-full ring-offset-2 ring-offset-[var(--surface)] transition-shadow", value === null ? "ring-2 ring-accent" : "ring-1 ring-black/10")} />
-        )}
         {list.map((c) => (
           <button key={c} type="button" onClick={() => onPick(c)} aria-label={`${label} ${c}`} aria-pressed={value === c} className={cn("size-8 shrink-0 rounded-full ring-offset-2 ring-offset-[var(--surface)] transition-shadow", value === c ? "ring-2 ring-accent" : "ring-1 ring-black/10")} style={{ background: c }} />
         ))}

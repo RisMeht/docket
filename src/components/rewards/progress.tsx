@@ -161,7 +161,7 @@ function GiftDialog({ r, userId, level, shownLevel, onClose, go }: { r: R; userI
           {piece && (
             <button type="button" disabled={busy} onClick={() => void pick(piece.id)} className="rw-piece flex flex-col items-center gap-2 rounded-[20px] p-2 pb-3 text-center">
               <span className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-[14px] bg-[var(--lg-fill-well)]">
-                {piece.kind === "avatar" ? <AvatarArt config={withPiece(r.avatar, piece.part ?? "hat", piece.id)} bust={bustFor(piece.part ?? "hat")} className="size-full" /> : <ArtFit still scale="0.9" item={piece} size="md" />}
+                {piece.kind === "avatar" ? <AvatarArt config={withPiece(r.avatar, piece.part ?? "head", piece.id)} bust={bustFor(piece.part ?? "head")} className="size-full" /> : <ArtFit still scale="0.9" item={piece} size="md" />}
               </span>
               <span className="text-[15px] font-semibold text-foreground">{piece.name}</span>
               <span className="text-[12px] text-foreground-muted">Worth {piece.price.toLocaleString()} gems</span>

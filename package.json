@@ -19,9 +19,7 @@
     "db:push:prod": "node prisma/build-production-schema.mjs && prisma db push --schema=prisma/schema.production.prisma"
   },
   "dependencies": {
-    "@dicebear/avataaars": "9.4.2",
     "@dicebear/core": "9.4.2",
-    "@dicebear/micah": "9.4.2",
     "@dicebear/open-peeps": "9.4.2",
     "@prisma/adapter-better-sqlite3": "^7.9.1",
     "@prisma/adapter-pg": "^7.9.1",
@@ -65,7 +63,6 @@
     "sonner": "^2.0.8",
     "swr": "^2.5.1",
     "tailwind-merge": "^3.6.0",
-    "three": "0.170.0",
     "web-push": "^3.6.7",
     "zod": "^4.4.3"
   },
@@ -79,7 +76,6 @@
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/three": "0.170.0",
     "@types/web-push": "^3.6.4",
     "eslint": "^9",
     "eslint-config-next": "16.3.2",

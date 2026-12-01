@@ -1,51 +1,66 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { createAvatar } from "@dicebear/core";
+import * as openPeeps from "@dicebear/open-peeps";
 import { cn } from "@/lib/utils";
-import { backdropOf, lookOf, upgradeAvatar, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
-import { picture, readyPicture, type Framing } from "@/lib/rewards/character3d";
+import { artValue, backdropOf, upgradeAvatar, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
 
 /*
- * A Docket character: KayKit Adventurers (Kay Lousberg, CC0) drawn in 3D
- * once per look and cached as a picture (lib/rewards/character3d.ts), on
- * one of Docket's backdrops. Lists of avatars stay cheap: one shared
- * renderer draws each look once, and three.js only loads when one is shown.
+ * A Docket character: Open Peeps (Pablo Stanley, CC0) drawn by DiceBear, on
+ * one of Docket's backdrops. One drawing per look, cached, so lists of
+ * avatars stay cheap.
  */
+
+const hex = (c: string) => c.replace("#", "");
+const cache = new Map<string, string>();
+
+/** The Open Peeps options for a look. */
+function options(a: AvatarConfig) {
+  return {
+    seed: "docket",
+    head: [artValue(a.head)],
+    face: [artValue(a.face)],
+    facialHair: a.beard ? [artValue(a.beard)] : [],
+    facialHairProbability: a.beard ? 100 : 0,
+    accessories: a.acc ? [artValue(a.acc)] : [],
+    accessoriesProbability: a.acc ? 100 : 0,
+    maskProbability: 0,
+    skinColor: [hex(a.skin)],
+    headContrastColor: [hex(a.hair)],
+    clothingColor: [hex(a.outfit)],
+  } as Parameters<typeof createAvatar<typeof openPeeps>>[1];
+}
+
+/** The character's SVG markup (no background). */
+export function characterSvg(a: AvatarConfig): string {
+  const key = JSON.stringify(a);
+  let svg = cache.get(key);
+  if (!svg) {
+    svg = createAvatar(openPeeps, options(a)).toString();
+    if (cache.size > 400) cache.clear();
+    cache.set(key, svg);
+  }
+  return svg;
+}
 
 /** A look with one piece put on (for previews of a piece on you). */
 export function withPiece(base: Partial<AvatarConfig> | null | undefined, part: AvatarPart, id: string): AvatarConfig {
-  const a = upgradeAvatar(base);
-  const next = { ...a, [part]: id };
-  // A deep hood and headwear don't stack: the piece being shown wins.
-  if (part === "hat" && a.head === "kk-head-hooded") next.head = "ranger";
-  if (part === "head" && id === "kk-head-hooded") next.hat = null;
-  return next;
+  return { ...upgradeAvatar(base), [part]: id };
 }
 
-/** Pieces worn on the head read best close up; the rest, head to toe. */
-export const bustFor = (part: string, _id?: string) => part === "head" || part === "hat";
+/** Faces and glasses read best close up; hair and hats need the whole head. */
+export const bustFor = (part: string) => part === "face" || part === "acc" || part === "beard";
 
-/** The character's picture for a look (null until drawn). */
-export function useCharacterPicture(a: AvatarConfig, framing: Framing): string | null {
-  const look = useMemo(() => lookOf(a), [a]);
-  const [src, setSrc] = useState<{ key: object; url: string } | null>(null);
-  const ready = readyPicture(look, framing);
-  useEffect(() => {
-    if (ready) return;
-    let live = true;
-    picture(look, framing).then((url) => live && setSrc({ key: look, url }), () => {});
-    return () => {
-      live = false;
-    };
-  }, [look, framing, ready]);
-  return ready ?? (src?.key === look ? src.url : null);
-}
+/** How each framing crops the drawing: the whole character, or closer in
+ * on the face (small pictures). */
+const FRAME = { full: "scale(0.86) translateY(1%)", bust: "scale(1.18) translateY(3%)" } as const;
 
-/** A whole character on its backdrop. `bust` frames head and shoulders;
+/** A whole character on its backdrop. `bust` frames a little tighter;
  * `round` crops to a circle (profile pictures). */
 export function AvatarArt({ config, className, round = false, bust = false, plain = false }: { config?: Partial<AvatarConfig> | null; className?: string; round?: boolean; bust?: boolean; focus?: "body"; plain?: boolean }) {
   const a = useMemo(() => upgradeAvatar(config), [config]);
-  const src = useCharacterPicture(a, bust || round ? "bust" : "full");
+  const svg = useMemo(() => characterSvg(a), [a]);
   const bd = backdropOf(a.bg);
   return (
     <span
@@ -55,8 +70,7 @@ export function AvatarArt({ config, className, round = false, bust = false, plai
       style={plain ? undefined : { background: bd.image ? `url("${bd.image}") center / cover no-repeat, ${bd.from}` : `radial-gradient(120% 90% at 30% 15%, rgba(255,255,255,.55), transparent 55%), linear-gradient(160deg, ${bd.from}, ${bd.to})` }}
     >
       {!plain && bd.dots && <span aria-hidden className="sx-bd-dots absolute inset-0" style={{ ["--dot" as string]: bd.dots }} />}
-      {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, drawn in the browser */}
-      {src ? <img src={src} alt="" draggable={false} className="sx-char absolute inset-0 size-full object-contain" /> : <span aria-hidden className="sx-char-wait absolute inset-[18%_22%_0] rounded-t-full" />}
+      <span aria-hidden className="absolute inset-0 [&>svg]:size-full" style={{ transform: bust || round ? FRAME.bust : FRAME.full, transformOrigin: "50% 100%" }} dangerouslySetInnerHTML={{ __html: svg }} />
     </span>
   );
 }

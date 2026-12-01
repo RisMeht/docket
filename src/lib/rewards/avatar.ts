@@ -1,79 +1,75 @@
 /*
  * Your Docket character (the pure parts, safe on the client, the server and
- * in tests). Characters are KayKit Adventurers by Kay Lousberg (CC0, see
- * public/avatar/kaykit/LICENSE-KayKit.txt), drawn in 3D by
- * lib/rewards/character3d.ts. Docket adds its own backdrops behind them.
+ * in tests). Characters are Open Peeps, a hand-drawn character library by
+ * Pablo Stanley (CC0, openpeeps.com), drawn by DiceBear
+ * (components/rewards/avatar-art.tsx). Docket adds its own backdrops.
  *
- * Every character shares one rig, so a character is a set of slots mixed
- * from any of them: head, top, legs, headwear, back (a cape or a quiver),
- * a piece in each hand and a backdrop, plus colors for skin, hair and the
- * outfit. Who you are (every head, skin and hair color) is free; the rest
- * are Shop items (kind "avatar", see AVATAR_ITEMS in catalog.ts). Stored in
- * the rewards prefs JSON as `avatar` (no schema change), with up to six
- * saved outfits in `looks`.
+ * A character is a set of slots: head (hair, a head covering or a hat),
+ * face, facial hair, glasses and a backdrop, plus colors for skin, hair
+ * and clothes. Who you are (skin, the everyday hairstyles of every texture,
+ * head coverings, facial hair, every color) is free; the rest are Shop
+ * items (kind "avatar", see AVATAR_ITEMS in catalog.ts). Stored in the
+ * rewards prefs JSON as `avatar` (no schema change), with up to six saved
+ * outfits in `looks`.
  */
 
-import type { Look } from "@/lib/rewards/character3d";
-
-export type AvatarPart = "head" | "top" | "legs" | "hat" | "back" | "hand" | "off" | "bg";
-export const AVATAR_PARTS: AvatarPart[] = ["head", "top", "legs", "hat", "back", "hand", "off", "bg"];
+export type AvatarPart = "head" | "face" | "beard" | "acc" | "bg";
+export const AVATAR_PARTS: AvatarPart[] = ["head", "face", "beard", "acc", "bg"];
 
 export type AvatarConfig = {
-  /** 3 = KayKit. Anything older is upgraded on read (upgradeAvatar). */
-  v?: 3;
+  /** 4 = Open Peeps. Anything older is upgraded on read (upgradeAvatar). */
+  v?: 4;
   head: string;
-  top: string;
-  legs: string;
-  hat: string | null;
-  back: string | null;
-  hand: string | null;
-  off: string | null;
+  face: string;
+  beard: string | null;
+  acc: string | null;
   skin: string;
   hair: string;
-  /** Repaints the top's main cloth; null keeps its painted color. */
-  outfit: string | null;
+  outfit: string;
   bg: string;
 };
 
 /* ------------------------------------------------------------- colors */
 
-export const SKINS = ["#ffdbb4", "#f5c9a0", "#edb98a", "#e0a46e", "#d08b5b", "#ae5d29", "#8d4a2b", "#614335", "#4a2f25"] as const;
+export const SKINS = ["#ffdbb4", "#f5c9a0", "#edb98a", "#e0a46e", "#d08b5b", "#ae5d29", "#8d4a2b", "#694d3d", "#4a2f25"] as const;
 export const HAIR_COLORS = ["#2c1b18", "#4a312c", "#724133", "#a55728", "#b58143", "#d6b370", "#ecdcbf", "#e8e1e1", "#c93305", "#f59797", "#7c5cf0", "#3f8fd8", "#2fa38f"] as const;
-export const OUTFIT_COLORS = ["#2f6fd6", "#25557c", "#3fa9e0", "#2f8f6b", "#5a7a2e", "#3c4f5c", "#262e33", "#8a8f96", "#e6e6e6", "#c9a227", "#d9662b", "#c0392b", "#d6457a", "#7a4fd6"] as const;
+export const OUTFIT_COLORS = ["#8fa7df", "#3f8fd8", "#9ddadb", "#78e185", "#2fa38f", "#fdea6b", "#ffcf77", "#e78276", "#ff5c5c", "#e279c7", "#b38cf5", "#3c4f5c", "#262e33", "#e6e6e6"] as const;
 
 /* ---------------------------------------------------- free and labels */
 
 /** Free for everyone, by slot. Anything not here is a Shop item id. */
 export const FREE: Record<AvatarPart, string[]> = {
-  head: ["ranger", "rogue", "knight", "mage", "barbarian"],
-  top: ["ranger", "rogue"],
-  legs: ["ranger", "rogue"],
-  hat: [],
-  back: ["ranger"],
-  hand: ["spellbook_closed"],
-  off: [],
+  head: ["short1", "short2", "short3", "short5", "shaved1", "flatTop", "afro", "twists", "dreads1", "cornrows", "bun", "bangs", "medium1", "mediumStraight", "long", "longCurly", "grayShort", "grayMedium", "grayBun", "hijab", "turban", "noHair1", "noHair2"],
+  face: ["smile", "smileBig", "calm", "cute", "cheeky", "blank", "serious", "eyesClosed"],
+  beard: ["chin", "full", "full2", "full3", "full4", "goatee1", "goatee2", "moustache1", "moustache2", "moustache3", "moustache4", "moustache5", "moustache6", "moustache7", "moustache8", "moustache9"],
+  acc: ["glasses", "glasses2"],
   bg: ["sky", "mint", "peach", "lilac", "cloud"],
 };
 /** Slots you can leave empty. */
-export const OPTIONAL: Partial<Record<AvatarPart, true>> = { hat: true, back: true, hand: true, off: true };
+export const OPTIONAL: Partial<Record<AvatarPart, true>> = { beard: true, acc: true };
 
-export const PART_LABEL: Record<AvatarPart, string> = { head: "Heads", top: "Tops", legs: "Bottoms", hat: "Headwear", back: "Capes", hand: "In hand", off: "Shields and bows", bg: "Backdrops" };
+export const PART_LABEL: Record<AvatarPart, string> = { head: "Hair and hats", face: "Faces", beard: "Facial hair", acc: "Glasses", bg: "Backdrops" };
 
-/** Names of the free choices, by slot (values repeat across slots). */
+/** Names of the free choices, by slot. */
 export const FREE_LABEL: Partial<Record<AvatarPart, Record<string, string>>> = {
-  head: { ranger: "Goatee", rogue: "Tousled", knight: "Side part", mage: "Long hair", barbarian: "Big beard" },
-  top: { ranger: "Trail jacket", rogue: "Leather vest" },
-  legs: { ranger: "Trail pants", rogue: "Leather pants" },
-  back: { ranger: "Trail cape" },
-  hand: { spellbook_closed: "Notebook" },
+  head: {
+    short1: "Short", short2: "Neat", short3: "Short waves", short5: "Side part", shaved1: "Close shave", flatTop: "Flat top", afro: "Afro", twists: "Twists",
+    dreads1: "Locs", cornrows: "Cornrows", bun: "Top bun", bangs: "Bangs", medium1: "Shoulder length", mediumStraight: "Straight", long: "Long", longCurly: "Long curls",
+    grayShort: "Short, gray", grayMedium: "Medium, gray", grayBun: "Bun, gray", hijab: "Hijab", turban: "Turban", noHair1: "Bald", noHair2: "Buzz cut",
+  },
+  face: { smile: "Smile", smileBig: "Big smile", calm: "Calm", cute: "Sweet", cheeky: "Cheeky", blank: "Neutral", serious: "Serious", eyesClosed: "Eyes closed" },
+  beard: {
+    chin: "Chin strap", full: "Full beard", full2: "Short beard", full3: "Long beard", full4: "Big beard", goatee1: "Goatee", goatee2: "Soul patch",
+    moustache1: "Moustache", moustache2: "Thin moustache", moustache3: "Handlebar", moustache4: "Walrus", moustache5: "Pencil", moustache6: "Chevron", moustache7: "Curled", moustache8: "Horseshoe", moustache9: "Brush",
+  },
+  acc: { glasses: "Glasses", glasses2: "Rectangle frames" },
   bg: { sky: "Sky", mint: "Mint", peach: "Peach", lilac: "Lilac", cloud: "Cloud" },
 };
+/** Heads whose hair takes a color (in the rest, hair is drawn in ink). */
+export const HAIR_TINT = new Set(["bangs", "cornrows", "grayBun", "grayMedium", "grayShort", "mediumBangs2", "mohawk", "mohawk2", "noHair3", "short4"]);
 export const freeLabel = (part: AvatarPart, v: string) => FREE_LABEL[part]?.[v] ?? v;
 
-export const DEFAULT_AVATAR: AvatarConfig = {
-  v: 3, head: "ranger", top: "ranger", legs: "ranger", hat: null, back: "ranger", hand: null, off: null,
-  skin: SKINS[2], hair: HAIR_COLORS[1], outfit: null, bg: "sky",
-};
+export const DEFAULT_AVATAR: AvatarConfig = { v: 4, head: "short3", face: "smile", beard: null, acc: null, skin: SKINS[2], hair: HAIR_COLORS[1], outfit: OUTFIT_COLORS[1], bg: "sky" };
 
 /* ---------------------------------------------------------- backdrops */
 
@@ -109,44 +105,10 @@ export const backdropOf = (id: string): Backdrop => CUSTOM_BACKDROPS[id] ?? BACK
 
 /* ------------------------------------------------- item id -> drawing */
 
-/** What a Shop piece draws: the character, headwear or prop it stands
- * for in its slot. Backdrops draw by id. */
-export const ITEM_ART: Record<string, { value: string }> = {};
-const art = (ids: Record<string, string>) => {
-  for (const [id, value] of Object.entries(ids)) ITEM_ART[id] = { value };
-};
-art({
-  "kk-head-hooded": "hooded",
-  "kk-top-mage": "mage", "kk-top-hooded": "hooded", "kk-top-knight": "knight", "kk-top-barbarian": "barbarian",
-  "kk-legs-mage": "mage", "kk-legs-hooded": "hooded", "kk-legs-knight": "knight", "kk-legs-barbarian": "barbarian",
-  "kk-hat-wizard": "wizard", "kk-hat-helmet": "helmet", "kk-hat-visor": "visor", "kk-hat-bear": "bear", "kk-hat-mask": "mask",
-  "kk-back-rogue": "rogue", "kk-back-hooded": "hooded", "kk-back-mage": "mage", "kk-back-knight": "knight", "kk-back-quiver": "quiver",
-  "kk-hand-book": "spellbook_open", "kk-hand-mug": "mug_full", "kk-hand-wand": "wand", "kk-hand-staff": "staff", "kk-hand-sword": "sword_1handed",
-  "kk-off-badge": "shield_badge_color", "kk-off-round": "shield_round_color", "kk-off-square": "shield_square_color", "kk-off-spikes": "shield_spikes_color", "kk-off-bow": "bow_withString",
-});
-/** The drawing value of a slot (a free name, or a Shop piece's art). */
-export const artValue = (id: string) => ITEM_ART[id]?.value ?? id;
-
-/** What the 3D renderer draws for a look. */
-export function lookOf(a: AvatarConfig): Look {
-  const v = (x: string | null) => (x ? artValue(x) : null);
-  const hat = v(a.hat);
-  const back = v(a.back);
-  return {
-    head: artValue(a.head) as Look["head"],
-    top: artValue(a.top) as Look["top"],
-    legs: artValue(a.legs) as Look["legs"],
-    hat: hat && hat !== "mask" ? (hat as Look["hat"]) : null,
-    mask: hat === "mask",
-    cape: back && back !== "quiver" ? (back as Look["cape"]) : null,
-    quiver: back === "quiver",
-    hand: v(a.hand) as Look["hand"],
-    off: v(a.off) as Look["off"],
-    skin: a.skin,
-    hair: a.hair,
-    outfit: a.outfit,
-  };
-}
+/** What a Shop piece draws: the Open Peeps value for its slot. Backdrops
+ * draw by id. Filled in from AVATAR_ITEMS (catalog.ts), whose ids are
+ * `op-<slot>-<value>`. */
+export const artValue = (id: string) => (id.startsWith("op-") ? id.split("-").slice(2).join("-") : id);
 
 /* ------------------------------------------------- class collections */
 
@@ -193,19 +155,34 @@ export function nearest(hex: unknown, list: readonly string[], fallback: string)
   return best;
 }
 
-/** Any saved avatar, read the current way. Earlier characters (Avataaars
- * and before) keep their skin, hair color, outfit color and backdrop; their
- * Shop pieces were refunded (RETIRED_AVATAR). */
+/** Avataaars hairstyles (Dec 2026) as the closest free Open Peeps head. */
+const OLD_HAIR: Record<string, string> = {
+  shortFlat: "short1", shortRound: "short2", shortWaved: "short3", shortCurly: "twists", theCaesar: "shaved1", theCaesarAndSidePart: "short5", sides: "shaved1",
+  fro: "afro", dreads01: "dreads1", curly: "longCurly", bob: "bangs", bun: "bun", straight01: "long", straight02: "mediumStraight", longButNotTooLong: "medium1",
+  hijab: "hijab", turban: "turban", bald: "noHair1",
+};
+const OLD_BEARD: Record<string, string> = { beardLight: "chin", beardMedium: "full2", beardMajestic: "full3", moustacheFancy: "moustache3", moustacheMagnum: "moustache1" };
+const OLD_FACE: Record<string, string> = { happy: "smile", wink: "cheeky", closed: "eyesClosed", default: "smile", squint: "calm", side: "blank", smile: "smile", serious: "serious" };
+
+/** Any saved avatar, read the current way. Earlier characters keep their
+ * skin, hair color, clothes color, backdrop and the closest free hairstyle,
+ * face and facial hair; their Shop pieces were refunded (RETIRED_AVATAR). */
 export function upgradeAvatar(raw: Record<string, unknown> | Partial<AvatarConfig> | null | undefined): AvatarConfig {
   const r = (raw ?? {}) as Record<string, unknown>;
-  if (r.v === 3) return { ...DEFAULT_AVATAR, ...(r as Partial<AvatarConfig>), v: 3 };
+  if (r.v === 4) return { ...DEFAULT_AVATAR, ...(r as Partial<AvatarConfig>), v: 4 };
   if (!raw) return { ...DEFAULT_AVATAR };
-  const bg = typeof r.bg === "string" ? r.bg : "";
+  const s = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : "");
+  const bg = s("bg");
+  const glasses = s("glasses");
   return {
     ...DEFAULT_AVATAR,
     skin: nearest(r.skin, SKINS, DEFAULT_AVATAR.skin),
     hair: nearest(r.hairColor, HAIR_COLORS, DEFAULT_AVATAR.hair),
-    outfit: typeof r.outfitColor === "string" ? nearest(r.outfitColor, OUTFIT_COLORS, OUTFIT_COLORS[0]) : null,
+    outfit: nearest(r.outfitColor, OUTFIT_COLORS, DEFAULT_AVATAR.outfit),
+    head: OLD_HAIR[s("hair")] ?? DEFAULT_AVATAR.head,
+    face: OLD_FACE[s("eyes")] ?? OLD_FACE[s("face")] ?? DEFAULT_AVATAR.face,
+    beard: OLD_BEARD[s("beard")] ?? null,
+    acc: glasses === "prescription01" || glasses === "prescription02" ? "glasses2" : glasses === "round" ? "glasses" : null,
     bg: FREE.bg.includes(bg) || BACKDROPS[bg] || CUSTOM_BACKDROPS[bg] ? bg : DEFAULT_AVATAR.bg,
   };
 }
@@ -227,7 +204,7 @@ export function sanitizeAvatar(raw: Partial<AvatarConfig> | null | undefined, ow
     ...DEFAULT_AVATAR,
     skin: nearest(a.skin, SKINS, DEFAULT_AVATAR.skin),
     hair: nearest(a.hair, HAIR_COLORS, DEFAULT_AVATAR.hair),
-    outfit: a.outfit == null ? null : nearest(a.outfit, OUTFIT_COLORS, OUTFIT_COLORS[0]),
+    outfit: nearest(a.outfit, OUTFIT_COLORS, DEFAULT_AVATAR.outfit),
   };
   for (const part of AVATAR_PARTS) {
     const v = a[part];
@@ -279,16 +256,15 @@ export function shownAvatar(prefs: { avatar?: Partial<AvatarConfig> | null; avat
   return upgradeAvatar(prefs.avatar);
 }
 
-/** A random outfit from what you can wear (Wayground's Random Shuffle). */
+/** A random look from what you can wear (Wayground's Random Shuffle). */
 export function shuffleAvatar(base: AvatarConfig, options: Record<AvatarPart, string[]>, rand = Math.random): AvatarConfig {
   const pick = <T,>(l: readonly T[]) => l[Math.floor(rand() * l.length)];
   const next = { ...base };
-  // Who you are stays; what you wear changes.
-  const chance: Partial<Record<AvatarPart, number>> = { hat: 0.35, back: 0.6, hand: 0.5, off: 0.3 };
-  for (const part of ["top", "legs", "hat", "back", "hand", "off", "bg"] as AvatarPart[]) {
+  // Who you are stays (skin, hair color, facial hair); the rest changes.
+  for (const part of ["head", "face", "acc", "bg"] as AvatarPart[]) {
     const l = options[part];
-    (next as Record<string, unknown>)[part] = OPTIONAL[part] && (rand() > (chance[part] ?? 1) || !l.length) ? null : l.length ? pick(l) : base[part];
+    (next as Record<string, unknown>)[part] = part === "acc" && (rand() > 0.3 || !l.length) ? null : l.length ? pick(l) : base[part];
   }
-  next.outfit = rand() < 0.4 ? null : pick(OUTFIT_COLORS);
+  next.outfit = pick(OUTFIT_COLORS);
   return next;
 }

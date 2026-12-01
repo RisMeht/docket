@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, Bookmark, ChevronRight, Circle, Clock, Backpack, Flag, Flame, Footprints, Hanger, Heart, Layers, LayoutGrid, Mic, Palette, PartyPopper, PenLine, ScrollText, Shield, Star, Sun, Sunrise, TrendingUp, UserRound } from "@/components/icons";
+import { ArrowLeft, Bookmark, ChevronRight, Circle, Clock, Flag, Flame, Footprints, Glasses, Heart, Layers, LayoutGrid, Mic, Palette, PartyPopper, PenLine, ScrollText, Star, Sun, Smile, Sunrise, TrendingUp, UserRound } from "@/components/icons";
 import { AvatarArt } from "@/components/rewards/avatar-art";
 import { Catalog, Grid, type Sec } from "@/components/rewards/catalog-shell";
 import { ItemCard, PieceArt, rarityOfItem, useItemState, isEarned, today, type R } from "@/components/rewards/item-card";
@@ -26,7 +26,7 @@ export function mannequin(base: AvatarConfig, items: ShopItem[]): AvatarConfig |
   // The line's best pieces on you: one per slot, rarest first.
   const look: AvatarConfig = { ...upgradeAvatar(base) };
   const ranked = [...parts].sort((x, y) => RARITY_RANK[rarityOfItem(y)] - RARITY_RANK[rarityOfItem(x)]);
-  for (const p of ["top", "legs", "head", "hat", "back", "hand", "off", "bg"] as const) {
+  for (const p of ["head", "face", "acc", "bg"] as const) {
     const pick = ranked.find((i) => i.part === p);
     if (pick) (look as Record<string, unknown>)[p] = pick.id;
   }
@@ -83,7 +83,7 @@ function Poster({ r, c, big, onOpen }: { r: R; c: Collection; big?: boolean; onO
 
 
 export const SHELF_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
-  top: Hanger, head: UserRound, back: Backpack, gear: Shield, bg: Layers,
+  head: UserRound, face: Smile, acc: Glasses, bg: Layers,
   frame: Circle, banner: Flag, namestyle: PenLine, flame: Flame, title: ScrollText,
   glow: Sun, effect: PartyPopper, sound: Mic, pet: Footprints,
 };

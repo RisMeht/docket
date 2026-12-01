@@ -77,7 +77,7 @@ export function earnProgress(r: R, i: ShopItem): { have: number; need: number; l
 /** The art for a piece, drawn on you where it can be. */
 export function PieceArt({ item, avatar, size = "md" }: { item: ShopItem; avatar: AvatarConfig; size?: "md" | "lg" }) {
   if (item.kind === "avatar") {
-    const part = item.part ?? "hat";
+    const part = item.part ?? "head";
     return <AvatarArt config={withPiece(avatar, part, item.id)} bust={bustFor(part)} className="size-full" />;
   }
   if (item.kind === "title") return <span className="art-title-chip rounded-full px-3 py-1.5 text-center text-[13px] font-semibold leading-tight">{item.name}</span>;

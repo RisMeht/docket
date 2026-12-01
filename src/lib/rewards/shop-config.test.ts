@@ -55,13 +55,13 @@ describe("Shop setup from the admin", () => {
 
   it("keeps uploaded pictures and award unlocks, and drops bad ones", () => {
     const c = normalizeShopConfig({
-      overrides: { "kk-hat-wizard": { badge: "streak-7" }, "frame-graphite": { badge: "not-an-award" } },
+      overrides: { "op-head-pomp": { badge: "streak-7" }, "frame-graphite": { badge: "not-an-award" } },
       items: [
         { ...banner, image: "/api/shop/asset/abc12345xyz", badge: "streak-7" },
         { ...banner, id: "cx-bad-pic", image: "https://evil.example/x.png" },
       ],
     });
-    expect(c.overrides["kk-hat-wizard"].badge).toBe("streak-7");
+    expect(c.overrides["op-head-pomp"].badge).toBe("streak-7");
     expect(c.overrides["frame-graphite"]?.badge ?? null).toBeNull();
     expect(c.items[0].image).toBe("/api/shop/asset/abc12345xyz");
     expect(c.items[1].image ?? null).toBeNull();
@@ -69,7 +69,7 @@ describe("Shop setup from the admin", () => {
     const earned = itemById("cx-aurora-test")!;
     expect(earned.price).toBe(0);
     expect(earned.badge).toBe("streak-7");
-    expect(itemById("kk-hat-wizard")!.price).toBe(0);
-    expect(itemById("kk-hat-wizard")!.badge).toBe("streak-7");
+    expect(itemById("op-head-pomp")!.price).toBe(0);
+    expect(itemById("op-head-pomp")!.badge).toBe("streak-7");
   });
 });
