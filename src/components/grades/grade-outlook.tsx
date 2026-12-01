@@ -14,9 +14,9 @@ const letter = (s: number) => (s >= 93 ? "A" : s >= 90 ? "A-" : s >= 87 ? "B+" :
  * scores (missing work at zero vs. caught up), and an AI read of the grade on
  * request. Lives inside a class on the Grades page.
  */
-export function GradeOutlook({ courseId, currentScore, assignments, rubricPct }: { courseId: string; currentScore: number | null; assignments: AssignmentDTO[]; rubricPct: (a: AssignmentDTO) => number | null }) {
-  const [openedAt] = useState(() => Date.now());
-  const p = projectGrade({
+/** The projection for one class, from its assignments as of `now`. */
+export function projectionFor(currentScore: number | null, assignments: AssignmentDTO[], now: number, rubricPct: (a: AssignmentDTO) => number | null = () => null) {
+  return projectGrade({
     currentScore,
     assignments: assignments.map((a) => ({
       pointsPossible: a.pointsPossible,
@@ -24,10 +24,44 @@ export function GradeOutlook({ courseId, currentScore, assignments, rubricPct }:
       excused: a.excused,
       missing: a.status === "missing" || a.status === "overdue",
       pending: !!a.submittedAt && a.score == null,
-      upcoming: !!a.dueAt && new Date(a.dueAt).getTime() >= openedAt && !a.submittedAt,
+      upcoming: !!a.dueAt && new Date(a.dueAt).getTime() >= now && !a.submittedAt,
       rubricPct: rubricPct(a),
     })),
   });
+}
+
+/** One line under a class on Grades: where it's headed, before you open it. */
+export function PredictionNote({ currentScore, assignments, now }: { currentScore: number | null; assignments: AssignmentDTO[]; now: number }) {
+  const p = projectionFor(currentScore, assignments, now);
+  if (p.likely == null || currentScore == null) return null;
+  const end = p.missingCount && p.ifMissingStays != null ? p.ifMissingStays : p.likely;
+  const delta = end - currentScore;
+  const catchUp = p.missingCount > 0 && p.ifCaughtUp != null && p.ifCaughtUp - end >= 1 ? p.ifCaughtUp : null;
+  // An early guess that matches today's grade says nothing new.
+  if (Math.abs(delta) < 1 && catchUp == null && p.confidence === "low") return null;
+  const keep = catchUp != null && letter(catchUp) === letter(currentScore);
+  return (
+    <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-foreground-muted">
+      <TrendingUp className="size-3 shrink-0 text-foreground-subtle" weight="duotone" />
+      {catchUp != null ? (
+        <span>
+          Turn in {p.missingCount} missing to {keep ? "keep" : "reach"} <span className="font-semibold tabular-nums text-success">{letter(catchUp)}</span>
+          <span className="text-foreground-subtle"> · {letter(end)} if not</span>
+        </span>
+      ) : (
+        <span>
+          Headed for <span className="font-semibold tabular-nums text-foreground">{letter(end)} {Math.round(end)}%</span>
+          {Math.abs(delta) >= 1 && <span className={cn("ml-1 font-semibold", delta > 0 ? "text-success" : "text-danger")}>{delta > 0 ? "↑" : "↓"}</span>}
+          {p.confidence === "low" && <span className="text-foreground-subtle"> · early guess</span>}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function GradeOutlook({ courseId, currentScore, assignments, rubricPct }: { courseId: string; currentScore: number | null; assignments: AssignmentDTO[]; rubricPct: (a: AssignmentDTO) => number | null }) {
+  const [openedAt] = useState(() => Date.now());
+  const p = projectionFor(currentScore, assignments, openedAt, rubricPct);
 
   if (p.likely == null && p.now == null) return null;
   const tiles = [

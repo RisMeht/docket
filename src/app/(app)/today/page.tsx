@@ -27,7 +27,9 @@ import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@
 import { useCallback, useMemo, useState, useEffect } from "react";
 import { useLinger } from "@/lib/use-linger";
 import { AnimatePresence, motion } from "framer-motion";
-import { Clock, SlidersHorizontal, Star, Mail } from "@/components/icons";
+import { Clock, SlidersHorizontal, Star, Mail, Target } from "@/components/icons";
+import { useWorkItems } from "@/lib/use-work-items";
+import { workload } from "@/lib/planner";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -452,10 +454,11 @@ export default function TodayPage() {
             <div className="-ml-2 mt-0.5 flex flex-wrap items-center gap-x-1">
               <StatTile value={calmDueToday} label="due today" onClick={() => jumpToDay(stripDays[0].iso)} />
               {calmMissing > 0 && <StatTile value={calmMissing} label="missing" alert onClick={() => { releaseLinger(); setTab("missing"); document.getElementById("today-list")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
-              <StatTile value={completedThisWeekCount} label={<><span className="sm:hidden">done</span><span className="max-sm:hidden">done this week</span></>} onClick={() => setTab("completed")} />
+              <WorkHours />
+              <StatTile value={completedThisWeekCount} label="done this week" onClick={() => setTab("completed")} className="max-sm:hidden" />
             </div>
           ) : undefined}
-          actions={<>{widgets.missingAlerts && calmMissing > 0 && <button type="button" onClick={() => setFocusItems(catchUpItems)} className="flex h-9 shrink-0 items-center rounded-full bg-danger px-3.5 text-[14px] font-semibold text-white transition-[filter] hover:brightness-110 @min-[68rem]/today:hidden">Catch up</button>}<PlanTomorrowTrigger /><span className="contents max-sm:hidden"><ShareWeekButton /></span><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground max-sm:hidden"><SlidersHorizontal className="size-4" /></button></>}
+          actions={<>{widgets.missingAlerts && calmMissing > 0 && <button type="button" onClick={() => setFocusItems(catchUpItems)} className="flex h-9 shrink-0 items-center rounded-full bg-danger px-3.5 text-[14px] font-semibold text-white transition-[filter] hover:brightness-110 @min-[68rem]/today:hidden">Catch up</button>}<PlanTomorrowTrigger /><button type="button" onClick={() => openUi("focus")} title="A timer and calm sound for your next thing" aria-label="Focus timer" className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-foreground transition-colors hover:text-accent max-sm:w-9 max-sm:justify-center max-sm:px-0"><Target className="size-3.5" /><span className="max-sm:hidden">Focus timer</span></button><span className="contents max-sm:hidden"><ShareWeekButton /></span><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground max-sm:hidden"><SlidersHorizontal className="size-4" /></button></>}
         />
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />
 
@@ -754,6 +757,22 @@ function WeekGlance({ days, left, done, onPick }: { days: StripDay[]; left: numb
         </div>
       )}
     </section>
+  );
+}
+
+/** "About 6h of work": the next seven days of homework in hours, from
+ * each piece's own estimate (or a guess from its kind). Opens the Next two
+ * weeks chart, where a heavy day can be spread out. */
+function WorkHours() {
+  const { items, today } = useWorkItems();
+  const minutes = useMemo(() => workload(items, today, 7).reduce((n, d) => n + d.minutes, 0), [items, today]);
+  if (minutes < 15) return null;
+  const rounded = minutes < 60 ? Math.round(minutes / 5) * 5 : Math.round(minutes / 30) * 30;
+  return (
+    <button type="button" onClick={() => openUi("planner-workload")} title="Homework in the next 7 days. Tap to see each day." className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-left transition-colors duration-200 hover:bg-overlay-hover">
+      <span className="text-[15px] font-semibold tabular-nums tracking-tight text-foreground">{formatMinutes(rounded)}</span>
+      <span className="text-[14px] text-foreground-muted">of work<span className="max-sm:hidden"> this week</span></span>
+    </button>
   );
 }
 
