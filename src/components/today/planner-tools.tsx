@@ -67,12 +67,14 @@ function WorkloadDialog({ open: isOpen, onClose, load, today, onPick, onTool }: 
   const r = useRewards();
   const max = Math.max(CRUNCH_MINUTES, ...load.map((d) => d.minutes));
   const crunch = load.filter((d) => d.minutes > CRUNCH_MINUTES);
+  const total = load.reduce((n, d) => n + d.minutes, 0);
+  const week = load.slice(0, 7).reduce((n, d) => n + d.minutes, 0);
   const brk = r.breakNow;
   return (
     <Dialog open={isOpen} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-xl">
         <DialogTitle>Your next two weeks</DialogTitle>
-        <DialogDescription>{crunch.length ? `${crunch.length} heavy ${crunch.length === 1 ? "day" : "days"} coming up. Tap one to spread it out.` : "Nothing heavy coming up. Tap a day to see what's on it."}</DialogDescription>
+        <DialogDescription>{total > 0 && <span className="font-semibold text-foreground">About {formatMinutes(Math.round(week / 30) * 30 || week)} this week, {formatMinutes(Math.round(total / 30) * 30 || total)} over two. </span>}{crunch.length ? `${crunch.length} heavy ${crunch.length === 1 ? "day" : "days"} coming up. Tap one to spread it out.` : "Nothing heavy coming up. Tap a day to see what's on it."}</DialogDescription>
         <ol className="mt-4 grid grid-cols-7 gap-1">
           {load.map((d, k) => {
             const dt = DateTime.fromISO(d.day);

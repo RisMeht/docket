@@ -10,10 +10,11 @@ import { ADVENT, EMPTY_HOLIDAY, HOLIDAY, adventDoors, canes, holidayGems, holida
 import { companionGems, logPet } from "@/lib/rewards/pets";
 import { displayName } from "@/lib/rewards/league-rules";
 import { guideTierFromJson, tierRank } from "@/lib/guide";
-import { earnedPiece, MAX_LOOKS, type AvatarPart, sanitizeAvatar, subjectCountsSince, unownedParts, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
+import { earnedPiece, MAX_LOOKS, type AvatarPart, sanitizeAvatar, upgradeAvatar, subjectCountsSince, unownedParts, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
 import { loadShop } from "@/lib/rewards/shop-config-server";
 import { chestPrize, chestState, chestTier } from "@/lib/rewards/daily";
 import { RETIRED_AVATAR } from "@/lib/rewards/avatar-map";
+import { sellable, sellValue } from "@/lib/rewards/sell";
 
 /** Which avatar slot a Shop piece is for (pieces only fit their own slot). */
 const partOf = (id: string): AvatarPart | undefined => { const i = itemById(id); return i?.kind === "avatar" ? i.part : undefined; };
@@ -206,6 +207,7 @@ export async function supplyLeft(items: ShopItem[]): Promise<Record<string, numb
 export type Action =
   | { type: "start"; scene?: string | null }
   | { type: "buy"; id: string }
+  | { type: "sell"; id: string }
   | { type: "bundle"; id: string }
   | { type: "wishlist"; ids: string[] }
   | { type: "gift"; id: string; to: string }
@@ -296,7 +298,37 @@ export async function applyAction(userId: string, timezone: string, action: Acti
       }
       await save(userId, { unlocked: [...stored.unlocked, item.id], prefs: { ...stored.prefs, editions: { ...(stored.prefs.editions ?? {}), [item.id]: n + 1 } } });
     } else await save(userId, { unlocked: [...stored.unlocked, item.id] });
+    if (sellable(item)) {
+      const cur = (await readState(userId))!;
+      await save(userId, { prefs: { ...cur.prefs, bought: { ...(cur.prefs.bought ?? {}), [item.id]: new Date().toISOString() } } });
+    }
     return { ok: true, state: (await readState(userId))!, ...(prize ? { prize } : {}) };
+  }
+
+  if (action.type === "sell") {
+    // Sell a piece back for part of its price (lib/rewards/sell.ts). One
+    // write, and only if nothing changed since it was read, so a double tap
+    // can't pay twice.
+    const item = itemById(action.id);
+    if (!item || !stored.unlocked.includes(item.id)) return { ok: false, error: "You don't own that" };
+    if (!sellable(item)) return { ok: false, error: "That one can't be sold" };
+    if (stored.prefs.avatar && Object.values(upgradeAvatar(stored.prefs.avatar)).includes(item.id)) return { ok: false, error: "It's part of your look. Swap it out in Edit look first" };
+    const gems = sellValue(item, stored.prefs.bought?.[item.id]);
+    const equipped = Object.fromEntries(Object.entries(stored.equipped).map(([k, v]) => [k, v === item.id ? null : v])) as Equipped;
+    const bought = { ...(stored.prefs.bought ?? {}) };
+    delete bought[item.id];
+    const prefs = { ...stored.prefs, bought, wishlist: stored.prefs.wishlist?.filter((x) => x !== item.id) };
+    const changed = await prisma.$executeRawUnsafe(
+      `UPDATE "RewardState" SET "spent" = "spent" - ${ph(1)}, "unlocked" = ${ph(2)}, "equipped" = ${ph(3)}, "updatedAt" = ${ph(4)} WHERE "userId" = ${ph(5)} AND "spent" = ${ph(6)}`,
+      gems,
+      JSON.stringify(stored.unlocked.filter((x) => x !== item.id)),
+      JSON.stringify({ ...equipped, prefs }),
+      new Date().toISOString(),
+      userId,
+      stored.spent
+    );
+    if (!changed) return { ok: false, error: "Try again" };
+    return { ok: true, state: (await readState(userId))! };
   }
 
   if (action.type === "level-gift") {

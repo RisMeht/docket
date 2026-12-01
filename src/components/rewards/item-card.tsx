@@ -12,6 +12,7 @@ import { RARITY, SLOT_KIND, type ShopItem, type Slot } from "@/lib/rewards/catal
 import { BADGES } from "@/lib/rewards/engine";
 import { DEFAULT_AVATAR, OPTIONAL, SUBJECTS, upgradeAvatar, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
 import { collectionById, collectionOf, isNew, itemAvailability, shelfOf } from "@/lib/rewards/shop";
+import { SELL_FLOOR_DAYS, SELL_FULL_DAYS, sellValue, sellable } from "@/lib/rewards/sell";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { SPRING } from "@/lib/motion";
@@ -167,7 +168,9 @@ export function ItemSheet({ r, item, onClose, onCollection, onCustomize }: { r: 
   const s = useItemState(r);
   const [busy, setBusy] = useState(false);
   const [unlocked, setUnlocked] = useState<string | null>(null);
+  const [selling, setSelling] = useState(false);
   if (!item && unlocked) setUnlocked(null);
+  if (!item && selling) setSelling(false);
   const i = item ?? shown;
   if (!i) return null;
   const day = today();
@@ -182,6 +185,19 @@ export function ItemSheet({ r, item, onClose, onCollection, onCustomize }: { r: 
   const wished = r.wishlist.includes(i.id);
   const fresh = unlocked === i.id;
   const canTakeOff = i.kind !== "avatar" || !!OPTIONAL[i.part ?? "head"];
+  const sellFor = owned && r.owns(i.id) && sellable(i) ? sellValue(i, r.boughtAt(i.id)) : 0;
+  const inLook = i.kind === "avatar" && on;
+
+  async function sell() {
+    if (!i || busy) return;
+    setBusy(true);
+    try {
+      if (await r.sell(i.id, i.name, sellFor)) onClose();
+    } finally {
+      setBusy(false);
+      setSelling(false);
+    }
+  }
 
   async function get() {
     if (!i || busy) return;
@@ -292,9 +308,40 @@ export function ItemSheet({ r, item, onClose, onCollection, onCustomize }: { r: 
           {owned && i.kind === "avatar" && onCustomize && (
             <button type="button" onClick={() => onCustomize(i)} className="-mt-1 text-center text-[13px] font-semibold text-accent">Mix it with other pieces in Edit look</button>
           )}
+          {sellFor > 0 && !fresh && (
+            <AnimatePresence initial={false} mode="popLayout">
+              {selling ? (
+                <motion.div key="confirm" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={SPRING.snappy} className="-mt-1 flex items-center gap-2 rounded-[16px] bg-[var(--lg-fill-platter)] p-2 pl-3.5">
+                  <p className="min-w-0 flex-1 text-[13px] leading-snug text-foreground-muted">
+                    {inLook ? "It's part of your look. Swap it out in Edit look first." : <>You get back <span className="font-semibold tabular-nums text-foreground">{sellFor.toLocaleString()}</span> of {i.price.toLocaleString()} gems. It leaves your Collection.</>}
+                  </p>
+                  <button type="button" onClick={() => setSelling(false)} className="h-9 shrink-0 rounded-full px-3 text-[13px] font-semibold text-foreground-muted hover:text-foreground">{inLook ? "OK" : "Keep"}</button>
+                  {!inLook && (
+                    <button type="button" onClick={() => void sell()} disabled={busy} className="h-9 shrink-0 rounded-full bg-danger px-3.5 text-[13px] font-semibold text-white transition-[filter] hover:brightness-110 disabled:opacity-60">
+                      {busy ? "Selling" : "Sell"}
+                    </button>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.button key="ask" type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelling(true)} className="-mt-1 flex items-center justify-center gap-1 text-center text-[13px] font-semibold text-foreground-muted hover:text-foreground">
+                  Sell back for <Gem className="size-3.5" /><span className="tabular-nums">{sellFor.toLocaleString()}</span>
+                </motion.button>
+              )}
+            </AnimatePresence>
+          )}
+          {sellFor > 0 && !fresh && !selling && <p className="-mt-3 text-center text-[11px] text-foreground-subtle">{sellHint(r.boughtAt(i.id))}</p>}
           {!owned && buyable && <p className="-mt-2 text-center text-[12px] text-foreground-subtle">You have {r.balance.toLocaleString()} gems. It goes to your Collection. Cosmetic only, it never changes your grades or league points.</p>}
         </div>
       </DialogContent>
     </Dialog>
   );
+}
+
+/** How the sell-back price will change, in one line. */
+function sellHint(boughtAt: string | null): string {
+  const at = boughtAt ? Date.parse(boughtAt) : NaN;
+  if (!Number.isFinite(at)) return "Pieces from before December sell for a quarter of their price.";
+  const days = (Date.now() - at) / 86_400_000;
+  if (days <= SELL_FULL_DAYS) return "Changed your mind? You get the most back in the first two days.";
+  return days >= SELL_FLOOR_DAYS ? "That's as low as it goes." : "Worth a little less each day you keep it.";
 }

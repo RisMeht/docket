@@ -7,7 +7,7 @@ import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
 import { WhatIfDialog } from "@/components/grades/what-if-dialog";
 import { PastClasses } from "@/components/grades/past-classes";
-import { GradeOutlook } from "@/components/grades/grade-outlook";
+import { GradeOutlook, PredictionNote } from "@/components/grades/grade-outlook";
 import { AiGradesOverview } from "@/components/grades/ai-grades-overview";
 import { useRouter } from "next/navigation";
 import { ClassesSwitch } from "@/components/course/classes-switch";
@@ -277,6 +277,7 @@ export default function GradesPage() {
                                   <GoalNote courseId={c.id} current={score ?? null} />
                                 </span>
                                 {source && standing.kind === "percent" && <span className="mt-0.5 block text-[12px] text-foreground-subtle">{source}</span>}
+                                {!open && standing.kind === "percent" && <PredictionNote currentScore={score} assignments={assignments.filter((a) => a.courseId === c.id)} now={openedAt} />}
                                 {standing.kind !== "percent" && <EstimateNote e={estimates[c.id]} />}
                               </span>
                               {score != null && <GradeScale score={score} color={c.color} />}

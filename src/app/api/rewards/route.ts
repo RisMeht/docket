@@ -14,6 +14,7 @@ const slot = z.enum(["icon", "frame", "effect", "title", "flame", "glow", "sound
 const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start"), scene: z.string().max(40).nullish() }),
   z.object({ type: z.literal("buy"), id: z.string().max(60) }),
+  z.object({ type: z.literal("sell"), id: z.string().max(60) }),
   z.object({ type: z.literal("bundle"), id: z.string().max(40) }),
   z.object({ type: z.literal("wishlist"), ids: z.array(z.string().max(60)).max(12) }),
   z.object({ type: z.literal("gift"), id: z.string().max(60), to: z.string().min(1).max(40) }),

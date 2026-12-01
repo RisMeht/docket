@@ -1083,6 +1083,8 @@ export interface RewardPrefs {
   avatarPic?: boolean;
   /** Retired avatar pieces whose gems were already given back. */
   refunded?: string[];
+  /** When each Shop piece was bought, for its sell-back price (lib/rewards/sell.ts). */
+  bought?: Record<string, string>;
   /** Rewards 3: levels whose gift you've opened (see lib/rewards/gifts.ts). */
   gifts?: number[];
   /** The daily chest: the last day it was opened and what it gave. */
