@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { ArrowLeft, Bookmark, ChevronRight, Circle, Clock, Crown, Eye, Flag, Flame, Footprints, Heart, Layers, LayoutGrid, Mic, Palette, PartyPopper, PenLine, ScrollText, Search, Star, Sun, Sunrise, TrendingUp, UserRound, Waves, X } from "@/components/icons";
+import { useMemo, useState } from "react";
+import { ArrowLeft, Bookmark, ChevronRight, Circle, Clock, Crown, Eye, Flag, Flame, Footprints, Heart, Layers, LayoutGrid, Mic, Palette, PartyPopper, PenLine, ScrollText, Star, Sun, Sunrise, TrendingUp, UserRound, Waves } from "@/components/icons";
 import { AvatarArt } from "@/components/rewards/avatar-art";
+import { Catalog, Grid, type Sec } from "@/components/rewards/catalog-shell";
 import { ItemCard, PieceArt, rarityOfItem, useItemState, isEarned, today, type R } from "@/components/rewards/item-card";
 import { SHOP, availability, itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { CUSTOM_COLLECTIONS, DEPARTMENTS, RARITY_RANK, SHELVES, collectionById, collectionItems, collectionStatus, featuredCollections, itemAvailability, newArrivals, shopVisible, weeklyPicks, type Collection, type Department } from "@/lib/rewards/shop";
 import { upgradeAvatar, type AvatarConfig } from "@/lib/rewards/avatar";
-import { SPRING } from "@/lib/motion";
 import { openUi } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
 
@@ -82,16 +81,14 @@ function Poster({ r, c, big, onOpen }: { r: R; c: Collection; big?: boolean; onO
   );
 }
 
-type Sec = { id: string; label: string; icon: React.ComponentType<{ className?: string }>; group: string; line?: string; count: number; body: React.ReactNode };
 
-const SHELF_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
+export const SHELF_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   outfit: UserRound, hair: Waves, hat: Crown, glasses: Eye, face: Heart, bg: Layers,
   frame: Circle, banner: Flag, namestyle: PenLine, flame: Flame, title: ScrollText,
   glow: Sun, effect: PartyPopper, sound: Mic, pet: Footprints,
 };
-const GROUP: Record<Department, string> = { avatar: "Character", profile: "Profile", docket: "Docket", companion: "Companions" };
-const sortPieces = (a: ShopItem, b: ShopItem) => Number(isEarned(a)) - Number(isEarned(b)) || RARITY_RANK[rarityOfItem(a)] - RARITY_RANK[rarityOfItem(b)] || a.price - b.price || a.name.localeCompare(b.name);
-const Grid = ({ children }: { children: React.ReactNode }) => <ul className="grid grid-cols-2 gap-2.5 @min-[30rem]/rw:grid-cols-3 @min-[44rem]/rw:grid-cols-4 @min-[68rem]/rw:grid-cols-5 @min-[82rem]/rw:grid-cols-6">{children}</ul>;
+export const GROUP: Record<Department, string> = { avatar: "Character", profile: "Profile", docket: "Docket", companion: "Companions" };
+export const sortPieces = (a: ShopItem, b: ShopItem) => Number(isEarned(a)) - Number(isEarned(b)) || RARITY_RANK[rarityOfItem(a)] - RARITY_RANK[rarityOfItem(b)] || a.price - b.price || a.name.localeCompare(b.name);
 
 /*
  * The Shop is one catalog you scroll, with a sidebar that always knows where
@@ -131,18 +128,18 @@ export function ShopView({ r, onOpen, onCollection, browse }: { r: R; onOpen: (i
         ),
       });
       const fresh = newArrivals(day).sort(sortPieces);
-      if (fresh.length) out.push({ id: "new", label: "New arrivals", icon: Sunrise, group: "Discover", line: "Added in the last three weeks", count: fresh.length, body: grid(fresh) });
+      if (fresh.length) out.push({ id: "new", label: "New arrivals", unit: "pieces", icon: Sunrise, group: "Discover", line: "Added in the last three weeks", count: fresh.length, body: grid(fresh) });
       const timed = SHOP.filter((i) => shopVisible(i) && (s.owns(i) || itemAvailability(i, day).tag === "limited" || itemAvailability(i, day).tag === "seasonal")).filter((i) => ["limited", "seasonal"].includes(itemAvailability(i, day).tag ?? "")).sort(sortPieces);
-      if (timed.length) out.push({ id: "limited", label: "Limited time", icon: Clock, group: "Discover", line: "Here for a while. Each one says when it leaves", count: timed.length, body: grid(timed) });
-      if (popular.length >= 4) out.push({ id: "popular", label: "Popular", icon: TrendingUp, group: "Discover", line: "What students are getting most", count: popular.length, body: grid(popular) });
+      if (timed.length) out.push({ id: "limited", label: "Limited time", unit: "pieces", icon: Clock, group: "Discover", line: "Here for a while. Each one says when it leaves", count: timed.length, body: grid(timed) });
+      if (popular.length >= 4) out.push({ id: "popular", label: "Popular", unit: "pieces", icon: TrendingUp, group: "Discover", line: "What students are getting most", count: popular.length, body: grid(popular) });
       const wished = r.wishlist.map(itemById).filter((i): i is ShopItem => !!i && !s.owns(i));
-      if (wished.length) out.push({ id: "saved", label: "Saved for later", icon: Bookmark, group: "Discover", line: "Pieces you're saving up for", count: wished.length, body: grid(wished) });
+      if (wished.length) out.push({ id: "saved", label: "Saved for later", unit: "pieces", icon: Bookmark, group: "Discover", line: "Pieces you're saving up for", count: wished.length, body: grid(wished) });
     }
     for (const shelf of SHELVES) {
       const items = SHOP.filter((i) => shelf.match(i) && shopVisible(i) && match(i) && (s.owns(i) || itemAvailability(i, day).tag !== "gone")).sort(sortPieces);
       if (!items.length) continue;
       const dept = DEPARTMENTS.find((d) => d.id === shelf.dept)!;
-      out.push({ id: shelf.id, label: shelf.label, icon: SHELF_ICON[shelf.id] ?? LayoutGrid, group: GROUP[shelf.dept], line: shelf.dept === "companion" ? dept.line : undefined, count: items.length, body: grid(items) });
+      out.push({ id: shelf.id, label: shelf.label, unit: "pieces", icon: SHELF_ICON[shelf.id] ?? LayoutGrid, group: GROUP[shelf.dept], line: shelf.dept === "companion" ? dept.line : undefined, count: items.length, body: grid(items) });
       if (shelf.id === "sound" && !needle) {
         out.push({
           id: "themes", label: "Themes", icon: Palette, group: "Docket", count: 0,
@@ -166,110 +163,15 @@ export function ShopView({ r, onOpen, onCollection, browse }: { r: R; onOpen: (i
     return out;
   }, [needle, featured, picks, popular, day, r.state, r.shopVersion, r.wishlist]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [active, setActive] = useState(sections[0]?.id ?? "");
-  const lock = useRef(0);
-  useEffect(() => {
-    let raf = 0;
-    const spy = () => {
-      raf = 0;
-      if (Date.now() < lock.current) return;
-      const line = window.innerWidth < 900 ? 190 : 140;
-      let cur = sections[0]?.id;
-      for (const x of sections) {
-        const el = document.getElementById(`shop-${x.id}`);
-        if (el && el.getBoundingClientRect().top <= line) cur = x.id;
-      }
-      if (cur) setActive(cur);
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(spy); };
-    window.addEventListener("scroll", on, { passive: true, capture: true });
-    return () => { window.removeEventListener("scroll", on, { capture: true }); if (raf) cancelAnimationFrame(raf); };
-  }, [sections]);
-  const jump = (id: string) => {
-    setActive(id);
-    lock.current = Date.now() + 2500;
-    const done = () => { lock.current = 0; };
-    window.addEventListener("scrollend", done, { once: true, capture: true });
-    document.getElementById(`shop-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  // Customize's "Get more" lands on a shelf.
-  useEffect(() => {
-    if (browse) requestAnimationFrame(() => jump(browse));
-  }, [browse]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Keep the phone bar's chip in view.
-  const barRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = barRef.current?.querySelector<HTMLElement>(`[data-sec="${active}"]`);
-    if (el && barRef.current) barRef.current.scrollTo({ left: el.offsetLeft - 16, behavior: "smooth" });
-  }, [active]);
-
-  const groups = sections.reduce<{ name: string; items: Sec[] }[]>((acc, x) => {
-    const g = acc.find((a) => a.name === x.group);
-    if (g) g.items.push(x);
-    else acc.push({ name: x.group, items: [x] });
-    return acc;
-  }, []);
-
-  const search = (
-    <label className="sx-search flex h-10 items-center gap-2 rounded-[14px] px-3">
-      <Search className="size-4 shrink-0 text-foreground-subtle" />
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the Shop" aria-label="Search the Shop" className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[14px] shadow-none ring-0 focus:ring-0 focus-visible:outline-none text-foreground outline-none placeholder:text-foreground-subtle" />
-      {q && <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="text-foreground-subtle hover:text-foreground"><X className="size-4" /></button>}
-    </label>
-  );
-
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @min-[52rem]/rw:grid-cols-[232px_minmax(0,1fr)] @min-[52rem]/rw:gap-5">
-      <nav aria-label="Shop categories" className="glass rw-card sx-side sticky top-4 hidden max-h-[calc(100dvh-120px)] flex-col gap-3 overflow-y-auto p-2.5 [scrollbar-width:thin] @min-[52rem]/rw:flex">
-        {search}
-        {groups.map((g) => (
-          <div key={g.name} className="flex flex-col gap-0.5">
-            <p className="px-2.5 pb-1 pt-1 text-[11px] font-bold uppercase tracking-[0.08em] text-foreground-subtle">{g.name}</p>
-            {g.items.map((x) => {
-              const Icon = x.icon;
-              const on = x.id === active;
-              return (
-                <button key={x.id} type="button" onClick={() => jump(x.id)} aria-current={on ? "true" : undefined} className={cn("relative isolate flex h-9 items-center gap-2.5 rounded-[12px] px-2.5 text-left text-[14px] font-medium transition-colors duration-150", on ? "font-semibold text-accent" : "text-foreground-muted hover:bg-[var(--lg-fill-platter)] hover:text-foreground")}>
-                  {on && <motion.span layoutId="sx-side-on" transition={SPRING.snappy} className="sx-side-on absolute inset-0 -z-10 rounded-[12px]" />}
-                  <Icon className="size-[17px] shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{x.label}</span>
-                  {x.count > 0 && <span className="shrink-0 text-[12px] font-semibold tabular-nums text-foreground-subtle">{x.count}</span>}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-
-      <div className="glass rw-card sticky top-2 z-20 flex flex-col gap-2 p-2 @min-[52rem]/rw:hidden">
-        {search}
-        <div ref={barRef} className="relative -mx-2 flex gap-1 overflow-x-auto px-2 [scrollbar-width:none]">
-          {sections.map((x) => (
-            <button key={x.id} data-sec={x.id} type="button" onClick={() => jump(x.id)} className={cn("relative isolate flex h-8 shrink-0 items-center rounded-full px-3 text-[13px] font-semibold transition-colors", x.id === active ? "text-accent" : "text-foreground-muted")}>
-              {x.id === active && <motion.span layoutId="sx-bar-on" transition={SPRING.snappy} className="sx-side-on absolute inset-0 -z-10 rounded-full" />}
-              {x.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex min-w-0 flex-col gap-4">
-        {sections.length === 0 && <div className="glass rw-card p-8 text-center text-[15px] text-foreground-muted">Nothing matches “{q}”.</div>}
-        {sections.map((x) => (
-          <section key={x.id} id={`shop-${x.id}`} aria-labelledby={`shop-h-${x.id}`} className="glass rw-card flex scroll-mt-[120px] flex-col gap-3 p-3 @min-[52rem]/rw:scroll-mt-4 @min-[52rem]/rw:p-4">
-            <header className="flex items-baseline justify-between gap-3 px-1">
-              <div className="min-w-0">
-                <h2 id={`shop-h-${x.id}`} className="text-[20px] font-bold tracking-[-0.025em] text-foreground">{x.label}</h2>
-                {x.line && <p className="text-[13px] text-foreground-muted">{x.line}</p>}
-              </div>
-              {x.count > 0 && x.id !== "featured" && x.id !== "collections" && <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-subtle">{x.count} {x.count === 1 ? "piece" : "pieces"}</span>}
-            </header>
-            {x.body}
-          </section>
-        ))}
-        <p className="glass rw-card flex items-center justify-center gap-1.5 px-4 py-3 text-center text-[12px] text-foreground-muted"><Heart className="size-3.5" /> Everything here is cosmetic. Gems come from doing your work, and nothing is random.</p>
-      </div>
-    </div>
+    <Catalog
+      label="Shop"
+      sections={sections}
+      q={q}
+      setQ={setQ}
+      browse={browse}
+      footer={<p className="glass rw-card flex items-center justify-center gap-1.5 px-4 py-3 text-center text-[12px] text-foreground-muted"><Heart className="size-3.5" /> Everything here is cosmetic. Gems come from doing your work, and nothing is random.</p>}
+    />
   );
 }
 
