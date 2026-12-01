@@ -64,3 +64,17 @@ describe("sortFeedback", () => {
     expect(sortFeedback("")).toEqual([]);
   });
 });
+
+describe("wishTone", () => {
+  it("tells praise, requests and throwaway answers apart", async () => {
+    const { wishTone } = await import("@/lib/feedback");
+    const cases: [string, string][] = [
+      ["better than canvas", "like"], ["Simplicity", "like"], ["the today page", "like"], ["everything", "like"],
+      ["prediction", "want"], ["study timere", "want"], ["better calender", "want"], ["Night plan", "want"],
+      ["more detailed task/assignment making for yourself", "want"], ["Some way to enter amounts of time it took", "want"],
+      ["yay", "note"], ["hhhh", "note"], ["jjojbjkbkjb", "note"], ["name one feature", "note"], ["I haven't tried it yet", "note"],
+      ["RISHOTS U SUCK", "problem"],
+    ];
+    for (const [w, tone] of cases) expect([w, wishTone(w)]).toEqual([w, tone]);
+  });
+});
