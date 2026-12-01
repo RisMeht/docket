@@ -72,7 +72,7 @@ export function Style({ r, name, initials, section, onSection, embedded = false,
           onChange={go}
           className="glass w-full p-1 @min-[44rem]/rw:max-w-[460px]"
           itemClassName="px-2 py-2 text-[14px]"
-          options={[{ value: "shop", label: "Shop" }, { value: "locker", label: "Locker" }, { value: "customize", label: "Customize" }]}
+          options={[{ value: "shop", label: "Shop" }, { value: "locker", label: "Collection" }, { value: "customize", label: "Edit look" }]}
         />
         <ContentTransition id={page ? `page-${page}` : `${section}-${browse ?? ""}`}>
           {page ? (
@@ -80,7 +80,7 @@ export function Style({ r, name, initials, section, onSection, embedded = false,
           ) : section === "shop" ? (
             <ShopView r={r} onOpen={setOpen} onCollection={openCollection} browse={browse} />
           ) : section === "customize" ? (
-            <Customize key={studio?.group ?? "c"} r={r} name={name} initials={initials} start={studio} onShop={toShop} />
+            <Customize key={studio?.group ?? "c"} r={r} name={name} initials={initials} start={studio} onShop={toShop} onOpen={setOpen} />
           ) : (
             <CollectionView r={r} onOpen={setOpen} onCustomize={() => go("customize")} onCollection={openCollection} onShop={() => go("shop")} startDept={dept} />
           )}

@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { ArrowLeft, ChevronRight, Clock, Heart, Palette } from "@/components/icons";
+import { useMemo, useState } from "react";
+import { ArrowLeft, Bookmark, ChevronRight, Circle, Clock, Flag, Flame, Footprints, Glasses, Heart, Layers, LayoutGrid, Mic, Palette, PartyPopper, PenLine, ScrollText, Star, Sun, Smile, Sunrise, TrendingUp, UserRound } from "@/components/icons";
 import { AvatarArt } from "@/components/rewards/avatar-art";
+import { Catalog, Grid, type Sec } from "@/components/rewards/catalog-shell";
 import { ItemCard, PieceArt, rarityOfItem, useItemState, isEarned, today, type R } from "@/components/rewards/item-card";
-import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SHOP, availability, itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { CUSTOM_COLLECTIONS, DEPARTMENTS, RARITY_RANK, SHELVES, collectionById, collectionItems, collectionStatus, featuredCollections, itemAvailability, newArrivals, shopVisible, weeklyPicks, type Collection, type Department } from "@/lib/rewards/shop";
 import { upgradeAvatar, type AvatarConfig } from "@/lib/rewards/avatar";
-import { SPRING } from "@/lib/motion";
 import { openUi } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +26,7 @@ export function mannequin(base: AvatarConfig, items: ShopItem[]): AvatarConfig |
   // The line's best pieces on you: one per slot, rarest first.
   const look: AvatarConfig = { ...upgradeAvatar(base) };
   const ranked = [...parts].sort((x, y) => RARITY_RANK[rarityOfItem(y)] - RARITY_RANK[rarityOfItem(x)]);
-  for (const p of ["outfit", "hair", "hat", "glasses", "bg"] as const) {
+  for (const p of ["head", "face", "acc", "bg"] as const) {
     const pick = ranked.find((i) => i.part === p);
     if (pick) (look as Record<string, unknown>)[p] = pick.id;
   }
@@ -83,107 +81,70 @@ function Poster({ r, c, big, onOpen }: { r: R; c: Collection; big?: boolean; onO
   );
 }
 
-function Row({ title, line, children, action }: { title: string; line?: string; children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <section className="flex min-w-0 flex-col gap-2.5">
-      <div className="flex items-end justify-between gap-3 px-1">
-        <div className="min-w-0">
-          <h2 className="text-[20px] font-bold tracking-[-0.025em] text-foreground">{title}</h2>
-          {line && <p className="text-[13px] text-foreground-muted">{line}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-const Strip = ({ children }: { children: React.ReactNode }) => (
-  <div className="glass rw-card overflow-hidden p-2.5">
-    <ul className="sx-strip -m-2.5 flex snap-x scroll-px-2.5 gap-2.5 overflow-x-auto p-2.5 [scrollbar-width:none] [&>li]:w-[148px] [&>li]:shrink-0 [&>li]:snap-start">{children}</ul>
-  </div>
-);
 
+export const SHELF_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
+  head: UserRound, face: Smile, acc: Glasses, bg: Layers,
+  frame: Circle, banner: Flag, namestyle: PenLine, flame: Flame, title: ScrollText,
+  glow: Sun, effect: PartyPopper, sound: Mic, pet: Footprints,
+};
+export const GROUP: Record<Department, string> = { avatar: "Character", profile: "Profile", docket: "Docket", companion: "Companions" };
+export const sortPieces = (a: ShopItem, b: ShopItem) => Number(isEarned(a)) - Number(isEarned(b)) || RARITY_RANK[rarityOfItem(a)] - RARITY_RANK[rarityOfItem(b)] || a.price - b.price || a.name.localeCompare(b.name);
+
+/*
+ * The Shop is one catalog you scroll, with a sidebar that always knows where
+ * you are (like a game store's: Featured and New at the top, then every
+ * kind of piece). Tap a category to jump to it; the sidebar follows as you
+ * scroll. On a phone the sidebar becomes a bar that sticks under the top.
+ */
 export function ShopView({ r, onOpen, onCollection, browse }: { r: R; onOpen: (i: ShopItem) => void; onCollection: (id: string) => void; browse?: string | null }) {
   const day = today();
   const s = useItemState(r);
+  const [q, setQ] = useState("");
   const featured = useMemo(() => featuredCollections(day), [day, r.shopVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   const picks = useMemo(() => weeklyPicks(day), [day, r.shopVersion]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fresh = useMemo(() => newArrivals(day).filter((i) => !s.owns(i)).slice(0, 12), [day, r.state]); // eslint-disable-line react-hooks/exhaustive-deps
-  const wished = r.wishlist.map(itemById).filter((i): i is ShopItem => !!i && !s.owns(i));
-  // Customize's "Get more" opens a shelf here.
-  const asked = browse ? SHELVES.find((x) => x.id === browse) : undefined;
-  const [dept, setDept] = useState<Department>(asked?.dept ?? "avatar");
-  const browseRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (asked) browseRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [asked]);
-  const popular = useMemo(() => r.popular.map(itemById).filter((i): i is ShopItem => !!i && shopVisible(i) && i.price > 0 && availability(i, day).ok).slice(0, 10), [r.popular, day, r.shopVersion]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shelves = SHELVES.filter((x) => x.dept === dept && SHOP.some((i) => x.match(i) && shopVisible(i)));
-  const [shelfPick, setShelf] = useState<Record<string, string>>(asked ? { [asked.dept]: asked.id } : {});
-  const shelf = shelves.find((x) => x.id === shelfPick[dept]) ?? shelves[0];
-  const pieces = useMemo(() => {
-    if (!shelf) return [];
-    return SHOP.filter((i) => shelf.match(i) && shopVisible(i) && (s.owns(i) || itemAvailability(i, day).tag !== "gone"))
-      .sort((a, b) => Number(isEarned(a)) - Number(isEarned(b)) || RARITY_RANK[rarityOfItem(a)] - RARITY_RANK[rarityOfItem(b)] || a.price - b.price || a.name.localeCompare(b.name));
-  }, [shelf, day, r.state, r.shopVersion]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lines = [...CUSTOM_COLLECTIONS.filter((c) => c.kind === "core" && c.items.length), ...["campus", "nightowl", "daydream", "main"].map(collectionById).filter((c): c is Collection => !!c)];
+  const popular = useMemo(() => r.popular.map(itemById).filter((i): i is ShopItem => !!i && shopVisible(i) && i.price > 0 && availability(i, day).ok).slice(0, 12), [r.popular, day, r.shopVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  const needle = q.trim().toLowerCase();
+  const match = (i: ShopItem) => !needle || i.name.toLowerCase().includes(needle) || (i.desc ?? "").toLowerCase().includes(needle);
 
-  return (
-    <div className="flex flex-col gap-7">
-      {featured.length > 0 && (
-        <div className="grid gap-3 @min-[52rem]/rw:grid-cols-[1.6fr_1fr]">
-          <Poster r={r} c={featured[0]} big onOpen={() => onCollection(featured[0].id)} />
-          {featured.length > 1 && (
-            <div className="grid gap-3 @min-[36rem]/rw:grid-cols-2 @min-[52rem]/rw:grid-cols-1">
-              {featured.slice(1, 3).map((c) => <Poster key={c.id} r={r} c={c} onOpen={() => onCollection(c.id)} />)}
+  const sections = useMemo<Sec[]>(() => {
+    const out: Sec[] = [];
+    const grid = (items: ShopItem[]) => <Grid>{items.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}</Grid>;
+    if (!needle) {
+      out.push({
+        id: "featured", label: "Featured", icon: Star, group: "Discover", line: "What's live now, and this week's picks", count: featured.length,
+        body: (
+          <div className="flex flex-col gap-4">
+            {featured.length > 0 && (
+              <div className="grid gap-3 @min-[52rem]/rw:grid-cols-[1.5fr_1fr]">
+                <Poster r={r} c={featured[0]} big onOpen={() => onCollection(featured[0].id)} />
+                {featured.length > 1 && <div className="grid gap-3 @min-[36rem]/rw:grid-cols-2 @min-[52rem]/rw:grid-cols-1">{featured.slice(1, 3).map((c) => <Poster key={c.id} r={r} c={c} onOpen={() => onCollection(c.id)} />)}</div>}
+              </div>
+            )}
+            <div className="flex flex-col gap-2">
+              <p className="px-0.5 text-[13px] font-semibold text-foreground-muted">This week. New picks every Monday, same prices as always.</p>
+              {grid(picks)}
             </div>
-          )}
-        </div>
-      )}
-
-      <Row title="This week" line="Picked for everyone, new every Monday. Same prices as always.">
-        <Strip>{picks.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}</Strip>
-      </Row>
-
-      {popular.length >= 4 && (
-        <Row title="Popular" line="What students are getting most">
-          <Strip>{popular.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}</Strip>
-        </Row>
-      )}
-
-      {fresh.length > 0 && (
-        <Row title="Just in" line="New this month">
-          <Strip>{fresh.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}</Strip>
-        </Row>
-      )}
-
-      {wished.length > 0 && (
-        <Row title="Saved for later" line="Pieces you're saving up for">
-          <Strip>{wished.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}</Strip>
-        </Row>
-      )}
-
-      <Row title="Collections" line="Themed lines that look good together">
-        <div className="grid gap-3 @min-[36rem]/rw:grid-cols-2 @min-[64rem]/rw:grid-cols-4">
-          {lines.map((c) => <Poster key={c.id} r={r} c={c} onOpen={() => onCollection(c.id)} />)}
-        </div>
-      </Row>
-
-      <Row title="Browse everything">
-        <div ref={browseRef} className="flex scroll-mt-4 flex-col gap-3">
-          <SlidingSegment fill label="Department" value={dept} onChange={setDept} className="glass w-full p-1 @min-[44rem]/rw:max-w-[560px]" itemClassName="px-2 py-2 text-[14px]" options={DEPARTMENTS.map((d) => ({ value: d.id, label: d.label }))} />
-          {shelves.length > 1 && (
-            <div className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
-              {shelves.map((x) => (
-                <button key={x.id} type="button" aria-pressed={x === shelf} onClick={() => setShelf((m) => ({ ...m, [dept]: x.id }))} className={cn("relative isolate flex h-9 shrink-0 items-center rounded-full px-3.5 text-[14px] font-semibold transition-colors duration-200", x === shelf ? "text-accent" : "text-foreground-muted hover:text-foreground")}>
-                  {x === shelf && <motion.span layoutId="sx-shelf" transition={SPRING.snappy} className="absolute inset-0 -z-10 rounded-full bg-accent-soft" />}
-                  {x.label}
-                </button>
-              ))}
-            </div>
-          )}
-          {dept === "docket" && (
-            <button type="button" onClick={() => openUi("themes")} className="sx-theme-link flex items-center gap-3 rounded-[20px] p-3 text-left">
+          </div>
+        ),
+      });
+      const fresh = newArrivals(day).sort(sortPieces);
+      if (fresh.length) out.push({ id: "new", label: "New arrivals", unit: "pieces", icon: Sunrise, group: "Discover", line: "Added in the last three weeks", count: fresh.length, body: grid(fresh) });
+      const timed = SHOP.filter((i) => shopVisible(i) && (s.owns(i) || itemAvailability(i, day).tag === "limited" || itemAvailability(i, day).tag === "seasonal")).filter((i) => ["limited", "seasonal"].includes(itemAvailability(i, day).tag ?? "")).sort(sortPieces);
+      if (timed.length) out.push({ id: "limited", label: "Limited time", unit: "pieces", icon: Clock, group: "Discover", line: "Here for a while. Each one says when it leaves", count: timed.length, body: grid(timed) });
+      if (popular.length >= 4) out.push({ id: "popular", label: "Popular", unit: "pieces", icon: TrendingUp, group: "Discover", line: "What students are getting most", count: popular.length, body: grid(popular) });
+      const wished = r.wishlist.map(itemById).filter((i): i is ShopItem => !!i && !s.owns(i));
+      if (wished.length) out.push({ id: "saved", label: "Saved for later", unit: "pieces", icon: Bookmark, group: "Discover", line: "Pieces you're saving up for", count: wished.length, body: grid(wished) });
+    }
+    for (const shelf of SHELVES) {
+      const items = SHOP.filter((i) => shelf.match(i) && shopVisible(i) && match(i) && (s.owns(i) || itemAvailability(i, day).tag !== "gone")).sort(sortPieces);
+      if (!items.length) continue;
+      const dept = DEPARTMENTS.find((d) => d.id === shelf.dept)!;
+      out.push({ id: shelf.id, label: shelf.label, unit: "pieces", icon: SHELF_ICON[shelf.id] ?? LayoutGrid, group: GROUP[shelf.dept], line: shelf.dept === "companion" ? dept.line : undefined, count: items.length, body: grid(items) });
+      if (shelf.id === "sound" && !needle) {
+        out.push({
+          id: "themes", label: "Themes", icon: Palette, group: "Docket", count: 0,
+          body: (
+            <button type="button" onClick={() => openUi("themes")} className="sx-theme-link flex w-full items-center gap-3 rounded-[20px] p-3 text-left">
               <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-accent-soft text-accent"><Palette className="size-5" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold text-foreground">Themes are free</span>
@@ -191,14 +152,26 @@ export function ShopView({ r, onOpen, onCollection, browse }: { r: R; onOpen: (i
               </span>
               <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
             </button>
-          )}
-          <ul className="glass rw-card grid grid-cols-2 gap-2.5 p-2.5 @min-[30rem]/rw:grid-cols-3 @min-[44rem]/rw:grid-cols-4 @min-[60rem]/rw:grid-cols-5 @min-[76rem]/rw:grid-cols-6">
-            {pieces.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}
-          </ul>
-        </div>
-      </Row>
-      <p className="flex items-center justify-center gap-1.5 px-4 pb-2 text-center text-[12px] text-foreground-subtle"><Heart className="size-3.5" /> Everything here is cosmetic. Gems come from doing your work, and nothing is random.</p>
-    </div>
+          ),
+        });
+      }
+    }
+    if (!needle) {
+      const lines = [...CUSTOM_COLLECTIONS.filter((c) => c.kind === "core" && c.items.length), ...["campus", "nightowl", "daydream", "main"].map(collectionById).filter((c): c is Collection => !!c)];
+      out.push({ id: "collections", label: "Collections", icon: LayoutGrid, group: "Collections", line: "Themed lines that look good together", count: lines.length, body: <div className="grid gap-3 @min-[36rem]/rw:grid-cols-2 @min-[76rem]/rw:grid-cols-3">{lines.map((c) => <Poster key={c.id} r={r} c={c} onOpen={() => onCollection(c.id)} />)}</div> });
+    }
+    return out;
+  }, [needle, featured, picks, popular, day, r.state, r.shopVersion, r.wishlist]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <Catalog
+      label="Shop"
+      sections={sections}
+      q={q}
+      setQ={setQ}
+      browse={browse}
+      footer={<p className="glass rw-card flex items-center justify-center gap-1.5 px-4 py-3 text-center text-[12px] text-foreground-muted"><Heart className="size-3.5" /> Everything here is cosmetic. Gems come from doing your work, and nothing is random.</p>}
+    />
   );
 }
 

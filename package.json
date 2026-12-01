@@ -19,8 +19,8 @@
     "db:push:prod": "node prisma/build-production-schema.mjs && prisma db push --schema=prisma/schema.production.prisma"
   },
   "dependencies": {
-    "@dicebear/avataaars": "9.4.2",
     "@dicebear/core": "9.4.2",
+    "@dicebear/open-peeps": "9.4.2",
     "@prisma/adapter-better-sqlite3": "^7.9.1",
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.1",

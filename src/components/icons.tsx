@@ -391,6 +391,12 @@ import {
   CrownLinearIcon,
   CrownBoldIcon,
   CrownBoldDuotoneIcon,
+  GlassesLinearIcon,
+  GlassesBoldIcon,
+  GlassesBoldDuotoneIcon,
+  SmileCircleLinearIcon,
+  SmileCircleBoldIcon,
+  SmileCircleBoldDuotoneIcon,
 } from "@solar-icons/react";
 
 export type IconWeight = "linear" | "bold" | "duotone";
@@ -535,6 +541,8 @@ export const Sparkle = /* @__PURE__ */ icon(StarShineLinearIcon, StarShineBoldIc
 export const Sparkles = /* @__PURE__ */ icon(StarsLinearIcon, StarsBoldIcon, StarsBoldDuotoneIcon, "Sparkles");
 export const SquarePen = /* @__PURE__ */ icon(PenNewSquareLinearIcon, PenNewSquareBoldIcon, PenNewSquareBoldDuotoneIcon, "SquarePen");
 export const SquarePlus = /* @__PURE__ */ icon(AddSquareLinearIcon, AddSquareBoldIcon, AddSquareBoldDuotoneIcon, "SquarePlus");
+export const Glasses = /* @__PURE__ */ icon(GlassesLinearIcon, GlassesBoldIcon, GlassesBoldDuotoneIcon, "Glasses");
+export const Smile = /* @__PURE__ */ icon(SmileCircleLinearIcon, SmileCircleBoldIcon, SmileCircleBoldDuotoneIcon, "Smile");
 export const Crown = /* @__PURE__ */ icon(CrownLinearIcon, CrownBoldIcon, CrownBoldDuotoneIcon, "Crown");
 export const Star = /* @__PURE__ */ icon(StarLinearIcon, StarBoldIcon, StarBoldDuotoneIcon, "Star");
 export const StickyNote = /* @__PURE__ */ icon(NotebookMinimalisticLinearIcon, NotebookMinimalisticBoldIcon, NotebookMinimalisticBoldDuotoneIcon, "StickyNote");
