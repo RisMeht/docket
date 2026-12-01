@@ -37,7 +37,7 @@ export function characterSvg(a: AvatarConfig): string {
   const key = JSON.stringify(a);
   let svg = cache.get(key);
   if (!svg) {
-    svg = createAvatar(openPeeps, options(a)).toString();
+    svg = createAvatar(openPeeps, options(a)).toString().replace(' mask="url(#viewboxMask)"', "");
     if (cache.size > 400) cache.clear();
     cache.set(key, svg);
   }
@@ -52,10 +52,22 @@ export function withPiece(base: Partial<AvatarConfig> | null | undefined, part: 
 /** Faces and glasses read best close up; hair and hats need the whole head. */
 export const bustFor = (part: string) => part === "face" || part === "acc" || part === "beard";
 
-/** How each framing crops the drawing: the whole character, a little
- * closer (cards), or the face filling a circle (profile pictures, leagues,
- * friends, the top bar), zoomed in around the face. */
-const FRAME = { full: "scale(0.86) translateY(1%)", bust: "scale(1) translateX(-2%)", round: "scale(1.45)" } as const;
+/** How the full and card framings crop the drawing. */
+const FRAME = { full: "scale(0.86) translateY(1%)", bust: "scale(1) translateX(-2%)" } as const;
+
+/** Where each head sits in the 704-unit drawing: [x, y] of its middle and
+ * the radius of a circle that holds all of its hair, hat and face above the
+ * mouth, measured from the Open Peeps art. */
+const HEAD_FRAME: Record<string, [number, number, number]> = { afro: [376, 315, 260], bangs: [370, 339, 279], bangs2: [392, 336, 306], bantuKnots: [373, 313, 275], bear: [392, 323, 285], bun: [349, 280, 319], bun2: [328, 280, 334], buns: [374, 297, 284], cornrows: [360, 325, 273], cornrows2: [349, 323, 294], dreads1: [378, 315, 290], dreads2: [376, 304, 270], flatTop: [396, 334, 264], flatTopLong: [393, 310, 279], grayBun: [360, 314, 291], grayMedium: [368, 339, 252], grayShort: [389, 337, 253], hatBeanie: [361, 337, 258], hatHip: [385, 320, 315], hijab: [380, 330, 252], long: [370, 327, 323], longAfro: [372, 280, 376], longBangs: [353, 335, 310], longCurly: [376, 290, 391], medium1: [375, 340, 240], medium2: [352, 342, 313], medium3: [416, 341, 328], mediumBangs: [334, 335, 327], mediumBangs2: [339, 336, 288], mediumBangs3: [382, 318, 288], mediumStraight: [385, 332, 287], mohawk: [388, 305, 258], mohawk2: [392, 311, 262], noHair1: [392, 344, 236], noHair2: [392, 334, 244], noHair3: [360, 339, 256], pomp: [422, 311, 306], shaved1: [422, 314, 252], shaved2: [399, 304, 262], shaved3: [400, 296, 321], short1: [392, 342, 232], short2: [394, 344, 233], short3: [384, 345, 239], short4: [403, 319, 269], short5: [392, 339, 253], turban: [397, 312, 250], twists: [378, 312, 264], twists2: [368, 317, 292] };
+
+/** A circle (profile pictures, leagues, friends, the top bar) frames the
+ * head as large as it fits: centered on it, with the whole top and sides of
+ * the hair inside the ring, so nothing is cut off. */
+function roundFrame(head: string) {
+  const [cx, cy, r] = HEAD_FRAME[artValue(head)] ?? HEAD_FRAME.short3;
+  const s = Math.min((352 * 0.92) / r, 1.8);
+  return `translate(${(50 - (s * cx) / 7.04).toFixed(2)}%, ${(50 - (s * cy) / 7.04).toFixed(2)}%) scale(${s.toFixed(3)})`;
+}
 
 /** A whole character on its backdrop. `bust` frames a little tighter;
  * `round` crops to a circle (profile pictures). */
@@ -71,7 +83,7 @@ export function AvatarArt({ config, className, round = false, bust = false, plai
       style={plain ? undefined : { background: bd.image ? `url("${bd.image}") center / cover no-repeat, ${bd.from}` : `radial-gradient(120% 90% at 30% 15%, rgba(255,255,255,.55), transparent 55%), linear-gradient(160deg, ${bd.from}, ${bd.to})` }}
     >
       {!plain && bd.dots && <span aria-hidden className="sx-bd-dots absolute inset-0" style={{ ["--dot" as string]: bd.dots }} />}
-      <span aria-hidden className="absolute inset-0 [&>svg]:size-full" style={{ transform: round ? FRAME.round : bust ? FRAME.bust : FRAME.full, transformOrigin: round ? "54% 45%" : "50% 100%" }} dangerouslySetInnerHTML={{ __html: svg }} />
+      <span aria-hidden className={cn("absolute inset-0 [&>svg]:size-full", round && "[&>svg]:overflow-visible")} style={round ? { transform: roundFrame(a.head), transformOrigin: "0 0" } : { transform: bust ? FRAME.bust : FRAME.full, transformOrigin: "50% 100%" }} dangerouslySetInnerHTML={{ __html: svg }} />
     </span>
   );
 }
