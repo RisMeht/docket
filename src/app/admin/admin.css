@@ -83,31 +83,6 @@ html[data-admin][data-theme="dark"] {
   --lg-fill-thick: rgb(24 30 27 / .9);
   color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  html[data-admin]:not([data-theme="light"]) {
-    --accent: #5ccb93;
-    --accent-soft: color-mix(in srgb, #5ccb93 15%, transparent);
-    --accent-foreground: #06140d;
-    --ag-card: rgb(30 38 34 / .58);
-    --ag-card-hover: rgb(38 48 43 / .66);
-    --ag-chrome: rgb(20 26 23 / .62);
-    --ag-control: rgb(255 255 255 / .07);
-    --ag-well: rgb(255 255 255 / .05);
-    --ag-rim: rgb(255 255 255 / .14);
-    --ag-rim-soft: rgb(255 255 255 / .05);
-    --ag-hair: rgb(255 255 255 / .07);
-    --ag-shadow-1: 0 .5px 1px rgb(0 0 0 / .3), 0 2px 6px -3px rgb(0 0 0 / .3);
-    --ag-shadow-2: 0 1px 2px rgb(0 0 0 / .25), 0 14px 34px -18px rgb(0 0 0 / .55);
-    --ag-shadow-3: 0 1px 2px rgb(0 0 0 / .3), 0 22px 52px -22px rgb(0 0 0 / .7);
-    --ag-specular: radial-gradient(130% 90% at 0% 0%, rgb(255 255 255 / .06), transparent 55%);
-    --ag-ground: #0a0f0c;
-    --ag-glow-a: rgb(36 130 88 / .34);
-    --ag-glow-b: rgb(40 90 140 / .26);
-    --ag-glow-c: rgb(120 80 40 / .14);
-    --lg-fill-thick: rgb(24 30 27 / .9);
-    color-scheme: dark;
-  }
-}
 
 .admin-root { background: var(--ag-ground); color: var(--foreground); }
 
