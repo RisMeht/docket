@@ -4,11 +4,12 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
 import { applyAction, grantWeekly, readState, refundRetired } from "@/lib/rewards/server";
 import { holidayPreview } from "@/lib/holiday-preview";
-import { loadShop } from "@/lib/rewards/shop-config-server";
+import { loadShop, readPopular } from "@/lib/rewards/shop-config-server";
 import { publicShopConfig } from "@/lib/rewards/shop-config";
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
-const avatarShape = z.object({ skin: hex, hairColor: hex, outfitColor: hex, eyeColor: hex.nullish(), hair: z.string().max(40), face: z.string().max(40), outfit: z.string().max(40), hat: z.string().max(40).nullable(), glasses: z.string().max(40).nullish(), acc: z.string().max(40).nullable(), bg: z.string().max(40), eyes: z.string().max(40).nullish(), brows: z.string().max(40).nullish(), mouth: z.string().max(40).nullish(), shape: z.string().max(20).nullish() });
+const id = z.string().max(40);
+const avatarShape = z.object({ v: z.literal(2).optional(), skin: hex, hair: id, hairColor: hex, hat: id.nullable(), hatColor: hex, glasses: id.nullable(), glassesColor: hex, outfit: id, outfitColor: hex, eyes: id, brows: id, mouth: id, beard: id.nullable(), bg: id });
 const slot = z.enum(["icon", "frame", "effect", "title", "flame", "glow", "sound", "banner", "namestyle", "pet"]);
 const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start"), scene: z.string().max(40).nullish() }),
@@ -43,8 +44,8 @@ export async function GET() {
   try {
     const user = await requireUser();
     if (await shared()) return NextResponse.json({ state: null, shared: true });
-    const [stored, shop] = await Promise.all([readState(user.id), loadShop()]);
-    return NextResponse.json({ state: stored ? await grantWeekly(user.id, await refundRetired(user.id, stored)) : null, shared: false, shop: publicShopConfig(shop) });
+    const [stored, shop, popular] = await Promise.all([readState(user.id), loadShop(), readPopular()]);
+    return NextResponse.json({ state: stored ? await grantWeekly(user.id, await refundRetired(user.id, stored)) : null, shared: false, shop: publicShopConfig(shop), popular });
   } catch (err) {
     return handleApiError(err);
   }

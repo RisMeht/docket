@@ -1,7 +1,7 @@
 "use client";
-import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
+import { AvatarArt, bustFor, withPiece } from "@/components/rewards/avatar-art";
 import { Fluent, USEFUL_ART } from "@/components/rewards/fluent";
-import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
+import { upgradeAvatar } from "@/lib/rewards/avatar";
 
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { AvatarConfig } from "@/lib/rewards/avatar";
@@ -140,7 +140,7 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
     case "avatar": {
       // The piece on a plain avatar, so you see exactly what you'd wear.
       const part = item.part ?? "hat";
-      const config = { ...DEFAULT_AVATAR, ...(me.avatar ?? {}), [part]: item.id, ...(part === "hair" ? { hat: null } : {}) };
+      const config = withPiece(part === "hair" ? { ...upgradeAvatar(me.avatar), hat: null } : me.avatar, part, item.id);
       return <span className={cn("block overflow-hidden rounded-[22%]", z.avatar)}><AvatarArt config={config} bust={bustFor(part, item.id)} focus={part === "outfit" ? "body" : undefined} className="size-full" /></span>;
     }
     case "icon":

@@ -41,3 +41,27 @@ export async function saveShopConfig(next: unknown): Promise<ShopConfig> {
   applyShopConfig(value);
   return value;
 }
+
+/** The pieces most students own (for the Shop's Popular row). One read of
+ * the unlocked lists an hour per server, so the Shop never wakes the
+ * database on its own. */
+let popular: { at: number; ids: string[] } | null = null;
+export async function readPopular(): Promise<string[]> {
+  if (popular && Date.now() - popular.at < 3_600_000) return popular.ids;
+  const counts = new Map<string, number>();
+  try {
+    const rows = await prisma.$queryRawUnsafe<{ unlocked: string }[]>(`SELECT "unlocked" FROM "RewardState"`);
+    for (const r of rows) {
+      let ids: unknown = [];
+      try {
+        ids = JSON.parse(r.unlocked);
+      } catch {}
+      if (Array.isArray(ids)) for (const id of new Set(ids)) if (typeof id === "string") counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  } catch {
+    // No table yet.
+  }
+  const ids = [...counts].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([id]) => id);
+  popular = { at: Date.now(), ids };
+  return ids;
+}

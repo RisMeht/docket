@@ -1,81 +1,148 @@
 /*
  * Your Docket character (the pure parts, safe on the client, the server and
- * in tests). Docket draws its own characters (see components/rewards/
- * avatar-art.tsx): a head-and-shoulders figure with skin, eye color, hair
- * (with a color), an expression, an outfit (with a color), a hat, glasses,
- * one extra and a background. The basics are free; the rest are items
- * (kind "avatar", see AVATAR_ITEMS in catalog.ts), some earned by doing work
- * instead of bought. Stored in the rewards prefs JSON as `avatar` (no
- * schema change), with up to six saved looks in `looks`.
+ * in tests). Characters are drawn with Avataaars, a modular character system
+ * illustrated by Pablo Stanley (free for personal and commercial use, see
+ * avataaars.com), through DiceBear (components/rewards/avatar-art.tsx).
+ * Docket adds its own backdrops behind them.
+ *
+ * A character is a set of slots: hair (or a head covering), hat, glasses,
+ * outfit, eyes, brows, mouth, facial hair and a backdrop, plus colors for
+ * skin, hair, outfit, hat and glasses. Everything about who you are (skin,
+ * every hair texture, head coverings, brows, facial hair, colors) is free.
+ * Style pieces are Shop items (kind "avatar", see AVATAR_ITEMS in
+ * catalog.ts). Stored in the rewards prefs JSON as `avatar` (no schema
+ * change), with up to six saved outfits in `looks`.
  */
 
-export type AvatarPart = "hair" | "face" | "outfit" | "hat" | "glasses" | "acc" | "bg";
+export type AvatarPart = "hair" | "hat" | "glasses" | "outfit" | "eyes" | "brows" | "mouth" | "beard" | "bg";
+export const AVATAR_PARTS: AvatarPart[] = ["hair", "hat", "glasses", "outfit", "eyes", "brows", "mouth", "beard", "bg"];
+
 export type AvatarConfig = {
+  /** 2 = Avataaars. Anything older is upgraded on read (upgradeAvatar). */
+  v?: 2;
   skin: string;
-  hairColor: string;
   hair: string;
-  face: string;
+  hairColor: string;
+  hat: string | null;
+  hatColor: string;
+  glasses: string | null;
+  glassesColor: string;
   outfit: string;
   outfitColor: string;
-  hat: string | null;
-  acc: string | null;
+  eyes: string;
+  brows: string;
+  mouth: string;
+  beard: string | null;
   bg: string;
-  glasses?: string | null;
-  eyeColor?: string | null;
-  /** Fine-tuning from the earlier art. Kept so old saves still parse; not drawn. */
-  eyes?: string | null;
-  brows?: string | null;
-  mouth?: string | null;
 };
 
-/** Ten skin tones, light to deep. Older saves used the first eight values of
- * an earlier list; those stay valid (see SKIN_COMPAT). */
-export const SKINS = ["#fde4d0", "#f6d0b1", "#edbb93", "#dea279", "#c98b5e", "#b0714a", "#935a38", "#77452b", "#5c3421", "#432519"] as const;
-const SKIN_COMPAT = ["#ffe0c4", "#f2d3b1", "#ecad80", "#d08b5b", "#b06a3b", "#9e5622", "#763900", "#4f2b13"];
-export const HAIR_COLORS = ["#0e0e0e", "#3b2416", "#562306", "#6a4e35", "#796a45", "#ac6511", "#cb6820", "#b9a05f", "#e5d7a3", "#ab2a18", "#afafaf", "#dba3be", "#85c2c6", "#3eac2c", "#592454"] as const;
-export const EYE_COLORS = ["#3a2618", "#6b4423", "#4b6f93", "#3f7d5c", "#8a7a5a", "#5b4a82"] as const;
-export const OUTFIT_COLORS = ["#5b7cf0", "#ef4444", "#22c55e", "#f59e0b", "#8b5cf6", "#ec4899", "#0ea5e9", "#334155", "#f1f5f9", "#14b8a6", "#a16207", "#1e3a8a"] as const;
+/* ------------------------------------------------------------- colors */
 
-/** Free for everyone. Anything not listed here is an item id. */
+export const SKINS = ["#ffdbb4", "#f5c9a0", "#edb98a", "#e0a46e", "#d08b5b", "#ae5d29", "#8d4a2b", "#614335", "#4a2f25"] as const;
+export const HAIR_COLORS = ["#2c1b18", "#4a312c", "#724133", "#a55728", "#b58143", "#d6b370", "#ecdcbf", "#e8e1e1", "#c93305", "#f59797", "#7c5cf0", "#3f8fd8", "#2fa38f"] as const;
+export const OUTFIT_COLORS = ["#5199e4", "#25557c", "#65c9ff", "#3c4f5c", "#262e33", "#929598", "#e6e6e6", "#ffffff", "#a7ffc4", "#ffffb1", "#ffafb9", "#ff488e", "#ff5c5c", "#b38cf5"] as const;
+export const HAT_COLORS = OUTFIT_COLORS;
+export const GLASSES_COLORS = ["#262e33", "#3c4f5c", "#929598", "#e6e6e6", "#25557c", "#5199e4", "#ff5c5c", "#ff488e", "#ffdeb5"] as const;
+
+/* ---------------------------------------------------- free and labels */
+
+/** Free for everyone, by slot. Anything not here is a Shop item id. */
 export const FREE: Record<AvatarPart, string[]> = {
-  hair: ["short", "coils", "curlytop", "sideswoop", "waves", "long", "bob", "bun", "ponytail", "pigtails", "buzz", "bald"],
-  face: ["smile", "grin", "calm", "wink", "surprised", "cool"],
-  outfit: ["tee", "hoodie", "sweater"],
+  hair: ["shortFlat", "shortRound", "shortWaved", "shortCurly", "theCaesar", "theCaesarAndSidePart", "sides", "fro", "dreads01", "curly", "bob", "bun", "straight01", "straight02", "longButNotTooLong", "hijab", "turban", "bald"],
   hat: [],
-  glasses: [],
-  acc: [],
-  bg: ["sky", "mint", "peach", "lilac"],
+  glasses: ["prescription01", "prescription02", "round", "eyepatch"],
+  outfit: ["shirtCrewNeck", "shirtScoopNeck", "shirtVNeck", "hoodie"],
+  eyes: ["default", "happy", "wink", "squint", "side", "closed"],
+  brows: ["default", "defaultNatural", "flatNatural", "raisedExcited", "raisedExcitedNatural", "upDown", "upDownNatural", "sadConcerned", "sadConcernedNatural", "frownNatural", "angry", "angryNatural", "unibrowNatural"],
+  mouth: ["smile", "default", "twinkle", "serious", "concerned"],
+  beard: ["beardLight", "beardMedium", "beardMajestic", "moustacheFancy", "moustacheMagnum"],
+  bg: ["sky", "mint", "peach", "lilac", "cloud"],
 };
+/** Slots you can leave empty. */
+export const OPTIONAL: Partial<Record<AvatarPart, true>> = { hat: true, glasses: true, beard: true };
 
-export const PART_LABEL: Record<AvatarPart, string> = { hair: "Hair", face: "Face", outfit: "Outfit", hat: "Hats", glasses: "Glasses", acc: "Extras", bg: "Background" };
+export const PART_LABEL: Record<AvatarPart, string> = { hair: "Hair", hat: "Hats", glasses: "Glasses", outfit: "Outfits", eyes: "Eyes", brows: "Brows", mouth: "Mouths", beard: "Facial hair", bg: "Backdrops" };
+
 export const FREE_LABEL: Record<string, string> = {
-  short: "Short crop", coils: "Coils", curlytop: "Curly top", sideswoop: "Side swoop", waves: "Soft waves", long: "Long with bangs", bob: "Bob", bun: "Half-up bun", ponytail: "Ponytail", pigtails: "Low pigtails", buzz: "Buzz", bald: "Bald",
-  smile: "Smile", grin: "Grin", calm: "Calm", wink: "Wink", surprised: "Wow", cool: "Cool",
-  tee: "Tee", hoodie: "Hoodie", sweater: "Crewneck",
-  sky: "Sky", mint: "Mint", peach: "Peach", lilac: "Lilac",
+  shortFlat: "Short and flat", shortRound: "Short and round", shortWaved: "Short waves", shortCurly: "Short curls", theCaesar: "Caesar", theCaesarAndSidePart: "Side part",
+  sides: "Shaved top", fro: "Afro", dreads01: "Short locs", curly: "Curls", bob: "Bob", bun: "Top bun", straight01: "Long and straight", straight02: "Long, tucked",
+  longButNotTooLong: "Shoulder length", hijab: "Hijab", turban: "Turban", bald: "Bald",
+  prescription01: "Half rims", prescription02: "Classic frames", round: "Round frames", eyepatch: "Eye patch",
+  shirtCrewNeck: "Crew neck tee", shirtScoopNeck: "Scoop neck tee", shirtVNeck: "V-neck tee", hoodie: "Hoodie",
+  default: "Bright", happy: "Happy", wink: "Wink", squint: "Squint", side: "Side glance", closed: "Calm",
+  defaultNatural: "Soft", flatNatural: "Flat", raisedExcited: "Excited", raisedExcitedNatural: "Excited, soft", upDown: "Skeptical", upDownNatural: "Skeptical, soft",
+  sadConcerned: "Worried", sadConcernedNatural: "Worried, soft", frownNatural: "Thinking", angry: "Determined", angryNatural: "Determined, soft", unibrowNatural: "Unibrow",
+  smile: "Big smile", twinkle: "Grin", serious: "Serious", concerned: "Uh oh",
+  beardLight: "Stubble", beardMedium: "Short beard", beardMajestic: "Full beard", moustacheFancy: "Curled moustache", moustacheMagnum: "Moustache",
+  sky: "Sky", mint: "Mint", peach: "Peach", lilac: "Lilac", cloud: "Cloud",
+};
+/** The label a brow or eye shows when it's shared with another slot. */
+export const BROW_DEFAULT_LABEL = "Classic";
+
+export const DEFAULT_AVATAR: AvatarConfig = {
+  v: 2, skin: SKINS[2], hair: "shortWaved", hairColor: HAIR_COLORS[1], hat: null, hatColor: OUTFIT_COLORS[12], glasses: null, glassesColor: GLASSES_COLORS[0],
+  outfit: "hoodie", outfitColor: OUTFIT_COLORS[0], eyes: "happy", brows: "defaultNatural", mouth: "smile", beard: null, bg: "sky",
 };
 
-export const DEFAULT_AVATAR: AvatarConfig = { skin: SKINS[1], hairColor: HAIR_COLORS[3], hair: "short", face: "smile", outfit: "hoodie", outfitColor: OUTFIT_COLORS[0], hat: null, acc: null, bg: "sky", glasses: null, eyeColor: EYE_COLORS[0] };
+/* ---------------------------------------------------------- backdrops */
 
-/** Admin-made avatar backdrops (two colors each), filled in by shop-config. */
+export type Backdrop = { from: string; to: string; dots?: string; dark?: boolean };
+/** Docket's backdrops: a soft gradient, and for some a quiet pattern. */
+export const BACKDROPS: Record<string, Backdrop> = {
+  sky: { from: "#e3eeff", to: "#bcd3ff" },
+  mint: { from: "#e1f8ef", to: "#b4ead5" },
+  peach: { from: "#fff0e4", to: "#ffd1b8" },
+  lilac: { from: "#f0e9ff", to: "#d6c6ff" },
+  cloud: { from: "#f5f6f8", to: "#dfe3ea" },
+  "aa-bg-sunset": { from: "#ffd59e", to: "#ff8aa6" },
+  "aa-bg-lagoon": { from: "#9ff0e6", to: "#4fa6f0" },
+  "aa-bg-bloom": { from: "#ffe1f0", to: "#f7a8d8", dots: "#ffffff" },
+  "aa-bg-citrus": { from: "#fff7a8", to: "#ffc46b" },
+  "aa-bg-dusk": { from: "#a28cff", to: "#ff9ec7" },
+  "aa-bg-midnight": { from: "#2b3170", to: "#0f1430", dots: "#c9d3ff", dark: true },
+  "aa-bg-aurora": { from: "#1b4b5a", to: "#5b2a86", dots: "#9ff7d4", dark: true },
+  "aa-bg-gold": { from: "#ffe7a3", to: "#d9982b", dots: "#fff6d8" },
+  "aa-bg-spotlight": { from: "#3a2f63", to: "#151022", dots: "#ffd98a", dark: true },
+  "aa-bg-halo": { from: "#fffdf2", to: "#ffe9a8", dots: "#ffffff" },
+  "aa-bg-snow": { from: "#e8f3ff", to: "#a9c8f0", dots: "#ffffff" },
+  "aa-bg-confetti": { from: "#2a2550", to: "#11102a", dots: "#ffd166", dark: true },
+  "aa-bg-lab": { from: "#d9fbf4", to: "#7fd8c6", dots: "#ffffff" },
+  "aa-bg-studio": { from: "#ffe4f1", to: "#f59ac4", dots: "#ffffff" },
+  "aa-bg-graph": { from: "#eef0ff", to: "#a9b2f5", dots: "#ffffff" },
+  "aa-bg-library": { from: "#fff3dc", to: "#f0c27a", dots: "#ffffff" },
+  "aa-bg-field": { from: "#e4f9d9", to: "#8fd47a", dots: "#ffffff" },
+};
+/** Admin-made backdrops (two colors each), filled in by shop-config. */
 export const CUSTOM_BACKDROPS: Record<string, [string, string]> = {};
+export function backdropOf(id: string): Backdrop {
+  const c = CUSTOM_BACKDROPS[id];
+  if (c) return { from: c[0], to: c[1] };
+  return BACKDROPS[id] ?? BACKDROPS.sky;
+}
 
-/** Item ids map to a drawing by dropping the "av-" prefix. */
-export const artId = (id: string) => id.replace(/^av-/, "");
+/* ------------------------------------------------- item id -> drawing */
 
-/** Pieces that were extras before glasses got their own slot. */
-export const GLASSES_IDS = new Set(["av-acc-roundglasses", "av-acc-sunglasses", "av-acc-wayfarers", "av-acc-prescription", "av-acc-kurt", "av-acc-goggles", "av-acc-starshades", "av-acc-heartshades"]);
-
-/** Hair from the earlier art that the new art retired, and the free style a
- * saved avatar switches to (the gems for it went back, see RETIRED_AVATAR). */
-export const HAIR_FALLBACK: Record<string, string> = {
-  "av-hair-frizzle": "curlytop", "av-hair-shortcurly": "curlytop", "av-hair-shortround": "short", "av-hair-bighair": "long", "av-hair-twists": "pigtails",
-  "av-hair-shortlocs": "bun", "av-hair-sleek": "bob", "av-hair-shoulder": "bob", "av-hair-blunt": "bob", "av-hair-swoop": "sideswoop", "av-hair-choppy": "short",
-  "av-hair-tousled": "short", "av-hair-flowerbangs": "long", "av-hair-sidebob": "bob", "av-hair-meadow": "long", "av-hair-fluffybob": "bob", "av-hair-swept": "short",
-  "av-hair-twinbuns": "pigtails", "av-hair-sidepart": "short",
+/** What a Shop piece draws: the Avataaars value for its slot (and, for
+ * graphic tees, the graphic). Backdrops draw by id. */
+export const ITEM_ART: Record<string, { value: string; graphic?: string }> = {};
+const art = (ids: Record<string, string | [string, string]>) => {
+  for (const [id, v] of Object.entries(ids)) ITEM_ART[id] = Array.isArray(v) ? { value: v[0], graphic: v[1] } : { value: v };
 };
+art({
+  "aa-hair-bighair": "bigHair", "aa-hair-curvy": "curvy", "aa-hair-dreads": "dreads", "aa-hair-twists": "dreads02", "aa-hair-frida": "frida", "aa-hair-froband": "froBand",
+  "aa-hair-sharpbob": "miaWallace", "aa-hair-shaggy": "shaggy", "aa-hair-mullet": "shaggyMullet", "aa-hair-sweep": "shavedSides", "aa-hair-strand": "straightAndStrand", "aa-hair-frizzle": "frizzle",
+  "aa-hat-fedora": "hat", "aa-hat-earflap": "winterHat1", "aa-hat-pombeanie": "winterHat02", "aa-hat-santa": "winterHat03", "aa-hat-catbeanie": "winterHat04",
+  "aa-glasses-bigframes": "kurt", "aa-glasses-aviators": "sunglasses", "aa-glasses-wayfarers": "wayfarers",
+  "aa-fit-collar": "collarAndSweater", "aa-fit-blazer": "blazerAndShirt", "aa-fit-blazersweater": "blazerAndSweater", "aa-fit-overalls": "overall",
+  "aa-tee-pizza": ["graphicShirt", "pizza"], "aa-tee-bear": ["graphicShirt", "bear"], "aa-tee-deer": ["graphicShirt", "deer"], "aa-tee-diamond": ["graphicShirt", "diamond"],
+  "aa-tee-hola": ["graphicShirt", "hola"], "aa-tee-bat": ["graphicShirt", "bat"], "aa-tee-skull": ["graphicShirt", "skull"], "aa-tee-skullline": ["graphicShirt", "skullOutline"],
+  "aa-eyes-hearts": "hearts", "aa-eyes-wow": "surprised", "aa-eyes-wacky": "winkWacky", "aa-eyes-roll": "eyeRoll",
+  "aa-mouth-tongue": "tongue", "aa-mouth-snack": "eating", "aa-mouth-disbelief": "disbelief", "aa-mouth-grimace": "grimace", "aa-mouth-gasp": "screamOpen",
+});
+/** The drawing value of a slot (a free name, or a Shop piece's art). */
+export const artValue = (id: string) => ITEM_ART[id]?.value ?? id;
 
-/* -------------------------------------------------- class collections */
+/* ------------------------------------------------- class collections */
 
 export type Subject = "science" | "art" | "math" | "english" | "sports";
 export const SUBJECTS: Record<Subject, { name: string; color: string; words: RegExp }> = {
@@ -101,53 +168,97 @@ export function subjectCounts(items: { course: string | null | undefined; done: 
   return out;
 }
 
+/* ---------------------------------------------------------- upgrading */
+
+const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) || 0);
+/** The closest color in a palette (older saves used other palettes). */
+export function nearest(hex: unknown, list: readonly string[], fallback: string): string {
+  if (typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) return fallback;
+  const h = hex.toLowerCase();
+  if (list.includes(h)) return h;
+  const [r, g, b] = rgb(h);
+  let best = fallback;
+  let d = Infinity;
+  for (const c of list) {
+    const [x, y, z] = rgb(c);
+    const e = (r - x) ** 2 + (g - y) ** 2 + (b - z) ** 2;
+    if (e < d) [d, best] = [e, c];
+  }
+  return best;
+}
+
+/** Hairstyles from the earlier characters, as the closest free style. */
+const OLD_HAIR: Record<string, string> = {
+  short: "shortFlat", coils: "fro", curlytop: "shortCurly", sideswoop: "shortWaved", waves: "shortWaved", long: "straight01", bob: "bob", bun: "bun",
+  ponytail: "longButNotTooLong", pigtails: "straight02", buzz: "theCaesar", bald: "bald",
+  "av-hair-afro": "fro", "av-hair-curly": "curly", "av-hair-wavy": "longButNotTooLong", "av-hair-locs": "straight01", "av-hair-braids": "straight02", "av-hair-boxbraids": "dreads01",
+  "av-hair-dreadlocs": "dreads01", "av-hair-spacebuns": "bun", "av-hair-messybun": "bun", "av-hair-highpony": "longButNotTooLong", "av-hair-curtain": "longButNotTooLong",
+  "av-hair-pixie": "shortWaved", "av-hair-undercut": "theCaesarAndSidePart", "av-hair-spiky": "shortFlat", "av-hair-mohawk": "sides", "av-hair-topknot": "bun", "av-hair-flower": "straight01",
+  "av-hair-frizzle": "shortCurly", "av-hair-shortcurly": "shortCurly", "av-hair-shortround": "shortRound", "av-hair-bighair": "straight01", "av-hair-twists": "dreads01",
+  "av-hair-shortlocs": "dreads01", "av-hair-sleek": "bob", "av-hair-shoulder": "longButNotTooLong", "av-hair-blunt": "bob", "av-hair-swoop": "shortWaved", "av-hair-choppy": "shortFlat",
+  "av-hair-tousled": "shortWaved", "av-hair-flowerbangs": "straight01", "av-hair-sidebob": "bob", "av-hair-meadow": "straight01", "av-hair-fluffybob": "bob", "av-hair-swept": "shortWaved",
+  "av-hair-twinbuns": "bun", "av-hair-sidepart": "theCaesarAndSidePart",
+};
+const OLD_GLASSES: Record<string, string> = { "av-acc-roundglasses": "round", "av-acc-prescription": "prescription01", "av-acc-wayfarers": "prescription02", "av-acc-kurt": "round" };
+const OLD_EYES: Record<string, string> = { wink: "wink", calm: "closed", surprised: "default", grin: "happy" };
+const OLD_MOUTH: Record<string, string> = { grin: "twinkle", calm: "serious", surprised: "concerned" };
+
+/** Any saved avatar, read the current way. Older characters (before
+ * Avataaars) keep their skin, hair color, outfit color and the closest free
+ * hairstyle; Shop pieces from them were refunded (RETIRED_AVATAR). */
+export function upgradeAvatar(raw: Record<string, unknown> | Partial<AvatarConfig> | null | undefined): AvatarConfig {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  if (r.v === 2) return { ...DEFAULT_AVATAR, ...(r as Partial<AvatarConfig>), v: 2 };
+  if (!raw) return { ...DEFAULT_AVATAR };
+  const s = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : "");
+  const face = s("face");
+  const glasses = OLD_GLASSES[s("glasses")] ?? OLD_GLASSES[s("acc")] ?? null;
+  return {
+    ...DEFAULT_AVATAR,
+    skin: nearest(r.skin, SKINS, DEFAULT_AVATAR.skin),
+    hairColor: nearest(r.hairColor, HAIR_COLORS, DEFAULT_AVATAR.hairColor),
+    outfitColor: nearest(r.outfitColor, OUTFIT_COLORS, DEFAULT_AVATAR.outfitColor),
+    hair: OLD_HAIR[s("hair")] ?? DEFAULT_AVATAR.hair,
+    outfit: s("outfit") === "tee" ? "shirtCrewNeck" : s("outfit") === "sweater" ? "shirtCrewNeck" : "hoodie",
+    glasses,
+    eyes: OLD_EYES[face] ?? DEFAULT_AVATAR.eyes,
+    mouth: OLD_MOUTH[face] ?? DEFAULT_AVATAR.mouth,
+    beard: s("acc") === "av-acc-moustache" ? "moustacheFancy" : null,
+    bg: FREE.bg.includes(s("bg")) ? s("bg") : DEFAULT_AVATAR.bg,
+  };
+}
+
 /* ----------------------------------------------------------- checking */
 
 type Owned = (id: string) => boolean;
+const COLOR_KEYS = { skin: SKINS, hairColor: HAIR_COLORS, outfitColor: OUTFIT_COLORS, hatColor: HAT_COLORS, glassesColor: GLASSES_COLORS } as const;
 
-/** An older save, read the new way: glasses that were extras move to their
- * own slot, retired hair becomes its nearest free style, and the earlier
- * skin tones map onto the new ones. */
-export function upgradeAvatar(raw: Partial<AvatarConfig> | null | undefined): AvatarConfig {
-  const a = { ...DEFAULT_AVATAR, ...(raw ?? {}) };
-  if (a.acc && GLASSES_IDS.has(a.acc) && !raw?.glasses) {
-    a.glasses = a.acc;
-    a.acc = null;
-  }
-  if (HAIR_FALLBACK[a.hair]) a.hair = HAIR_FALLBACK[a.hair];
-  const old = SKIN_COMPAT.indexOf(a.skin);
-  if (old >= 0) a.skin = SKINS[Math.min(SKINS.length - 1, Math.round((old * (SKINS.length - 1)) / (SKIN_COMPAT.length - 1)))];
-  return a;
+/** Is this a value the slot can hold (free, or a piece for that slot)? */
+export function fitsSlot(part: AvatarPart, v: string, itemPart?: (id: string) => AvatarPart | undefined): boolean {
+  return FREE[part].includes(v) || itemPart?.(v) === part || (part === "bg" && !!CUSTOM_BACKDROPS[v]);
 }
 
-/** The avatar with anything they don't own swapped back to a free part. */
-export function sanitizeAvatar(raw: Partial<AvatarConfig> | null | undefined, owns: Owned): AvatarConfig {
+/** The avatar with anything they don't own (or that doesn't fit) swapped
+ * back to a free choice. `itemPart` says which slot a Shop piece is for. */
+export function sanitizeAvatar(raw: Partial<AvatarConfig> | null | undefined, owns: Owned, itemPart?: (id: string) => AvatarPart | undefined): AvatarConfig {
   const a = upgradeAvatar(raw);
-  const ok = (part: AvatarPart, v: string | null | undefined) => v == null || FREE[part].includes(v) || owns(v);
-  const pick = (v: unknown, list: readonly string[], fallback: string) => (typeof v === "string" && list.includes(v) ? v : fallback);
-  return {
-    skin: pick(a.skin, SKINS, DEFAULT_AVATAR.skin),
-    hairColor: pick(a.hairColor, HAIR_COLORS, DEFAULT_AVATAR.hairColor),
-    eyeColor: pick(a.eyeColor, EYE_COLORS, EYE_COLORS[0]),
-    outfitColor: pick(a.outfitColor, OUTFIT_COLORS, DEFAULT_AVATAR.outfitColor),
-    hair: ok("hair", a.hair) ? a.hair : DEFAULT_AVATAR.hair,
-    face: ok("face", a.face) ? a.face : DEFAULT_AVATAR.face,
-    outfit: ok("outfit", a.outfit) ? a.outfit : DEFAULT_AVATAR.outfit,
-    hat: ok("hat", a.hat) ? a.hat : null,
-    glasses: ok("glasses", a.glasses) ? (a.glasses ?? null) : null,
-    acc: ok("acc", a.acc) ? a.acc : null,
-    bg: ok("bg", a.bg) ? a.bg : DEFAULT_AVATAR.bg,
-  };
-}
-/** Did they put on anything they don't own? (The server refuses it.) */
-export function unownedParts(raw: Partial<AvatarConfig>, owns: Owned): string[] {
-  const a = upgradeAvatar(raw);
-  const out: string[] = [];
-  for (const part of ["hair", "face", "outfit", "hat", "glasses", "acc", "bg"] as AvatarPart[]) {
-    const v = a[part as keyof AvatarConfig] as string | null | undefined;
-    if (v && !FREE[part].includes(v) && !owns(v)) out.push(v);
+  const out = { ...DEFAULT_AVATAR };
+  for (const [k, list] of Object.entries(COLOR_KEYS)) (out as Record<string, unknown>)[k] = nearest(a[k as keyof AvatarConfig], list, DEFAULT_AVATAR[k as keyof AvatarConfig] as string);
+  for (const part of AVATAR_PARTS) {
+    const v = a[part];
+    if (v == null) {
+      if (OPTIONAL[part]) (out as Record<string, unknown>)[part] = null;
+      continue;
+    }
+    const ok = fitsSlot(part, v, itemPart) && (FREE[part].includes(v) || owns(v));
+    (out as Record<string, unknown>)[part] = ok ? v : OPTIONAL[part] ? null : DEFAULT_AVATAR[part];
   }
   return out;
+}
+/** Pieces they put on but don't own (the server refuses the save). */
+export function unownedParts(raw: Partial<AvatarConfig>, owns: Owned): string[] {
+  const a = upgradeAvatar(raw);
+  return AVATAR_PARTS.map((p) => a[p]).filter((v): v is string => !!v && !Object.values(FREE).some((l) => l.includes(v)) && !owns(v));
 }
 
 /* --------------------------------------------------------- saved looks */
@@ -181,4 +292,19 @@ export function subjectCountsSince(items: { course: string | null | undefined; d
 export function shownAvatar(prefs: { avatar?: Partial<AvatarConfig> | null; avatarPic?: boolean } | null | undefined): AvatarConfig | null {
   if (!prefs?.avatar || prefs.avatarPic === false) return null;
   return upgradeAvatar(prefs.avatar);
+}
+
+/** A random outfit from what you can wear (Wayground's Random Shuffle). */
+export function shuffleAvatar(base: AvatarConfig, options: Record<AvatarPart, string[]>, rand = Math.random): AvatarConfig {
+  const pick = <T,>(l: readonly T[]) => l[Math.floor(rand() * l.length)];
+  const next = { ...base };
+  // Who you are stays; what you wear changes.
+  for (const part of ["outfit", "hat", "glasses", "eyes", "mouth", "bg"] as AvatarPart[]) {
+    const l = options[part];
+    const chance = part === "hat" ? 0.35 : part === "glasses" ? 0.3 : 1;
+    (next as Record<string, unknown>)[part] = OPTIONAL[part] && (rand() > chance || !l.length) ? null : l.length ? pick(l) : base[part];
+  }
+  next.outfitColor = pick(OUTFIT_COLORS);
+  next.hatColor = pick(HAT_COLORS);
+  return next;
 }
