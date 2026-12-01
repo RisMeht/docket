@@ -234,6 +234,10 @@ export function useRewards() {
     maxFreezes: maxFreezesFor(state?.unlocked ?? []),
     /** Normal purchases expose success so previews only equip after acceptance. */
     purchase: (id: string, name: string) => run({ type: "buy", id }, `${name} is yours`),
+    /** When a piece was bought (null for older purchases), for its sell-back price. */
+    boughtAt: (id: string) => state?.prefs.bought?.[id] ?? null,
+    /** Sells a piece back for part of its price (lib/rewards/sell.ts). */
+    sell: (id: string, name: string, gems: number) => run({ type: "sell", id }, `Sold ${name} for ${gems.toLocaleString()} gems`),
     buy: async (id: string, name: string) => {
       const ok = await run({ type: "buy", id }, id === "mystery" ? undefined : `${name} is yours`);
       const prize = ok && id === "mystery" ? lastPrize : null;

@@ -3,11 +3,11 @@
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Bug, Lightbulb, MessageSquare, Reply, Search, Star, Trash2, AlertTriangle, Smartphone, ExternalLink } from "@/components/icons";
+import { Bug, Lightbulb, MessageSquare, Reply, Search, Star, Trash2, AlertTriangle, Smartphone, ExternalLink, Heart, Copy } from "@/components/icons";
 import { Card, Chip, Empty, Kpi, Segmented, timeAgo } from "@/components/admin/ui";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { AREAS, AREA_LABELS, SEVERITY_LABELS, STATUSES, deviceLine, isClosed, type Area, type DeviceInfo, type FeedbackKind, type FeedbackStatus, type Severity } from "@/lib/feedback";
+import { AREAS, AREA_LABELS, SEVERITY_LABELS, STATUSES, deviceLine, isClosed, sortFeedback, wishTone, type FeedbackTone, type Area, type DeviceInfo, type FeedbackKind, type FeedbackStatus, type Severity } from "@/lib/feedback";
 
 /*
  * Feedback, for the owner: one inbox of bug reports, ideas and notes with
@@ -71,6 +71,14 @@ export function FeedbackSection({ openUser, go }: { openUser?: (id: string) => v
             <Star className="size-3.5" /> Send a rating check-in
           </button>
         )}
+        <button
+          onClick={() => void copyAll(reports, rv)}
+          disabled={!data || !rv}
+          className={cn("admin-field flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-foreground disabled:opacity-50", !go && "ml-auto")}
+          title="Copies every report and rating as plain text, sorted into likes, wants and problems"
+        >
+          <Copy className="size-3.5" /> Copy all
+        </button>
       </div>
 
       {view === "inbox" ? <Inbox reports={reports} loading={!data} openUser={openUser} /> : <ReviewsCard />}
@@ -197,7 +205,7 @@ function ReportRow({ r, patch, remove, openUser }: { r: Report; patch: (r: Repor
             <Chip>{AREA_LABELS[r.area]}</Chip>
             {r.guide && <Chip tone="accent">{r.guide === "og" ? "OG Guide" : "Guide"}</Chip>}
           </div>
-          <p className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-relaxed text-foreground">{r.message}</p>
+          <Parts text={r.message} fallback={r.kind === "idea" ? "want" : r.kind === "bug" ? "problem" : "note"} className="mt-2" />
           {r.expected && (
             <p className="mt-1.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground-muted">
               <span className="font-semibold text-foreground-muted">{r.kind === "bug" ? "Expected: " : "Why: "}</span>
@@ -277,7 +285,7 @@ export function ReviewsCard() {
   if (data.count === 0) return <Empty>No ratings yet. Send a rating check-in from Broadcasts and the answers land here.</Empty>;
   const list = data.reviews.filter((r) => filter == null || r.stars === filter);
   const top = Math.max(1, ...data.spread);
-  const wishes = data.reviews.filter((r) => r.wish);
+  const wishes = data.reviews.filter((r) => r.wish && wishTone(r.wish) === "want");
   return (
     <div className="flex flex-col gap-4">
       <Card title="Ratings" action={<span className="text-[12px] text-foreground-subtle">{data.count} {data.count === 1 ? "answer" : "answers"}</span>}>
@@ -333,12 +341,14 @@ export function ReviewsCard() {
                 <span className="truncate text-[13px] font-semibold text-foreground">{r.name}</span>
                 <span className="ml-auto shrink-0 text-[11px] text-foreground-subtle">{timeAgo(r.createdAt)}</span>
               </div>
-              {r.wish && (
-                <p className="flex items-start gap-1.5 text-[13px] text-foreground">
-                  <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-amber-500" /> {r.wish}
-                </p>
+              {(r.comment || r.wish) ? (
+                <div className="flex flex-col gap-1.5">
+                  {r.comment && <Parts text={r.comment} fallback={r.stars >= 4 ? "like" : "note"} />}
+                  {r.wish && <Part tone={wishTone(r.wish)} text={r.wish} />}
+                </div>
+              ) : (
+                <p className="text-[12px] italic text-foreground-subtle">No comment</p>
               )}
-              {r.comment ? <p className="whitespace-pre-line break-words text-[13px] leading-relaxed text-foreground-muted">{r.comment}</p> : !r.wish && <p className="text-[12px] italic text-foreground-subtle">No comment</p>}
             </li>
           ))}
           {list.length === 0 && <li className="py-3 text-[13px] text-foreground-muted">No {filter}-star answers yet.</li>}
@@ -356,4 +366,66 @@ function Stars({ n }: { n: number }) {
       ))}
     </span>
   );
+}
+
+const TONES: Record<FeedbackTone, { label: string; Icon: typeof Heart; cls: string } | null> = {
+  like: { label: "Likes", Icon: Heart, cls: "bg-success/12 text-success" },
+  want: { label: "Wants", Icon: Lightbulb, cls: "bg-amber-500/15 text-amber-600 dark:text-amber-300" },
+  problem: { label: "Problem", Icon: Bug, cls: "bg-danger/12 text-danger" },
+  note: null,
+};
+
+/** One note, split into what the student likes, wants and finds broken,
+ * each with its own label so praise never reads as a request. */
+function Parts({ text, fallback, className }: { text: string; fallback: FeedbackTone; className?: string }) {
+  const parts = sortFeedback(text, fallback);
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      {parts.map((p, i) => (
+        <Part key={i} tone={p.tone} text={p.text} />
+      ))}
+    </div>
+  );
+}
+
+function Part({ tone, text }: { tone: FeedbackTone; text: string }) {
+  const t = TONES[tone];
+  return (
+    <p className="flex items-start gap-2 text-[14px] leading-relaxed text-foreground">
+      {t ? (
+        <span className={cn("mt-[3px] flex h-[18px] w-[80px] shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-semibold", t.cls)}>
+          <t.Icon className="size-3" /> {t.label}
+        </span>
+      ) : (
+        <span className="mt-[3px] flex h-[18px] w-[80px] shrink-0 items-center rounded-full bg-overlay-hover px-2 text-[11px] font-semibold text-foreground-muted">Note</span>
+      )}
+      <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{text}</span>
+    </p>
+  );
+}
+
+const TAG: Record<FeedbackTone, string> = { like: "LIKES", want: "WANTS", problem: "PROBLEM", note: "NOTE" };
+
+/** Everything as plain text, for pasting into a planning chat. */
+async function copyAll(reports: Report[], rv: ReviewsData | undefined) {
+  const lines: string[] = [];
+  for (const r of reports) {
+    lines.push(`## ${r.kind.toUpperCase()} · ${ADMIN_STATUS[r.status]} · ${AREA_LABELS[r.area]} · ${r.createdAt.slice(0, 10)} · from ${r.name}`);
+    for (const p of sortFeedback(r.message, r.kind === "idea" ? "want" : r.kind === "bug" ? "problem" : "note")) lines.push(`${TAG[p.tone]}: ${p.text}`);
+    if (r.expected) lines.push(`${r.kind === "bug" ? "EXPECTED" : "WHY"}: ${r.expected}`);
+    if (r.reply) lines.push(`REPLIED: ${r.reply}`);
+    lines.push("");
+  }
+  for (const r of rv?.reviews ?? []) {
+    lines.push(`## RATING ${r.stars}/5 · ${r.createdAt.slice(0, 10)} · from ${r.name}`);
+    for (const p of sortFeedback(r.comment, r.stars >= 4 ? "like" : "note")) lines.push(`${TAG[p.tone]}: ${p.text}`);
+    if (r.wish) lines.push(`${TAG[wishTone(r.wish)]}: ${r.wish}`);
+    lines.push("");
+  }
+  try {
+    await navigator.clipboard.writeText(lines.join("\n").trim());
+    toast.success(`Copied ${reports.length + (rv?.reviews.length ?? 0)} items`);
+  } catch {
+    toast.error("Couldn't copy");
+  }
 }

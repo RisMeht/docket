@@ -47,3 +47,34 @@ describe("broadcast ideas", () => {
     expect(ideas.map((i) => i.template)).toEqual(["holidays", "finals"]);
   });
 });
+
+describe("sortFeedback", () => {
+  it("splits praise from a request in one sentence", async () => {
+    const { sortFeedback } = await import("@/lib/feedback");
+    expect(sortFeedback("I love the calendar but I wish it had a week view")).toEqual([
+      { tone: "like", text: "I love the calendar" },
+      { tone: "want", text: "but I wish it had a week view" },
+    ]);
+  });
+  it("tags problems, joins untagged sentences, and uses the fallback", async () => {
+    const { sortFeedback } = await import("@/lib/feedback");
+    expect(sortFeedback("Grades page is slow. It takes forever. Great app!").map((p) => p.tone)).toEqual(["problem", "like"]);
+    expect(sortFeedback("Dark mode toggle in the top bar", "want")).toEqual([{ tone: "want", text: "Dark mode toggle in the top bar" }]);
+    expect(sortFeedback("I would like a widget").map((p) => p.tone)).toEqual(["want"]);
+    expect(sortFeedback("")).toEqual([]);
+  });
+});
+
+describe("wishTone", () => {
+  it("tells praise, requests and throwaway answers apart", async () => {
+    const { wishTone } = await import("@/lib/feedback");
+    const cases: [string, string][] = [
+      ["better than canvas", "like"], ["Simplicity", "like"], ["the today page", "like"], ["everything", "like"],
+      ["prediction", "want"], ["study timere", "want"], ["better calender", "want"], ["Night plan", "want"],
+      ["more detailed task/assignment making for yourself", "want"], ["Some way to enter amounts of time it took", "want"],
+      ["yay", "note"], ["hhhh", "note"], ["jjojbjkbkjb", "note"], ["name one feature", "note"], ["I haven't tried it yet", "note"],
+      ["RISHOTS U SUCK", "problem"],
+    ];
+    for (const [w, tone] of cases) expect([w, wishTone(w)]).toEqual([w, tone]);
+  });
+});
