@@ -33,7 +33,7 @@ export function PriorityFlag({ priority, onChange, className }: PriorityFlagProp
       title={`Priority: ${label} (click to change)`}
       aria-label={`Priority: ${label}`}
       className={cn(
-        "flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] transition-colors hover:bg-overlay-hover",
+        "flex h-6 min-w-6 shrink-0 items-center justify-center px-1 rounded-[var(--radius-sm)] transition-colors hover:bg-overlay-hover",
         !priority && "opacity-0 group-hover:opacity-100",
         className
       )}
@@ -45,13 +45,18 @@ export function PriorityFlag({ priority, onChange, className }: PriorityFlagProp
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.985, opacity: 0 }}
           transition={{ ...CALM_TRANSITION }}
-          className="flex items-center justify-center"
+          className="flex items-center justify-center gap-0.5"
         >
           <Flag
             className="size-3.5"
             style={{ color, fill: priority ? color : "none" }}
             strokeWidth={2}
           />
+          {priority && (
+            <span aria-hidden className="text-[12px] font-bold leading-none tracking-[-0.04em]" style={{ color }}>
+              {PRIORITY_META[priority].marks}
+            </span>
+          )}
         </motion.span>
       </AnimatePresence>
     </button>
