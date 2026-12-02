@@ -3,7 +3,10 @@ import { CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUp, Check, Lock, Megaphone, Star, Users } from "@/components/icons";
+import { ArrowUp, Check, ChevronRight, Lock, Megaphone, Star, Users } from "@/components/icons";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { PersonSheet } from "@/components/rewards/person-sheet";
+import type { LeaguePeek, Standing } from "@/lib/rewards/league";
 import { GuideMark } from "@/components/rewards/guide-mark";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
@@ -37,6 +40,8 @@ function useCountdown(endsAt: string | undefined) {
 export function LeagueTab() {
   const { league, error, retry, isLoading, join, leave } = useLeague(true);
   const left = useCountdown(league?.endsAt);
+  const [person, setPerson] = useState<string | null>(null);
+  const [peek, setPeek] = useState<number | null>(null);
   if (error && !league) return <div className="reward-glass rounded-[26px] p-5"><LoadError title="League" retry={retry} embedded /></div>;
   if (isLoading && !league) return <div className="h-64 animate-pulse rounded-[26px] bg-overlay-hover" />;
 
@@ -132,15 +137,16 @@ export function LeagueTab() {
               return (
                 <li key={l.id} className="flex shrink-0 items-center gap-1">
                   {i > 0 && <span className={cn("h-0.5 w-5 rounded-full", past || here ? "bg-foreground/50" : "bg-border-strong")} />}
-                  <span className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold", here ? "bg-foreground text-background" : past ? "bg-overlay-hover-strong text-foreground" : "bg-overlay-hover text-foreground-muted")}>
+                  <button type="button" onClick={() => setPeek(l.id)} aria-label={here ? `${l.name}, your league` : `See the ${l.name} league`} className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold transition-[background-color,scale] active:scale-[0.96]", here ? "bg-foreground text-background" : past ? "bg-overlay-hover-strong text-foreground hover:bg-overlay-hover" : "bg-overlay-hover text-foreground-muted hover:bg-overlay-hover-strong hover:text-foreground")}>
                     <span className="size-2.5 rounded-full" style={{ background: `linear-gradient(135deg, ${LEAGUES[l.id].from}, ${LEAGUES[l.id].to})` }} />
                     {l.name}
-                  </span>
+                  </button>
                 </li>
               );
             })}
           </ol>
         )}
+        {league.ladder.length > 1 && <p className="relative mt-2 text-[12px] text-foreground-muted">Tap a league to see who&apos;s on top this week.</p>}
       </section>
 
 
@@ -156,10 +162,10 @@ export function LeagueTab() {
               const c = place === 1 ? "#F5B700" : place === 2 ? "#A8B3C2" : "#C9793C";
               return (
                 <li key={s.rank + s.name} className="flex flex-col items-center gap-2 text-center">
-                  <span className="relative">
+                  <button type="button" disabled={s.you} onClick={() => setPerson(s.userId)} aria-label={s.you ? undefined : `Open ${s.name}'s profile`} className="relative rounded-full">
                     <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className={place === 1 ? "size-16 text-[20px]" : "size-12 text-[15px]"} />
                     {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
-                  </span>
+                  </button>
                   <span className="min-w-0 max-w-full">
                     <span className={cn("block truncate text-[14px] font-semibold", s.you ? "text-accent" : "text-foreground")}>{s.you ? "You" : s.name}</span>
                     <span className="block text-[12px] tabular-nums text-foreground-muted">{s.xp} XP</span>
@@ -186,7 +192,7 @@ export function LeagueTab() {
             >
               {i === 0 && league.up > 0 && <p className="flex items-center gap-1.5 bg-emerald-500/10 px-4 py-1.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300"><ArrowUp className="size-3" weight="bold" /> Top {league.up} move up</p>}
               {league.down > 0 && s.rank === demoteFrom + 1 && <p className="bg-danger/10 px-4 py-1.5 text-[12px] font-semibold text-danger">Bottom {league.down} move down</p>}
-              <div className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", i > 0 && !(league.down > 0 && s.rank === demoteFrom + 1) && "border-t border-border")} style={s.look?.banner && BANNERS[s.look.banner] ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 70%, transparent) 38%, transparent 70%), ${BANNERS[s.look.banner]}` } : undefined}>
+              <div role={s.you ? undefined : "button"} tabIndex={s.you ? undefined : 0} onClick={s.you ? undefined : () => setPerson(s.userId)} onKeyDown={s.you ? undefined : (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setPerson(s.userId))} aria-label={s.you ? undefined : `Open ${s.name}'s profile`} className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", !s.you && "cursor-pointer hover:bg-overlay-hover", i > 0 && !(league.down > 0 && s.rank === demoteFrom + 1) && "border-t border-border")} style={s.look?.banner && BANNERS[s.look.banner] ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 70%, transparent) 38%, transparent 70%), ${BANNERS[s.look.banner]}` } : undefined}>
                 <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
                 <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
                 <span className="relative shrink-0">
@@ -220,7 +226,75 @@ export function LeagueTab() {
           Leave the league
         </button>
       </div>
+      <PeekSheet tier={peek} mine={league.tier} ladder={league.ladder} onTier={setPeek} onClose={() => setPeek(null)} onPerson={setPerson} />
+      <PersonSheet userId={person} onClose={() => setPerson(null)} />
     </>
+  );
+}
+
+/** Another league's top ten this week, with the ladder to step through. */
+function PeekSheet({ tier, mine, ladder, onTier, onClose, onPerson }: { tier: number | null; mine: number; ladder: { id: number; name: string }[]; onTier: (t: number) => void; onClose: () => void; onPerson: (id: string) => void }) {
+  const [shown, setShown] = useState<number>(mine);
+  if (tier !== null && tier !== shown) setShown(tier);
+  const { data, error } = useSWR<{ peek: LeaguePeek }>(tier !== null ? `/api/rewards/league?peek=${shown}` : null, fetcher, { revalidateOnFocus: false, dedupingInterval: 120_000, keepPreviousData: true });
+  const v = data?.peek;
+  const t = LEAGUES[shown];
+  const at = ladder.findIndex((l) => l.id === shown);
+  const rel = shown === mine ? "Your league" : at > ladder.findIndex((l) => l.id === mine) ? "Above you" : "Below you";
+  return (
+    <Dialog open={tier !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent phone="sheet" className="max-w-[440px] overflow-hidden p-0">
+        <div className="reward-hero relative flex items-center gap-4 px-5 pb-4 pt-6" style={{ ["--hero" as string]: t.to }}>
+          <LeagueBadge from={t.from} to={t.to} size={64} />
+          <div className="min-w-0 flex-1">
+            <DialogTitle>{t.name} league</DialogTitle>
+            <DialogDescription>{rel} · {v && v.tier === shown ? `${v.size} ${v.size === 1 ? "student" : "students"} this week` : "This week"}</DialogDescription>
+          </div>
+        </div>
+        <div className="flex gap-1 overflow-x-auto px-5 pb-3 [scrollbar-width:none]">
+          {ladder.map((l) => (
+            <button key={l.id} type="button" onClick={() => onTier(l.id)} aria-pressed={l.id === shown} className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold transition-[background-color,scale] active:scale-[0.96]", l.id === shown ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
+              <span className="size-2.5 rounded-full" style={{ background: `linear-gradient(135deg, ${LEAGUES[l.id].from}, ${LEAGUES[l.id].to})` }} />
+              {l.name}
+            </button>
+          ))}
+        </div>
+        <div className="max-h-[min(60vh,480px)] overflow-y-auto px-3 pb-4">
+          {error && !v ? (
+            <p className="px-2 py-8 text-center text-[14px] text-foreground-muted">We couldn&apos;t load this league.</p>
+          ) : !v || v.tier !== shown ? (
+            <div className="flex flex-col gap-2 px-2">{[0, 1, 2, 3].map((i) => <span key={i} className="lg-skeleton h-12 rounded-[var(--r-md)]" />)}</div>
+          ) : v.standings.length === 0 ? (
+            <p className="px-2 py-8 text-center text-[14px] text-foreground-muted">No one is in {t.name} this week yet.</p>
+          ) : (
+            <ol className="flex flex-col">
+              {v.standings.map((s) => <PeekRow key={s.userId} s={s} onOpen={() => onPerson(s.userId)} />)}
+            </ol>
+          )}
+          {v && v.tier === shown && v.size > v.standings.length && <p className="px-2 pt-2 text-center text-[12px] text-foreground-muted">Showing the top {v.standings.length} across every {t.name} group.</p>}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PeekRow({ s, onOpen }: { s: Standing; onOpen: () => void }) {
+  return (
+    <li>
+      <button type="button" disabled={s.you} onClick={onOpen} className={cn("flex w-full items-center gap-3 rounded-[var(--r-md)] px-2 py-2 text-left text-[14px]", s.you ? "bg-accent-soft" : "hover:bg-overlay-hover")}>
+        <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
+        <span className="relative shrink-0">
+          <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className="size-9 text-[13px]" />
+          {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={cn("block truncate font-semibold", s.you ? "text-accent" : "text-foreground")} style={nameStyle(s.look?.namestyle)}>{s.you ? "You" : s.name}</span>
+          {s.look?.title && <span className="block truncate text-[12px] font-semibold text-foreground-muted">{s.look.title}</span>}
+        </span>
+        <span className="t-num font-bold text-foreground">{s.xp}</span>
+        {!s.you && <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />}
+      </button>
+    </li>
   );
 }
 

@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-import { Check, Flame as FlameIcon, Heart, Search, UserPlus, X } from "@/components/icons";
+import { Check, ChevronDown, Flame as FlameIcon, Heart, Search, UserPlus, X } from "@/components/icons";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PersonSheet } from "@/components/rewards/person-sheet";
+import { GEM_GIFT, NUDGES } from "@/lib/friends-rules";
 import { Flame, Gem } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { nameStyle } from "@/components/rewards/item-art";
@@ -85,6 +89,8 @@ async function act(body: Record<string, unknown>) {
 function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refresh: () => void; goInvite: () => void }) {
   const inviteGems = useInviteGems().gems;
   const [busy, setBusy] = useState<string | null>(null);
+  const [person, setPerson] = useState<string | null>(null);
+  const [giftTo, setGiftTo] = useState<FriendCard | null>(null);
   const best = data.friends.reduce((n, f) => Math.max(n, f.buddy.streak), 0);
   async function run(key: string, body: Record<string, unknown>, ok?: string) {
     setBusy(key);
@@ -185,7 +191,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
             <ul className="grid gap-3 sm:grid-cols-2">
               {data.friends.map((f, i) => (
                 <motion.li key={f.userId} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: CALM_EASE, delay: Math.min(i, 8) * 0.03 }}>
-                  <FriendTile f={f} busy={busy} onCheer={() => void run(`ch-${f.userId}`, { action: "cheer", userId: f.userId }, `You cheered ${f.name} on`)} onRemove={() => window.confirm(`Remove ${f.name} as a friend? Your buddy streak ends.`) && void run(`rm-${f.userId}`, { action: "remove", userId: f.userId })} />
+                  <FriendTile f={f} busy={busy} onOpen={() => setPerson(f.userId)} onGems={() => setGiftTo(f)} onNudge={(id, label) => void run(`ch-${f.userId}`, { action: "cheer", userId: f.userId, nudge: id }, `"${label}" sent to ${f.name}`)} onRemove={() => window.confirm(`Remove ${f.name} as a friend? Your buddy streak ends.`) && void run(`rm-${f.userId}`, { action: "remove", userId: f.userId })} />
                 </motion.li>
               ))}
             </ul>
@@ -195,13 +201,15 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
       )}
 
       <p className="glass-note text-[13px] leading-snug text-foreground-muted">
-        Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it.
+        Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it. Friends can send each other a nudge a day and up to {GEM_GIFT.send} gems a week.
       </p>
+      <PersonSheet userId={person} onClose={() => setPerson(null)} />
+      <SendGems friend={giftTo} onClose={() => setGiftTo(null)} onSent={refresh} />
     </>
   );
 }
 
-function FriendTile({ f, busy, onCheer, onRemove }: { f: FriendCard; busy: string | null; onCheer: () => void; onRemove: () => void }) {
+function FriendTile({ f, busy, onOpen, onNudge, onGems, onRemove }: { f: FriendCard; busy: string | null; onOpen: () => void; onNudge: (id: string, label: string) => void; onGems: () => void; onRemove: () => void }) {
   const banner = f.look.banner && BANNERS[f.look.banner];
   const next = f.buddy.next;
   const toNext = next ? next.days - f.buddy.streak : 0;
@@ -209,9 +217,11 @@ function FriendTile({ f, busy, onCheer, onRemove }: { f: FriendCard; busy: strin
   return (
     <div className="reward-glass relative h-full overflow-hidden rounded-[24px]">
       <div className="relative flex items-center gap-3 px-4 pb-3 pt-4" style={banner ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 72%, transparent) 45%, transparent 85%), ${banner}` } : undefined}>
-        <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />
+        <button type="button" onClick={onOpen} aria-label={`Open ${f.name}'s profile`} className="shrink-0 rounded-full">
+          <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />
+        </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[16px] font-bold text-foreground"><span style={nameStyle(f.look.namestyle)}>{f.name}</span></p>
+          <button type="button" onClick={onOpen} className="block max-w-full truncate text-left text-[16px] font-bold text-foreground hover:underline hover:underline-offset-2"><span style={nameStyle(f.look.namestyle)}>{f.name}</span></button>
           <p className="flex items-center gap-2 text-[12px] font-semibold text-foreground-muted">
             <span>Level {f.level}</span>
             <span className="flex items-center gap-0.5"><FlameIcon className="size-3.5 text-orange-500" weight="bold" />{f.streak}</span>
@@ -221,6 +231,11 @@ function FriendTile({ f, busy, onCheer, onRemove }: { f: FriendCard; busy: strin
         {f.look.pet && <Pet id={f.look.pet} stage="grown" mood={f.doneToday ? "happy" : "sleepy"} className="size-12 shrink-0" />}
       </div>
 
+      {f.nudgedYou && (
+        <p className="mx-4 mb-2 flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-[12px] font-semibold text-accent">
+          <Heart className="size-3.5 shrink-0" weight="bold" /> <span className="truncate">{f.name.split(" ")[0]} sent you &ldquo;{f.nudgedYou}&rdquo;</span>
+        </p>
+      )}
       <div className="flex items-center gap-4 border-t border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <Flame state={f.buddy.streak > 0 ? "lit" : "out"} className="h-9 w-7" />
@@ -246,10 +261,23 @@ function FriendTile({ f, busy, onCheer, onRemove }: { f: FriendCard; busy: strin
       </div>
 
       <div className="flex items-center gap-2 px-4 pb-4">
-        <button type="button" disabled={busy !== null || f.cheered} onClick={onCheer} className={cn("flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold disabled:opacity-60", f.cheered ? "bg-overlay-hover text-foreground-muted" : "bg-rose-500/10 text-rose-600 dark:text-rose-300")}>
-          <Heart className="size-4" weight={f.cheered ? "bold" : "linear"} /> {f.cheered ? "Cheered today" : "Cheer them on"}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild disabled={busy !== null || f.cheered}>
+            <button type="button" className={cn("flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold disabled:opacity-60", f.cheered ? "bg-overlay-hover text-foreground-muted" : "bg-rose-500/10 text-rose-600 dark:text-rose-300")}>
+              <Heart className="size-4 shrink-0" weight={f.cheered ? "bold" : "linear"} /> <span className="truncate">{f.cheered ? "Nudged today" : "Nudge"}</span>
+              {!f.cheered && <ChevronDown className="size-3.5 shrink-0 opacity-70" />}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-[200px]">
+            <DropdownMenuLabel>Send {f.name.split(" ")[0]} a nudge</DropdownMenuLabel>
+            {NUDGES.map((n) => (
+              <DropdownMenuItem key={n.id} onSelect={() => onNudge(n.id, n.label)}>{n.label}</DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <button type="button" disabled={busy !== null} onClick={onGems} title={f.gift.why ?? undefined} className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent-soft text-[13px] font-semibold text-accent disabled:opacity-60">
+          <Gem className="size-4 shrink-0" /> <span className="truncate">Send gems</span>
         </button>
-        {f.cheeredYou && <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent">Cheered you</span>}
         <button type="button" onClick={onRemove} aria-label={`Remove ${f.name}`} title="Remove friend" className="hover-surface grid size-9 place-items-center rounded-full text-foreground-muted">
           <X className="size-4" />
         </button>
@@ -363,5 +391,70 @@ function AddFriend({ onAdded, goInvite, known }: { onAdded: () => void; goInvite
       {q.trim().length >= 2 && people.length === 0 && <p className="mt-2 px-1 text-[13px] text-foreground-muted">No one by that name yet.</p>}
       <button type="button" onClick={goInvite} className="mt-3 text-[13px] font-semibold text-accent">Not on Docket? Send them your invite link</button>
     </div>
+  );
+}
+
+/** Send a friend some of your own gems: three amounts, one tap to send. */
+function SendGems({ friend, onClose, onSent }: { friend: FriendCard | null; onClose: () => void; onSent: () => void }) {
+  const [amount, setAmount] = useState<number>(GEM_GIFT.amounts[1]);
+  const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState<FriendCard | null>(null);
+  if (friend && friend !== last) setLast(friend);
+  const f = friend ?? last;
+  const left = f?.gift.left ?? 0;
+  const pick = left >= amount ? amount : [...GEM_GIFT.amounts].reverse().find((a) => a <= left) ?? GEM_GIFT.amounts[0];
+  const first = f?.name.split(" ")[0] ?? "";
+
+  async function send() {
+    if (!f) return;
+    setBusy(true);
+    try {
+      await act({ action: "gems", userId: f.userId, amount: pick });
+      toast.success(`${first} got ${pick} gems from you`);
+      onSent();
+      onClose();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog open={!!friend} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent phone="sheet" className="max-w-[400px]">
+        <DialogTitle>Send {first} gems</DialogTitle>
+        <DialogDescription>{f?.gift.why ? `${f.gift.why}.` : `They come from your own gems. You can send ${first} up to ${left} more this week.`}</DialogDescription>
+        {f?.gift.why ? (
+          <>
+            <p className="mt-5 rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-4 py-3 text-[13px] leading-snug text-foreground-muted">Friends can send each other up to {GEM_GIFT.perFriend} gems a week, and {GEM_GIFT.send} in all. It keeps gifts special and fair for everyone.</p>
+            <DialogFooter className="mt-6">
+              <button type="button" onClick={onClose} className="glass-control h-11 rounded-full px-6 text-[15px] font-semibold text-foreground">OK</button>
+            </DialogFooter>
+          </>
+        ) : (
+        <>
+        <div role="radiogroup" aria-label="How many gems" className="mt-5 grid grid-cols-3 gap-2">
+          {GEM_GIFT.amounts.map((a) => {
+            const on = pick === a;
+            const off = a > left;
+            return (
+              <button key={a} type="button" role="radio" aria-checked={on} disabled={off} onClick={() => setAmount(a)} className={cn("flex flex-col items-center gap-1 rounded-[var(--r-md)] py-4 transition-[background-color,box-shadow,scale] active:scale-[0.96] disabled:opacity-40", on ? "bg-accent-soft shadow-[inset_0_0_0_2px_var(--accent)]" : "bg-[var(--lg-fill-platter)]")}>
+                <Gem className="size-6" />
+                <span className="t-title2 t-num t-rounded text-foreground">{a}</span>
+              </button>
+            );
+          })}
+        </div>
+        <DialogFooter className="mt-6">
+          <button type="button" onClick={onClose} className="glass-control h-11 rounded-full px-5 text-[15px] font-semibold text-foreground">Cancel</button>
+          <button type="button" disabled={busy || left <= 0} onClick={() => void send()} className="glass-tint flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-accent-foreground disabled:opacity-60">
+            <Gem className="size-4" /> Send {pick} gems
+          </button>
+        </DialogFooter>
+        </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

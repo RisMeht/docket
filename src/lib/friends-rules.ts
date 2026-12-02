@@ -126,3 +126,61 @@ export function racePayout(winner: string | null, counts: Record<string, number>
   for (const [id, n] of Object.entries(counts)) out[id] = n < 1 ? 0 : winner === null ? RACE.tie : winner === id ? RACE.win : RACE.tried;
   return out;
 }
+
+/*
+ * Gem gifts between friends. Small amounts, friends only, with weekly caps
+ * on what one person can send and receive, so a second account can't be
+ * used to farm gems for a main one. Gifts never change anyone's level
+ * (level is earned XP), and they come out of the sender's own balance.
+ */
+export const GEM_GIFT = {
+  amounts: [10, 25, 50],
+  /** Most gems one friend can send another in a week. */
+  perFriend: 50,
+  /** Most gems anyone can send in a week, to all friends together. */
+  send: 100,
+  /** Most gems anyone can receive in a week, from all friends together. */
+  receive: 150,
+  /** Level the sender needs, so a brand new account can't send. */
+  minLevel: 3,
+  /** Days you need to have been friends first. */
+  minDays: 3,
+} as const;
+
+export type GiftLedger = { week: string; sent: number; got: number };
+export const emptyLedger = (week: string): GiftLedger => ({ week, sent: 0, got: 0 });
+/** A ledger from an earlier week counts as empty. */
+export const ledgerFor = (l: GiftLedger | null | undefined, week: string): GiftLedger => (l && l.week === week ? l : emptyLedger(week));
+
+/** How many gems you can still send this friend this week (0 when you can't), and why not. */
+export function giftRoom(o: { level: number; since: string | undefined; today: string; pairSent: number; mySent: number; balance: number }): { left: number; why: string | null } {
+  if (o.level < GEM_GIFT.minLevel) return { left: 0, why: `Reach level ${GEM_GIFT.minLevel} to send gems` };
+  const days = o.since ? Math.floor(DateTime.fromISO(o.today).diff(DateTime.fromISO(o.since), "days").days) : 0;
+  if (days < GEM_GIFT.minDays) return { left: 0, why: `You can send gems after ${GEM_GIFT.minDays} days as friends` };
+  const left = Math.min(GEM_GIFT.perFriend - o.pairSent, GEM_GIFT.send - o.mySent);
+  if (left <= 0) return { left: 0, why: o.pairSent >= GEM_GIFT.perFriend ? "You've sent them this week's gems. More on Monday" : "You've sent this week's gems. More on Monday" };
+  if (o.balance < GEM_GIFT.amounts[0]) return { left: 0, why: "Earn a few more gems first" };
+  return { left: Math.min(left, o.balance), why: null };
+}
+
+/** Checks one gift against the room you have and what they can still receive. */
+export function giftProblem(amount: number, room: { left: number; why: string | null }, theirGot: number): string | null {
+  if (!(GEM_GIFT.amounts as readonly number[]).includes(amount)) return "Pick 10, 25 or 50 gems";
+  if (room.why) return room.why;
+  if (amount > room.left) return `You can send up to ${room.left} more this week`;
+  if (theirGot + amount > GEM_GIFT.receive) return "They've had a lot of gems this week. Try again on Monday";
+  return null;
+}
+
+/*
+ * Nudges: the only messages friends can send each other. Each is a fixed,
+ * kind line (no free text, so there's nothing to moderate), one a friend a day.
+ */
+export const NUDGES = [
+  { id: "cheer", label: "You've got this", title: (n: string) => `${n} is cheering you on`, body: "Finish something today to keep your buddy streak going." },
+  { id: "proud", label: "Nice work", title: (n: string) => `${n} says nice work`, body: "They saw what you got done. Keep it up." },
+  { id: "study", label: "Study with me", title: (n: string) => `${n} is studying now`, body: "Open Docket and get one thing done together." },
+  { id: "streak", label: "Save our streak", title: (n: string) => `${n} wants to keep your buddy streak`, body: "Finish one thing today so it keeps going." },
+] as const;
+export type NudgeId = (typeof NUDGES)[number]["id"];
+export const nudgeById = (id: string | null | undefined) => NUDGES.find((n) => n.id === id) ?? NUDGES[0];

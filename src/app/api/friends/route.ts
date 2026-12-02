@@ -4,7 +4,10 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { hit, tooMany } from "@/lib/rate-limit";
 import { ownerOf } from "@/lib/referral";
 import { parseInviteCode } from "@/lib/invite-code";
-import { cheer, overview, pairsOf, raceAction, removeFriend, requestFriend, respond } from "@/lib/friends";
+import { cheer, overview, pairsOf, raceAction, removeFriend, requestFriend, respond, sendGems } from "@/lib/friends";
+import { NUDGES } from "@/lib/friends-rules";
+
+const nudge = z.enum(NUDGES.map((n) => n.id) as [string, ...string[]]);
 
 /** Your friends, requests, and buddy streaks (paying any milestones reached).
  * `?count=1` is the cheap version for the sidebar and Summary: just how many
@@ -24,7 +27,9 @@ export async function GET(request: Request) {
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("request"), userId: z.string().min(1).max(64).optional(), code: z.string().max(80).optional() }),
-  z.object({ action: z.enum(["accept", "decline", "remove", "cheer"]), userId: z.string().min(1).max(64) }),
+  z.object({ action: z.enum(["accept", "decline", "remove"]), userId: z.string().min(1).max(64) }),
+  z.object({ action: z.literal("cheer"), userId: z.string().min(1).max(64), nudge: nudge.optional() }),
+  z.object({ action: z.literal("gems"), userId: z.string().min(1).max(64), amount: z.number().int().min(1).max(100) }),
   z.object({ action: z.literal("race"), userId: z.string().min(1).max(64), step: z.enum(["start", "accept", "decline", "cancel"]), goal: z.number().int().min(1).max(20).optional() }),
 ]);
 
@@ -63,7 +68,14 @@ export async function POST(request: Request) {
       await removeFriend(user.id, b.userId);
       return NextResponse.json({ ok: true });
     }
-    const problem = await cheer(user.id, b.userId);
+    if (b.action === "gems") {
+      const g = await hit(`gems:${user.id}`, 10, 3600);
+      if (!g.ok) return tooMany(g.retryAfter);
+      const problem = await sendGems(user.id, b.userId, b.amount);
+      if (problem) return jsonError(problem, 409);
+      return NextResponse.json({ ok: true });
+    }
+    const problem = await cheer(user.id, b.userId, (b.action === "cheer" ? b.nudge : undefined) as Parameters<typeof cheer>[2]);
     if (problem) return jsonError(problem, 409);
     return NextResponse.json({ ok: true });
   } catch (err) {

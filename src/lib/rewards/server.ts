@@ -624,6 +624,17 @@ async function ensureState(userId: string): Promise<StoredState> {
   return (await readState(userId)) ?? (await startState(userId, null));
 }
 
+/** Takes gems from someone's own balance (gem gifts). Checks the balance on
+ * the server and only spends if nothing else spent in the meantime. */
+export async function spendGems(userId: string, timezone: string, gems: number): Promise<string | null> {
+  const stored = await readState(userId);
+  if (!stored) return "Open Rewards first";
+  const p = await serverProgress(userId, timezone, stored);
+  if (stored.spent + gems > p.earned + p.bonus) return "You don't have that many gems";
+  const changed = await prisma.$executeRawUnsafe(`UPDATE "RewardState" SET "spent" = "spent" + ${ph(1)}, "updatedAt" = ${ph(2)} WHERE "userId" = ${ph(3)} AND "spent" = ${ph(4)}`, gems, new Date().toISOString(), userId, stored.spent);
+  return changed ? null : "Try again";
+}
+
 export async function grantGems(userId: string, gems: number): Promise<void> {
   await ensureState(userId);
   await save(userId, { spentDelta: -Math.round(gems) });
