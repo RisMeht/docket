@@ -160,7 +160,7 @@ export async function send(me: string, them: string, raw: string): Promise<{ pro
   if (!Number(waiting[0]?.n ?? 0)) {
     const name = displayName((await prisma.user.findUnique({ where: { id: me }, select: { name: true } }))?.name ?? null);
     const preview = f.text.length > 80 ? `${f.text.slice(0, 79)}…` : f.text;
-    await prisma.adminNotification.create({ data: { userId: them, batchId: `dm:${pair}:${id}`, title: `${name} sent you a message`, body: preview } }).catch(() => {});
+    await prisma.adminNotification.create({ data: { userId: them, batchId: `fdm:${me}:${id}`, title: `${name} sent you a message`, body: preview } }).catch(() => {});
     if (await hasPush(them).catch(() => false)) await sendPush(them, { title: name, body: preview, url: `/rewards?tab=invite&chat=${me}`, tag: `dm-${pair}` }).catch(() => {});
   }
   return { problem: null, message: { id, mine: true, body: f.text, at, read: false, removed: false }, masked: f.masked };
