@@ -148,6 +148,8 @@ async function paidPrize(userId: string, week: string): Promise<Prize | null> {
 }
 
 export interface Standing {
+  /** So a row can open their profile. */
+  userId: string;
   name: string;
   xp: number;
   rank: number;
@@ -251,7 +253,7 @@ export async function leagueView(userId: string, name: string | null, tz: string
   const group = await rows(week, num(me.tier), num(me.grp));
   const { up, down } = leagueMoves(group.length, num(me.tier), ladder);
   const looks = await looksFor(group.map((r) => r.userId)).catch(() => new Map<string, NonNullable<Standing["look"]>>());
-  const standings = group.map((r, i) => ({ name: r.name, xp: num(r.xp), rank: i + 1, you: r.userId === userId, look: looks.get(r.userId) }));
+  const standings = group.map((r, i) => ({ userId: r.userId, name: r.name, xp: num(r.xp), rank: i + 1, you: r.userId === userId, look: looks.get(r.userId) }));
   return {
     joined: true,
     week,
@@ -268,6 +270,36 @@ export async function leagueView(userId: string, name: string | null, tz: string
     prizes: config.prizes ? ([1, 2, 3].map((r) => prizeFor(num(me!.tier), r, ladder)).filter(Boolean) as Prize[]) : [],
     ladder: ladderNames,
   };
+}
+
+/** Their place on a league board this week or last, if they're on one. */
+export async function boardRow(userId: string): Promise<{ tier: number; xp: number } | null> {
+  await ensure();
+  const r = await latest(userId).catch(() => null);
+  if (!r || r.week < DateTime.utc().minus({ days: 14 }).toISODate()!) return null;
+  return { tier: num(r.tier), xp: num(r.xp) };
+}
+
+export interface LeaguePeek {
+  tier: number;
+  tierName: string;
+  /** Students in this league this week, across every group. */
+  size: number;
+  /** The top ten this week. */
+  standings: Standing[];
+}
+
+/** A look at another league: its top ten this week, across its groups. */
+export async function leaguePeek(userId: string, tz: string, tier: number): Promise<LeaguePeek | null> {
+  await ensure();
+  if (!LEAGUES[tier]) return null;
+  const week = weekOf(tz).toISODate()!;
+  const [top, count] = await Promise.all([
+    prisma.$queryRawUnsafe<Row[]>(`SELECT * FROM "RewardBoard" WHERE "week" = ${ph(1)} AND "tier" = ${ph(2)} ORDER BY "xp" DESC, "updatedAt" ASC LIMIT 10`, week, tier),
+    prisma.$queryRawUnsafe<{ n: number | bigint }[]>(`SELECT COUNT(*) AS "n" FROM "RewardBoard" WHERE "week" = ${ph(1)} AND "tier" = ${ph(2)}`, week, tier),
+  ]);
+  const looks = await looksFor(top.map((r) => r.userId)).catch(() => new Map<string, NonNullable<Standing["look"]>>());
+  return { tier, tierName: LEAGUES[tier].name, size: num(count[0]?.n ?? 0), standings: top.map((r, i) => ({ userId: r.userId, name: r.name, xp: num(r.xp), rank: i + 1, you: r.userId === userId, look: looks.get(r.userId) })) };
 }
 
 export async function joinLeague(userId: string, name: string | null, tz: string) {

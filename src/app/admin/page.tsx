@@ -17,6 +17,7 @@ import { TemplatesSection } from "@/components/admin/templates";
 import { AiSection, AuditSection, SiteSection } from "@/components/admin/system";
 import { UsersTab } from "@/components/admin/legacy";
 import { FeedbackSection } from "@/components/admin/feedback";
+import { SafetySection } from "@/components/admin/safety";
 import { AnalyticsTab } from "@/components/admin/analytics-tab";
 import { EmailTab } from "@/components/admin/email-tab";
 import { FeaturesSection, GuidesSection, RewardsSection } from "@/components/admin/growth";
@@ -109,6 +110,7 @@ function Admin() {
         {s === "analytics" && <AnalyticsTab go={go} />}
         {s === "email" && <EmailTab />}
         {s === "feedback" && <FeedbackSection openUser={openUser} go={go} />}
+        {s === "safety" && <SafetySection openUser={openUser} />}
         {s === "ai" && <AiSection openUser={openUser} />}
         {s === "site" && (
           <div className="flex flex-col gap-6">

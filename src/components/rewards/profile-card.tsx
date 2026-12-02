@@ -15,13 +15,22 @@ export function ProfileCard({ r, name, initials, avatar, eq, className, children
   const p = r.progress;
   const title = eq.title ? itemById(eq.title)?.name : p?.levelTitle;
   return (
+    <ProfileHero name={name.split(" ")[0] || "You"} initials={initials} avatar={avatar} look={eq} title={title ?? null} level={p?.level ?? 1} streak={p?.streak ?? 0} className={className}>
+      {children}
+    </ProfileHero>
+  );
+}
+
+/** The shared hero: also used for other people's profiles. */
+export function ProfileHero({ name, initials, avatar, look, title, level, streak, className, children }: { name: string; initials: string; avatar: AvatarConfig | null | undefined; look: { icon: string | null; frame: string | null; banner: string | null; namestyle: string | null; flame?: string | null }; title: string | null; level: number; streak: number; className?: string; children?: React.ReactNode }) {
+  return (
     <div className={cn("relative flex flex-col items-center overflow-hidden pb-5 text-center", className)}>
-      <span aria-hidden className="block h-[92px] w-full" style={{ background: eq.banner ? BANNERS[eq.banner] : "color-mix(in srgb, var(--accent) 22%, transparent)", maskImage: "linear-gradient(to bottom, #000 40%, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000 40%, transparent)" }} />
-      <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} avatar={avatar} className="-mt-12 size-[104px] text-[32px] shadow-[var(--lg-shadow-2)]" />
-      <p className="mt-3 max-w-[90%] truncate text-[24px] font-bold tracking-[-0.03em] text-foreground" style={nameStyle(eq.namestyle)}>{name.split(" ")[0] || "You"}</p>
-      <p className="text-[13px] text-foreground-muted">{title} · Level {p?.level ?? 1}</p>
-      <span className="mt-2.5 flex items-center gap-1.5 rounded-full bg-[var(--lg-fill-platter)] px-3 py-1 text-[14px] font-semibold tabular-nums text-foreground" style={eq.flame ? flameVars(eq.flame) : undefined}>
-        <Flame state={p?.streak ? "lit" : "out"} className="h-4 w-3" /> {p?.streak ?? 0} day streak
+      <span aria-hidden className="block h-[92px] w-full" style={{ background: look.banner ? BANNERS[look.banner] : "color-mix(in srgb, var(--accent) 22%, transparent)", maskImage: "linear-gradient(to bottom, #000 40%, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000 40%, transparent)" }} />
+      <RewardAvatar initials={initials} icon={look.icon} frame={look.frame} avatar={avatar} className="-mt-12 size-[104px] text-[32px] shadow-[var(--lg-shadow-2)]" />
+      <p className="mt-3 max-w-[90%] truncate text-[24px] font-bold tracking-[-0.03em] text-foreground" style={nameStyle(look.namestyle)}>{name}</p>
+      <p className="text-[13px] text-foreground-muted">{title ? `${title} · ` : ""}Level {level}</p>
+      <span className="mt-2.5 flex items-center gap-1.5 rounded-full bg-[var(--lg-fill-platter)] px-3 py-1 text-[14px] font-semibold tabular-nums text-foreground" style={look.flame ? flameVars(look.flame) : undefined}>
+        <Flame state={streak ? "lit" : "out"} className="h-4 w-3" /> {streak} day streak
       </span>
       {children}
     </div>
