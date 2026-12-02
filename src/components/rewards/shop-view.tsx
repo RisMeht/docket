@@ -166,6 +166,7 @@ export function ShopView({ r, onOpen, onCollection, browse }: { r: R; onOpen: (i
   return (
     <Catalog
       label="Shop"
+      balance={r.balance}
       sections={sections}
       q={q}
       setQ={setQ}

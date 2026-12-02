@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Search, X } from "@/components/icons";
+import { Gem } from "@/components/rewards/art";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +17,7 @@ export type Sec = { id: string; label: string; icon: React.ComponentType<{ class
 
 export const Grid = ({ children }: { children: React.ReactNode }) => <ul className="grid grid-cols-2 gap-2.5 @min-[30rem]/rw:grid-cols-3 @min-[44rem]/rw:grid-cols-4 @min-[68rem]/rw:grid-cols-5 @min-[82rem]/rw:grid-cols-6">{children}</ul>;
 
-export function Catalog({ label, sections, q, setQ, browse, empty, footer }: { label: string; sections: Sec[]; q: string; setQ: (v: string) => void; browse?: string | null; empty?: React.ReactNode; footer?: React.ReactNode }) {
+export function Catalog({ label, sections, q, setQ, browse, empty, footer, balance }: { label: string; sections: Sec[]; q: string; setQ: (v: string) => void; browse?: string | null; empty?: React.ReactNode; footer?: React.ReactNode; balance?: number }) {
   const [active, setActive] = useState(sections[0]?.id ?? "");
   const lock = useRef(0);
   useEffect(() => {
@@ -102,9 +103,24 @@ export function Catalog({ label, sections, q, setQ, browse, empty, footer }: { l
     </label>
   );
 
+  // Your gems stay in view the whole way down, in the sidebar or the phone bar.
+  const gems = balance == null ? null : (
+    <span aria-live="polite" className="sx-gems flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--lg-fill-platter)] px-3 text-[15px] font-bold tabular-nums text-foreground" title="Your gems">
+      <Gem className="size-[18px]" />
+      {balance.toLocaleString()}
+      <span className="sr-only"> gems</span>
+    </span>
+  );
+
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @min-[52rem]/rw:grid-cols-[264px_minmax(0,1fr)] @min-[52rem]/rw:gap-5">
       <aside className="glass rw-card sx-side sticky top-4 hidden max-h-[calc(100dvh-112px)] flex-col overflow-hidden @min-[52rem]/rw:flex">
+        {gems && (
+          <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-3.5">
+            <span className="text-[13px] font-semibold text-foreground-muted">Your gems</span>
+            <span className="[&>.sx-gems]:h-8">{gems}</span>
+          </div>
+        )}
         <div className="shrink-0 p-3 pb-2">{search}</div>
         <nav ref={sideRef} aria-label={label} className="sx-side-list relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 pt-1 [scrollbar-width:none]">
           {groups.map((g) => (
@@ -128,7 +144,10 @@ export function Catalog({ label, sections, q, setQ, browse, empty, footer }: { l
       </aside>
 
       <div className="glass rw-card sticky top-2 z-20 flex flex-col gap-2 p-2 @min-[52rem]/rw:hidden">
-        {search}
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">{search}</div>
+          {gems && <span className="[&>.sx-gems]:h-12 [&>.sx-gems]:rounded-[16px]">{gems}</span>}
+        </div>
         <div ref={barRef} className="relative -mx-2 flex gap-1 overflow-x-auto px-2 [scrollbar-width:none]">
           {sections.map((x) => (
             <button key={x.id} data-sec={x.id} type="button" onClick={() => jump(x.id)} className={cn("relative isolate flex h-8 shrink-0 items-center rounded-full px-3 text-[13px] font-semibold transition-colors", x.id === active ? "text-accent" : "text-foreground-muted")}>

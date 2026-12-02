@@ -86,7 +86,7 @@ export function PieceArt({ item, avatar, size = "md" }: { item: ShopItem; avatar
     return <AvatarArt config={withPiece(avatar, part, item.id)} bust={bustFor(part)} className="size-full" />;
   }
   if (item.kind === "title") return <span className="art-title-chip rounded-full px-3 py-1.5 text-center text-[13px] font-semibold leading-tight">{item.name}</span>;
-  return fillsStage(item) ? <ItemArt still={size === "md"} item={item} size={size} /> : <ArtFit still={size === "md"} scale={size === "lg" ? "1" : String(CARD_SCALE[item.kind] ?? 0.8)} item={item} size={size} />;
+  return fillsStage(item) ? <ItemArt still item={item} size={size} /> : <ArtFit still scale={size === "lg" ? "1" : String(CARD_SCALE[item.kind] ?? 0.8)} item={item} size={size} />;
 }
 
 export function RarityPill({ item, className, compact = false }: { item: ShopItem; className?: string; compact?: boolean }) {
@@ -224,19 +224,29 @@ export function ItemSheet({ r, item, onClose, onCollection, onCustomize }: { r: 
     }
   }
   const rar = rarityOfItem(i);
+  // Effects and sounds play when you tap anywhere on the preview.
+  const playable = i.kind === "effect" || i.kind === "sound";
+  const play = (e: React.MouseEvent<HTMLElement>) => {
+    if (i.kind === "sound") return playRewardSound(i.id);
+    const b = e.currentTarget.closest(".sx-sheet-stage")?.getBoundingClientRect();
+    playFx(i.id, b ? b.left + b.width / 2 : e.clientX, b ? b.top + b.height / 2 : e.clientY);
+  };
 
   return (
     <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
       <DialogContent phone="sheet" className="sx-sheet max-w-[440px] overflow-hidden p-0">
         <div className={cn("sx-sheet-stage relative grid place-items-center overflow-hidden", `rarity-${rar}`, fresh && "sx-unlocked")}>
           <span aria-hidden className="sx-rays" />
+          {playable && <button type="button" onClick={play} aria-label={`Play ${i.name}`} className="absolute inset-0 z-[1] cursor-pointer" />}
           <motion.div key={`${i.id}-${fresh}`} initial={{ scale: fresh ? 0.7 : 0.94, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} transition={fresh ? { type: "spring", stiffness: 300, damping: 14 } : SPRING.snappy} className={cn("relative grid place-items-center", i.kind === "avatar" ? "size-[200px] overflow-hidden rounded-[40px] shadow-[var(--lg-shadow-3)]" : "min-h-[180px] w-full px-6 py-8")}>
             <PieceArt item={i} avatar={s.avatar} size="lg" />
           </motion.div>
-          {(i.kind === "effect" || i.kind === "sound") && (
-            <button type="button" onClick={(e) => (i.kind === "effect" ? playFx(i.id, e.clientX, e.clientY) : playRewardSound(i.id))} className="glass-control absolute bottom-3 right-3 flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
-              <Play className="size-3.5" weight="bold" /> Play
-            </button>
+          {playable && (
+            <span className="pointer-events-none absolute inset-x-0 bottom-3 z-[2] flex justify-center">
+              <button type="button" onClick={play} className="glass-control pointer-events-auto flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-foreground transition-transform active:scale-95">
+                <Play className="size-3.5" weight="bold" /> Play
+              </button>
+            </span>
           )}
         </div>
         <div className="flex flex-col gap-4 p-5 pt-4">
