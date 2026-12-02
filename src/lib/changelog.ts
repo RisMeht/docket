@@ -46,6 +46,29 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.5.0",
+    date: "2026-12-02",
+    title: "Better with friends",
+    summary: "Message your friends, send them gems, see every league and open anyone's profile, with safety built in from the start.",
+    highlights: [
+      { icon: "mail", title: "Messages", text: "Chat with any friend from their card or the Messages list on Friends. Tapping a message notification opens that chat." },
+      { icon: "rewards", title: "Send gems", text: "Send a friend 10, 25 or 50 of your own gems, up to 100 a week, once you're level 3 and have been friends for 3 days." },
+      { icon: "shield", title: "Safe by design", text: "Only friends can message you. Swears are hidden, worse is refused, and you can report or block anyone from the chat menu." },
+    ],
+    items: [
+      "Tap any league on the League ladder to see who's on top there this week.",
+      "Tap anyone on a league board or friend card to see their profile and add them.",
+      "Send a friend one nudge a day: You've got this, Nice work, Study with me or Save our streak.",
+      "Message notifications open the chat with that friend.",
+      "Priorities are easier to tell apart: High is red with !!!, Medium is gold with !!.",
+      "A Focus timer sits next to Plan tonight, and the greeting shows your homework hours for the week.",
+      "Grades shows where each class is headed before you open it.",
+      "Shop pieces can be sold back for 80% in their first two days.",
+      "Your gems stay in view in the Shop, Edit look comes first, and it only shows pieces you own.",
+      "Every hairstyle can take a hair color, including true black.",
+    ],
+  },
+  {
     version: "3.4.0",
     date: "2026-12-01",
     title: "Make it yours",
