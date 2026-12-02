@@ -19,7 +19,7 @@ export async function GET() {
     const since = new Date(Date.now() - 14 * 86400_000).toISOString().slice(0, 10);
     const recentRows = await prisma.userActivityDay.groupBy({ by: ["userId"], where: { day: { gte: since } }, _count: { _all: true } });
     const recent = new Map(recentRows.map((r) => [r.userId, r._count._all]));
-    const reports = await prisma.bugReport.findMany({ where: { message: { startsWith: "[Guide]" } }, select: { userId: true, resolvedAt: true } });
+    const reports = await prisma.bugReport.findMany({ select: { userId: true, resolvedAt: true } });
     const ideas = new Map<string, { n: number; open: number }>();
     for (const r of reports) {
       const cur = ideas.get(r.userId) ?? { n: 0, open: 0 };

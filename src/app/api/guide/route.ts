@@ -5,6 +5,7 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isAdminEmail } from "@/lib/admin";
+import { flagKey, readMeta, splitLegacy } from "@/lib/feedback";
 import {
   KUDOS_MESSAGES,
   NOMINATION_REASONS,
@@ -95,7 +96,9 @@ export async function GET() {
 
     const [group, ideaRows, guides] = await Promise.all([
       groupFor(user.id).catch(() => null),
-      prisma.bugReport.findMany({ where: { userId: user.id, message: { startsWith: "[Guide]" } }, orderBy: { createdAt: "desc" }, select: { id: true, message: true, createdAt: true, resolvedAt: true } }),
+      // Every report the student has sent counts. New ones are no longer
+      // prefixed "[Guide]"; their kind and status live in the fb: flag.
+      prisma.bugReport.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, message: true, createdAt: true, resolvedAt: true } }),
       prisma.user.findMany({ where: { workspaceEmoji: { contains: '"guide"' } }, select: { id: true, email: true, workspaceEmoji: true } }),
     ]);
     const others = (group?.members ?? []).filter((m) => m.userId !== user.id).map((m) => ({ userId: m.userId, name: m.name }));
@@ -108,7 +111,10 @@ export async function GET() {
     const memberNo = order.findIndex((x) => x.id === user.id) + 1;
     // Rishaan sits next to the OGs, not in one of the seats.
     const ogTaken = guides.filter((u) => !isAdminEmail(u.email) && guideTierFromJson(u.workspaceEmoji) === "og").length;
-    const fixed = ideaRows.filter((r) => r.resolvedAt).length;
+    const flags = ideaRows.length ? await prisma.siteFlag.findMany({ where: { key: { in: ideaRows.map((r) => flagKey(r.id)) } } }).catch(() => []) : [];
+    const flagFor = new Map(flags.map((f) => [f.key, f.value]));
+    const isFixed = (r: (typeof ideaRows)[number]) => readMeta(flagFor.get(flagKey(r.id)), { ...r, pageUrl: null }).status === "fixed";
+    const fixed = ideaRows.filter(isFixed).length;
     const weeksAsGuide = Math.floor((Date.now() - new Date(g.since).getTime()) / (7 * DAY));
     const myVote = poll ? (poll.votes[user.id] ?? null) : null;
     const tally = poll ? poll.options.map((_, i) => Object.values(poll.votes).filter((v) => v === i).length) : [];
@@ -151,7 +157,7 @@ export async function GET() {
       },
       shout: g.shout?.week === week ? g.shout.text : null,
       ideas: ideaRows.length,
-      ideaList: ideaRows.slice(0, 5).map((r) => ({ id: r.id, text: r.message.replace(/^\[Guide\]\s*(\[Idea\]\s*)?/, ""), at: r.createdAt, fixed: !!r.resolvedAt })),
+      ideaList: ideaRows.slice(0, 5).map((r) => ({ id: r.id, text: splitLegacy(r.message).text, at: r.createdAt, fixed: isFixed(r) })),
       stats: { days: a.days, kudosGiven: g.kudosGiven ?? 0, ideas: ideaRows.length, fixed, weeksAsGuide, chests: g.chests ?? 0, nominated: g.nominatedTotal ?? 0 },
       milestones: milestonesFor({ kudosGiven: g.kudosGiven ?? 0, ideas: ideaRows.length, fixed, chests: g.chests ?? 0, weeksAsGuide, nominated: g.nominatedTotal ?? 0, bestStreak: g.bestStreak ?? 0, gifted: g.gifted ?? 0 }),
       poll: poll ? { id: poll.id, question: poll.question, options: poll.options, open: poll.open, myVote, tally: myVote !== null || !poll.open ? tally : null, voters: Object.keys(poll.votes).length } : null,
