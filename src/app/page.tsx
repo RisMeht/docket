@@ -8,15 +8,15 @@ import { FilmPlayer } from "@/components/landing/film-player";
 import "@/components/landing/landing.css";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
-import { isCurrentUserAdmin } from "@/lib/admin";
 import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
 import { CHROME_EXTENSION_URL } from "@/lib/seo";
 
-// Maintenance-mode and admin-bypass checks hit the database on every
-// request — without this, Next tries to prerender this page statically at
-// build time (when maintenanceMode's short-circuit never reaches the
-// cookies() call that would otherwise signal dynamic rendering) and fails.
-export const dynamic = "force-dynamic";
+// Built once and refreshed every 10 minutes (the site-settings cache),
+// instead of rendering the whole landing page on every visit and crawler
+// hit, which was a large share of Vercel's CPU budget. Maintenance mode
+// shows here within 10 minutes (the admin switch expires the cache at once);
+// admins skip it inside the app, not on this page.
+export const revalidate = 600;
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -85,7 +85,7 @@ const JSON_LD = {
 
 export default async function LandingPage() {
   const settings = await getSiteSettings();
-  if (settings.maintenanceMode && !(await isCurrentUserAdmin())) {
+  if (settings.maintenanceMode) {
     return <MaintenanceScreen message={settings.maintenanceMessage} />;
   }
 
