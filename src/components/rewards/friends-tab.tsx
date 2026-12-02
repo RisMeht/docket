@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-import { Check, ChevronDown, Flame as FlameIcon, Heart, Search, UserPlus, X } from "@/components/icons";
+import { Check, ChevronDown, Flame as FlameIcon, Heart, MessageSquare, Search, UserPlus, X } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PersonSheet } from "@/components/rewards/person-sheet";
+import { BlockedList, ChatList, ChatSheet, useChatThreads } from "@/components/rewards/chat";
 import { GEM_GIFT, NUDGES } from "@/lib/friends-rules";
 import { Flame, Gem } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
@@ -91,6 +92,13 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
   const [busy, setBusy] = useState<string | null>(null);
   const [person, setPerson] = useState<string | null>(null);
   const [giftTo, setGiftTo] = useState<FriendCard | null>(null);
+  // A message notification links here with ?chat=<friend>.
+  const [chatId, setChatId] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("chat")));
+  const chatWith = chatId ? (data.friends.find((x) => x.userId === chatId) ?? null) : null;
+  const setChatWith = (f: FriendCard | null) => setChatId(f?.userId ?? null);
+  const [blockedOpen, setBlockedOpen] = useState(false);
+  const chat = useChatThreads();
+  const unreadFrom = new Map((chat.data?.threads ?? []).map((t) => [t.userId, t.unread]));
   const best = data.friends.reduce((n, f) => Math.max(n, f.buddy.streak), 0);
   async function run(key: string, body: Record<string, unknown>, ok?: string) {
     setBusy(key);
@@ -128,6 +136,8 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
           <AddFriend onAdded={refresh} goInvite={goInvite} known={[...data.friends.map((f) => f.userId), ...data.outgoing.map((r) => r.userId), ...data.incoming.map((r) => r.userId)]} />
         </div>
       </section>
+
+      <ChatList friends={data.friends} threads={chat.data?.threads ?? []} onOpen={setChatWith} />
 
       <FriendQuests data={data} limit={5} />
 
@@ -191,7 +201,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
             <ul className="grid gap-3 sm:grid-cols-2">
               {data.friends.map((f, i) => (
                 <motion.li key={f.userId} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: CALM_EASE, delay: Math.min(i, 8) * 0.03 }}>
-                  <FriendTile f={f} busy={busy} onOpen={() => setPerson(f.userId)} onGems={() => setGiftTo(f)} onNudge={(id, label) => void run(`ch-${f.userId}`, { action: "cheer", userId: f.userId, nudge: id }, `"${label}" sent to ${f.name}`)} onRemove={() => window.confirm(`Remove ${f.name} as a friend? Your buddy streak ends.`) && void run(`rm-${f.userId}`, { action: "remove", userId: f.userId })} />
+                  <FriendTile f={f} busy={busy} unread={unreadFrom.get(f.userId) ?? 0} onMessage={() => setChatWith(f)} onOpen={() => setPerson(f.userId)} onGems={() => setGiftTo(f)} onNudge={(id, label) => void run(`ch-${f.userId}`, { action: "cheer", userId: f.userId, nudge: id }, `"${label}" sent to ${f.name}`)} onRemove={() => window.confirm(`Remove ${f.name} as a friend? Your buddy streak ends.`) && void run(`rm-${f.userId}`, { action: "remove", userId: f.userId })} />
                 </motion.li>
               ))}
             </ul>
@@ -201,15 +211,18 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
       )}
 
       <p className="glass-note text-[13px] leading-snug text-foreground-muted">
-        Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it. Friends can send each other a nudge a day and up to {GEM_GIFT.send} gems a week.
+        Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it. Friends can message each other, send a nudge a day and up to {GEM_GIFT.send} gems a week. Messages are private between you two; Docket only sees a chat if someone reports it.
+        {(chat.data?.blocked.length ?? 0) > 0 && <> <button type="button" onClick={() => setBlockedOpen(true)} className="font-semibold text-accent">Blocked ({chat.data!.blocked.length})</button></>}
       </p>
+      <ChatSheet friend={chatWith} onClose={() => { setChatWith(null); void chat.mutate(); }} onProfile={setPerson} />
+      <BlockedList open={blockedOpen} onClose={() => setBlockedOpen(false)} people={chat.data?.blocked ?? []} refresh={() => { void chat.mutate(); refresh(); }} />
       <PersonSheet userId={person} onClose={() => setPerson(null)} />
       <SendGems friend={giftTo} onClose={() => setGiftTo(null)} onSent={refresh} />
     </>
   );
 }
 
-function FriendTile({ f, busy, onOpen, onNudge, onGems, onRemove }: { f: FriendCard; busy: string | null; onOpen: () => void; onNudge: (id: string, label: string) => void; onGems: () => void; onRemove: () => void }) {
+function FriendTile({ f, busy, unread, onMessage, onOpen, onNudge, onGems, onRemove }: { f: FriendCard; busy: string | null; unread: number; onMessage: () => void; onOpen: () => void; onNudge: (id: string, label: string) => void; onGems: () => void; onRemove: () => void }) {
   const banner = f.look.banner && BANNERS[f.look.banner];
   const next = f.buddy.next;
   const toNext = next ? next.days - f.buddy.streak : 0;
@@ -261,6 +274,10 @@ function FriendTile({ f, busy, onOpen, onNudge, onGems, onRemove }: { f: FriendC
       </div>
 
       <div className="flex items-center gap-2 px-4 pb-4">
+        <button type="button" onClick={onMessage} className="relative flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent-soft text-[13px] font-semibold text-accent">
+          <MessageSquare className="size-4 shrink-0" /> <span className="truncate">Message</span>
+          {unread > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-foreground">{unread}</span>}
+        </button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild disabled={busy !== null || f.cheered}>
             <button type="button" className={cn("flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold disabled:opacity-60", f.cheered ? "bg-overlay-hover text-foreground-muted" : "bg-rose-500/10 text-rose-600 dark:text-rose-300")}>
@@ -275,8 +292,8 @@ function FriendTile({ f, busy, onOpen, onNudge, onGems, onRemove }: { f: FriendC
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <button type="button" disabled={busy !== null} onClick={onGems} title={f.gift.why ?? undefined} className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent-soft text-[13px] font-semibold text-accent disabled:opacity-60">
-          <Gem className="size-4 shrink-0" /> <span className="truncate">Send gems</span>
+        <button type="button" disabled={busy !== null} onClick={onGems} aria-label={`Send ${f.name} gems`} title="Send gems" className="grid size-9 shrink-0 place-items-center rounded-full bg-overlay-hover disabled:opacity-60">
+          <Gem className="size-[18px]" />
         </button>
         <button type="button" onClick={onRemove} aria-label={`Remove ${f.name}`} title="Remove friend" className="hover-surface grid size-9 place-items-center rounded-full text-foreground-muted">
           <X className="size-4" />

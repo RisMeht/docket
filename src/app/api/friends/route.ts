@@ -6,6 +6,7 @@ import { ownerOf } from "@/lib/referral";
 import { parseInviteCode } from "@/lib/invite-code";
 import { cheer, overview, pairsOf, raceAction, removeFriend, requestFriend, respond, sendGems } from "@/lib/friends";
 import { NUDGES } from "@/lib/friends-rules";
+import { unreadCount } from "@/lib/chat";
 
 const nudge = z.enum(NUDGES.map((n) => n.id) as [string, ...string[]]);
 
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
     const user = await requireUser();
     if (new URL(request.url).searchParams.get("count")) {
       const pairs = await pairsOf(user.id);
-      return NextResponse.json({ friends: pairs.filter((p) => p.status === "friends").length, requests: pairs.filter((p) => p.status === "pending" && p.from !== user.id).length });
+      return NextResponse.json({ friends: pairs.filter((p) => p.status === "friends").length, requests: pairs.filter((p) => p.status === "pending" && p.from !== user.id).length, messages: await unreadCount(user.id).catch(() => 0) });
     }
     return NextResponse.json(await overview(user.id));
   } catch (err) {

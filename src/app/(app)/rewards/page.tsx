@@ -104,8 +104,8 @@ function Rewards() {
   const setSection = (s: StyleSection) => window.history.replaceState(null, "", `/rewards?tab=style&s=${s}`);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
-  const { data: friendCount } = useSWR<{ friends: number; requests: number }>(r.enabled && !r.shared ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
-  const asks = friendCount?.requests ?? 0;
+  const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>(r.enabled && !r.shared ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
+  const asks = (friendCount?.requests ?? 0) + (friendCount?.messages ?? 0);
   const turnOff = useTurnOffRewards();
   const name = me?.user?.name ?? "";
   const initials = (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");

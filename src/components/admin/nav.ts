@@ -34,6 +34,7 @@ export const AREAS = [
       { id: "templates", label: "Templates", desc: "Reusable messages, ready to send in two taps." },
       { id: "messages", label: "Inbox", desc: "Private conversations. Students reply from Docket." },
       { id: "feedback", label: "Feedback", desc: "Bugs, ideas and ratings from students." },
+      { id: "safety", label: "Safety", desc: "Reported friend chats. The only messages Docket staff ever see." },
       { id: "email", label: "Email", desc: "Designed emails to everyone, a group, or hand-picked students." },
     ],
   },

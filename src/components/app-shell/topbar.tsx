@@ -292,7 +292,7 @@ export function TopBar() {
 
   const rewards = useRewards();
   const inviteGems = useInviteGems().gems;
-  const { data: friendCount } = useSWR<{ friends: number; requests: number }>("/api/friends?count=1", fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
+  const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>("/api/friends?count=1", fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
   // Blank (not "?") while the account loads.
   const initials = (me?.user?.name ?? "")
     .split(" ")
@@ -419,8 +419,8 @@ export function TopBar() {
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push("/rewards?tab=invite")}>
                 <UserPlus className="size-3.5 text-accent" /> Friends
-                {friendCount?.requests ? (
-                  <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{friendCount.requests}</span>
+                {friendCount?.requests || friendCount?.messages ? (
+                  <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{(friendCount.requests ?? 0) + (friendCount.messages ?? 0)}</span>
                 ) : (
                   <span className="ml-auto pl-3 text-[12px] font-semibold text-accent">+{inviteGems} gems an invite</span>
                 )}

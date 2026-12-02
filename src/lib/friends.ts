@@ -20,6 +20,7 @@ import { grantGems, readState, serverProgress, spendGems } from "@/lib/rewards/s
 import { leagueXpForWeek, type Progress } from "@/lib/rewards/engine";
 import { BUDDY_MILESTONES, FRIEND_LIMIT, GEM_GIFT, PENDING_LIMIT, RACE, buddyStreak, giftProblem, giftRoom, ledgerFor, nudgeById, type GiftLedger, type NudgeId, friendQuest, nextMilestone, pairKey, racePayout, raceStatus, unpaidMilestones, workDoneSince, type Race } from "@/lib/friends-rules";
 import { collectionScore, itemById } from "@/lib/rewards/catalog";
+import { blocked } from "@/lib/chat";
 import { LEAGUES } from "@/lib/rewards/engine";
 import { boardRow } from "@/lib/rewards/league";
 
@@ -98,6 +99,7 @@ export async function requestFriend(me: string, them: string): Promise<{ problem
   ]);
   if (!u?.isActive || u.passwordHash.startsWith("workspace:")) return { problem: "We couldn't find them" };
   if (u.workspaceGroupId && u.workspaceGroupId === mine?.workspaceGroupId) return { problem: "That's one of your own accounts" };
+  if (await blocked(me, them)) return { problem: "We couldn't find them" };
   const have = await pairOf(me, them);
   if (have?.status === "friends") return { problem: "You're already friends" };
   if (have?.status === "pending" && have.from === them) return respond(me, them, true);
