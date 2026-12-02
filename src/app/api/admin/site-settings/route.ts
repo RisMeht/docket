@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
 import { handleApiError } from "@/lib/api-helpers";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { loadSiteSettings, SITE_SETTINGS_TAG } from "@/lib/site-settings";
 import { prisma } from "@/lib/prisma";
 
@@ -28,6 +28,7 @@ export async function PATCH(request: NextRequest) {
     const body = patchSchema.parse(await request.json());
     const settings = await prisma.siteSettings.update({ where: { id: "singleton" }, data: body });
     revalidateTag(SITE_SETTINGS_TAG, { expire: 0 });
+    revalidatePath("/");
     return NextResponse.json({ settings });
   } catch (err) {
     return handleApiError(err);
