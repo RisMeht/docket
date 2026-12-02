@@ -13,7 +13,7 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
 import { SHOP, SLOT_KIND, itemById, type Equipped, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { DEFAULT_AVATAR, FREE, HAIR_COLORS, HAIR_TINT, MAX_LOOKS, OPTIONAL, artValue, OUTFIT_COLORS, SKINS, backdropOf, freeLabel, shuffleAvatar, unownedParts, upgradeAvatar, type AvatarConfig, type AvatarPart, type SavedLook } from "@/lib/rewards/avatar";
-import { RARITY_RANK, shopVisible } from "@/lib/rewards/shop";
+import { RARITY_RANK } from "@/lib/rewards/shop";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { SPRING } from "@/lib/motion";
@@ -26,10 +26,9 @@ import { cn } from "@/lib/utils";
  * inside tabs. Three groups: Character, Profile (what friends see) and
  * Docket (theme, glow, check-off, sound, companion).
  *
- * Each section shows what you're wearing, what you own and what's free,
- * then what you could get. Pieces you don't own can be tried on: they show
- * on the character, and Save turns into "Get it" until you take them off
- * or buy them. Nothing changes until Save (themes save as you pick, as in
+ * Each section shows only what's yours (owned and free), then one way to
+ * the Shop for more: discovering and buying live in the Shop, owning in the
+ * Collection, arranging here. Nothing changes until Save (themes save as you pick, as in
  * Customize Docket). Up to six outfits can be saved and swapped.
  */
 
@@ -86,15 +85,14 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
     const free = FREE[p].map((id) => ({ id, label: freeLabel(p, id), item: null }));
     const pieces = SHOP.filter((i) => i.kind === "avatar" && i.part === p);
     const mine = pieces.filter(owned).sort(byRarity).map((i) => ({ id: i.id, label: i.name, item: i }));
-    const more = pieces.filter((i) => !owned(i) && shopVisible(i)).sort((a, b) => a.price - b.price || byRarity(a, b)).map((i) => ({ id: i.id, label: i.name, item: i, locked: true }));
-    return [...none, ...mine, ...free, ...more];
+    // Edit look only arranges what's yours; new pieces live in the Shop.
+    return [...none, ...mine, ...free];
   };
   const slotChoices = (slot: Slot): Choice[] => {
     const pieces = SHOP.filter((i) => i.kind === SLOT_KIND[slot]);
     return [
       { id: NONE, label: slot === "pet" ? "No companion" : "Default", item: null },
       ...pieces.filter(owned).sort(byRarity).map((i) => ({ id: i.id, label: i.name, item: i })),
-      ...pieces.filter((i) => !owned(i) && shopVisible(i)).sort((a, b) => a.price - b.price || byRarity(a, b)).map((i) => ({ id: i.id, label: i.name, item: i, locked: true })),
     ];
   };
 
@@ -378,7 +376,7 @@ function MoreTile({ onClick }: { onClick: () => void }) {
     <li className="min-w-0">
       <button type="button" onClick={onClick} className="sx-more flex aspect-[1/1.22] w-full flex-col items-center justify-center gap-2 rounded-[18px] p-3 text-center text-[13px] font-semibold text-accent">
         <span className="grid size-10 place-items-center rounded-full bg-[color-mix(in_srgb,var(--accent)_14%,transparent)]"><ShoppingBag className="size-5" /></span>
-        See it in the Shop
+        Get more in the Shop
       </button>
     </li>
   );
