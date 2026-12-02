@@ -66,6 +66,7 @@ export const RELEASES: Release[] = [
       "Shop pieces can be sold back for 80% in their first two days.",
       "Your gems stay in view in the Shop, Edit look comes first, and it only shows pieces you own.",
       "Every hairstyle can take a hair color, including true black.",
+      "Guide counts every idea and bug you've sent, and how many are fixed.",
     ],
   },
   {
