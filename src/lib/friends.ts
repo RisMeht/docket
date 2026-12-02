@@ -16,10 +16,13 @@ import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { hasPush, sendPush } from "@/lib/push";
 import { displayName } from "@/lib/rewards/league-rules";
-import { grantGems, readState, serverProgress } from "@/lib/rewards/server";
+import { grantGems, readState, serverProgress, spendGems } from "@/lib/rewards/server";
 import { leagueXpForWeek, type Progress } from "@/lib/rewards/engine";
-import { BUDDY_MILESTONES, FRIEND_LIMIT, PENDING_LIMIT, RACE, buddyStreak, friendQuest, nextMilestone, pairKey, racePayout, raceStatus, unpaidMilestones, workDoneSince, type Race } from "@/lib/friends-rules";
-import { collectionScore } from "@/lib/rewards/catalog";
+import { BUDDY_MILESTONES, FRIEND_LIMIT, GEM_GIFT, PENDING_LIMIT, RACE, buddyStreak, giftProblem, giftRoom, ledgerFor, nudgeById, type GiftLedger, type NudgeId, friendQuest, nextMilestone, pairKey, racePayout, raceStatus, unpaidMilestones, workDoneSince, type Race } from "@/lib/friends-rules";
+import { collectionScore, itemById } from "@/lib/rewards/catalog";
+import { blocked } from "@/lib/chat";
+import { LEAGUES } from "@/lib/rewards/engine";
+import { boardRow } from "@/lib/rewards/league";
 
 export type Pair = {
   a: string;
@@ -34,6 +37,10 @@ export type Pair = {
   paid?: number[];
   /** Last day each side cheered the other. */
   cheers?: Record<string, string>;
+  /** Which nudge each side last sent (the day is in cheers). */
+  nudges?: Record<string, NudgeId>;
+  /** Gems each side sent the other this week (Monday, UTC). */
+  gems?: { week: string; sent: Record<string, number> };
   /** Mondays (yyyy-mm-dd) whose friend quest was paid. */
   quests?: string[];
   /** The current (or last) friend race. */
@@ -92,6 +99,7 @@ export async function requestFriend(me: string, them: string): Promise<{ problem
   ]);
   if (!u?.isActive || u.passwordHash.startsWith("workspace:")) return { problem: "We couldn't find them" };
   if (u.workspaceGroupId && u.workspaceGroupId === mine?.workspaceGroupId) return { problem: "That's one of your own accounts" };
+  if (await blocked(me, them)) return { problem: "We couldn't find them" };
   const have = await pairOf(me, them);
   if (have?.status === "friends") return { problem: "You're already friends" };
   if (have?.status === "pending" && have.from === them) return respond(me, them, true);
@@ -124,16 +132,100 @@ export async function removeFriend(me: string, them: string): Promise<void> {
   if (p) await prisma.siteFlag.deleteMany({ where: { key: pairKey(me, them) } });
 }
 
-/** One cheer per friend per day: a little "go on, you've got this". */
-export async function cheer(me: string, them: string): Promise<string | null> {
+/** One nudge per friend per day: a fixed, kind line, never free text. */
+export async function cheer(me: string, them: string, kind?: NudgeId): Promise<string | null> {
   const p = await pairOf(me, them);
   if (p?.status !== "friends") return "You're not friends yet";
   const tz = (await prisma.user.findUnique({ where: { id: me }, select: { timezone: true } }))?.timezone ?? "America/New_York";
   const today = todayIn(tz);
-  if (p.cheers?.[me] === today) return "You already cheered them today";
-  await save({ ...p, cheers: { ...(p.cheers ?? {}), [me]: today } });
-  await notify(them, `${await nameOf(me)} is cheering you on`, "Finish something today to keep your buddy streak going.", `cheer:${me}:${them}:${today}`);
+  if (p.cheers?.[me] === today) return "You already sent them one today";
+  const n = nudgeById(kind);
+  await save({ ...p, cheers: { ...(p.cheers ?? {}), [me]: today }, nudges: { ...(p.nudges ?? {}), [me]: n.id } });
+  await notify(them, n.title(await nameOf(me)), n.body, `cheer:${me}:${them}:${today}`);
   return null;
+}
+
+/* ------------------------------------------------------------ Gem gifts */
+
+const giftWeek = () => DateTime.utc().startOf("week").toISODate()!;
+const ledgerKey = (id: string) => `gemgift:${id}`;
+async function ledgerOf(id: string, week: string): Promise<GiftLedger> {
+  const row = await prisma.siteFlag.findUnique({ where: { key: ledgerKey(id) } }).catch(() => null);
+  try {
+    return ledgerFor(row ? (JSON.parse(row.value) as GiftLedger) : null, week);
+  } catch {
+    return ledgerFor(null, week);
+  }
+}
+const saveLedger = (id: string, l: GiftLedger) => prisma.siteFlag.upsert({ where: { key: ledgerKey(id) }, create: { key: ledgerKey(id), value: JSON.stringify(l) }, update: { value: JSON.stringify(l) } });
+const pairSent = (p: Pair, me: string, week: string) => (p.gems?.week === week ? (p.gems.sent[me] ?? 0) : 0);
+
+/** Sends a friend some of your own gems, inside the weekly caps. */
+export async function sendGems(me: string, them: string, amount: number): Promise<string | null> {
+  const p = await pairOf(me, them);
+  if (p?.status !== "friends") return "You can only send gems to friends";
+  const tz = (await prisma.user.findUnique({ where: { id: me }, select: { timezone: true } }))?.timezone ?? "America/New_York";
+  const week = giftWeek();
+  const [stored, mine, theirs] = await Promise.all([readState(me), ledgerOf(me, week), ledgerOf(them, week)]);
+  if (!stored) return "Open Rewards first";
+  const prog = await serverProgress(me, tz, stored);
+  const room = giftRoom({ level: prog.level, since: p.since, today: todayIn(tz), pairSent: pairSent(p, me, week), mySent: mine.sent, balance: prog.earned + prog.bonus - stored.spent });
+  const problem = giftProblem(amount, room, theirs.got);
+  if (problem) return problem;
+  const spent = await spendGems(me, tz, amount);
+  if (spent) return spent;
+  // Record first, then pay, so the caps hold even if a payout fails.
+  const fresh = (await pairOf(p.a, p.b)) ?? p;
+  const sent = fresh.gems?.week === week ? fresh.gems.sent : {};
+  await save({ ...fresh, gems: { week, sent: { ...sent, [me]: (sent[me] ?? 0) + amount } } });
+  await saveLedger(me, { ...mine, sent: mine.sent + amount });
+  await saveLedger(them, { ...theirs, got: theirs.got + amount });
+  await grantGems(them, amount);
+  await notify(them, `${await nameOf(me)} sent you ${amount} gems`, "A gift between friends. They're in your balance now.", `gems:${me}:${them}:${Date.now()}`);
+  return null;
+}
+
+/* ------------------------------------------------------------- Profiles */
+
+export type PublicProfile = {
+  userId: string;
+  name: string;
+  you: boolean;
+  relation: "you" | "friends" | "sent" | "invited" | "none";
+  /** Off when they turned Rewards off: only the name shows. */
+  shown: boolean;
+  level: number;
+  levelTitle: string | null;
+  streak: number;
+  league: { tier: number; name: string; xp: number } | null;
+  items: number;
+  look: { icon: string | null; frame: string | null; banner: string | null; namestyle: string | null; pet: string | null; title: string | null; avatar?: AvatarConfig | null };
+};
+
+/** Someone's profile, as friends and their league see them. Only people you
+ * share a league board or a friendship with, never by search alone. */
+export async function publicProfile(viewer: string, id: string): Promise<PublicProfile | null> {
+  const u = await prisma.user.findUnique({ where: { id }, select: { id: true, name: true, timezone: true, isActive: true, passwordHash: true } });
+  if (!u?.isActive || u.passwordHash.startsWith("workspace:")) return null;
+  const [pair, board, state] = await Promise.all([id === viewer ? null : pairOf(viewer, id), boardRow(id), readState(id).catch(() => null)]);
+  const relation: PublicProfile["relation"] = id === viewer ? "you" : pair?.status === "friends" ? "friends" : pair ? (pair.from === viewer ? "sent" : "invited") : "none";
+  if (relation === "none" && !board) return null;
+  const shown = !!state && state.prefs.enabled !== false;
+  const p = shown ? await progressOf(id, u.timezone) : null;
+  const eq = state?.equipped;
+  return {
+    userId: id,
+    name: displayName(u.name),
+    you: id === viewer,
+    relation,
+    shown,
+    level: p?.level ?? 1,
+    levelTitle: p?.levelTitle ?? null,
+    streak: p?.streak ?? 0,
+    league: shown && board ? { tier: board.tier, name: LEAGUES[board.tier]?.name ?? "", xp: board.xp } : null,
+    items: shown ? new Set(state?.unlocked ?? []).size : 0,
+    look: shown && eq ? { icon: eq.icon, frame: eq.frame, banner: eq.banner, namestyle: eq.namestyle, pet: eq.pet, title: eq.title ? (itemById(eq.title)?.name ?? null) : null, avatar: shownAvatar(state?.prefs) } : { icon: null, frame: null, banner: null, namestyle: null, pet: null, title: null },
+  };
 }
 
 /* ------------------------------------------------------------- Overview */
@@ -162,6 +254,10 @@ export type FriendCard = {
   buddy: { streak: number; best: number; you: boolean; them: boolean; next: { days: number; gems: number } | null };
   cheered: boolean;
   cheeredYou: boolean;
+  /** The nudge they sent you today, if any. */
+  nudgedYou: string | null;
+  /** Gems you can still send them this week, and why not when it's 0. */
+  gift: { left: number; why: string | null };
   /** This week's shared goal with this friend. */
   quest: ReturnType<typeof friendQuest>;
   /** The race with this friend, if any (counts are mine / theirs). */
@@ -179,6 +275,8 @@ export type FriendsOverview = {
   me: { weekXp: number; streak: number; collection: { score: number; items: number } };
   limit: number;
   milestones: typeof BUDDY_MILESTONES;
+  /** Gem gifts: the amounts on offer and what you've sent this week. */
+  gems: { amounts: readonly number[]; sent: number; cap: number };
   /** Buddy milestones paid on this visit, for a celebration. */
   paidNow: { name: string; days: number; gems: number; quest?: boolean; race?: boolean }[];
 };
@@ -198,6 +296,9 @@ export async function overview(userId: string): Promise<FriendsOverview> {
   const mine = await progressOf(userId, tz);
   const myDays = { active: new Set(mine?.activeDays ?? []), held: new Set(mine?.heldDays ?? []) };
   const myWork = mine ? workDoneSince(mine.events, monday) : 0;
+  const week = giftWeek();
+  const [myState, myLedger] = await Promise.all([readState(userId).catch(() => null), ledgerOf(userId, week)]);
+  const balance = mine && myState ? mine.earned + mine.bonus - myState.spent : 0;
 
   const incoming = pairs.filter((p) => p.status === "pending" && p.from !== userId && byId.has(p.from)).map((p) => ({ userId: p.from, name: displayName(byId.get(p.from)!.name), at: p.at }));
   const outgoing = pairs.filter((p) => p.status === "pending" && p.from === userId && byId.has(other(p, userId))).map((p) => ({ userId: other(p, userId), name: displayName(byId.get(other(p, userId))!.name), at: p.at }));
@@ -288,6 +389,8 @@ export async function overview(userId: string): Promise<FriendsOverview> {
       buddy: { streak: b.streak, best: b.best, you: b.today.you, them: b.today.them, next: nextMilestone(b.streak) },
       cheered: p.cheers?.[userId] === today,
       cheeredYou: p.cheers?.[id] === today,
+      nudgedYou: p.cheers?.[id] === today ? nudgeById(p.nudges?.[id]).label : null,
+      gift: giftRoom({ level: mine?.level ?? 1, since: p.since, today, pairSent: pairSent(p, userId, week), mySent: myLedger.sent, balance }),
     });
   }
   friends.sort((x, y) => y.buddy.streak - x.buddy.streak || y.weekXp - x.weekXp || x.name.localeCompare(y.name));
@@ -295,7 +398,8 @@ export async function overview(userId: string): Promise<FriendsOverview> {
     friends,
     incoming,
     outgoing,
-    me: { weekXp: mine ? leagueXpForWeek(mine.events, monday) : 0, streak: mine?.streak ?? 0, collection: await (async () => { const st = await readState(userId).catch(() => null); return { score: collectionScore(st?.unlocked ?? []), items: new Set(st?.unlocked ?? []).size }; })() },
+    me: { weekXp: mine ? leagueXpForWeek(mine.events, monday) : 0, streak: mine?.streak ?? 0, collection: { score: collectionScore(myState?.unlocked ?? []), items: new Set(myState?.unlocked ?? []).size } },
+    gems: { amounts: GEM_GIFT.amounts, sent: myLedger.sent, cap: GEM_GIFT.send },
     limit: FRIEND_LIMIT,
     milestones: BUDDY_MILESTONES,
     paidNow,

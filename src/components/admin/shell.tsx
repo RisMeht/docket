@@ -15,9 +15,9 @@ type View = (typeof VIEWS)[number];
 
 /** Which views carry a count, and what it means. */
 export function badges(p: Pulse | undefined): Record<string, number> {
-  return { watch: p?.live ?? 0, messages: p?.unreadReplies ?? 0, feedback: p?.openFeedback ?? 0, sent: p?.scheduled ?? 0 };
+  return { watch: p?.live ?? 0, messages: p?.unreadReplies ?? 0, feedback: p?.openFeedback ?? 0, sent: p?.scheduled ?? 0, safety: p?.reports ?? 0 };
 }
-const areaBadge = (id: AreaId, b: Record<string, number>) => (id === "messages" ? (b.messages ?? 0) + (b.feedback ?? 0) : 0);
+const areaBadge = (id: AreaId, b: Record<string, number>) => (id === "messages" ? (b.messages ?? 0) + (b.feedback ?? 0) + (b.safety ?? 0) : 0);
 
 /**
  * The admin's frame, in Liquid Glass.

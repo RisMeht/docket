@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
-import { joinLeague, leagueView, leaveLeague, syncLeagueMembers } from "@/lib/rewards/league";
+import { joinLeague, leaguePeek, leagueView, leaveLeague, syncLeagueMembers } from "@/lib/rewards/league";
+import { hit, tooMany } from "@/lib/rate-limit";
 import { applyAction, readState } from "@/lib/rewards/server";
 
 const body = z.object({ type: z.enum(["join", "leave", "sync"]) });
@@ -13,10 +14,18 @@ async function guard() {
   return { user, blocked: false as const };
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const { user, blocked } = await guard();
     if (blocked) return NextResponse.json({ league: null });
+    // A look at another league's top ten (?peek=<tier>).
+    const peek = request.nextUrl.searchParams.get("peek");
+    if (peek !== null) {
+      const limit = await hit(`league-peek:${user.id}`, 60, 3600);
+      if (!limit.ok) return tooMany(limit.retryAfter);
+      const view = await leaguePeek(user.id, user.timezone, Number(peek));
+      return view ? NextResponse.json({ peek: view }) : jsonError("That league doesn't exist", 404);
+    }
     const stored = await readState(user.id);
     if (!stored) return NextResponse.json({ league: null });
     // Put everyone with Canvas connected who was active this week on the board first (at most every five minutes),

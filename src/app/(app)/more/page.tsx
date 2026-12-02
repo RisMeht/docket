@@ -25,7 +25,7 @@ export default function MorePage() {
   const starred = assignments.filter((a) => a.starred).length;
   const rewards = useRewards();
   const { data: me } = useMe();
-  const { data: friendCount } = useSWR<{ friends: number; requests: number }>(rewards.enabled && !rewards.shared ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
+  const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>(rewards.enabled && !rewards.shared ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
   const { data: notes } = useSWR<{ notes: NoteDTO[] }>("/api/notes", fetcher, { revalidateOnFocus: false });
   const initials = (me?.user?.name ?? "").split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
   const conn = me?.canvasConnection;
@@ -44,7 +44,7 @@ export default function MorePage() {
     ...(rewards.enabled && !rewards.shared ? [{ label: "Rewards", rows: [
       { href: "/rewards", label: "Progress", icon: Target, detail: rp ? `Level ${rp.level} · ${rp.streak} day streak` : undefined },
       { href: "/rewards?tab=league", label: "League", icon: Crown },
-      { href: "/rewards?tab=invite", label: "Friends", icon: Users, detail: friendCount?.requests ? `${friendCount.requests} new` : undefined },
+      { href: "/rewards?tab=invite", label: "Friends", icon: Users, detail: friendCount?.requests || friendCount?.messages ? `${(friendCount.requests ?? 0) + (friendCount.messages ?? 0)} new` : undefined },
       { href: "/rewards?tab=badges", label: "Awards", icon: Star },
       { href: "/rewards?tab=style", label: "Style", icon: UserRound, detail: `${rewards.balance.toLocaleString()} gems` },
     ] as Row[] }] : []),
