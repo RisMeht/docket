@@ -110,11 +110,11 @@ export function Sidebar() {
   const unseenUpdate = useUnseenUpdate();
   const { data: rewards } = useSWR<{ state: { prefs?: { enabled?: boolean } } | null; shared: boolean }>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
   const showRewards = !!rewards && !rewards.shared && rewards.state?.prefs?.enabled !== false;
-  const { data: friendCount } = useSWR<{ friends: number; requests: number }>(showRewards ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
+  const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>(showRewards ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
   const counts: Record<string, number> = {
     "/today": countDueToday(assignments.filter((assignment) => !assignment.hidden), tasks, tz),
     "/inbox": unreadCount,
-    "/friends": friendCount?.requests ?? 0,
+    "/friends": (friendCount?.requests ?? 0) + (friendCount?.messages ?? 0),
   };
   const NAV = prefs.shortcuts.map(id => SIDEBAR_PAGES.find(page => page.id === id)!).map(page => ({ href: page.href, label: page.label, icon: SIDEBAR_ICONS[page.icon], tourId: "tourId" in page ? page.tourId : undefined }));
   const path = current.split("?")[0];

@@ -71,7 +71,7 @@ export function useOverview() {
   return useSWR<Overview>("/api/admin/overview", fetcher, { refreshInterval: 120_000 });
 }
 
-export interface Pulse { live: number; openFeedback: number; unreadReplies: number; scheduled: number }
+export interface Pulse { live: number; openFeedback: number; unreadReplies: number; scheduled: number; reports?: number }
 /** Badges and the online dot in the admin chrome. Cheap counts only. */
 export function usePulse() {
   return useSWR<Pulse>("/api/admin/pulse", fetcher, { refreshInterval: 120_000 });
