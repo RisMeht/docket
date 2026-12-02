@@ -22,8 +22,9 @@ export function StatusBadge({ status, className }: { status: AssignmentStatus; c
   );
 }
 
-export const PRIORITY_META: Record<"low" | "medium" | "high", { label: string; color: string }> = {
-  low: { label: "Low", color: "var(--foreground-subtle)" },
-  medium: { label: "Medium", color: "var(--warning)" },
-  high: { label: "High", color: "var(--danger)" },
+export const PRIORITY_META: Record<"low" | "medium" | "high", { label: string; color: string; marks: string }> = {
+  // marks: a second cue beyond color (like Reminders), so levels read at a glance.
+  low: { label: "Low", color: "var(--foreground-subtle)", marks: "!" },
+  medium: { label: "Medium", color: "var(--priority-medium)", marks: "!!" },
+  high: { label: "High", color: "var(--priority-high)", marks: "!!!" },
 };
