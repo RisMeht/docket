@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -80,6 +81,14 @@ export function FriendsTab({ view, league, onInvite }: { view?: "friends" | "lea
   );
 }
 
+/** Takes ?chat= off the address once the chat is closed, so the same link opens it again. */
+function dropChatParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("chat")) return;
+  url.searchParams.delete("chat");
+  window.history.replaceState(null, "", url.pathname + url.search);
+}
+
 async function act(body: Record<string, unknown>) {
   const res = await fetch("/api/friends", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const out = (await res.json().catch(() => ({}))) as { error?: string; status?: string };
@@ -93,8 +102,16 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
   const [person, setPerson] = useState<string | null>(null);
   const [giftTo, setGiftTo] = useState<FriendCard | null>(null);
   // A message notification links here with ?chat=<friend>.
-  const [chatId, setChatId] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("chat")));
-  const chatWith = chatId ? (data.friends.find((x) => x.userId === chatId) ?? null) : null;
+  // Also follows the link when you're already on Friends (the bell pushes a new ?chat=).
+  const chatParam = useSearchParams().get("chat");
+  const [chatId, setChatId] = useState<string | null>(chatParam);
+  const [seenParam, setSeenParam] = useState(chatParam);
+  if (chatParam !== seenParam) {
+    setSeenParam(chatParam);
+    setChatId(chatParam);
+  }
+  // A link can name both people in a chat; open whichever is your friend.
+  const chatWith = chatId ? (data.friends.find((x) => chatId.split(",").includes(x.userId)) ?? null) : null;
   const setChatWith = (f: FriendCard | null) => setChatId(f?.userId ?? null);
   const [blockedOpen, setBlockedOpen] = useState(false);
   const chat = useChatThreads();
@@ -214,7 +231,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
         Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it. Friends can message each other, send a nudge a day and up to {GEM_GIFT.send} gems a week. Messages are private between you two; Docket only sees a chat if someone reports it.
         {(chat.data?.blocked.length ?? 0) > 0 && <> <button type="button" onClick={() => setBlockedOpen(true)} className="font-semibold text-accent">Blocked ({chat.data!.blocked.length})</button></>}
       </p>
-      <ChatSheet friend={chatWith} onClose={() => { setChatWith(null); void chat.mutate(); }} onProfile={setPerson} />
+      <ChatSheet friend={chatWith} onClose={() => { setChatWith(null); void chat.mutate(); dropChatParam(); }} onProfile={setPerson} />
       <BlockedList open={blockedOpen} onClose={() => setBlockedOpen(false)} people={chat.data?.blocked ?? []} refresh={() => { void chat.mutate(); refresh(); }} />
       <PersonSheet userId={person} onClose={() => setPerson(null)} />
       <SendGems friend={giftTo} onClose={() => setGiftTo(null)} onSent={refresh} />

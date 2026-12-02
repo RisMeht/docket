@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
-import { AlertTriangle, ArrowRight, Bell, CalendarClock, CheckCheck, CheckCircle2, GraduationCap, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Plus, Settings, ShieldCheck } from "@/components/icons";
+import { AlertTriangle, ArrowRight, Bell, Users, CalendarClock, CheckCheck, CheckCircle2, GraduationCap, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Plus, Settings, ShieldCheck } from "@/components/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { openAssignment } from "@/lib/open-item";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { runCta } from "@/lib/cta";
 import { plainText } from "@/lib/rich-text";
 
-type Kind = "grade" | "comment" | "new" | "due" | "missing" | "excused" | "announcement" | "message" | "discussion" | "docket";
+type Kind = "grade" | "comment" | "new" | "due" | "missing" | "excused" | "announcement" | "message" | "discussion" | "docket" | "chat" | "friend";
 
 const KIND: Record<Kind, { label: string; icon: typeof Bell; tone: string }> = {
   grade: { label: "Grade", icon: GraduationCap, tone: "var(--success)" },
@@ -30,6 +30,8 @@ const KIND: Record<Kind, { label: string; icon: typeof Bell; tone: string }> = {
   message: { label: "Message", icon: Mail, tone: "var(--accent)" },
   discussion: { label: "Discussion", icon: MessagesSquare, tone: "#0ea5b7" },
   docket: { label: "Docket", icon: Megaphone, tone: "var(--accent)" },
+  chat: { label: "Message", icon: MessageSquare, tone: "var(--accent)" },
+  friend: { label: "Friends", icon: Users, tone: "#10b981" },
 };
 
 type Row = {
@@ -128,7 +130,11 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
     const out: Row[] = [];
     const notifiedComments = new Set<string>();
     for (const n of notifications) {
-      const [tag, a, b] = n.batchId?.split(":") ?? [];
+      const parts = n.batchId?.split(":") ?? [];
+      const [tag, a, b] = parts;
+      // Friend chats: `fdm:<from>:<id>` (and the first week's `dm:friend:<a>:<b>:<id>`,
+      // which isn't a message from Docket even though it starts with dm).
+      const chatWith = tag === "fdm" ? a : tag === "dm" && a === "friend" ? `${parts[2]},${parts[3]}` : null;
       let kind: Kind = "docket";
       let assignmentId: string | undefined;
       let commentId: string | undefined;
@@ -140,7 +146,9 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
       } else if (tag === "chg") {
         assignmentId = b;
         kind = a === "grade" || a === "regrade" ? "grade" : a === "new" ? "new" : a === "due" ? "due" : a === "excused" ? "excused" : a === "missing" ? "missing" : "docket";
-      } else if (tag === "dm" || tag === "bc") kind = "docket";
+      } else if (chatWith) kind = "chat";
+      else if (tag === "friend") kind = "friend";
+      else if (tag === "dm" || tag === "bc") kind = "docket";
       out.push({
         key: `n:${n.id}`,
         kind,
@@ -152,6 +160,8 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
         storedId: n.id,
         open: () => {
           if (assignmentId) openAssignment(assignmentId, commentId);
+          else if (chatWith) router.push(`/rewards?tab=invite&chat=${encodeURIComponent(chatWith)}`);
+          else if (tag === "friend") router.push("/rewards?tab=invite");
           else if (tag === "dm") openUi("messages");
           else if (tag === "bc") openBroadcastNote(a, (path) => router.push(path));
         },
