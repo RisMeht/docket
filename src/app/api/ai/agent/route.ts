@@ -4,7 +4,7 @@ import { aiAllowed } from "@/lib/ai-limit";
 import { spawnNextRepeat } from "@/lib/task-server";
 import { parseSubtasks } from "@/lib/task-repeat";
 import { resolveCanvasLink } from "@/lib/canvas/resolve-link";
-import type { DocketTarget } from "@/lib/canvas/links";
+import { browserModuleItemUrl, type DocketTarget } from "@/lib/canvas/links";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { assistantAssignmentContext, matchesAssistantStatus } from "@/lib/assistant/assignment-context";
@@ -480,8 +480,8 @@ async function runSearch(user: User, query: string, q: string, limit: number, ba
         course: m.course.courseCode ?? m.course.name,
         title: `${m.name} → ${i.title}`,
         snippet: "",
-        links: i.htmlUrl ? [i.htmlUrl] : [],
-        url: i.htmlUrl,
+        links: i.htmlUrl ? [browserModuleItemUrl(i.htmlUrl)!] : [],
+        url: browserModuleItemUrl(i.htmlUrl),
         rank,
       });
     }

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { browserModuleItemUrl } from "@/lib/canvas/links";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
@@ -414,7 +415,9 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
           moduleItemId: i.id,
           title: i.title,
           type: i.type,
-          htmlUrl: i.html_url ?? null,
+          // An External URL item links straight to its site. Canvas's html_url
+          // for these is an API redirect a browser can't open.
+          htmlUrl: (i.type === "ExternalUrl" && i.external_url) || browserModuleItemUrl(i.html_url),
           position: i.position,
           published: i.published ?? true,
           contentId: i.content_id ?? null,

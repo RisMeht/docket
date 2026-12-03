@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCanvasLink } from "@/lib/canvas/links";
+import { browserModuleItemUrl, parseCanvasLink } from "@/lib/canvas/links";
 
 const base = "https://nuevaschool.instructure.com";
 const docket = "https://docketplanner.me";
@@ -37,5 +37,18 @@ describe("parseCanvasLink", () => {
   });
   it("any instructure host counts when the base is unknown", () => {
     expect(parseCanvasLink("https://other.instructure.com/files/1/download", null, docket)).toEqual({ type: "file", fileId: "1" });
+  });
+});
+
+describe("browserModuleItemUrl", () => {
+  it("turns Canvas's API module item redirect into the browser address", () => {
+    expect(browserModuleItemUrl("https://school.instructure.com/api/v1/courses/7205/module_item_redirect/382990")).toBe(
+      "https://school.instructure.com/courses/7205/modules/items/382990",
+    );
+  });
+  it("leaves other links alone", () => {
+    expect(browserModuleItemUrl("https://school.instructure.com/courses/1/assignments/2")).toBe("https://school.instructure.com/courses/1/assignments/2");
+    expect(browserModuleItemUrl("https://calendly.com/teacher")).toBe("https://calendly.com/teacher");
+    expect(browserModuleItemUrl(null)).toBeNull();
   });
 });
