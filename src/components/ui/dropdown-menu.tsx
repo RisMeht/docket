@@ -6,8 +6,61 @@ import { Check, ChevronRight, Circle } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { popperPadding } from "@/lib/safe-area";
 
-export const DropdownMenu = DropdownMenuPrimitive.Root;
-export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
+type OpenState = { open: boolean; setOpen: (open: boolean) => void };
+const OpenContext = React.createContext<OpenState | null>(null);
+
+/** Radix's menu root, with its open state held here so the trigger below
+ * can open it on a tap instead of on touch-down. Controlled and
+ * uncontrolled use both still work. */
+export function DropdownMenu({ open: openProp, defaultOpen, onOpenChange, ...props }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root>) {
+  const [inner, setInner] = React.useState(defaultOpen ?? false);
+  const open = openProp ?? inner;
+  const changeRef = React.useRef(onOpenChange);
+  React.useEffect(() => { changeRef.current = onOpenChange; });
+  const controlled = openProp !== undefined;
+  const setOpen = React.useCallback((next: boolean) => {
+    if (!controlled) setInner(next);
+    changeRef.current?.(next);
+  }, [controlled]);
+  const value = React.useMemo(() => ({ open, setOpen }), [open, setOpen]);
+  return (
+    <OpenContext.Provider value={value}>
+      <DropdownMenuPrimitive.Root open={open} onOpenChange={setOpen} {...props} />
+    </OpenContext.Provider>
+  );
+}
+
+/** Radix opens a menu the moment a finger lands on its button. On a phone
+ * that meant a scroll that happened to start on a "..." button opened the
+ * menu mid-swipe. Touch and pen open on the tap (click) instead, after the
+ * finger lifts without scrolling, like every native control. A mouse still
+ * opens on press, so press-drag-release keeps working on desktop. */
+export const DropdownMenuTrigger = React.forwardRef<
+  React.ElementRef<typeof DropdownMenuPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Trigger>
+>(({ onPointerDown, onClick, ...props }, ref) => {
+  const state = React.useContext(OpenContext);
+  const touch = React.useRef(false);
+  return (
+    <DropdownMenuPrimitive.Trigger
+      ref={ref}
+      {...props}
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        touch.current = event.pointerType !== "mouse";
+        // Skips Radix's open-on-press. It doesn't stop the page scrolling.
+        if (touch.current && state && !event.defaultPrevented) event.preventDefault();
+      }}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!touch.current || !state || event.defaultPrevented || props.disabled) return;
+        touch.current = false;
+        state.setOpen(!state.open);
+      }}
+    />
+  );
+});
+DropdownMenuTrigger.displayName = "DropdownMenuTrigger";
 export const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 export const DropdownMenuSub = DropdownMenuPrimitive.Sub;
 export const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
@@ -25,6 +78,7 @@ export function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         collisionPadding={popperPadding()}
         sideOffset={sideOffset}
+        data-menu=""
         className={cn(menuContentClass, className)}
         {...props}
       />
@@ -147,5 +201,5 @@ export function DropdownMenuSubContent({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>) {
-  return <DropdownMenuPrimitive.SubContent className={cn(menuContentClass, className)} {...props} />;
+  return <DropdownMenuPrimitive.SubContent data-menu="" collisionPadding={popperPadding()} className={cn(menuContentClass, className)} {...props} />;
 }

@@ -279,13 +279,13 @@ export default function CalendarPage() {
           // onto two tidy rows instead of squeezing the month name.
           <div className="flex max-w-full flex-wrap items-center justify-start gap-2 @min-[36rem]/heading:max-w-[60cqw] @min-[36rem]/heading:justify-end">
             <div className="glass-control flex items-center rounded-full p-0.5">
-              <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 max-sm:size-10 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
                 <ChevronLeft className="size-4" />
               </button>
-              <button onClick={goToday} className="h-8 rounded-full px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
+              <button onClick={goToday} className="h-8 max-sm:h-10 rounded-full px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
                 Today
               </button>
-              <button onClick={() => move(1)} aria-label="Next" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <button onClick={() => move(1)} aria-label="Next" className="flex size-8 max-sm:size-10 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
                 <ChevronRight className="size-4" />
               </button>
             </div>
@@ -309,9 +309,9 @@ export default function CalendarPage() {
             <button
               onClick={() => newEventAt(null)}
               aria-label="New event"
-              className="glass-tint flex h-9 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[13px] font-semibold text-accent-foreground max-sm:ml-auto"
+              className="glass-tint flex h-9 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[13px] font-semibold text-accent-foreground max-sm:ml-auto max-sm:size-11 max-sm:justify-center max-sm:p-0"
             >
-              <Plus className="size-4" /> Event
+              <Plus className="size-4 max-sm:size-5" /><span className="max-sm:sr-only">Event</span>
             </button>
           </div>
         }

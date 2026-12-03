@@ -1,27 +1,40 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 const ROOTS = new Set(["/today", "/calendar", "/inbox", "/courses", "/more"]);
-const EDGE = 24;
+const EDGE = 16;
 
 /**
  * Swipe in from the left edge to go back, in the installed Home Screen app,
  * which (unlike Safari) has no back gesture of its own. The page follows the
  * finger and either slides away or settles back. Only on pages you reached
  * from somewhere (a class, a list from More), never on the five tabs.
+ *
+ * The gesture listens on a thin strip along the left edge, not on the
+ * whole document: a non-passive touchmove listener on the document makes
+ * iOS hold every scroll on the page until JavaScript has answered, which
+ * made scrolling in the Home Screen app feel heavy.
  */
 export function EdgeSwipeBack() {
   const pathname = usePathname();
   const router = useRouter();
+  const strip = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
     const standalone = root.hasAttribute("data-standalone") || root.getAttribute("data-native") === "ios";
-    if (!standalone || ROOTS.has(pathname) || window.history.length < 2) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the device once the page is live
+    setOn(standalone && !ROOTS.has(pathname) && window.history.length >= 2);
+  }, [pathname]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const edge = strip.current;
     const stage = document.querySelector<HTMLElement>(".page-stage");
-    if (!stage) return;
+    if (!on || !edge || !stage) return;
 
     let x0 = 0, y0 = 0, last = 0, lastT = 0, v = 0;
     let mode: "off" | "maybe" | "drag" = "off";
@@ -32,7 +45,7 @@ export function EdgeSwipeBack() {
 
     const start = (e: TouchEvent) => {
       const t = e.touches[0];
-      mode = e.touches.length === 1 && t.clientX <= EDGE && !root.hasAttribute("data-dialog-open") ? "maybe" : "off";
+      mode = e.touches.length === 1 && !root.hasAttribute("data-dialog-open") ? "maybe" : "off";
       x0 = last = t.clientX;
       y0 = t.clientY;
       lastT = e.timeStamp;
@@ -63,19 +76,19 @@ export function EdgeSwipeBack() {
       } else set(0, 260);
     };
 
-    document.addEventListener("touchstart", start, { passive: true });
-    document.addEventListener("touchmove", move, { passive: false });
-    document.addEventListener("touchend", end);
-    document.addEventListener("touchcancel", end);
+    edge.addEventListener("touchstart", start, { passive: true });
+    edge.addEventListener("touchmove", move, { passive: false });
+    edge.addEventListener("touchend", end);
+    edge.addEventListener("touchcancel", end);
     return () => {
-      document.removeEventListener("touchstart", start);
-      document.removeEventListener("touchmove", move);
-      document.removeEventListener("touchend", end);
-      document.removeEventListener("touchcancel", end);
+      edge.removeEventListener("touchstart", start);
+      edge.removeEventListener("touchmove", move);
+      edge.removeEventListener("touchend", end);
+      edge.removeEventListener("touchcancel", end);
       stage.style.transform = "";
       stage.style.transition = "";
     };
-  }, [pathname, router]);
+  }, [on, router]);
 
-  return null;
+  return on ? <div ref={strip} aria-hidden className="fixed inset-y-0 left-0 z-[35]" style={{ width: EDGE, touchAction: "none" }} /> : null;
 }

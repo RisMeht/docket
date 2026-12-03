@@ -45,6 +45,58 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 });
 
 export const RELEASES: Release[] = [
+  overhaul({
+    version: "3.6.0",
+    date: "2026-12-03",
+    name: "Docket 3.6",
+    title: "Docket for phones, rebuilt",
+    summary: "Docket on your phone is faster, bigger and easier to use, with menus, pop-ups and scrolling that feel like a real app.",
+    intro:
+      "We rebuilt how Docket works on phones, starting underneath: what made scrolling stutter, why menus sometimes opened while you scrolled, and why pop-ups could end up under the notch. Then we made every button and line of text bigger, so you never need to aim. Here's what changed.",
+    highlights: [
+      { icon: "zap", title: "Smooth scrolling", text: "Scrolling no longer hitches when you start a swipe, and cards stay crisp the whole way." },
+      { icon: "layers", title: "Menus as sheets", text: "Every menu and picker rises from the bottom with big rows your thumb can reach." },
+      { icon: "phone", title: "Sized for your thumb", text: "Bigger text, bigger buttons and more room between them, all across the app." },
+    ],
+    areas: [
+      {
+        icon: "zap",
+        tint: "#0a84ff",
+        title: "Speed",
+        summary: "Scrolling, swiping and tapping answer right away.",
+        changes: [
+          { title: "No hitch when you start scrolling", text: "Starting a swipe used to make the phone redo the look of the whole page. Now nothing has to be redone." },
+          { title: "Lighter glass on cards", text: "Cards use a dense frosted glass that doesn't make your phone redraw the background on every frame. The tab bar, top bar and pop-ups keep the full liquid glass." },
+          { title: "Smoother Home Screen app", text: "The swipe back from the left edge no longer slows down every scroll in the installed app." },
+          { title: "Calmer holiday lights", text: "The string lights twinkle without making your phone repaint the top of the screen." },
+        ],
+      },
+      {
+        icon: "layers",
+        tint: "#bf5af2",
+        title: "Menus and pop-ups",
+        summary: "Menus, pickers and pop-ups open as sheets from the bottom on phones.",
+        changes: [
+          { title: "Menus as sheets", text: "Every menu and picker rises from the bottom of the screen over a soft dim, with tall rows and big text. Tap outside to close it." },
+          { title: "No more surprise menus", text: "A menu opens when you tap its button, not when a scroll happens to start on it." },
+          { title: "Never under the notch", text: "Menus, notifications and pop-ups always stay clear of the Dynamic Island, the home indicator and the keyboard." },
+        ],
+      },
+      {
+        icon: "phone",
+        tint: "#30d158",
+        title: "Sized for phones",
+        summary: "Bigger text, bigger buttons and layouts that fit.",
+        changes: [
+          { title: "Bigger text", text: "Rows, labels and notes read a size larger on phones, close to the iPhone's own text sizes. Page titles are big and bold." },
+          { title: "Buttons you can't miss", text: "Buttons, check circles and stars answer a full fingertip around them, and toolbar buttons are larger." },
+          { title: "Nothing runs off the edge", text: "Cards that used to spill past the right edge on Rewards now fit the screen." },
+          { title: "A cleaner top bar", text: "The top bar is one big search field, your notifications and your account, each easy to tap." },
+          { title: "Tap a tab again", text: "Tap the tab you're on to jump back to the top, or back to that tab's first page." },
+        ],
+      },
+    ],
+  }),
   {
     version: "3.5.1",
     date: "2026-12-03",

@@ -237,7 +237,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <button aria-label={badge ? `${badge} unread notifications` : "Notifications"} className="grid size-8 place-items-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground data-[state=open]:bg-overlay-hover data-[state=open]:text-foreground">
+        <button aria-label={badge ? `${badge} unread notifications` : "Notifications"} className="grid size-8 place-items-center rounded-full text-foreground-muted max-lg:size-11 max-lg:text-foreground max-lg:[&_svg]:size-[21px] transition-colors hover:bg-overlay-hover hover:text-foreground data-[state=open]:bg-overlay-hover data-[state=open]:text-foreground">
           {/* The badge hangs off the bell's corner, so the bell always shows. */}
           <span className="relative grid place-items-center">
             <Bell className="size-[17px]" weight={badge ? "bold" : undefined} />

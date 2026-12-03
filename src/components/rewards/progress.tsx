@@ -63,7 +63,7 @@ export function ProgressPage({ r, go, name }: { r: R; go: Go; name: string }) {
       <Level r={r} go={go} />
 
       {/* Today's quests beside the streak they keep alive. */}
-      <div className="grid gap-4 @min-[50rem]/rw:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @min-[50rem]/rw:grid-cols-2">
       {/* Today: the only thing that resets every day. */}
       <Section className="h-full" title={left === 0 ? `All done today${first ? `, ${first}` : ""}` : `${left} ${left === 1 ? "quest" : "quests"} left today`} detail={<>{left === 0 ? `You got the +${RULES.allQuestsXp} bonus.` : `Finish all three for +${RULES.allQuestsXp} more.`} <span className="whitespace-nowrap">New ones in {hoursLeft().toLowerCase()}.</span></>}>
         <ul className="grid gap-1.5">
@@ -327,7 +327,7 @@ function Holidays({ r, go }: { r: R; go: Go }) {
   const doors = h.doors.filter((d) => d.state === "ready").length;
   return (
     <Section title="Holidays" detail={`Here until January 4. Holiday pieces are in Style, and every candy cane you earn counts as ${HOLIDAY.rate} gems.`}>
-      <div className="grid gap-2 @min-[44rem]/rw:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 @min-[44rem]/rw:grid-cols-2">
         <button type="button" onClick={() => go("advent")} className="rw-quest group flex items-center gap-3 px-3 py-3 text-left">
           <span className="grid size-10 shrink-0 place-items-center"><Fluent name="wrapped-gift" className="size-8" /></span>
           <span className="min-w-0 flex-1">

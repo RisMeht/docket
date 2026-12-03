@@ -191,3 +191,177 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
 @media (max-width: 1023px) {
   .agent-launcher { display: none !important; }
 }
+
+/* =====================================================================
+   Menus, pickers and popovers on phones (ui/dropdown-menu, ui/select,
+   ui/popover): a bottom sheet over a dim backdrop instead of a little
+   card hanging off its button. Big rows, thumb reach, never under the
+   notch or the home indicator, and the keyboard never covers it.
+
+   Radix positions the wrapper with an inline transform; these unlayered
+   !important rules take over its geometry. A popover can opt out with
+   phone="anchored" (data-anchored).
+   ===================================================================== */
+@media (max-width: 767px) {
+  [data-radix-popper-content-wrapper]:has(> .menu-surface:not([data-anchored])) {
+    position: fixed !important;
+    inset: 0 !important;
+    transform: none !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: calc(var(--sat) + 16px) max(var(--sheet-x), var(--sal)) calc(var(--kb) + var(--sheet-lift)) max(var(--sheet-x), var(--sar));
+    pointer-events: auto;
+  }
+  /* The backdrop: a tap anywhere on it closes the sheet (it is outside the
+     menu, so Radix treats it as a tap outside) and never reaches the page. */
+  [data-radix-popper-content-wrapper]:has(> .menu-surface:not([data-anchored]))::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(var(--lg-ink, 15 23 42) / .22);
+    animation: phone-scrim-in 200ms var(--m-ease-out) both;
+    transition: opacity 200ms var(--m-ease-out);
+  }
+  :root[data-theme="dark"] [data-radix-popper-content-wrapper]:has(> .menu-surface:not([data-anchored]))::before { background: rgb(0 0 0 / .45); }
+  [data-radix-popper-content-wrapper]:has(> .menu-surface[data-state="closed"]:not([data-anchored]))::before { opacity: 0; }
+
+  [data-radix-popper-content-wrapper] > .menu-surface:not([data-anchored]) {
+    position: relative;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 34rem !important;
+    margin-inline: auto;
+    max-height: calc(var(--app-h) - var(--sat) - var(--kb) - var(--sheet-lift) - 24px) !important;
+    border-radius: var(--r-sheet) !important;
+    transform-origin: 50% 100% !important;
+    overscroll-behavior: contain;
+    /* Rise from the bottom edge, solid the whole way. */
+    opacity: 1 !important;
+    scale: 1 !important;
+    transform: none;
+    transition: transform var(--m-sheet, 420ms) var(--m-spring) !important;
+    animation: none !important;
+  }
+  @starting-style {
+    [data-radix-popper-content-wrapper] > .menu-surface[data-state="open"]:not([data-anchored]) { transform: translate3d(0, calc(100% + 32px), 0); }
+  }
+  [data-radix-popper-content-wrapper] > .menu-surface[data-state="closed"]:not([data-anchored]) {
+    transform: translate3d(0, calc(100% + 32px), 0);
+    transition: transform 220ms cubic-bezier(.3, 0, .8, .15) !important;
+    animation: menu-retain 220ms linear both !important;
+  }
+
+  /* Menu and picker rows: iOS action-sheet sizing. */
+  .menu-surface[data-menu]:not([data-anchored]) { padding: 8px !important; }
+  .menu-surface[data-menu] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]) {
+    min-height: 50px;
+    padding-block: 12px;
+    padding-inline: 16px;
+    gap: 12px;
+    font-size: 17px;
+    line-height: 1.25;
+    border-radius: 14px;
+  }
+  .menu-surface[data-menu] :is([role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]) { padding-left: 46px; }
+  .menu-surface[data-menu] :is([role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]) > span:first-child { left: 16px; width: 20px; height: 20px; }
+  .menu-surface[data-menu] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]) svg:not(.size-2) { width: 20px; height: 20px; }
+  .menu-surface[data-menu] [role="separator"] { margin-block: 6px; margin-inline: 12px; }
+  .menu-surface[data-menu] :is([role="group"] > div:first-child:not([role]), .menu-label) { font-size: 14px; }
+  /* Select's scrolling list fills the sheet. */
+  .menu-surface[data-menu] > [data-radix-select-viewport] { max-height: none; }
+}
+@keyframes phone-scrim-in { from { opacity: 0; } }
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  [data-radix-popper-content-wrapper] > .menu-surface:not([data-anchored]) { transition: opacity 160ms ease !important; }
+  [data-radix-popper-content-wrapper] > .menu-surface[data-state="closed"]:not([data-anchored]) { transform: none; opacity: 0 !important; }
+  @starting-style {
+    [data-radix-popper-content-wrapper] > .menu-surface[data-state="open"]:not([data-anchored]) { transform: none; opacity: 0 !important; }
+  }
+}
+
+/* =====================================================================
+   Type and touch on phones.
+
+   Docket was sized for a desktop window (13px rows, 32px buttons). On a
+   phone the same classes read one step larger, close to iOS's own text
+   styles: body copy lands at 16 to 17px, secondary lines at 14 to 15px,
+   captions never under 12px. Desktop is untouched. These are unlayered,
+   so they win over the Tailwind utilities they name.
+   ===================================================================== */
+@media (max-width: 767px) {
+  .text-\[10px\] { font-size: 11px; }
+  .text-\[11px\] { font-size: 12px; }
+  .text-\[11\.5px\] { font-size: 12.5px; }
+  .text-\[12px\] { font-size: 13px; }
+  .text-\[12\.5px\] { font-size: 13.5px; }
+  .text-\[13px\] { font-size: 14.5px; }
+  .text-\[13\.5px\] { font-size: 15px; }
+  .text-\[14px\] { font-size: 15.5px; }
+  .text-\[14\.5px\] { font-size: 16px; }
+  .text-\[15px\] { font-size: 16px; }
+  .text-\[16px\] { font-size: 17px; }
+  .text-xs { font-size: 13px; }
+  .text-sm { font-size: 15px; }
+
+  .t-title3 { font-size: 19px; }
+  .t-headline { font-size: 16.5px; }
+  .t-body { font-size: 16.5px; }
+  .t-callout { font-size: 15.5px; }
+  .t-subhead { font-size: 14.5px; }
+  .t-footnote { font-size: 13px; }
+  .t-caption { font-size: 12px; }
+}
+
+/* Buttons a thumb can hit: at least 44pt for the standard and icon
+   sizes (Apple's minimum), 40pt for the small one, without changing how
+   wide a labelled button is. min-* only, so a page's own bigger sizes
+   still win. */
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+  .ui-button[data-size="sm"] { min-height: 40px; padding-inline: 16px; }
+  .ui-button[data-size="md"] { min-height: 44px; padding-inline: 18px; }
+  .ui-button[data-size="lg"] { min-height: 50px; }
+  .ui-button[data-size="icon"] { min-width: 44px; min-height: 44px; }
+  .ui-button:is([data-size="md"], [data-size="lg"], [data-size="icon"]) svg { width: 18px; height: 18px; }
+  /* Quiet icon buttons around the app (close, more, back) get a 44pt
+     target even where they draw smaller. */
+  .dialog-surface > button[class*="right-4"][class*="top-4"] { width: 36px; height: 36px; }
+  .dialog-surface > button[class*="right-4"][class*="top-4"]::before { content: ""; position: absolute; inset: -6px; }
+}
+
+/* A one-column grid's column is as wide as its widest unbreakable child
+   (a row of seven days, a pill that never wraps), which pushed cards past
+   the right edge of the phone. On phones every grid that names no columns
+   gets one column that fits the screen. */
+@media (max-width: 767px) {
+  .grid:not([class*="grid-cols"], [class*="grid-flow-col"], [class*="grid-rows"], [class*="auto-cols"]) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Row controls (motion/animated-icons.tsx): the check circle grows to 24pt
+   and both it and the star answer a 44pt touch around them. */
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+  .check-toggle { width: 24px; height: 24px; }
+  .check-toggle > svg { width: 24px; height: 24px; }
+  .check-toggle::after,
+  .star-toggle::after { content: ""; position: absolute; inset: -10px; }
+  .star-toggle svg { width: 20px; height: 20px; }
+}
+
+/* Page titles read as iOS large titles; segmented controls and tab pills
+   get a comfortable height; sideways scrollers keep their swipe to
+   themselves (no page drift, no back-swipe fighting them). */
+@media (max-width: 767px) {
+  .page-heading { padding: 18px 18px 16px; }
+  .page-heading :is(h1, h2) { font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -0.032em; }
+  [role="radiogroup"] > button[data-seg],
+  [role="tablist"] > button[role="tab"] { min-height: 38px; }
+  [class*="overflow-x-auto"] { overscroll-behavior-x: contain; scroll-padding-inline: 16px; }
+}
+@media (max-width: 767px) {
+  .page-heading :is(button, a):is(.h-9) { min-height: 40px; }
+  .page-heading :is(button, a):is(.size-9) { min-width: 40px; min-height: 40px; }
+}

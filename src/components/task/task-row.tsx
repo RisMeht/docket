@@ -166,7 +166,8 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
         <button
           onClick={(e) => { e.stopPropagation(); onDelete(task.id); }}
           aria-label="Delete task"
-          className="relative z-10 shrink-0 text-foreground-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+          // Phones: delete lives in the task's sheet, so rows stay calm.
+          className="relative z-10 shrink-0 text-foreground-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 max-md:hidden [@media(hover:none)]:opacity-100"
         >
           <Trash2 className="size-4" />
         </button>
