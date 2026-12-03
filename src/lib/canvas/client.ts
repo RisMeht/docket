@@ -380,6 +380,7 @@ export interface CanvasModuleItem {
   title: string;
   type: string; // Assignment | Quiz | File | Page | Discussion | ExternalUrl | SubHeader | ...
   html_url?: string;
+  external_url?: string; // ExternalUrl items: the link itself
   position: number;
   published?: boolean;
   content_id?: number; // Canvas id of the linked Assignment/Quiz/Discussion/Page/File, when applicable

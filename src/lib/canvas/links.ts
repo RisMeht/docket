@@ -52,6 +52,19 @@ export function parseCanvasLink(href: string, canvasBaseUrl?: string | null, doc
   return null;
 }
 
+/**
+ * Canvas gives some module items (External URL and External Tool links) an
+ * API address, "/api/v1/courses/1/module_item_redirect/2", as their
+ * html_url. That address needs an API token, so a student who opens it in
+ * the browser gets {"status":"unauthenticated"}. The browser form,
+ * "/courses/1/modules/items/2", does the same redirect with their Canvas
+ * login. Any other link comes back unchanged.
+ */
+export function browserModuleItemUrl(href: string | null | undefined): string | null {
+  if (!href) return null;
+  return href.replace(/\/api\/v1\/courses\/(\d+)\/module_item_redirect\/(\d+)/, "/courses/$1/modules/items/$2");
+}
+
 function safeHost(base: string): string | null {
   try {
     return new URL(base).host;

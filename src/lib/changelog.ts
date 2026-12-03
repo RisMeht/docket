@@ -46,6 +46,15 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.5.1",
+    date: "2026-12-03",
+    title: "Class links fixed",
+    summary: "Links in a class's modules open the page they point to again.",
+    items: [
+      "Web links in a class's modules, like a tutorial booking link, open the site instead of a Canvas error page.",
+    ],
+  },
+  {
     version: "3.5.0",
     date: "2026-12-02",
     title: "Better with friends",
