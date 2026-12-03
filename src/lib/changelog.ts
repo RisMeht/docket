@@ -45,6 +45,15 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 });
 
 export const RELEASES: Release[] = [
+  {
+    version: "3.6.1",
+    date: "2026-12-03",
+    title: "Tidier assignment tabs",
+    summary: "The Instructions, Notes and Comments and history tabs on an assignment line up properly again.",
+    items: [
+      "On a computer, the highlight under Comments and history now covers the whole label, and the three tabs are evenly spaced.",
+    ],
+  },
   overhaul({
     version: "3.6.0",
     date: "2026-12-03",
