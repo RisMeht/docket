@@ -15,19 +15,25 @@ import { resetSafeInsets } from "@/lib/safe-area";
  * Safari's toolbar sliding in and out cost nothing.
  */
 /**
- * Marks html[data-busy] while the student is scrolling, tapping, typing or
- * switching pages, and clears it 900ms after they stop. CSS pauses the
- * decorative background animations under it (globals.css), so they never
- * compete with an interaction for frames.
+ * Marks the living background layers (.scene-backdrop, .xmas-garland) with
+ * data-busy while the student is scrolling, tapping, typing or switching
+ * pages, and clears it 900ms after they stop. CSS pauses their decorative
+ * animations under it (globals.css), so they never compete with an
+ * interaction for frames.
+ *
+ * The mark goes on those layers only, never on <html>: toggling an
+ * attribute on the root restyled the whole page (about 1,100 elements) at
+ * the start and end of every scroll and tap, which on a phone was a visible
+ * hitch right as a swipe began.
  */
 function useAmbientPause() {
   useEffect(() => {
-    const root = document.documentElement;
     let timer = 0;
     let busy = false;
-    const calm = () => { busy = false; root.removeAttribute("data-busy"); };
+    const layers = () => document.querySelectorAll<HTMLElement>(".scene-backdrop, .xmas-garland");
+    const calm = () => { busy = false; for (const el of layers()) el.removeAttribute("data-busy"); };
     const poke = () => {
-      if (!busy) { busy = true; root.setAttribute("data-busy", ""); }
+      if (!busy) { busy = true; for (const el of layers()) el.setAttribute("data-busy", ""); }
       clearTimeout(timer);
       timer = window.setTimeout(calm, 900);
     };

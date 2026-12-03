@@ -5642,7 +5642,7 @@ html[data-calm] .snow-layer { display:none; }
    (twinkling lights) holds still, so the frame budget goes to what
    they're doing instead of re-blurring every glass card behind it. It picks
    up again a moment after they stop. See AmbientPause in viewport-sync. */
-html[data-busy] :is(.scene-backdrop, .xmas-garland) :is(*, *::before, *::after) { animation-play-state: paused !important; }
+:is(.scene-backdrop, .xmas-garland)[data-busy] :is(*, *::before, *::after) { animation-play-state: paused !important; }
 
 /* ------------------------------------------------------ Christmas mode */
 .xmas-garland { position: fixed; inset-inline: 0; top: 0; height: 30px; z-index: 40; pointer-events: none; }
@@ -5655,22 +5655,22 @@ html[data-busy] :is(.scene-backdrop, .xmas-garland) :is(*, *::before, *::after) 
    with the scene's keyframes. */
 /* Eight blinks per loop: see the note on xmas-twinkle in themes.css. */
 @keyframes xmas-bulb-twinkle {
-  0%, 100% { opacity: 1; filter: brightness(1.15); }
-  6.25% { opacity: 0.45; filter: brightness(.8); }
-  12.5% { opacity: 1; filter: brightness(1.15); }
-  18.75% { opacity: 0.55; filter: brightness(.8); }
-  25% { opacity: 1; filter: brightness(1.15); }
-  31.25% { opacity: 0.4; filter: brightness(.8); }
-  37.5% { opacity: 1; filter: brightness(1.15); }
-  43.75% { opacity: 0.5; filter: brightness(.8); }
-  50% { opacity: 1; filter: brightness(1.15); }
-  56.25% { opacity: 0.45; filter: brightness(.8); }
-  62.5% { opacity: 1; filter: brightness(1.15); }
-  68.75% { opacity: 0.6; filter: brightness(.8); }
-  75% { opacity: 1; filter: brightness(1.15); }
-  81.25% { opacity: 0.42; filter: brightness(.8); }
-  87.5% { opacity: 1; filter: brightness(1.15); }
-  93.75% { opacity: 0.5; filter: brightness(.8); }
+  0%, 100% { opacity: 1; }
+  6.25% { opacity: 0.45; }
+  12.5% { opacity: 1; }
+  18.75% { opacity: 0.55; }
+  25% { opacity: 1; }
+  31.25% { opacity: 0.4; }
+  37.5% { opacity: 1; }
+  43.75% { opacity: 0.5; }
+  50% { opacity: 1; }
+  56.25% { opacity: 0.45; }
+  62.5% { opacity: 1; }
+  68.75% { opacity: 0.6; }
+  75% { opacity: 1; }
+  81.25% { opacity: 0.42; }
+  87.5% { opacity: 1; }
+  93.75% { opacity: 0.5; }
 }
 @media (prefers-reduced-motion: reduce) { .xmas-bulb-string { animation: none; } }
 html[data-calm] .xmas-bulb-string { animation: none; }
