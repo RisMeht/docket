@@ -309,7 +309,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
                   type="button"
                   onClick={() => setDueOverride(activePreset === p.key ? null : p.at)}
                   className={cn(
-                    "flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,transform,scale] duration-200 active:scale-95",
+                    "flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,transform,scale] duration-200 active:scale-95 max-sm:h-10 max-sm:px-3.5",
                     activePreset === p.key ? "glass-tint text-accent-foreground" : "glass-control text-foreground-muted hover:text-foreground"
                   )}
                 >
@@ -319,7 +319,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
               ))}
               <label
                 className={cn(
-                  "glass-control flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+                  "glass-control flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors max-sm:h-10 max-sm:px-3.5",
                   due && !activePreset ? "text-accent" : "text-foreground-muted hover:text-foreground"
                 )}
               >
@@ -353,7 +353,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
             />
           </div>
 
-          <footer className="flex items-center gap-2 border-t border-border px-5 py-3 sm:px-6">
+          <footer className="flex items-center gap-2 border-t border-border px-5 py-3 max-sm:gap-1 max-sm:px-3 sm:px-6">
             <div className="-ml-2 flex items-center gap-0.5" role="toolbar" aria-label="Add details">
               <ToolButton label="Notes" on={open_.notes} set={!!notes.trim()} onClick={() => toggleSection("notes")}>
                 <AlignLeft className="size-[18px]" />
@@ -436,7 +436,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
               type="submit"
               disabled={!title || submitting}
               className={cn(
-                "flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-[filter,transform,scale,opacity] duration-200 active:scale-[0.97] sm:px-5",
+                "flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold max-sm:h-11 transition-[filter,transform,scale,opacity] duration-200 active:scale-[0.97] sm:px-5",
                 title ? "glass-tint text-accent-foreground hover:brightness-105" : "glass-control text-foreground-subtle"
               )}
             >
@@ -502,7 +502,7 @@ function ToolButton({ label, on = false, set = false, count, children, ...rest }
       title={label}
       {...rest}
       className={cn(
-        "relative flex h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2 text-[12px] font-semibold tabular-nums transition-[background-color,color,transform,scale] duration-200 active:scale-95 data-[state=open]:bg-overlay-hover",
+        "relative flex h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2 text-[12px] max-sm:h-11 max-sm:min-w-[42px] max-sm:px-1.5 max-sm:[&>svg]:size-5 font-semibold tabular-nums transition-[background-color,color,transform,scale] duration-200 active:scale-95 data-[state=open]:bg-overlay-hover",
         on ? "bg-accent-soft text-accent" : set ? "text-accent hover:bg-overlay-hover" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
       )}
     >

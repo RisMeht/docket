@@ -95,6 +95,20 @@ export const RELEASES: Release[] = [
           { title: "Tap a tab again", text: "Tap the tab you're on to jump back to the top, or back to that tab's first page." },
         ],
       },
+      {
+        icon: "today",
+        tint: "#ff9f0a",
+        title: "Screens",
+        summary: "Today, Calendar, Classes, Grades and the task windows were reworked for phones.",
+        changes: [
+          { title: "Today", text: "Your streak sits on the same row as Catch up and Plan tonight, and rows stay calm: delete a task from its window instead of a tiny trash can on every row." },
+          { title: "Calendar", text: "The arrows, tools and a round + for a new event fit on one row above Day, Week, Month and List." },
+          { title: "Classes and Grades", text: "Switch between them with one full-width control at the top." },
+          { title: "Assignments", text: "Instructions, Notes and Comments fit on one line, and the progress steps no longer get cut off." },
+          { title: "New task", text: "Bigger date, priority and detail buttons, and the window sits right on top of the keyboard." },
+          { title: "Filters and chips", text: "League tiers, shop shelves and note filters are taller and easier to tap." },
+        ],
+      },
     ],
   }),
   {

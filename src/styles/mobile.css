@@ -236,10 +236,13 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
     min-width: 0 !important;
     max-width: 34rem !important;
     margin-inline: auto;
-    max-height: calc(var(--app-h) - var(--sat) - var(--kb) - var(--sheet-lift) - 24px) !important;
+    max-height: calc(var(--app-h) - var(--sat) - var(--sheet-lift) - 28px) !important;
     border-radius: var(--r-sheet) !important;
     transform-origin: 50% 100% !important;
     overscroll-behavior: contain;
+    /* Dense enough that bright things behind (the + button, holiday
+       lights) never bloom through the rows. */
+    background-color: color-mix(in srgb, var(--lg-base) 93%, transparent) !important;
     /* Rise from the bottom edge, solid the whole way. */
     opacity: 1 !important;
     scale: 1 !important;
@@ -364,4 +367,14 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
 @media (max-width: 767px) {
   .page-heading :is(button, a):is(.h-9) { min-height: 40px; }
   .page-heading :is(button, a):is(.size-9) { min-width: 40px; min-height: 40px; }
+}
+/* Classes | Grades is the Classes tab's own switch: full width on phones. */
+@media (max-width: 639px) {
+  .page-heading div:has(> .classes-switch) { width: 100%; }
+}
+/* Small pill buttons and chips (filters, league tiers, shop shelves) reach
+   at least 36pt tall on phones, the height of an iOS bordered button. */
+@media (max-width: 767px) {
+  main :is(button, a, [role="tab"], [role="radio"])[class*="rounded-full"]:is(.h-7, .h-8, [class*="py-1"]) { min-height: 36px; }
+  main .sx-chip { min-height: 38px; }
 }
