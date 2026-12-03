@@ -86,7 +86,18 @@ export function MobileNav() {
       setPending({ idx, from: pathname });
       window.dispatchEvent(new Event(NAVIGATE_EVENT));
       router.push(ITEMS[idx].href);
+      return;
     }
+    // The tab you're already on, like iOS: from a page inside it, back to
+    // its first page; on its first page, back to the top.
+    if (pathname !== ITEMS[idx].href) {
+      window.dispatchEvent(new Event(NAVIGATE_EVENT));
+      router.push(ITEMS[idx].href);
+      return;
+    }
+    const main = document.querySelector("main");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    main?.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   }
 
   function onPointerDown(e: React.PointerEvent) {

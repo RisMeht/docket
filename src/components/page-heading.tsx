@@ -57,8 +57,9 @@ export function PageHeading({
         {(actions || aside) && (
           // Use the card's available width, including when a sidebar or
           // browser zoom narrows it. Compact headings keep everything in flow.
-          <div className={cn("flex min-w-0 flex-wrap items-center justify-between gap-3 @min-[36rem]/heading:shrink-0 @min-[36rem]/heading:flex-col @min-[36rem]/heading:items-end", aside ? "@min-[36rem]/heading:justify-between" : "@min-[36rem]/heading:justify-end")}>
-            {aside && <div className="min-w-0">{aside}</div>}
+          <div className={cn("flex min-w-0 flex-wrap items-center justify-between gap-3 @min-[36rem]/heading:shrink-0", aside && "max-sm:flex-nowrap max-sm:gap-2", "@min-[36rem]/heading:flex-col @min-[36rem]/heading:items-end", aside ? "@min-[36rem]/heading:justify-between" : "@min-[36rem]/heading:justify-end")}>
+            {/* Phones: the actions lead and the aside rides at the end of the same row. */}
+            {aside && <div className="min-w-0 max-sm:order-2 max-sm:ml-auto">{aside}</div>}
             {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
           </div>
         )}

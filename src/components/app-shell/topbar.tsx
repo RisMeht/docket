@@ -7,7 +7,7 @@ import { clearOfflineData } from "@/lib/offline-data";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { DocketMark, DocketWordmark } from "@/components/logo";
+import { DocketWordmark } from "@/components/logo";
 import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Lightbulb, Palette, Sun, Moon, ShieldCheck, Keyboard } from "@/components/icons";
 import { GuideMark, GuideTag, TIER_LOOK } from "@/components/rewards/guide-mark";
 import { Button } from "@/components/ui/button";
@@ -303,27 +303,28 @@ export function TopBar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.5rem+var(--sat))] md:px-4 lg:pt-[calc(0.75rem+var(--sat))]">
-        <div className="glass material-chrome flex h-12 items-center lg:h-14 gap-1.5 rounded-[var(--r-xl)] pl-3 pr-2 sm:gap-2 md:pl-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)_minmax(max-content,1fr)] lg:gap-4">
+      <header className="app-topbar sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.5rem+var(--sat))] md:px-4 lg:pt-[calc(0.75rem+var(--sat))]">
+        <div className="glass material-chrome flex h-14 items-center lg:h-14 gap-1.5 rounded-[var(--r-xl)] pl-1.5 pr-1.5 sm:gap-2 sm:pl-3 md:pl-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)_minmax(max-content,1fr)] lg:gap-4 lg:pr-2">
         {/* Phones and tablets: the logo, then a big search bar. Once the page
             has scrolled past its own heading the bar names the page (like
             Safari's address bar), and a tap still searches. */}
-        <Link href="/today" aria-label="Docket, go to Today" className="shrink-0 lg:hidden">
-          <DocketMark size={28} className="sm:hidden" />
-          <DocketWordmark size={24} className="max-sm:hidden" />
+        {/* Phones: the bar is all search (the Today tab is home, so no logo).
+            Tablets keep the wordmark. */}
+        <Link href="/today" aria-label="Docket, go to Today" className="shrink-0 max-sm:hidden lg:hidden">
+          <DocketWordmark size={24} />
         </Link>
-        <div className="lg-search relative mx-1 flex h-9 min-w-0 flex-1 items-center rounded-full sm:mx-2 lg:hidden">
+        <div className="lg-search relative flex h-11 min-w-0 flex-1 items-center rounded-full sm:mx-2 lg:hidden">
           <button
             onClick={() => setPaletteOpen(true)}
             aria-label="Search or ask Docket"
-            className="relative grid h-full min-w-0 flex-1 items-center pl-9 pr-1 text-left text-[15px]"
+            className="relative grid h-full min-w-0 flex-1 items-center pl-10 pr-1 text-left text-[16px] max-md:!text-[16px]"
           >
-            <Search className="absolute left-3.5 size-4 text-foreground-muted" />
+            <Search className="absolute left-3.5 size-[18px] text-foreground-muted" />
             <span className={cn("col-start-1 row-start-1 flex min-w-0 text-foreground-subtle transition-[opacity,translate] duration-200 ease-out", scrolledPast && "-translate-y-1 opacity-0")}><RotatingHint hints={SHORT_HINTS} /></span>
             <span aria-hidden className={cn("col-start-1 row-start-1 truncate font-semibold tracking-tight text-foreground transition-[opacity,translate] duration-200 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
           </button>
-          <button type="button" onClick={() => openUi("assistant")} aria-label="Ask Docket" data-tour="assistant" className="lg-hit mr-1 flex size-8 shrink-0 items-center justify-center rounded-full">
-            <LivingOrb state="idle" className="size-7" />
+          <button type="button" onClick={() => openUi("assistant")} aria-label="Ask Docket" data-tour="assistant" className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-full">
+            <LivingOrb state="idle" className="size-8" />
           </button>
         </div>
 
@@ -357,7 +358,7 @@ export function TopBar() {
 
           {/* Quiet tools share one capsule, like a macOS toolbar group. Sync
               lives in the account menu (and R); Docket syncs on its own. */}
-          <div className="toolbar-group flex items-center rounded-full p-0.5">
+          <div className="toolbar-group flex items-center rounded-full p-0.5 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none">
             <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="size-8 max-sm:hidden">
               <Palette className="size-[17px]" weight="duotone" />
             </Button>
@@ -382,7 +383,7 @@ export function TopBar() {
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="relative ml-1" data-tour="themes" aria-label="Your account">
+              <button className="relative ml-1 grid place-items-center max-lg:size-11 max-lg:ml-0 max-lg:[&>.reward-avatar]:size-9" data-tour="themes" aria-label="Your account">
                 <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} avatar={rewards.enabled && rewards.avatarPic ? rewards.avatar : null} />
                 {me?.user?.isGuide && <GuideMark tier={me.user.guideTier ?? "guide"} />}
               </button>

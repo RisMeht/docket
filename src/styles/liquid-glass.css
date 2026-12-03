@@ -527,6 +527,33 @@ html[data-panels="frosted"] :where(.glass, .glass-control, .reward-glass, .mater
   backdrop-filter: none;
 }
 
+/* Phones and touch tablets: Liquid Glass is for the layer that floats
+   over content (the tab bar, the top bar, sheets, menus), as on iOS 26.
+   Cards that scroll get a dense frosted fill with the same rim and light,
+   and no live blur. Every scrolling card with backdrop-filter made the
+   phone re-blur the wallpaper behind it on every frame of every scroll:
+   the main cost behind choppy scrolling and warm phones. The fill keeps
+   the student's Glass opacity setting, never below 82%, so words stay
+   crisp on any wallpaper. */
+:root {
+  --lg-fill-phone: color-mix(in srgb, color-mix(in srgb, var(--lg-base) calc(clamp(.82, var(--lg-alpha) + .2, .96) * 100%), transparent), var(--lg-user-tint) var(--lg-user-tint-amt));
+}
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+  :is(.glass, .reward-glass):not(.dialog-surface, .menu-surface, .material-chrome, .mobile-tabbar, .lg-overlay, .ai-panel, .docket-toast, .ask-bar, .ask-sheet) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--lg-fill-phone);
+  }
+  .glass-control:not(:where(.dialog-surface, .menu-surface, .material-chrome, .ai-panel) *) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* A control sitting right on the wallpaper keeps a readable fill. */
+  .glass-control:not(:where(.glass, .reward-glass, .dialog-surface, .menu-surface, .material-chrome, .ai-panel) *) {
+    background-color: var(--lg-fill-phone);
+  }
+}
+
 /* Weaker devices (set in THEME_INIT_SCRIPT): no live blur on cards and
    controls, a smaller one on chrome and windows. */
 html[data-perf="lite"] :where(.glass, .glass-control, .reward-glass) {

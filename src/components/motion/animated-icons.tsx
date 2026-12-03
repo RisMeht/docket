@@ -93,7 +93,7 @@ export function AnimatedStarToggle({
         onClick(e);
       }}
       whileTap={{ scale: 0.9 }}
-      className={cn("shrink-0 text-foreground-subtle transition-[color,opacity] duration-200 hover:text-warning", className)}
+      className={cn("star-toggle relative shrink-0 text-foreground-subtle transition-[color,opacity] duration-200 hover:text-warning", className)}
       aria-label={starred ? "Unstar" : "Star"}
     >
       <span ref={scope} className="block will-change-transform">
