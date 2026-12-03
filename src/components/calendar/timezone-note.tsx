@@ -65,11 +65,11 @@ export function TimezoneNote({ accountZone }: { accountZone: string | null }) {
   return (
     <div role="status" className="glass mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-lg)] px-4 py-3">
       <Clock className="size-[18px] shrink-0 text-accent" />
-      <p className="min-w-0 flex-1 text-[13px] leading-snug text-foreground">
+      <p className="min-w-0 flex-1 basis-[15rem] text-[13px] leading-snug text-foreground">
         <span className="font-semibold">Times follow {zoneLabel(accountZone)}.</span>{" "}
         <span className="text-foreground-muted">This device is on {zoneLabel(device)}, so events may look a few hours off.</span>
       </p>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 max-sm:ml-auto max-sm:[&>button]:h-10">
         <button type="button" onClick={keep} className="glass-control h-8 rounded-full px-3 text-[13px] font-semibold text-foreground-muted hover:text-foreground">
           Keep
         </button>

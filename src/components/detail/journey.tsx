@@ -3,7 +3,8 @@
 import { Check } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
-export type JourneyStep = { label: string; done: boolean; hint?: string };
+/** `short` is what a phone shows when the label would be cut off. */
+export type JourneyStep = { label: string; short?: string; done: boolean; hint?: string };
 
 /**
  * Where a piece of work stands, as a short track (To do → Planned → Turned
@@ -26,7 +27,7 @@ export function Journey({ steps, color }: { steps: JourneyStep[]; color: string 
             </span>
             <span className={cn("mt-1.5 flex items-center gap-1 text-[12px] font-semibold", s.done ? "text-foreground" : now ? "text-foreground" : "text-foreground-subtle")}>
               {s.done && <Check className="size-3 shrink-0" weight="bold" style={{ color }} />}
-              <span className="truncate">{s.label}</span>
+              {s.short ? <><span className="truncate sm:hidden">{s.short}</span><span className="truncate max-sm:hidden">{s.label}</span></> : <span className="truncate">{s.label}</span>}
             </span>
             {s.hint && <span className="block truncate text-[11px] text-foreground-subtle">{s.hint}</span>}
           </li>

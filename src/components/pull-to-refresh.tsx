@@ -41,8 +41,12 @@ export function PullToRefresh() {
       if (startY === null) return;
       const dy = e.touches[0].clientY - startY;
       if (dy <= 0 || main.scrollTop > 0) {
-        pull = 0;
-        paint(false);
+        // Only touch the indicator if it was showing: writing its style on
+        // every move of an ordinary scroll cost a restyle per frame.
+        if (pull !== 0) {
+          pull = 0;
+          paint(false);
+        }
         return;
       }
       const before = pull;

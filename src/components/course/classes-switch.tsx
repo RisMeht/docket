@@ -16,7 +16,7 @@ export function ClassesSwitch() {
     { href: "/grades", label: "Grades" },
   ];
   return (
-    <nav aria-label="Classes or grades" className="glass-lite inline-flex rounded-full p-1">
+    <nav aria-label="Classes or grades" className="classes-switch glass-lite inline-flex rounded-full p-1 max-sm:flex max-sm:w-full">
       {items.map((item) => {
         const on = pathname === item.href;
         return (
@@ -25,7 +25,7 @@ export function ClassesSwitch() {
             href={item.href}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "flex h-8 items-center rounded-full px-4 text-[13px] font-semibold transition-colors duration-200",
+              "flex h-8 items-center rounded-full px-4 text-[13px] font-semibold transition-colors duration-200 max-sm:h-10 max-sm:flex-1 max-sm:justify-center",
               on ? "segment-pill relative text-foreground" : "text-foreground-muted hover:text-foreground"
             )}
           >

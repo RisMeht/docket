@@ -357,7 +357,7 @@ export function AssignmentDetail({
             color={color}
             steps={[
               { label: "Planned", done: !!assignment.plannedFor || isDone || alreadySubmitted, hint: assignment.plannedFor ? planDayLabel(assignment.plannedFor, timezone) : undefined },
-              { label: "Working on it", done: !!notes.trim() || isDone || alreadySubmitted },
+              { label: "Working on it", short: "Working", done: !!notes.trim() || isDone || alreadySubmitted },
               { label: acceptsSubmission ? "Turned in" : "Done", done: alreadySubmitted || isDone, hint: submittedAt ? submittedAt.toRelative() ?? undefined : undefined },
               { label: "Graded", done: assignment.score != null, hint: assignment.score != null && assignment.pointsPossible ? `${assignment.score}/${assignment.pointsPossible}` : undefined },
             ]}
@@ -372,12 +372,15 @@ export function AssignmentDetail({
             <div className="mb-4 pt-1">
               <SlidingSegment
                 size="sm"
+                fill
+                className="sm:inline-flex sm:w-auto"
+                itemClassName="whitespace-nowrap"
                 value={pane}
                 onChange={setPane}
                 options={[
                   { value: "instructions", label: "Instructions" },
                   { value: "notes", label: <span className="flex items-center gap-1.5">Notes{notes.trim() && <span className="size-1.5 rounded-full bg-accent" />}</span> },
-                  { value: "activity", label: "Comments and history" },
+                  { value: "activity", label: <><span className="sm:hidden">Comments</span><span className="max-sm:hidden">Comments and history</span></> },
                 ]}
               />
             </div>
