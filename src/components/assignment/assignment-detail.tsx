@@ -374,7 +374,11 @@ export function AssignmentDetail({
                 size="sm"
                 fill
                 className="sm:inline-flex sm:w-auto"
-                itemClassName="whitespace-nowrap"
+                // Equal thirds fit a phone, where the labels are short. On
+                // wider screens the control hugs its labels, so each option
+                // must size to its own text: equal shares of a hugging track
+                // squeezed "Comments and history" past its pill.
+                itemClassName="whitespace-nowrap sm:flex-none"
                 value={pane}
                 onChange={setPane}
                 options={[
