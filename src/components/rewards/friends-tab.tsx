@@ -233,7 +233,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
       </p>
       <ChatSheet friend={chatWith} onClose={() => { setChatWith(null); void chat.mutate(); dropChatParam(); }} onProfile={setPerson} />
       <BlockedList open={blockedOpen} onClose={() => setBlockedOpen(false)} people={chat.data?.blocked ?? []} refresh={() => { void chat.mutate(); refresh(); }} />
-      <PersonSheet userId={person} onClose={() => setPerson(null)} />
+      <PersonSheet userId={person} onClose={() => setPerson(null)} onMessage={setChatId} />
       <SendGems friend={giftTo} onClose={() => setGiftTo(null)} onSent={refresh} />
     </>
   );
