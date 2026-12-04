@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Check, Lock, UserPlus } from "@/components/icons";
+import { Check, Lock, MessageSquare, UserPlus } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ProfileHero } from "@/components/rewards/profile-card";
 import { Pet } from "@/components/rewards/pet";
@@ -15,9 +16,12 @@ import type { PublicProfile } from "@/lib/friends";
 /**
  * Someone else's profile: the same hero you see for yourself in Style, with
  * their league and collection, and a way to add them. Opens from league
- * boards and friend tiles. Read only: no messages, nothing to report.
+ * boards, league peek, friend tiles and chats, so it reads the same everywhere.
+ * Friends get a Message button: `onMessage` opens the chat in place, and
+ * without it the button goes to the chat on Friends.
  */
-export function PersonSheet({ userId, onClose }: { userId: string | null; onClose: () => void }) {
+export function PersonSheet({ userId, onClose, onMessage }: { userId: string | null; onClose: () => void; onMessage?: (userId: string) => void }) {
+  const router = useRouter();
   const { data, error, mutate } = useSWR<{ profile: PublicProfile }>(userId ? `/api/rewards/profile?id=${encodeURIComponent(userId)}` : null, fetcher, { revalidateOnFocus: false });
   const p = data?.profile?.userId === userId ? data.profile : null;
   const [busy, setBusy] = useState(false);
@@ -85,8 +89,12 @@ export function PersonSheet({ userId, onClose }: { userId: string | null; onClos
                 </button>
               )}
               {p.relation === "sent" && <p className="flex h-11 items-center gap-2 text-[14px] font-semibold text-foreground-muted"><Check className="size-4" weight="bold" /> Request sent</p>}
-              {p.relation === "friends" && <p className="flex h-11 items-center gap-2 text-[14px] font-semibold text-success"><Check className="size-4" weight="bold" /> You&apos;re friends</p>}
-              <p className="flex items-center gap-1.5 text-[12px] text-foreground-muted"><Lock className="size-3" /> Only first names and last initials. Docket has no private messages.</p>
+              {p.relation === "friends" && (
+                <button type="button" onClick={() => { onClose(); if (onMessage) onMessage(p.userId); else router.push(`/rewards?tab=invite&chat=${encodeURIComponent(p.userId)}`); }} className="glass-tint flex h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-accent-foreground">
+                  <MessageSquare className="size-[18px]" /> Message {p.name.split(" ")[0]}
+                </button>
+              )}
+              <p className="flex items-center gap-1.5 text-center text-[12px] text-foreground-muted"><Lock className="size-3 shrink-0" /> {p.relation === "friends" ? "You're friends. Messages stay between you two." : "Shown as first name and last initial. Only friends can message."}</p>
             </div>
           </>
         )}
