@@ -46,6 +46,16 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.6.2",
+    date: "2026-12-04",
+    title: "Profiles you can message from",
+    summary: "Someone's profile now looks and reads the same wherever you open it, and friends get a Message button.",
+    items: [
+      "Opening a friend's profile from a league board, another league or your friends list now shows a Message button that takes you straight to your chat.",
+      "The privacy note on profiles is up to date: everyone shows as a first name and last initial, and only friends can message each other.",
+    ],
+  },
+  {
     version: "3.6.1",
     date: "2026-12-03",
     title: "Tidier assignment tabs",
