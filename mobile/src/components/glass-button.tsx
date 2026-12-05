@@ -15,6 +15,7 @@ export function GlassButton({
   disabled,
   busy,
   style,
+  small,
 }: {
   title: string;
   symbol?: IconName;
@@ -23,11 +24,13 @@ export function GlassButton({
   disabled?: boolean;
   busy?: boolean;
   style?: ViewStyle;
+  /** A 36pt capsule for actions inside cards. */
+  small?: boolean;
 }) {
   const t = useTheme();
-  const fg = prominent ? "#fff" : t.label;
+  const fg = prominent ? t.onAccent : t.label;
   const inner = (
-    <View style={styles.inner}>
+    <View style={[styles.inner, small && styles.innerSmall]}>
       {busy ? (
         <ActivityIndicator color={fg} />
       ) : (
@@ -46,14 +49,14 @@ export function GlassButton({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: disabled || busy }}
-      style={({ pressed }) => [styles.base, style, { opacity: disabled ? 0.45 : 1 }, !glass && pressed && { transform: [{ scale: 0.97 }] }]}
+      style={({ pressed }) => [styles.base, small && styles.small, style, { opacity: disabled ? 0.45 : 1 }, !glass && pressed && { transform: [{ scale: 0.97 }] }]}
     >
       {glass ? (
-        <GlassView isInteractive glassEffectStyle="regular" tintColor={prominent ? t.accent : undefined} style={styles.fill}>
+        <GlassView isInteractive glassEffectStyle="regular" tintColor={prominent ? t.accent : undefined} style={[styles.fill, small && styles.small]}>
           {inner}
         </GlassView>
       ) : (
-        <View style={[styles.fill, { backgroundColor: prominent ? t.accent : t.fill }]}>{inner}</View>
+        <View style={[styles.fill, small && styles.small, { backgroundColor: prominent ? t.accent : t.fill }]}>{inner}</View>
       )}
     </Pressable>
   );
@@ -62,5 +65,8 @@ export function GlassButton({
 const styles = StyleSheet.create({
   base: { height: 52, borderRadius: 26 },
   fill: { flex: 1, borderRadius: 26, overflow: "hidden", justifyContent: "center" },
+  small: { height: 36, borderRadius: 18 },
+  innerSmall: { gap: 5, paddingHorizontal: 14 },
+  smallText: { fontSize: 15, fontWeight: "600", letterSpacing: -0.23 },
   inner: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 20 },
 });

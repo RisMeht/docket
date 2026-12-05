@@ -38,6 +38,23 @@ const ANDROID = {
   "paperclip": "attach_file",
   "graduationcap.fill": "school",
   "text.bubble": "comment",
+  "arrow.triangle.2.circlepath": "autorenew",
+  "flame.fill": "local_fire_department",
+  "clock.fill": "schedule",
+  "chevron.left": "chevron_left",
+  "list.bullet": "list",
+  "square.grid.2x2": "grid_view",
+  "person.crop.circle.fill": "account_circle",
+  "star.fill": "star",
+  "rectangle.portrait.and.arrow.right": "logout",
+  "wand.and.stars": "auto_fix_high",
+  "moon.fill": "dark_mode",
+  "circle.lefthalf.filled": "contrast",
+  "tshirt.fill": "checkroom",
+  "trophy.fill": "emoji_events",
+  "chart.bar.fill": "bar_chart",
+  "bell.fill": "notifications",
+  "info.circle": "info",
 } as const satisfies Partial<Record<SFSymbol, string>>;
 
 export type IconName = keyof typeof ANDROID;

@@ -171,8 +171,8 @@ function Chip({ label, selected, onPress, color }: { label: string; selected: bo
       accessibilityState={{ selected }}
       style={[styles.chip, { backgroundColor: selected ? t.accent : t.fill }]}
     >
-      {color ? <View style={[styles.dot, { backgroundColor: selected ? "#fff" : color }]} /> : null}
-      <Text numberOfLines={1} style={[type.subhead, { color: selected ? "#fff" : t.label, fontWeight: "600", maxWidth: 180 }]}>
+      {color ? <View style={[styles.dot, { backgroundColor: selected ? t.onAccent : color }]} /> : null}
+      <Text numberOfLines={1} style={[type.subhead, { color: selected ? t.onAccent : t.label, fontWeight: "600", maxWidth: 180 }]}>
         {label}
       </Text>
     </Pressable>

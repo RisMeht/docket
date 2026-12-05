@@ -4,7 +4,7 @@ import { largeTitleScreen } from "../../../components/header";
 export default function Layout() {
   return (
     <Stack screenOptions={largeTitleScreen()}>
-      <Stack.Screen name="index" options={{ title: "Upcoming" }} />
+      <Stack.Screen name="index" options={{ title: "Assignments" }} />
     </Stack>
   );
 }

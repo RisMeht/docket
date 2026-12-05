@@ -1,5 +1,6 @@
 import { useColorScheme } from "react-native";
 import { useStore } from "./store";
+import { themeAccent } from "./look";
 
 // Docket's palette for phone: the website's accent and priority colours
 // (src/app/globals.css), and content cards as translucent glass over the
@@ -19,6 +20,9 @@ const light = {
   separator: "rgba(30,41,59,0.14)",
   accent: "#1b76d0",
   accentSoft: "rgba(27,118,208,0.13)",
+  /** Text and icons on an accent fill (dark mode accents are light, so
+   * they take dark text, as on the web). */
+  onAccent: "#ffffff",
   red: "#d70015",
   gold: "#a86a00",
   green: "#248A3D",
@@ -38,6 +42,7 @@ const dark: typeof light = {
   separator: "rgba(255,255,255,0.1)",
   accent: "#5b9eff",
   accentSoft: "rgba(91,158,255,0.18)",
+  onAccent: "#0b1018",
   red: "#ff6961",
   gold: "#ffcc33",
   green: "#30D158",
@@ -61,7 +66,8 @@ export function useMode(): "light" | "dark" {
 
 export function useTheme(): Theme {
   const mode = useMode();
-  const accent = useStore().me?.look?.accent;
+  const look = useStore().me?.look;
+  const accent = look?.accent || themeAccent(look?.scene, mode);
   const base = mode === "dark" ? dark : light;
   return accent && /^#[0-9a-f]{6}$/i.test(accent) ? { ...base, accent, accentSoft: soft(accent, mode === "dark" ? 0.2 : 0.13) } : base;
 }

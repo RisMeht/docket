@@ -74,13 +74,13 @@ export default function ThreadScreen() {
               <View style={[styles.msg, mine ? styles.mine : styles.theirs]}>
                 {!mine ? <Text style={[type.footnote, { color: t.secondary, marginLeft: 12, marginBottom: 3 }]}>{m.author}</Text> : null}
                 <View style={[styles.bubble, { backgroundColor: mine ? t.accent : t.card }]}>
-                  <Text selectable style={[type.body, { color: mine ? "#fff" : t.label }]}>
+                  <Text selectable style={[type.body, { color: mine ? t.onAccent : t.label }]}>
                     {htmlToPlain(m.body)}
                   </Text>
                   {m.attachments.map((a) => (
                     <Pressable key={a.url} onPress={() => WebBrowser.openBrowserAsync(a.url)} style={styles.attach} accessibilityRole="link">
-                      <Icon name="paperclip" size={14} tintColor={mine ? "#fff" : t.accent} />
-                      <Text numberOfLines={1} style={[type.subhead, { color: mine ? "#fff" : t.accent, fontWeight: "600", flexShrink: 1 }]}>
+                      <Icon name="paperclip" size={14} tintColor={mine ? t.onAccent : t.accent} />
+                      <Text numberOfLines={1} style={[type.subhead, { color: mine ? t.onAccent : t.accent, fontWeight: "600", flexShrink: 1 }]}>
                         {a.name}
                       </Text>
                     </Pressable>

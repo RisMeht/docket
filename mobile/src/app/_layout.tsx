@@ -20,7 +20,7 @@ function Root() {
   // Docket theme light, sheets drew dark glass under dark text: the "black
   // assignment screen".
   useEffect(() => {
-    Appearance.setColorScheme(forced);
+    Appearance.setColorScheme?.(forced);
   }, [forced]);
 
   useEffect(() => {
@@ -80,6 +80,19 @@ function Root() {
               sheetExpandsWhenScrolledToEdge: true,
               contentStyle: { backgroundColor: sheetBg },
             }}
+          />
+          <Stack.Screen
+            name="you"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: [1],
+              sheetGrabberVisible: true,
+              contentStyle: { backgroundColor: sheetBg },
+            }}
+          />
+          <Stack.Screen
+            name="connect-canvas"
+            options={{ presentation: "modal", headerTransparent: Platform.OS === "ios", headerBackButtonDisplayMode: "minimal", contentStyle: { backgroundColor: sheetBg } }}
           />
           <Stack.Screen
             name="new-task"

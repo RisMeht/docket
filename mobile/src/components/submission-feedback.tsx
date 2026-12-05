@@ -92,7 +92,7 @@ export function SubmissionFeedback({ assignmentId }: { assignmentId: string }) {
             <View key={c.id} style={[styles.comment, c.mine ? styles.mine : styles.theirs]}>
               {!c.mine ? <Text style={[type.footnote, { color: t.secondary, marginLeft: 12, marginBottom: 3 }]}>{c.author}</Text> : null}
               <View style={[styles.bubble, { backgroundColor: c.mine ? t.accent : t.card }]}>
-                <Text selectable style={[type.body, { color: c.mine ? "#fff" : t.label }]}>
+                <Text selectable style={[type.body, { color: c.mine ? t.onAccent : t.label }]}>
                   {c.body}
                 </Text>
               </View>

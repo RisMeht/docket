@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import Storage from "expo-sqlite/kv-store";
+import type { Look } from "./look";
 import { api, ApiError } from "./api";
 import { signInWithGoogle } from "./google";
 import type { Assignment, Course, Me, Task } from "./types";
@@ -30,6 +31,8 @@ interface Store extends Snapshot {
   deleteTask: (id: string) => Promise<void>;
   addTask: (input: { title: string; description?: string | null; dueAt: string | null; courseId: string | null; priority: Task["priority"] }) => Promise<void>;
   replaceAssignment: (a: Partial<Assignment> & { id: string }) => void;
+  /** Changes the saved Docket look (same as Customize on the web). */
+  updateLook: (patch: Partial<Look>) => Promise<void>;
 }
 
 const CACHE_KEY = "docket.snapshot.v1";
@@ -145,6 +148,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSignedIn(false);
   }, [save]);
 
+  const updateLook = useCallback(
+    async (patch: Partial<Look>) => {
+      const cur = snapRef.current;
+      if (!cur.me) return;
+      const before = cur.me.look ?? {};
+      const look = { ...before, ...patch };
+      save({ ...cur, me: { ...cur.me, look } });
+      try {
+        await api("/api/user/look", { method: "PUT", json: look });
+      } catch (e) {
+        save({ ...snapRef.current, me: snapRef.current.me && { ...snapRef.current.me, look: before } });
+        throw e;
+      }
+    },
+    [save],
+  );
+
   const patchAssignment = useCallback(
     (id: string, patch: Partial<Assignment>) => {
       const cur = snapRef.current;
@@ -225,8 +245,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const replaceAssignment = useCallback((a: Partial<Assignment> & { id: string }) => patchAssignment(a.id, a), [patchAssignment]);
 
   const value = useMemo<Store>(
-    () => ({ ...snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment }),
-    [snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment],
+    () => ({ ...snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment, updateLook }),
+    [snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment, updateLook],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
