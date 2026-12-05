@@ -46,6 +46,16 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.6.3",
+    date: "2026-12-05",
+    title: "Bring a classmate",
+    summary: "After your first week, Today offers an easy way to send a classmate your invite link.",
+    items: [
+      "A small card on Today, after your first full week, lets you send your invite link in one tap: the share sheet on your phone, or copied and ready to paste on a computer. You both get gems when they join.",
+      "It only shares your link, never your classes, grades or week. Close it and it stays away for a while.",
+    ],
+  },
+  {
     version: "3.6.2",
     date: "2026-12-04",
     title: "Profiles you can message from",
