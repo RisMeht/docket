@@ -14,4 +14,4 @@
 - Projects (gradient): textured gradient header with progress.
 - Soft blue: calm spacing, real art instead of placeholders.
 
-**2026-12-05:** Added working rules to CLAUDE.md. Not pushed: local and origin `claude/project-thread-in6dgu` have diverged. Don't force-push over the cloud version.
+**2026-12-05:** Added working rules to CLAUDE.md. Pushed local `claude/project-thread-in6dgu` to origin `claude/app-redesign-mac`; origin in6dgu (cloud version) left untouched.
