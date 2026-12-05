@@ -83,7 +83,7 @@ export function CheckCircle({ done, color, onToggle, label, size = 26 }: { done:
       </Animated.View>
       <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, overflow: "hidden" }, styles.center, circle]}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: color, borderRadius: size / 2 }, inner]} />
-        <Svg width={size * 0.78} height={size * 0.78} viewBox="0 0 24 24">
+        <Svg width={size * 0.78} height={size * 0.78} viewBox="0 0 24 24" style={{ zIndex: 1 }}>
           <APath d={TICK} stroke={inkOn(color)} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" fill="none" strokeDasharray={TICK_LEN} animatedProps={tick} />
         </Svg>
       </Animated.View>
@@ -129,5 +129,54 @@ const styles = StyleSheet.create({
   target: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   center: { alignItems: "center", justifyContent: "center" },
   strikeWrap: { flexShrink: 1 },
+  burst: { position: "absolute", top: "40%", left: 0, right: 0, alignItems: "center", justifyContent: "center", height: 1 },
   bar: { position: "absolute", left: 0, right: 0, top: "52%", height: 1.5, borderRadius: 1, transformOrigin: "left" },
 });
+
+/**
+ * Which ids to show as done. A newly checked row stays where it is until
+ * its strike has drawn (CHECK_MS.total), then moves to Completed; an undo
+ * moves it back at once. Pair with Reanimated `layout` so the move slides.
+ */
+export function useSettledDone(doneIds: string[]): Set<string> {
+  const key = doneIds.slice().sort().join("|");
+  const [shown, setShown] = useState(() => new Set(doneIds));
+  useEffect(() => {
+    const next = new Set(key ? key.split("|") : []);
+    setShown((s) => new Set([...s].filter((id) => next.has(id))));
+    const tm = setTimeout(() => setShown(next), CHECK_MS.total);
+    return () => clearTimeout(tm);
+  }, [key]);
+  return shown;
+}
+
+const BITS = Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * Math.PI * 2 + (i % 2 ? 0.2 : 0), d: 70 + (i % 3) * 22, s: 6 + (i % 4) * 2 }));
+
+function Bit({ a, d, s, color, go }: { a: number; d: number; s: number; color: string; go: { value: number } }) {
+  const st = useAnimatedStyle(() => ({
+    opacity: interpolate(go.value, [0, 0.15, 0.75, 1], [0, 1, 1, 0]),
+    transform: [{ translateX: Math.cos(a) * d * go.value }, { translateY: Math.sin(a) * d * go.value + 30 * go.value * go.value }, { scale: interpolate(go.value, [0, 0.3, 1], [0.4, 1, 0.7]) }, { rotate: `${go.value * 180}deg` }],
+  }));
+  return <Animated.View style={[{ position: "absolute", width: s, height: s * 0.6, borderRadius: 2, backgroundColor: color }, st]} />;
+}
+
+/**
+ * A small burst when the last thing for the day is checked off. Renders
+ * nothing until `fire` changes to a new number; never takes touches.
+ */
+export function Celebrate({ fire, colors }: { fire: number; colors: string[] }) {
+  const reduce = useReducedMotion();
+  const go = useSharedValue(0);
+  useEffect(() => {
+    if (!fire) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    go.value = 0;
+    go.value = reduce ? 0 : withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) });
+  }, [fire, reduce, go]);
+  if (!fire || reduce) return null;
+  return (
+    <Animated.View pointerEvents="none" style={styles.burst}>
+      {BITS.map((b, i) => <Bit key={i} {...b} color={colors[i % colors.length]} go={go} />)}
+    </Animated.View>
+  );
+}

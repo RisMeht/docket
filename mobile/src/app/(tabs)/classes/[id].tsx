@@ -2,17 +2,21 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, LayoutAnimation, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
+import Animated, { FadeIn, FadeOut, LinearTransition, useReducedMotion } from "react-native-reanimated";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { CourseCover } from "../../../components/course-cover";
+import { useSettledDone } from "../../../components/check-circle";
 import { Backdrop } from "../../../components/wallpaper";
 import { Icon } from "../../../components/icon";
 import { AssignmentRow } from "../../../components/rows";
 import { RichText, openLink } from "../../../components/rich-text";
-import { Card, Chip, EmptyState, ListCard, Ring, Row, SectionHeader, Skeleton, T } from "../../../components/ui";
+import { Card, Chip, EmptyState, Glass, ListCard, Ring, Row, SectionHeader, Skeleton, T } from "../../../components/ui";
 import { useStore, isDone } from "../../../lib/store";
 import { api } from "../../../lib/api";
 import { dayDiff } from "../../../lib/dates";
 import { className, gradeColor, isLate, trim } from "../../../lib/work";
 import { scoreColor } from "../../../lib/grades";
-import { inkOn, radius, soft, type, useTheme } from "../../../lib/theme";
+import { radius, type, useTheme } from "../../../lib/theme";
 import type { Assignment } from "../../../lib/types";
 
 type Section = "work" | "grades" | "modules" | "pages" | "files" | "people" | "syllabus";
@@ -63,6 +67,13 @@ export default function ClassScreen() {
   }, [section, id, data]);
 
   const work = useMemo(() => assignments.filter((a) => a.courseId === id && !a.hidden), [assignments, id]);
+  // Checked rows stay put while their strike draws, then slide to Completed.
+  const settled = useSettledDone(work.filter(isDone).map((a) => a.id));
+  const doneCount = work.filter(isDone).length;
+  const byDue = (x: Assignment, y: Assignment) => (x.dueAt ?? "~").localeCompare(y.dueAt ?? "~");
+  const late = work.filter((a) => !settled.has(a.id) && isLate(a)).sort(byDue);
+  const open = work.filter((a) => !settled.has(a.id) && !isLate(a) && (!a.dueAt || dayDiff(a.dueAt) >= 0 || isDone(a))).sort(byDue).slice(0, 40);
+  const finished = work.filter((a) => settled.has(a.id)).sort((x, y) => (y.dueAt ?? "").localeCompare(x.dueAt ?? "")).slice(0, 40);
   if (!c) {
     return (
       <Backdrop>
@@ -73,54 +84,61 @@ export default function ClassScreen() {
     );
   }
   const color = c.color || t.accent;
-  const coming = work.filter((a) => !isDone(a) && (!a.dueAt || dayDiff(a.dueAt) >= 0)).sort((x, y) => (x.dueAt ?? "~").localeCompare(y.dueAt ?? "~"));
-  const missing = work.filter(isLate);
   const graded = work.filter((a) => a.score != null || a.grade).sort((x, y) => (y.dueAt ?? "").localeCompare(x.dueAt ?? ""));
   const pick = (s: Section) => {
     LayoutAnimation.configureNext(LayoutAnimation.create(200, "easeInEaseOut", "opacity"));
     setSection(s);
   };
   const loading = section !== "work" && data[section] === undefined && !failed[section];
+  const grade = c.currentGrade ?? (c.currentScore != null ? `${Math.round(c.currentScore)}%` : null);
 
   return (
     <Backdrop>
-      <Stack.Screen options={{ title: className(c) }} />
+      <Stack.Screen options={{ title: "" }} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button icon="plus" accessibilityLabel="New task for this class" onPress={() => router.push({ pathname: "/new-task", params: { courseId: c.id } })} />
       </Stack.Toolbar>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-        <Card pad={18} style={{ overflow: "hidden" }}>
-          <View pointerEvents="none" style={[styles.glow, { backgroundColor: soft(color, t.dark ? 0.3 : 0.2) }]} />
-          <View style={styles.hero}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <View style={[styles.badge, { backgroundColor: color }]}>
-                <Text style={[type.caption2, { color: inkOn(color), fontWeight: "800" }]}>{c.badgeLabel || c.courseCode || "CLASS"}</Text>
-              </View>
-              <T v="title2" style={{ fontWeight: "800" }}>
-                {className(c)}
-              </T>
-              {c.name !== className(c) ? (
-                <T v="footnote" c="secondary" numberOfLines={2}>
-                  {c.name}
-                </T>
-              ) : null}
+        <View style={styles.cover} accessible accessibilityLabel={`${className(c)}. ${doneCount} of ${work.length} done${grade ? `. Grade ${grade}` : ""}`}>
+          <CourseCover seed={c.id} color={color} />
+          <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 1 1">
+            <Defs>
+              <LinearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0.25" stopColor="#000" stopOpacity={0} />
+                <Stop offset="1" stopColor="#000" stopOpacity={0.5} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="1" height="1" fill="url(#shade)" />
+          </Svg>
+          <View style={styles.coverTop}>
+            <View style={styles.coverChip}>
+              <Text style={[type.footnote, { color: "#fff", fontWeight: "700" }]} numberOfLines={1}>{c.badgeLabel || c.courseCode || "Class"}</Text>
             </View>
-            <Ring value={(c.currentScore ?? 0) / 100} size={76} stroke={8} color={scoreColor(c.currentScore, t)}>
-              <Text style={[type.headline, type.rounded, { color: t.label }]}>{c.currentGrade ?? (c.currentScore != null ? `${Math.round(c.currentScore)}%` : "–")}</Text>
-            </Ring>
+            {grade ? (
+              <View style={styles.coverChip}>
+                <Text style={[type.headline, type.rounded, { color: "#fff" }]}>{grade}</Text>
+              </View>
+            ) : null}
           </View>
-          <View style={[styles.stats, { borderTopColor: t.separator }]}>
-            <Mini value={coming.length} label="coming up" />
-            <Mini value={missing.length} label="missing" color={missing.length ? t.red : undefined} />
-            <Mini value={graded.length} label="graded" />
+          <View style={styles.coverText}>
+            <Text style={[type.largeTitle, styles.coverTitle]} numberOfLines={3} accessibilityRole="header">{className(c)}</Text>
+            {c.name !== className(c) ? <Text style={[type.subhead, styles.coverSub]} numberOfLines={2}>{c.name}</Text> : null}
+            <View style={styles.progress}>
+              <View style={styles.track}>
+                <View style={[styles.fill, { width: `${work.length ? Math.round((doneCount / work.length) * 100) : 0}%` }]} />
+              </View>
+              <Text style={[type.subhead, type.rounded, styles.coverSub]}>{`${doneCount}/${work.length} done`}</Text>
+            </View>
           </View>
-        </Card>
+        </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-          {SECTIONS.map((s) => (
-            <Chip key={s.id} label={s.label} on={section === s.id} color={color} onPress={() => pick(s.id)} />
-          ))}
-        </ScrollView>
+        <Glass kind="chrome" r={26} style={styles.tabsBar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+            {SECTIONS.map((x) => (
+              <Chip key={x.id} label={x.label} on={section === x.id} color={color} onPress={() => pick(x.id)} />
+            ))}
+          </ScrollView>
+        </Glass>
 
         {loading ? (
           <Card style={{ gap: 12 }}>
@@ -132,26 +150,9 @@ export default function ClassScreen() {
           <EmptyState symbol="exclamationmark.triangle.fill" title="Couldn't load this" body={failed[section]} action="Try again" onAction={() => setFailed((f) => ({ ...f, [section]: undefined }))} />
         ) : section === "work" ? (
           <>
-            {missing.length ? (
-              <>
-                <SectionHeader title="Missing" count={missing.length} />
-                <ListCard inset={56}>
-                  {missing.map((a) => (
-                    <AssignmentRow key={a.id} a={a} showDay hideClass />
-                  ))}
-                </ListCard>
-              </>
-            ) : null}
-            <SectionHeader title="Coming up" count={coming.length || undefined} />
-            {coming.length ? (
-              <ListCard inset={56}>
-                {coming.slice(0, 30).map((a) => (
-                  <AssignmentRow key={a.id} a={a} showDay hideClass />
-                ))}
-              </ListCard>
-            ) : (
-              <EmptyState symbol="checkmark.seal.fill" title="Nothing coming up" body="New work from this class shows up here." />
-            )}
+            {late.length ? <Checklist title="Missing" items={late} tone={t.red} /> : null}
+            <Checklist title="Coming up" items={open} empty="Nothing coming up. New work from this class shows up here." />
+            {finished.length ? <Checklist title="Completed" items={finished} collapsible /> : null}
           </>
         ) : section === "grades" ? (
           <Grades graded={graded} model={data.grades as { weighted: boolean; groups: Group[] }} current={c.currentScore} />
@@ -195,16 +196,40 @@ function sizeLabel(n: number) {
   return n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 }
 
-function Mini({ value, label, color }: { value: number; label: string; color?: string }) {
-  return (
-    <View style={{ flex: 1, gap: 1 }}>
-      <T v="title3" c={color ?? "label"} style={[type.rounded, { fontWeight: "700" }]}>
-        {String(value)}
-      </T>
-      <T v="caption" c="secondary">
-        {label}
-      </T>
+/** One glass panel: a title row, then round-check rows that slide as they move. */
+function Checklist({ title, items, tone, empty, collapsible }: { title: string; items: Assignment[]; tone?: string; empty?: string; collapsible?: boolean }) {
+  const t = useTheme();
+  const reduce = useReducedMotion();
+  const [shut, setShut] = useState(!!collapsible);
+  const layout = reduce ? undefined : LinearTransition.springify().damping(22).stiffness(260);
+  const head = (
+    <View style={styles.listHead}>
+      <T v="title2" c={tone ? undefined : "label"} style={tone ? { color: tone } : undefined} accessibilityRole="header">{title}</T>
+      <T v="headline" c="secondary" style={[type.num, { flex: 1 }]}>{items.length ? String(items.length) : ""}</T>
+      {collapsible ? <Icon name={shut ? "chevron.down" : "chevron.up"} size={14} weight="semibold" tintColor={t.secondary} /> : null}
     </View>
+  );
+  return (
+    <Animated.View layout={layout} style={{ marginTop: 24 }}>
+      <Glass style={{ overflow: "hidden" }}>
+        {collapsible ? (
+          <Pressable onPress={() => setShut(!shut)} accessibilityRole="button" accessibilityState={{ expanded: !shut }} accessibilityLabel={`${title}, ${items.length}`}>
+            {head}
+          </Pressable>
+        ) : (
+          head
+        )}
+        {!shut && !items.length && empty ? <T v="subhead" c="secondary" style={{ paddingHorizontal: 16, paddingBottom: 16 }}>{empty}</T> : null}
+        {!shut
+          ? items.map((a, i) => (
+              <Animated.View key={a.id} layout={layout} entering={reduce ? undefined : FadeIn.duration(200)} exiting={reduce ? undefined : FadeOut.duration(140)}>
+                <View style={{ height: StyleSheet.hairlineWidth, marginLeft: i === 0 ? 0 : 56, backgroundColor: t.separator }} />
+                <AssignmentRow a={a} showDay hideClass />
+              </Animated.View>
+            ))
+          : null}
+      </Glass>
+    </Animated.View>
   );
 }
 
@@ -247,8 +272,8 @@ function Modules({ modules, canvasMap }: { modules: Module[]; canvasMap: Map<str
                       style={({ pressed }) => [styles.item, { borderTopColor: t.separator }, pressed && { backgroundColor: t.platter }]}
                     >
                       {header ? null : <Icon name={i.completionDone ? "checkmark.circle.fill" : i.type === "Assignment" ? "doc.text.fill" : i.type === "Quiz" ? "questionmark.circle" : i.type === "Page" ? "doc.fill" : i.type === "File" ? "paperclip" : i.type === "Discussion" ? "bubble.left.and.bubble.right.fill" : "link"} size={15} tintColor={i.completionDone ? t.green : t.secondary} />}
-                      <T v={header ? "footnote" : "subhead"} c={header ? "secondary" : "label"} style={[{ flex: 1 }, header && { fontWeight: "700", letterSpacing: 0.4 }]} numberOfLines={2}>
-                        {header ? i.title.toUpperCase() : i.title}
+                      <T v={header ? "footnote" : "subhead"} c={header ? "secondary" : "label"} style={[{ flex: 1 }, header && { fontWeight: "700" }]} numberOfLines={2}>
+                        {i.title}
                       </T>
                       {!header && (assignmentId || i.htmlUrl) ? <Icon name={assignmentId ? "chevron.right" : "arrow.up.right"} size={11} weight="semibold" tintColor={t.tertiary} /> : null}
                     </Pressable>
@@ -340,7 +365,7 @@ function Grades({ graded, model, current }: { graded: Assignment[]; model: { wei
           </Ring>
           <View style={{ flex: 1, gap: 2 }}>
             <T v="caption2" c="secondary" style={{ fontWeight: "700" }}>
-              {changed ? "WITH YOUR WHAT-IF SCORES" : "CURRENT GRADE"}
+              {changed ? "With your what-if scores" : "Current grade"}
             </T>
             <T v="footnote" c="secondary">
               {model.weighted ? "Weighted by category, like Canvas." : "Total points, like Canvas."} Type a score below to see what it would do.
@@ -397,11 +422,18 @@ function Grades({ graded, model, current }: { graded: Assignment[]; model: { wei
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 130 },
-  glow: { position: "absolute", top: -110, right: -90, width: 280, height: 280, borderRadius: 140 },
-  hero: { flexDirection: "row", alignItems: "center", gap: 14 },
-  badge: { alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  stats: { flexDirection: "row", marginTop: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  tabs: { gap: 8, paddingVertical: 14, paddingRight: 16 },
+  cover: { minHeight: 280, borderRadius: 28, overflow: "hidden", borderCurve: "continuous", justifyContent: "space-between", marginTop: 8 },
+  coverTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, gap: 8 },
+  coverChip: { backgroundColor: "rgba(0,0,0,0.28)", borderRadius: 99, paddingHorizontal: 12, minHeight: 32, justifyContent: "center", maxWidth: "70%" },
+  coverText: { padding: 20, paddingTop: 40, gap: 4 },
+  coverTitle: { color: "#fff", fontWeight: "800", letterSpacing: -0.4, textShadowColor: "rgba(0,0,0,0.25)", textShadowRadius: 8 },
+  coverSub: { color: "rgba(255,255,255,0.9)", fontWeight: "600" },
+  progress: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12 },
+  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.3)", overflow: "hidden" },
+  fill: { height: 8, borderRadius: 4, backgroundColor: "#fff" },
+  tabsBar: { marginTop: 24 },
+  tabs: { gap: 8, padding: 8 },
+  listHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, minHeight: 52 },
   moduleHead: { flexDirection: "row", alignItems: "center", gap: 10, padding: 16, minHeight: 56 },
   item: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 48 },
   person: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LayoutAnimation, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,6 +9,7 @@ import { countDoneThisWeek, isMissingLike } from "@/lib/counts";
 import { workload, guessMinutes, type WorkItem } from "@/lib/planner";
 import { AssignmentRow, TaskRow } from "../../../components/rows";
 import { WhatsNextCard } from "../../../components/whats-next-card";
+import { Celebrate } from "../../../components/check-circle";
 import { Backdrop } from "../../../components/wallpaper";
 import { Icon, type IconName } from "../../../components/icon";
 import { Glass, PressScale, T } from "../../../components/ui";
@@ -168,6 +169,15 @@ export default function Today() {
       starredT: tasks.filter((k) => k.starred),
     };
   }, [assignments, tasks, tz, plan, now.toISODate()]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A small burst when the last thing due today is checked off.
+  const [burst, setBurst] = useState(0);
+  const lastDue = useRef<number | null>(null);
+  useEffect(() => {
+    const prev = lastDue.current;
+    lastDue.current = data.dueToday;
+    if (prev && prev > 0 && data.dueToday === 0) setBurst(Date.now());
+  }, [data.dueToday]);
 
   const teachers = useMemo(() => {
     const unread = threads.filter((x) => x.workflowState === "unread").map((x) => ({ id: `m:${x.id}`, title: x.subject || "Message", from: x.participants?.[0] ?? "Teacher", course: null as string | null, go: () => router.push({ pathname: "/inbox/[id]", params: { id: x.id } }) }));
@@ -401,6 +411,7 @@ export default function Today() {
           </Glass>
         </PressScale>
       </View>
+      <Celebrate fire={burst} colors={[t.accent, t.gold, t.green, "#ffffff"]} />
     </Backdrop>
   );
 }

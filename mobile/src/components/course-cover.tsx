@@ -39,7 +39,7 @@ export const CourseCover = memo(function CourseCover({ seed, color, muted }: { s
   const id = `c${seed.replace(/[^a-z0-9]/gi, "").slice(-8)}`;
   const base = muted ? mix(hex, "#8e8e93", 0.6) : hex;
   return (
-    <Svg viewBox="0 0 1000 220" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
+    <Svg width="100%" height="100%" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
       <Defs>
         <LinearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor={mix(base, "#ffffff", 0.38)} />
