@@ -1,0 +1,93 @@
+/* ==========================================================================
+   Docket visual refresh (Dec 2026), matching the native app redesign.
+
+   One layer on top of liquid-glass.css, so it can be read and reverted as a
+   unit. It changes presence, not structure:
+     - Softer, rounder surfaces (concentric radii one step up) with a
+       longer, quieter shadow, so cards float instead of sitting.
+     - Page headings become a calm hero: display-size title, an accent
+       wash from the corner and a tracked eyebrow.
+     - What's Next leads Today: the class colour glows behind it and the
+       title gets room, like the phone app's hero card.
+     - Rows and controls get iOS-sized hit areas and a gentle press.
+   Everything still reads from the theme tokens, so every theme, dark
+   mode, Customize > Glass and data-perf="lite" keep working.
+   ========================================================================== */
+
+:root {
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-2xl: 34px;
+  --lg-shadow-2: 0 1px 2px rgb(var(--lg-ink) / .04), 0 18px 40px -24px rgb(var(--lg-ink) / calc(.14 + var(--lg-depth) * .26));
+  --refresh-wash: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%);
+}
+
+/* Page headings: a hero, not a label. */
+.page-heading {
+  border-radius: var(--r-2xl);
+  background-image: var(--refresh-wash);
+}
+.page-heading :is(h1, h2) {
+  font-family: var(--lg-font-display);
+  font-weight: 700;
+  letter-spacing: -0.034em;
+}
+@media (min-width: 640px) {
+  .page-heading :is(h1, h2) { font-size: 34px; line-height: 1.08; }
+  .page-heading { padding-top: 26px; padding-bottom: 24px; }
+}
+.page-heading > div > div:first-child > p:first-child {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* What's Next: the class colour lights the card from behind. */
+.whats-next {
+  border-radius: var(--r-xl);
+  isolation: isolate;
+}
+.whats-next::after {
+  content: "";
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--next-tint, var(--accent)) 28%, transparent), transparent);
+  pointer-events: none;
+  z-index: -1;
+  transition: background var(--m-base) var(--m-ease-out);
+}
+html.dark .whats-next::after {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--next-tint, var(--accent)) 34%, transparent), transparent);
+}
+.whats-next .t-title3 {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.024em;
+}
+@media (min-width: 640px) {
+  .whats-next { padding: 22px 26px; }
+  .whats-next .t-title3 { font-size: 26px; }
+}
+.whats-next .next-bar { width: 5px; }
+
+/* Rows and controls: a press you can feel, sized for fingers. */
+@media (pointer: coarse) {
+  :where(.glass-control, .glass-tint) { min-height: 44px; }
+}
+:where(.glass-control, .glass-tint):active {
+  transform: scale(.97);
+  transition: transform var(--m-instant) var(--m-ease-out);
+}
+
+/* Chromebooks: no live blur, so the wash carries the depth. */
+html[data-perf="lite"] .whats-next::after { opacity: .7; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.glass-control, .glass-tint):active { transform: none; }
+}
