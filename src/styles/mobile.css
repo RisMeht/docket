@@ -378,3 +378,44 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
   main :is(button, a, [role="tab"], [role="radio"])[class*="rounded-full"]:is(.h-7, .h-8, [class*="py-1"]) { min-height: 36px; }
   main .sx-chip { min-height: 38px; }
 }
+
+/* Dragging a sheet (ui/use-sheet-drag.ts): while the finger moves it, the
+   sheet drops its live blur for a dense fill, so the phone isn't
+   re-blurring the page under a moving layer on every frame. */
+@media (max-width: 767px) {
+  .dialog-surface[data-dragging] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: color-mix(in srgb, var(--lg-base) 96%, transparent) !important;
+  }
+  /* The dim behind a phone sheet is a plain tint: a full-screen blur under
+     a sheet that slides and fades made every open, close and drag heavy. */
+  .dialog-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgb(var(--lg-ink) / .3);
+  }
+  :root[data-theme="dark"] .dialog-overlay { background: rgb(0 0 0 / .5); }
+}
+
+/* Sideways scrollers (tab rows, chip shelves, color swatches) fade at the
+   edge that has more to show, so a cut-off chip reads as "swipe for more"
+   instead of a broken layout. Scroll-driven: a row that fits never fades. */
+@property --x-fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --x-fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 767px) {
+    [class*="overflow-x-auto"]:not(:has(.glass)) {
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--x-fade-l), #000 calc(100% - var(--x-fade-r)), transparent);
+      mask-image: linear-gradient(to right, transparent, #000 var(--x-fade-l), #000 calc(100% - var(--x-fade-r)), transparent);
+      animation: x-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+@keyframes x-fade {
+  0% { --x-fade-l: 0px; --x-fade-r: 28px; }
+  8% { --x-fade-l: 28px; --x-fade-r: 28px; }
+  92% { --x-fade-l: 28px; --x-fade-r: 28px; }
+  100% { --x-fade-l: 28px; --x-fade-r: 0px; }
+}

@@ -80,8 +80,9 @@ export default function MorePage() {
     const body = (
       <>
         <r.icon className="size-[19px] shrink-0 text-foreground-muted transition-colors group-hover:text-accent" weight="duotone" />
-        <span className="min-w-0 flex-1 truncate text-[15px] text-foreground">{r.label}</span>
-        {r.detail && <span className="text-[14px] tabular-nums text-foreground-subtle">{r.detail}</span>}
+        <span className="min-w-0 shrink-0 truncate text-[15px] text-foreground">{r.label}</span>
+        {/* The name always shows in full; the detail gives way (iOS rows). */}
+        <span className="min-w-0 flex-1 truncate text-right text-[14px] tabular-nums text-foreground-subtle">{r.detail}</span>
         <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
       </>
     );
