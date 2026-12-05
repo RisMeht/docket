@@ -61,6 +61,7 @@ function Root() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
           <Stack.Screen name="assignment/[id]" options={page} />
+          <Stack.Screen name="inbox/index" options={{ ...page, title: "Inbox", headerLargeTitle: true, headerLargeTitleStyle: { color: t.label } }} />
           <Stack.Screen name="inbox/[id]" options={page} />
           <Stack.Screen name="grades" options={{ ...page, title: "Grades", headerLargeTitle: true }} />
           <Stack.Screen name="turn-in/[id]" options={sheet([1])} />

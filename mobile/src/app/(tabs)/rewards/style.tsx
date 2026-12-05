@@ -42,7 +42,7 @@ export default function Locker() {
           <T v="subhead" c="secondary">{`Collection score ${collectionScore(state.unlocked)}`}</T>
         </View>
         {groups.length === 0 ? (
-          <EmptyState symbol="bag" title="Your Locker is empty" body="Pieces you buy or earn show up here, ready to wear." action="Open the Shop" onAction={() => router.push("/more/shop")} />
+          <EmptyState symbol="bag" title="Your Locker is empty" body="Pieces you buy or earn show up here, ready to wear." action="Open the Shop" onAction={() => router.push("/rewards/shop")} />
         ) : (
           groups.map((g) => (
             <View key={g.id}>

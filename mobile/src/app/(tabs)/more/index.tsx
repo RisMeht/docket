@@ -1,9 +1,10 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { Stack, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { countMissing } from "@/lib/counts";
 import { Card, Glass, ListCard, PressScale, Row, SectionHeader, T } from "../../../components/ui";
 import { Icon, type IconName } from "../../../components/icon";
+import { useUnread } from "../../../components/header";
 import { Backdrop } from "../../../components/wallpaper";
 import { api } from "../../../lib/api";
 import { useStore } from "../../../lib/store";
@@ -34,6 +35,7 @@ const initials = (s: string) =>
  */
 export default function More() {
   const t = useTheme();
+  const unread = useUnread();
   const { me, canvas, assignments, tasks } = useStore();
   const { progress, balance, enabled } = useRewards();
   const [notes, setNotes] = useState<number | null>(null);
@@ -52,6 +54,11 @@ export default function More() {
 
   return (
     <Backdrop>
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button icon="tray" accessibilityLabel={unread ? `Inbox, ${unread} unread` : "Inbox"} onPress={() => router.push("/inbox")}>
+          {unread ? <Stack.Toolbar.Badge>{String(unread)}</Stack.Toolbar.Badge> : null}
+        </Stack.Toolbar.Button>
+      </Stack.Toolbar>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Card onPress={go("/more/settings")}>
           <View style={styles.profile}>
@@ -81,10 +88,10 @@ export default function More() {
           <>
             <SectionHeader title="Rewards" />
             <ListCard>
-              <Row symbol="flame" tile={t.orange} title="Progress" value={progress ? `Level ${progress.level} · ${progress.streak} day streak` : null} onPress={go("/more/rewards")} />
-              <Row symbol="trophy" tile={t.gold} title="League" onPress={go("/more/league")} />
+              <Row symbol="flame" tile={t.orange} title="Progress" value={progress ? `Level ${progress.level} · ${progress.streak} day streak` : null} onPress={go("/rewards")} />
+              <Row symbol="trophy" tile={t.gold} title="League" onPress={go("/rewards/league")} />
               <Row symbol="person.2" tile={t.accent} title="Friends" value={requests ? `${requests} new` : null} onPress={go("/more/friends")} />
-              <Row symbol="paintbrush" tile={t.purple} title="Style" value={`${balance} gems`} onPress={go("/more/style")} />
+              <Row symbol="paintbrush" tile={t.purple} title="Style" value={`${balance} gems`} onPress={go("/rewards/style")} />
             </ListCard>
           </>
         ) : null}
@@ -108,7 +115,7 @@ export default function More() {
           <Row symbol="paintpalette" tile={t.accent} title="Customize Docket" subtitle="Theme, effects, layout" onPress={go("/more/appearance")} />
           <Row symbol="gearshape" tile={"#8e8e93"} title="Settings" onPress={go("/more/settings")} />
           <Row symbol="gift" tile={t.red} title="Invite friends" onPress={go("/more/invite")} />
-          {!enabled ? <Row symbol="sparkles" tile={t.purple} title="Rewards" value="Off" onPress={go("/more/rewards")} /> : null}
+          {!enabled ? <Row symbol="sparkles" tile={t.purple} title="Rewards" value="Off" onPress={go("/rewards")} /> : null}
         </ListCard>
 
         <SectionHeader title="Help" />

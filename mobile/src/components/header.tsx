@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import type { Stack } from "expo-router";
 import { useTheme } from "../lib/theme";
 import { LIQUID } from "./ui";
+import { useInbox } from "../lib/inbox";
 
 type Options = NonNullable<ComponentProps<typeof Stack>["screenOptions"]>;
 
@@ -28,3 +29,8 @@ export function useLargeTitle(): Options {
 
 /** @deprecated use useLargeTitle */
 export const largeTitleScreen = () => ({ headerLargeTitle: true, headerTransparent: Platform.OS === "ios", headerShadowVisible: false, headerBackButtonDisplayMode: "minimal" as const });
+
+/** Unread Canvas conversations, for the Inbox button's badge. */
+export function useUnread(): number {
+  return useInbox().threads.filter((x) => x.workflowState === "unread").length;
+}

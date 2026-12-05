@@ -22,14 +22,10 @@ export default function Layout() {
       <Stack.Screen name="hidden" options={{ title: "Hidden" }} />
       <Stack.Screen name="insights" options={{ title: "Insights" }} />
       <Stack.Screen name="invite" options={{ title: "Invite friends" }} />
-      <Stack.Screen name="league" options={{ title: "League" }} />
       <Stack.Screen name="lists" options={{ title: "Lists" }} />
       <Stack.Screen name="note" options={{ title: "Note" }} />
       <Stack.Screen name="notes" options={{ title: "Notes" }} />
       <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
-      <Stack.Screen name="rewards" options={{ title: "Rewards" }} />
-      <Stack.Screen name="shop" options={{ title: "Shop" }} />
-      <Stack.Screen name="style" options={{ title: "Style" }} />
       <Stack.Screen name="workspaces" options={{ title: "Groups" }} />
     </Stack>
   );

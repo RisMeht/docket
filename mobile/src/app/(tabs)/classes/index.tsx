@@ -1,6 +1,7 @@
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { router } from "expo-router";
+import { Stack, router } from "expo-router";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { useUnread } from "../../../components/header";
 import { Backdrop } from "../../../components/wallpaper";
 import { CourseCover } from "../../../components/course-cover";
 import { EmptyState, Glass, PressScale, T } from "../../../components/ui";
@@ -13,12 +14,18 @@ import type { Assignment, Course } from "../../../lib/types";
  * how much is done. Past classes follow. */
 export default function Classes() {
   const t = useTheme();
+  const unread = useUnread();
   const { courses, assignments, refreshing, refresh } = useStore();
   const active = courses.filter((c) => c.isActive && !c.archived);
   const inactive = courses.filter((c) => !c.isActive || c.archived);
 
   return (
     <Backdrop>
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button icon="tray" accessibilityLabel={unread ? `Inbox, ${unread} unread` : "Inbox"} onPress={() => router.push("/inbox")}>
+          {unread ? <Stack.Toolbar.Badge>{String(unread)}</Stack.Toolbar.Badge> : null}
+        </Stack.Toolbar.Button>
+      </Stack.Toolbar>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
         <View style={styles.head}>
           <T v="subhead" c="secondary">

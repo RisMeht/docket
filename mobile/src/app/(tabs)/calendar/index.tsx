@@ -6,6 +6,7 @@ import { Icon } from "../../../components/icon";
 import { AssignmentRow, TaskRow } from "../../../components/rows";
 import { Card, Glass, ListCard, SectionHeader, T } from "../../../components/ui";
 import { Segmented } from "../../../components/segmented";
+import { useUnread } from "../../../components/header";
 import { Backdrop } from "../../../components/wallpaper";
 import { useStore } from "../../../lib/store";
 import { useEvents, type CalEvent } from "../../../lib/calendar";
@@ -39,6 +40,7 @@ function sameDay(a: Date, b: Date) {
  */
 export default function CalendarScreen() {
   const t = useTheme();
+  const unread = useUnread();
   const params = useLocalSearchParams<{ date?: string }>();
   const { assignments, tasks, refreshing, refresh } = useStore();
   const { events, reload } = useEvents();
@@ -134,6 +136,9 @@ export default function CalendarScreen() {
   return (
     <Backdrop>
       <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button icon="tray" accessibilityLabel={unread ? `Inbox, ${unread} unread` : "Inbox"} onPress={() => router.push("/inbox")}>
+          {unread ? <Stack.Toolbar.Badge>{String(unread)}</Stack.Toolbar.Badge> : null}
+        </Stack.Toolbar.Button>
         {!sameDay(selected, today) ? (
           <Stack.Toolbar.Button accessibilityLabel="Go to today" onPress={() => setSelected(today)}>
             Today

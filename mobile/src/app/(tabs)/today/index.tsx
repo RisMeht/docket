@@ -289,7 +289,7 @@ export default function Today() {
             </PressScale>
             <View style={{ flex: 1 }} />
             {enabled && progress && flame ? (
-              <Pressable onPress={() => router.push("/more/rewards")} hitSlop={8} style={styles.flame} accessibilityRole="button" accessibilityLabel={`${progress.streak} day streak, ${progress.levelTitle}, level ${progress.level}. Open Rewards`}>
+              <Pressable onPress={() => router.push("/rewards")} hitSlop={8} style={styles.flame} accessibilityRole="button" accessibilityLabel={`${progress.streak} day streak, ${progress.levelTitle}, level ${progress.level}. Open Rewards`}>
                 <Icon name="flame.fill" size={20} tintColor={flame} />
                 <T v="title3" style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}>
                   {String(progress.streak)}

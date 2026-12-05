@@ -43,7 +43,7 @@ export default function You() {
         </Card>
 
         {enabled && progress ? (
-          <PressScale onPress={() => go("/more/rewards")} style={{ marginTop: 14 }} accessibilityLabel={`Level ${progress.level}, ${progress.levelTitle}. Opens Rewards`}>
+          <PressScale onPress={() => go("/rewards")} style={{ marginTop: 14 }} accessibilityLabel={`Level ${progress.level}, ${progress.levelTitle}. Opens Rewards`}>
             <Card>
               <View style={styles.level}>
                 <Ring value={progress.levelProgress} size={60} stroke={7} color={t.accent}>
@@ -71,10 +71,10 @@ export default function You() {
 
         <SectionHeader title="Rewards" />
         <ListCard inset={58}>
-          <Row symbol="trophy.fill" tile="#F2A900" title="Rewards" subtitle="Level, streak, quests and badges" onPress={() => go("/more/rewards")} />
-          <Row symbol="bag.fill" tile="#AF52DE" title="Shop" value={enabled ? `${balance.toLocaleString()} gems` : undefined} onPress={() => go("/more/shop")} />
-          <Row symbol="tshirt.fill" tile="#FF2D55" title="Locker" subtitle="Wear what you own" onPress={() => go("/more/style")} />
-          <Row symbol="medal.fill" tile="#5856D6" title="League" onPress={() => go("/more/league")} />
+          <Row symbol="trophy.fill" tile="#F2A900" title="Rewards" subtitle="Level, streak, quests and badges" onPress={() => go("/rewards")} />
+          <Row symbol="bag.fill" tile="#AF52DE" title="Shop" value={enabled ? `${balance.toLocaleString()} gems` : undefined} onPress={() => go("/rewards/shop")} />
+          <Row symbol="tshirt.fill" tile="#FF2D55" title="Locker" subtitle="Wear what you own" onPress={() => go("/rewards/style")} />
+          <Row symbol="medal.fill" tile="#5856D6" title="League" onPress={() => go("/rewards/league")} />
         </ListCard>
 
         <SectionHeader title="Make it yours" />

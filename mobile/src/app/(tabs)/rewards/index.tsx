@@ -119,7 +119,7 @@ export default function Rewards() {
         </Card>
 
         <View style={styles.row2}>
-          <PressScale style={{ flex: 1 }} onPress={() => router.push("/more/shop")} accessibilityRole="button" accessibilityLabel="Shop">
+          <PressScale style={{ flex: 1 }} onPress={() => router.push("/rewards/shop")} accessibilityRole="button" accessibilityLabel="Shop">
             <Card style={styles.tile}>
               <View style={[styles.tileIcon, { backgroundColor: "#af52de" }]}>
                 <Icon name="bag.fill" size={18} tintColor="#fff" />
@@ -128,7 +128,7 @@ export default function Rewards() {
               <T v="caption" c="secondary">Spend gems</T>
             </Card>
           </PressScale>
-          <PressScale style={{ flex: 1 }} onPress={() => router.push("/more/style")} accessibilityRole="button" accessibilityLabel="Locker">
+          <PressScale style={{ flex: 1 }} onPress={() => router.push("/rewards/style")} accessibilityRole="button" accessibilityLabel="Locker">
             <Card style={styles.tile}>
               <View style={[styles.tileIcon, { backgroundColor: "#ff9500" }]}>
                 <Icon name="tshirt.fill" size={18} tintColor="#fff" />
@@ -137,7 +137,7 @@ export default function Rewards() {
               <T v="caption" c="secondary">{`${state.unlocked.length} owned`}</T>
             </Card>
           </PressScale>
-          <PressScale style={{ flex: 1 }} onPress={() => router.push("/more/league")} accessibilityRole="button" accessibilityLabel="League">
+          <PressScale style={{ flex: 1 }} onPress={() => router.push("/rewards/league")} accessibilityRole="button" accessibilityLabel="League">
             <Card style={styles.tile}>
               <View style={[styles.tileIcon, { backgroundColor: "#34c759" }]}>
                 <Icon name="trophy.fill" size={18} tintColor="#fff" />
