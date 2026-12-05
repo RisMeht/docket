@@ -27,7 +27,14 @@ This replaces nothing yet: `native/` (the WKWebView wrapper) still works.
 
 ## Run it on your iPhone (free Apple account)
 
-You need a Mac with Xcode.
+You need a Mac with Xcode and CocoaPods. If `pod` isn't installed, install
+it for your user and put it on your PATH (add both lines to `~/.zshrc`):
+
+```bash
+gem install --user-install cocoapods
+export PATH="$HOME/.gem/ruby/2.6.0/bin:$PATH"   # match your Ruby version
+export LANG=en_US.UTF-8                          # CocoaPods needs UTF-8
+```
 
 ```bash
 cd mobile
