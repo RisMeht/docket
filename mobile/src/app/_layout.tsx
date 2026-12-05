@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Platform } from "react-native";
+import { Appearance, Platform } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -10,8 +10,18 @@ import { useTheme } from "../lib/theme";
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Root() {
-  const { signedIn } = useStore();
+  const { signedIn, me } = useStore();
   const t = useTheme();
+  const look = me?.look;
+  const forced = look && !look.auto && look.theme ? look.theme : "auto";
+
+  // Native UI (sheets, glass, menus, keyboards) must use the same light or
+  // dark as Docket's colours. When the phone was dark and the student's
+  // Docket theme light, sheets drew dark glass under dark text: the "black
+  // assignment screen".
+  useEffect(() => {
+    Appearance.setColorScheme(forced);
+  }, [forced]);
 
   useEffect(() => {
     if (signedIn !== null) SplashScreen.hideAsync().catch(() => {});
