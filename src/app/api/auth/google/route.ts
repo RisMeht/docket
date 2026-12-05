@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { buildGoogleAuthUrl, isGoogleOAuthConfigured } from "@/lib/google-oauth";
 
 import { GOOGLE_SIGNIN_STATE_COOKIE as STATE_COOKIE } from "@/lib/google-state";
+import { isChallenge } from "@/lib/app-handoff";
 
 export async function GET(request: NextRequest) {
   if (!isGoogleOAuthConfigured()) {
@@ -14,7 +15,10 @@ export async function GET(request: NextRequest) {
 
   const tz = request.nextUrl.searchParams.get("tz") ?? "America/New_York";
   const nonce = randomBytes(16).toString("hex");
-  const state = `${nonce}.${Buffer.from(tz).toString("base64url")}`;
+  // The phone app adds its PKCE challenge; the callback then hands the app
+  // a one-time code instead of setting a cookie in the sign-in sheet.
+  const challenge = request.nextUrl.searchParams.get("app_challenge");
+  const state = `${nonce}.${Buffer.from(tz).toString("base64url")}${isChallenge(challenge) ? `.${challenge}` : ""}`;
 
   const redirectUri = new URL("/api/auth/google/callback", request.nextUrl.origin).toString();
   const authUrl = buildGoogleAuthUrl(redirectUri, state);
