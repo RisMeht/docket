@@ -426,6 +426,7 @@ type Layer = { key: number; scene: Scene; custom: ExtractedTheme | null; mode: "
  * over the old one ("in"), then the old one is removed ("shown"). Fast
  * clicking keeps only the layer on screen plus the newest pick.
  */
+const noopSubscribe = () => () => {};
 const watchXmas = (cb: () => void) => {
   const mo = new MutationObserver(cb);
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-xmas-scene"] });
@@ -442,9 +443,17 @@ export function SceneBackground() {
   const scene: Scene = xmas ? "village" : chosen;
   const customTheme = xmas ? null : chosenCustom;
   const pathname = usePathname();
-  const [layers, setLayers] = useState<Layer[]>(() => [{ key: 0, scene, custom: customTheme, mode, stage: "shown" }]);
-  const top = layers[layers.length - 1];
-  if (top.scene !== scene || top.custom !== customTheme || top.mode !== mode) {
+  // The server can't know the student's theme, so the page arrives with a
+  // placeholder the init script paints (--scene-boot) and the first real
+  // layer mounts already shown once the saved theme is read. Starting from
+  // the default and crossfading made every reload show the wrong picture
+  // first and download two.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [layers, setLayers] = useState<Layer[]>([]);
+  const top = layers.at(-1);
+  if (!top) {
+    if (hydrated) setLayers([{ key: 0, scene, custom: customTheme, mode, stage: "shown" }]);
+  } else if (top.scene !== scene || top.custom !== customTheme || top.mode !== mode) {
     // Adjusting state during render (React's documented pattern).
     // An incoming picture keeps its current fade when another is picked.
     // Promoting it to "shown" here snapped its opacity straight to 1.
@@ -470,13 +479,13 @@ export function SceneBackground() {
 
   // Backstops: a picture that never decodes still shows; a fade whose
   // animationend is skipped still finishes.
-  const prepKey = top.stage === "prep" ? top.key : null;
+  const prepKey = top?.stage === "prep" ? top.key : null;
   useEffect(() => {
     if (prepKey === null) return;
     const t = setTimeout(() => reveal(prepKey), 4000);
     return () => clearTimeout(t);
   }, [prepKey]);
-  const fadeKey = top.stage === "in" ? top.key : null;
+  const fadeKey = top?.stage === "in" ? top.key : null;
   useEffect(() => {
     if (fadeKey === null) return;
     const t = setTimeout(() => setLayers((ls) => (ls[ls.length - 1].key === fadeKey ? [{ ...ls[ls.length - 1], stage: "shown" }] : ls)), 900);
@@ -487,6 +496,9 @@ export function SceneBackground() {
 
   return (
     <>
+      {/* Stays under the first layer while its full picture fades in over
+          the thumbnail, so a reload never dips to the blurry one. */}
+      {(!top || top.key === 0) && <div className="scene-backdrop scene-boot" aria-hidden="true" />}
       {layers.map((l, i) => {
         const last = i === layers.length - 1;
         let phase: Phase = "still";

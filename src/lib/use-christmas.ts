@@ -21,12 +21,21 @@ export function useChristmas() {
   const host = useSyncExternalStore(noop, holidayPreviewHost, () => false);
   const preview = !!me?.user?.isAdmin || host;
   const season = holidayOn(today, preview);
-  const on = season && r.prefs.xmas !== false;
+  // Until their saved settings arrive, go by what this browser last saw
+  // (ChristmasMode keeps it). Guessing "on" painted Christmas Eve over the
+  // student's own theme on every reload until the server answered.
+  const cached = useSyncExternalStore(noop, readCache, () => "");
+  const on = season && (r.loaded ? r.prefs.xmas !== false : cached[0] === "1");
+  const scene = r.loaded ? on && r.prefs.xmasScene !== false : on && cached[1] === "1";
   return {
     season,
     on,
+    /** Their saved settings have arrived (ChristmasMode only remembers those). */
+    loaded: r.loaded,
+    /** False only during hydration, before even the remembered answer is read. */
+    known: r.loaded || cached !== "",
     /** The Christmas Eve background is showing (instead of their own). */
-    scene: on && r.prefs.xmasScene !== false,
+    scene,
     /** Jingle bells on check-off (when no sound of their own is equipped). */
     sound: on && r.prefs.xmasSound !== false,
     snow: r.prefs.snow ?? on,
@@ -38,6 +47,16 @@ export function useChristmas() {
 }
 
 const noop = () => () => {};
+/** "on" + "scene" flags as last saved by ChristmasMode, e.g. "10". */
+function readCache() {
+  try {
+    const scene = localStorage.getItem("docket-xmas-scene") ?? "0";
+    // Browsers from before "docket-xmas" was kept: the background implies it.
+    return (localStorage.getItem("docket-xmas") ?? scene) + scene;
+  } catch {
+    return "00";
+  }
+}
 
 /** Days until a yyyy-mm-dd, counting from today (0 = today). */
 export function daysUntil(day: string): number {

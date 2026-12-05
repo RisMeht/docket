@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
       // instead of re-checking on every load (slow networks left the app
       // with no background).
       { source: "/scenes/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
+      { source: "/themes/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
     ];
   },
   experimental: {
