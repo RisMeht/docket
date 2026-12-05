@@ -148,7 +148,7 @@ export function readable(hex: string | null | undefined, t: Theme): string {
   return hex;
 }
 
-function mix(a: string, b: string, w: number): string {
+export function mix(a: string, b: string, w: number): string {
   const x = parseInt(a.slice(1), 16);
   const y = parseInt(b.slice(1), 16);
   const ch = (s: number) => Math.round(((x >> s) & 255) * (1 - w) + ((y >> s) & 255) * w);

@@ -1,142 +1,151 @@
-import { useMemo } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Stack, router } from "expo-router";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { Backdrop } from "../../../components/wallpaper";
-import { Icon } from "../../../components/icon";
-import { Card, EmptyState, Glass, PressScale, Ring, T } from "../../../components/ui";
-import { useStore, isDone } from "../../../lib/store";
-import { dayDiff, dayLabel } from "../../../lib/dates";
-import { className, isLate } from "../../../lib/work";
-import { scoreColor } from "../../../lib/grades";
-import { inkOn, readable, soft, type, useTheme } from "../../../lib/theme";
+import { CourseCover } from "../../../components/course-cover";
+import { EmptyState, Glass, PressScale, T } from "../../../components/ui";
+import { useStore } from "../../../lib/store";
+import { radius, useTheme } from "../../../lib/theme";
+import type { Assignment, Course } from "../../../lib/types";
 
-/**
- * Classes, like the website's: your average up top, then a card per class
- * with its grade, what's next and anything missing. Tap one for its work,
- * grades (with what-if), modules, pages, files, people and syllabus.
- */
+/** Classes, the website's /courses: "N this term", the Classes / Grades
+ * switch, then a card per class with its cover art, to do, missing and
+ * how much is done. Past classes follow. */
 export default function Classes() {
   const t = useTheme();
   const { courses, assignments, refreshing, refresh } = useStore();
-
-  const rows = useMemo(() => {
-    const active = courses.filter((c) => c.isActive && !c.archived);
-    return active
-      .map((c) => {
-        const work = assignments.filter((a) => a.courseId === c.id && !a.hidden);
-        const next = work.filter((a) => a.dueAt && !isDone(a) && dayDiff(a.dueAt) >= 0).sort((x, y) => x.dueAt!.localeCompare(y.dueAt!))[0];
-        const missing = work.filter(isLate).length;
-        const left = work.filter((a) => a.dueAt && !isDone(a) && dayDiff(a.dueAt) >= 0 && dayDiff(a.dueAt) < 7).length;
-        return { c, next, missing, left };
-      })
-      .sort((x, y) => className(x.c).localeCompare(className(y.c)));
-  }, [courses, assignments]);
-
-  const scored = rows.filter((r) => r.c.currentScore != null);
-  const avg = scored.length ? scored.reduce((s, r) => s + (r.c.currentScore ?? 0), 0) / scored.length : null;
-  const missing = rows.reduce((s, r) => s + r.missing, 0);
-  const week = rows.reduce((s, r) => s + r.left, 0);
+  const active = courses.filter((c) => c.isActive && !c.archived);
+  const inactive = courses.filter((c) => !c.isActive || c.archived);
 
   return (
     <Backdrop>
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button icon="chart.bar.fill" accessibilityLabel="Grades" onPress={() => router.push("/grades")} />
-      </Stack.Toolbar>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-        {rows.length === 0 ? (
-          <EmptyState symbol="books.vertical" title="No classes yet" body="Connect Canvas and your classes appear here with their grades and work." action="Connect Canvas" onAction={() => router.push("/connect-canvas")} />
+        <View style={styles.head}>
+          <T v="subhead" c="secondary">
+            {active.length ? `${active.length} this term` : "From Canvas"}
+          </T>
+          <Switch />
+        </View>
+        {courses.length === 0 ? (
+          <EmptyState symbol="book" title="No classes yet" body="Connect Canvas in Settings and your classes show up here." action="Connect Canvas" onAction={() => router.push("/connect-canvas")} />
         ) : (
           <>
-            <Card onPress={() => router.push("/grades")}>
-              <View style={styles.summary}>
-                <Ring value={(avg ?? 0) / 100} size={74} stroke={8} color={scoreColor(avg, t)}>
-                  <Text style={[type.headline, type.rounded, { color: t.label }]}>{avg != null ? `${Math.round(avg)}%` : "–"}</Text>
-                </Ring>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <T v="caption2" c="secondary" style={{ fontWeight: "700", letterSpacing: 0.5 }}>
-                    AVERAGE ACROSS CLASSES
+            {active.map((c, i) => (
+              <ClassCard key={c.id} c={c} assignments={assignments} i={i} />
+            ))}
+            {inactive.length ? (
+              <>
+                <Glass kind="chrome" r={999} style={styles.pastLabel}>
+                  <T v="footnote" c="secondary" style={{ fontWeight: "600" }}>
+                    Past classes
                   </T>
-                  <View style={styles.summaryStats}>
-                    <Stat value={String(rows.length)} label="classes" />
-                    <Stat value={String(week)} label="due this week" />
-                    <Stat value={String(missing)} label="missing" color={missing ? t.red : undefined} />
-                  </View>
-                </View>
-                <Icon name="chevron.right" size={13} weight="semibold" tintColor={t.tertiary} />
-              </View>
-            </Card>
-
-            <View style={styles.grid}>
-              {rows.map(({ c, next, missing: miss }) => {
-                const color = c.color || t.accent;
-                const grade = c.currentGrade ?? (c.currentScore != null ? `${Math.round(c.currentScore)}%` : null);
-                return (
-                  <PressScale key={c.id} onPress={() => router.push({ pathname: "/classes/[id]", params: { id: c.id } })} style={styles.tile} accessibilityRole="button" accessibilityLabel={`${className(c)}${grade ? `, ${grade}` : ""}`}>
-                    <Glass style={styles.tileInner}>
-                      <View style={[styles.band, { backgroundColor: soft(color, t.dark ? 0.32 : 0.22) }]}>
-                        <View style={[styles.badge, { backgroundColor: color }]}>
-                          <Text style={[type.caption2, { color: inkOn(color), fontWeight: "800" }]} numberOfLines={1}>
-                            {(c.badgeLabel || c.courseCode || className(c)).slice(0, 6)}
-                          </Text>
-                        </View>
-                        {grade ? (
-                          <Text style={[type.subhead, type.rounded, { color: scoreColor(c.currentScore, t) === t.label ? t.label : scoreColor(c.currentScore, t), fontWeight: "800" }]}>{grade}</Text>
-                        ) : null}
-                      </View>
-                      <View style={styles.tileBody}>
-                        <T v="headline" numberOfLines={2} style={{ minHeight: 44 }}>
-                          {className(c)}
-                        </T>
-                        {miss ? (
-                          <View style={styles.miss}>
-                            <Icon name="exclamationmark.circle.fill" size={12} tintColor={t.red} />
-                            <T v="caption" c="red" style={{ fontWeight: "700" }}>{`${miss} missing`}</T>
-                          </View>
-                        ) : next ? (
-                          <T v="caption" c="secondary" numberOfLines={2}>
-                            <Text style={{ color: readable(color, t), fontWeight: "700" }}>{dayLabel(next.dueAt!)}</Text>
-                            {`  ${next.name}`}
-                          </T>
-                        ) : (
-                          <T v="caption" c="tertiary">
-                            Nothing due soon
-                          </T>
-                        )}
-                      </View>
-                    </Glass>
-                  </PressScale>
-                );
-              })}
-            </View>
+                </Glass>
+                {inactive.map((c, i) => (
+                  <ClassCard key={c.id} c={c} assignments={assignments} i={i} past />
+                ))}
+              </>
+            ) : null}
           </>
         )}
       </ScrollView>
     </Backdrop>
   );
+
+  function Switch() {
+    return (
+      <View style={[styles.switch, { backgroundColor: t.fill }]}>
+        <View style={[styles.switchOn, { backgroundColor: t.solid }]}>
+          <T v="subhead" style={{ fontWeight: "600" }}>
+            Classes
+          </T>
+        </View>
+        <PressScale onPress={() => router.push("/grades")} style={styles.switchOff} accessibilityRole="tab">
+          <T v="subhead" c="secondary" style={{ fontWeight: "600", textAlign: "center" }}>
+            Grades
+          </T>
+        </PressScale>
+      </View>
+    );
+  }
 }
 
-function Stat({ value, label, color }: { value: string; label: string; color?: string }) {
+function ClassCard({ c, assignments, i, past }: { c: Course; assignments: Assignment[]; i: number; past?: boolean }) {
+  const t = useTheme();
+  const mine = assignments.filter((a) => a.courseId === c.id && !a.hidden);
+  const todo = mine.filter((a) => a.status === "upcoming" || a.status === "due_today").length;
+  const missing = mine.filter((a) => a.status === "missing" || a.status === "overdue").length;
+  const done = mine.filter((a) => a.status === "completed").length;
+  const pct = mine.length ? Math.round((done / mine.length) * 100) : 0;
+  const grade = c.currentGrade ?? (c.currentScore != null ? `${Math.round(c.currentScore * 10) / 10}%` : null);
   return (
-    <View style={{ gap: 1 }}>
-      <T v="title3" c={color ?? "label"} style={[type.rounded, { fontWeight: "700" }]}>
-        {value}
-      </T>
-      <T v="caption" c="secondary">
-        {label}
-      </T>
-    </View>
+    <Animated.View entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(320)}>
+      <PressScale onPress={() => router.push({ pathname: "/classes/[id]", params: { id: c.id } })} accessibilityRole="button" accessibilityLabel={`${c.name}, ${todo} to do${missing ? `, ${missing} missing` : ""}, ${grade ?? `${pct}% done`}`}>
+        <Glass r={radius.lg} style={styles.card}>
+          <View style={styles.cover}>
+            <CourseCover seed={c.id} color={c.color || t.accent} muted={past} />
+            {c.courseCode && c.courseCode !== c.name ? (
+              <View style={styles.code}>
+                <T v="caption" numberOfLines={1} style={{ color: "#171717", fontWeight: "600" }}>
+                  {c.courseCode}
+                </T>
+              </View>
+            ) : null}
+          </View>
+          <View style={styles.body}>
+            <T v="callout" numberOfLines={2} style={{ fontWeight: "600" }}>
+              {c.name}
+            </T>
+            {c.term ? (
+              <T v="footnote" c="secondary" style={{ marginTop: 2 }}>
+                {c.term}
+              </T>
+            ) : null}
+            <View style={styles.stats}>
+              <T v="footnote" c="secondary">
+                <T v="footnote" style={{ fontWeight: "600", fontVariant: ["tabular-nums"] }}>
+                  {String(todo)}
+                </T>
+                {" to do"}
+              </T>
+              {missing > 0 ? (
+                <>
+                  <T v="footnote" c="tertiary">
+                    ·
+                  </T>
+                  <T v="footnote" c="red" style={{ fontWeight: "600" }}>{`${missing} missing`}</T>
+                </>
+              ) : null}
+              <View style={{ flex: 1 }} />
+              {grade ? (
+                <T v="subhead" style={{ fontWeight: "600", fontVariant: ["tabular-nums"] }}>
+                  {grade}
+                </T>
+              ) : (
+                <T v="footnote" c="tertiary" style={{ fontVariant: ["tabular-nums"] }}>{`${pct}% done`}</T>
+              )}
+            </View>
+            <View style={[styles.track, { backgroundColor: t.fill }]}>
+              <View style={[styles.fill, { width: `${pct}%`, backgroundColor: c.color || t.accent }]} />
+            </View>
+          </View>
+        </Glass>
+      </PressScale>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 130 },
-  summary: { flexDirection: "row", alignItems: "center", gap: 16 },
-  summaryStats: { flexDirection: "row", gap: 18 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 16 },
-  tile: { width: "48%", flexGrow: 1 },
-  tileInner: { overflow: "hidden" },
-  band: { height: 64, paddingHorizontal: 14, paddingTop: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, maxWidth: 90 },
-  tileBody: { padding: 14, paddingTop: 10, gap: 6 },
-  miss: { flexDirection: "row", alignItems: "center", gap: 4 },
+  content: { paddingHorizontal: 16, paddingBottom: 130, gap: 14 },
+  head: { gap: 12, marginBottom: 2 },
+  switch: { flexDirection: "row", borderRadius: 999, padding: 3 },
+  switchOn: { flex: 1, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  switchOff: { flex: 1, height: 36, justifyContent: "center" },
+  card: { overflow: "hidden" },
+  cover: { height: 56, overflow: "hidden" },
+  code: { position: "absolute", left: 14, bottom: 10, backgroundColor: "rgba(255,255,255,0.9)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, maxWidth: "80%" },
+  body: { padding: 16 },
+  stats: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 16 },
+  track: { height: 4, borderRadius: 2, marginTop: 8, overflow: "hidden" },
+  fill: { height: 4, borderRadius: 2 },
+  pastLabel: { alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 4, marginTop: 4 },
 });

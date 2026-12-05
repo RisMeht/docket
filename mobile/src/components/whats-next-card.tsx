@@ -1,162 +1,200 @@
 import { useMemo, useState } from "react";
-import { Alert, LayoutAnimation, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import * as Haptics from "expo-haptics";
-import { Glass, GlassButton, IconButton, Pill, T } from "./ui";
+import { DateTime } from "luxon";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { isMissingLike } from "@/lib/counts";
+import { dueLine, rankNext, type NextCandidate, type NextPick } from "@/lib/whats-next";
+import { Glass, PressScale, T } from "./ui";
 import { Icon } from "./icon";
 import { useStore } from "../lib/store";
-import { candidates, rankNext, type NextCandidate, type NextPick } from "../lib/whats-next";
-import { dueLabel } from "../lib/dates";
-import { canTurnIn } from "../lib/submit";
-import { playDone } from "../lib/sound";
-import { radius, readable, soft, type, useTheme, type Theme } from "../lib/theme";
+import { usePlan } from "../lib/plan";
+import { className, submissionKind } from "../lib/work";
+import { useTheme } from "../lib/theme";
 
-const key = (c: NextCandidate) => `${c.kind}:${c.id}`;
+const key = (p: NextPick) => `${p.item.kind}:${p.item.id}`;
 
-function toneColor(tone: NextPick["tone"], t: Theme) {
-  return tone === "danger" ? t.red : tone === "warning" ? t.orange : t.green;
-}
-
-function open(c: NextCandidate) {
-  router.push(c.kind === "task" ? { pathname: "/task/[id]", params: { id: c.id } } : { pathname: "/assignment/[id]", params: { id: c.id } });
-}
-
-/**
- * The website's "What's next" for phones, as Today's hero: the one thing
- * worth doing now, why, and what comes after. Same ranking as the web.
- */
+/** What's next, the website's card: the pick with Focus and Turn it in, why
+ * in one line, then a quiet "Then" with what comes after. */
 export function WhatsNextCard() {
   const t = useTheme();
-  const { assignments, tasks, setAssignmentDone, setTaskDone } = useStore();
-  const picks = useMemo(() => rankNext(candidates(assignments, tasks)), [assignments, tasks]);
+  const { me, assignments, tasks, courses } = useStore();
+  const plan = usePlan();
+  const tz = me?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const { picks, now } = useMemo(() => {
+    const now = DateTime.now().setZone(tz);
+    const today = now.toISODate();
+    const planned = new Map(plan.filter((p) => p.plannedFor === today).sort((a, b) => a.position - b.position).map((p, i) => [`${p.kind}:${p.id}`, i]));
+    const cands: NextCandidate[] = [];
+    for (const a of assignments) {
+      if (a.hidden || a.status === "excused" || a.status === "completed" || a.submittedAt) continue;
+      cands.push({
+        kind: "assignment",
+        id: a.id,
+        title: a.name,
+        course: className(a.course),
+        color: a.course?.color ?? null,
+        due: a.dueAt ? Date.parse(a.dueAt) : null,
+        how: submissionKind(a.submissionTypes ?? []),
+        turnIn: (a.submissionTypes ?? []).some((s) => s.startsWith("online_")),
+        starred: !!a.starred,
+        priority: a.priority,
+        estimate: (a as { estimateMinutes?: number | null }).estimateMinutes ?? null,
+        missing: isMissingLike(a),
+        planned: planned.get(`assignment:${a.id}`) ?? null,
+      });
+    }
+    for (const k of tasks) {
+      if (k.completed) continue;
+      const course = k.courseId ? courses.find((c) => c.id === k.courseId) : undefined;
+      const steps = k.subtasks ?? [];
+      const due = k.dueAt ? Date.parse(k.dueAt) : null;
+      cands.push({
+        kind: "task",
+        id: k.id,
+        title: k.title,
+        course: course ? className(course) : null,
+        color: course?.color ?? null,
+        due,
+        how: k.status === "doing" ? "In progress" : steps.length ? `${steps.filter((x) => x.done).length} of ${steps.length} steps` : "Your task",
+        turnIn: false,
+        starred: !!k.starred,
+        priority: k.priority,
+        estimate: k.estimateMinutes ?? null,
+        missing: due !== null && due < now.startOf("day").toMillis(),
+        planned: planned.get(`task:${k.id}`) ?? null,
+      });
+    }
+    return { picks: rankNext(cands, now), now };
+  }, [assignments, tasks, courses, plan, tz]);
   const [chosen, setChosen] = useState<string | null>(null);
-  const idx = Math.max(0, picks.findIndex((p) => key(p.item) === chosen));
-  const pick = picks[idx];
-  const then = picks.filter((_, i) => i !== idx).slice(0, 2);
-
-  const choose = (k: string | null) => {
-    LayoutAnimation.configureNext(LayoutAnimation.create(220, "easeInEaseOut", "opacity"));
-    setChosen(k);
-  };
-
-  const finish = (c: NextCandidate) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    playDone();
-    choose(null);
-    const run = c.kind === "task" ? setTaskDone(c.id, true) : setAssignmentDone(c.id, true);
-    run.catch((e: Error) => Alert.alert("Couldn't update", e.message));
-  };
-
-  if (!pick) {
-    return (
-      <Glass style={styles.card}>
-        <View style={styles.clearRow}>
-          <View style={[styles.clearMark, { backgroundColor: t.greenSoft }]}>
-            <Icon name="checkmark.seal.fill" size={26} tintColor={t.green} />
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <T v="title3" style={{ fontWeight: "700" }}>
-              {"You're all caught up"}
-            </T>
-            <T v="subhead" c="secondary">
-              Nothing is due in the next two weeks.
-            </T>
-          </View>
-        </View>
-        <GlassButton small title="Plan something" symbol="plus" onPress={() => router.push("/new-task")} style={{ alignSelf: "flex-start", marginTop: 16 }} />
-      </Glass>
-    );
-  }
-
-  const c = pick.item;
-  const color = c.color ?? t.accent;
-  const a = c.kind === "assignment" ? assignments.find((x) => x.id === c.id) : undefined;
-  const turnIn = !!a && canTurnIn(a.submissionTypes) && !a.submittedAt;
-  const when = pick.why === "late" ? pick.when[0].toUpperCase() + pick.when.slice(1) : c.due ? dueLabel(new Date(c.due).toISOString()) : "No due date";
+  const at = Math.max(0, picks.findIndex((p) => key(p) === chosen));
+  const pick = picks[at] ?? null;
+  const after = picks.filter((_, i) => i !== at).slice(0, 2);
+  const open = (x: NextCandidate) => router.push(x.kind === "assignment" ? { pathname: "/assignment/[id]", params: { id: x.id } } : { pathname: "/task/[id]", params: { id: x.id } });
+  const tint = pick?.item.color ?? t.accent;
+  const toneColor = (tone: NextPick["tone"]) => (tone === "danger" ? t.red : tone === "warning" ? t.orange : t.tertiary);
+  const due = pick ? (pick.why === "late" ? pick.when[0]?.toUpperCase() + pick.when.slice(1) : dueLine(pick.item, now)) : null;
 
   return (
     <Glass style={styles.card}>
-      {/* A soft wash of the class colour behind the title. */}
-      <View pointerEvents="none" style={[styles.glow, { backgroundColor: soft(color, t.dark ? 0.22 : 0.16) }]} />
-      <View style={styles.eyebrowRow}>
-        <View style={[styles.eyebrowIcon, { backgroundColor: t.accentSoft }]}>
-          <Icon name="sparkles" size={12} tintColor={t.accent} weight="bold" />
+      <Animated.View key={pick ? key(pick) : "clear"} entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)}>
+        <View style={styles.top}>
+          <View style={[styles.bar, { backgroundColor: tint }]} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={styles.eyebrow}>
+              <T v="footnote" c="accent" style={{ fontWeight: "600" }}>
+                Up next
+              </T>
+              {pick ? (
+                <>
+                  <T v="footnote" c="tertiary">
+                    ·
+                  </T>
+                  <T v="footnote" c="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
+                    {pick.item.kind === "task" ? (pick.item.course ? `Your task · ${pick.item.course}` : "Your task") : pick.item.course}
+                  </T>
+                </>
+              ) : null}
+            </View>
+            {pick ? (
+              <Pressable onPress={() => open(pick.item)} accessibilityRole="button">
+                <T v="title3" style={{ fontWeight: "700", marginTop: 2 }}>
+                  {pick.item.title}
+                </T>
+              </Pressable>
+            ) : (
+              <T v="title3" style={{ fontWeight: "700", marginTop: 2 }}>
+                {"You're all clear"}
+              </T>
+            )}
+            {pick ? (
+              <T v="footnote" style={{ marginTop: 2, color: pick.why === "late" ? t.red : t.secondary, fontWeight: pick.why === "late" ? "600" : "400" }}>
+                {due}
+                {pick.why !== "late" && pick.tone !== "calm" ? <T v="footnote" style={{ color: toneColor(pick.tone), fontWeight: "600" }}>{` · ${pick.when}`}</T> : null}
+              </T>
+            ) : null}
+          </View>
         </View>
-        <T v="eyebrow" c="accent">
-          Up next
-        </T>
-        <View style={{ flex: 1 }} />
-        <Pill label={pick.when} color={toneColor(pick.tone, t)} />
-      </View>
 
-      <Pressable onPress={() => open(c)} accessibilityRole="button" accessibilityLabel={`Up next: ${c.title}. ${when}. ${pick.reason}`} style={{ marginTop: 12 }}>
-        <View style={styles.classLine}>
-          <View style={[styles.dot, { backgroundColor: color }]} />
-          <Text numberOfLines={1} style={[type.subhead, { color: readable(color, t), fontWeight: "600", flexShrink: 1 }]}>
-            {c.kind === "task" ? (c.course ?? "Your task") : c.course}
-          </Text>
+        <View style={styles.buttons}>
+          {pick ? (
+            <>
+              {picks.length > 1 ? (
+                <PressScale onPress={() => setChosen(key(picks[(at + 1) % picks.length]))} accessibilityLabel="Show another suggestion">
+                  <Glass kind="chrome" interactive r={20} style={styles.round}>
+                    <Icon name="arrow.triangle.2.circlepath" size={15} tintColor={t.secondary} />
+                  </Glass>
+                </PressScale>
+              ) : null}
+              <PressScale style={{ flex: 1 }} onPress={() => router.push({ pathname: "/more/focus", params: pick.item.kind === "task" ? { taskId: pick.item.id } : {} })} accessibilityRole="button">
+                <Glass kind="chrome" interactive r={20} tint={t.accent} style={styles.btn}>
+                  <Icon name="clock" size={15} tintColor={t.onAccent} />
+                  <T v="subhead" style={{ fontWeight: "600", color: t.onAccent }}>
+                    Focus
+                  </T>
+                </Glass>
+              </PressScale>
+              <PressScale style={{ flex: 1 }} onPress={() => (pick.item.turnIn ? router.push({ pathname: "/turn-in/[id]", params: { id: pick.item.id } }) : open(pick.item))} accessibilityRole="button">
+                <Glass kind="chrome" interactive r={20} style={styles.btn}>
+                  <T v="subhead" style={{ fontWeight: "600" }}>
+                    {pick.item.turnIn ? "Turn it in" : "Open"}
+                  </T>
+                </Glass>
+              </PressScale>
+            </>
+          ) : (
+            <PressScale onPress={() => router.push("/new-task")} accessibilityRole="button">
+              <Glass kind="chrome" interactive r={20} style={[styles.btn, { paddingHorizontal: 14 }]}>
+                <Icon name="plus" size={15} tintColor={t.label} />
+                <T v="subhead" style={{ fontWeight: "600" }}>
+                  Add a task
+                </T>
+              </Glass>
+            </PressScale>
+          )}
         </View>
-        <Text numberOfLines={3} style={[styles.title, { color: t.label }]}>
-          {c.title}
-        </Text>
-        <T v="subhead" c="secondary" style={{ marginTop: 4 }}>
-          {when}
-        </T>
-      </Pressable>
 
-      <View style={[styles.why, { backgroundColor: t.platter }]}>
-        <Icon name="lightbulb.fill" size={14} tintColor={t.gold} />
-        <T v="footnote" style={{ flex: 1, lineHeight: 18 }}>
-          {pick.reason}
-        </T>
-      </View>
-
-      <View style={styles.actions}>
-        <GlassButton
-          prominent
-          title={turnIn ? "Turn in" : "Open"}
-          symbol={turnIn ? "arrow.up.doc" : undefined}
-          onPress={() => (turnIn ? router.push({ pathname: "/turn-in/[id]", params: { id: c.id } }) : open(c))}
-          style={{ flex: 1 }}
-        />
-        <GlassButton title="Done" symbol="checkmark" onPress={() => finish(c)} style={{ flex: 1 }} />
-        {picks.length > 1 ? <IconButton symbol="arrow.triangle.2.circlepath" label="Show another suggestion" onPress={() => choose(key(picks[(idx + 1) % picks.length].item))} size={48} /> : null}
-      </View>
-
-      {then.length ? (
-        <View style={[styles.then, { borderTopColor: t.separator }]}>
-          <T v="caption2" c="tertiary" style={{ letterSpacing: 0.6, fontWeight: "700" }}>
-            AFTER THAT
+        <View style={[styles.why, { backgroundColor: `${tint}14` }]}>
+          <Icon name="sparkles" size={15} tintColor={t.accent} />
+          <T v="subhead" style={{ flex: 1, lineHeight: 19 }}>
+            {pick ? pick.reason : "Nothing is due in the next two weeks."}
           </T>
-          {then.map((x) => (
-            <Pressable key={key(x.item)} onPress={() => choose(key(x.item))} style={({ pressed }) => [styles.thenRow, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`${x.item.title}, ${x.when}`}>
-              <View style={[styles.dot, { backgroundColor: x.item.color ?? t.tertiary }]} />
-              <T v="subhead" numberOfLines={1} style={{ flex: 1 }}>
-                {x.item.title}
-              </T>
-              <T v="footnote" c={x.tone === "calm" ? "secondary" : toneColor(x.tone, t)} style={type.num}>
-                {x.when}
-              </T>
-            </Pressable>
-          ))}
         </View>
-      ) : null}
+
+        {after.length ? (
+          <View style={styles.then}>
+            <T v="footnote" c="tertiary">
+              Then
+            </T>
+            {after.slice(0, 1).map((x) => (
+              <Pressable key={key(x)} onPress={() => setChosen(key(x))} style={styles.thenItem} accessibilityRole="button">
+                <View style={[styles.dot, { backgroundColor: x.item.color ?? t.tertiary }]} />
+                <T v="footnote" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {x.item.title}
+                </T>
+                <T v="footnote" style={{ color: x.tone === "calm" ? t.tertiary : toneColor(x.tone) }}>
+                  {x.when}
+                </T>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </Animated.View>
     </Glass>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 18, overflow: "hidden" },
-  glow: { position: "absolute", top: -90, right: -70, width: 240, height: 240, borderRadius: 120 },
-  eyebrowRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  eyebrowIcon: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  classLine: { flexDirection: "row", alignItems: "center", gap: 6 },
-  title: { fontSize: 26, fontWeight: "700", letterSpacing: -0.5, marginTop: 4, lineHeight: 31 },
-  why: { flexDirection: "row", gap: 8, alignItems: "flex-start", borderRadius: radius.md, borderCurve: "continuous", paddingHorizontal: 12, paddingVertical: 10, marginTop: 14 },
-  actions: { flexDirection: "row", gap: 10, marginTop: 14, alignItems: "center" },
-  then: { marginTop: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, gap: 2 },
-  thenRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  clearRow: { flexDirection: "row", gap: 14, alignItems: "center" },
-  clearMark: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  card: { padding: 16 },
+  top: { flexDirection: "row", gap: 12 },
+  bar: { width: 4, borderRadius: 2 },
+  eyebrow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  buttons: { flexDirection: "row", gap: 8, marginTop: 12 },
+  round: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  btn: { height: 40, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  why: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
+  then: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10, paddingLeft: 4 },
+  thenItem: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
 });
