@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Card, Chip, GlassButton, IconButton, T } from "./ui";
+import { Chip, Glass, GlassButton, IconButton, T } from "./ui";
+import { ArtCover } from "./art-cover";
+import { PickMenu } from "./pick-menu";
 import { Icon } from "./icon";
 import { CheckCircle } from "./check-circle";
 import { DateField } from "./date-field";
@@ -11,7 +13,7 @@ import { Segmented } from "./segmented";
 import { useStore } from "../lib/store";
 import { api } from "../lib/api";
 import { className } from "../lib/work";
-import { radius, type, useTheme } from "../lib/theme";
+import { type, useTheme } from "../lib/theme";
 import type { Repeat, Subtask, Task, TaskInput, TaskLink } from "../lib/types";
 
 /*
@@ -211,242 +213,220 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
       },
     ]);
 
-  const label = (s: string) => <T v="footnote" c="secondary" style={styles.label}>{s.toUpperCase()}</T>;
   const stepsDone = steps.filter((s) => s.done).length;
+  const list = lists.find((l) => l.id === listId);
+  const minutesLabel = (m: number) => (m < 60 ? `${m} min` : `${m / 60} hr`);
+  const reminderLabel = reminderPreset === "custom" ? "Custom time" : (REMINDERS.find((r) => r.id === reminderPreset)?.label ?? "None");
+  const dueChip = (label: string, d: Date | null, on: boolean) => <Chip key={label} label={label} on={on} onPress={() => setDueAndSave(d)} />;
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <View style={styles.bar}>
-        <IconButton symbol="xmark" label="Close" onPress={() => router.back()} size={40} />
-        <T v="headline" style={{ flex: 1, textAlign: "center" }}>
-          {editing ? "Task" : "New task"}
-        </T>
-        {editing ? (
-          <IconButton symbol={starred ? "star.fill" : "star"} color={starred ? t.gold : undefined} label={starred ? "Unstar" : "Star"} onPress={() => { setStarred(!starred); save({ starred: !starred }); }} size={40} />
-        ) : (
-          <GlassButton small prominent title="Add" busy={busy} disabled={!title.trim()} onPress={add} />
-        )}
+        <IconButton symbol="xmark" label="Close" onPress={() => router.back()} size={44} />
+        <View style={{ flex: 1 }} />
+        {editing ? <IconButton symbol={starred ? "star.fill" : "star"} color={starred ? t.gold : undefined} label={starred ? "Unstar" : "Star"} onPress={() => { setStarred(!starred); save({ starred: !starred }); }} size={44} /> : null}
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-        <View style={styles.titleRow}>
-          {editing ? (
-            <CheckCircle
-              done={task!.completed}
-              color={t.accent}
-              label={task!.completed ? "Mark not done" : "Mark done"}
-              onToggle={() => setTaskDone(task!.id, !task!.completed).catch((e: Error) => Alert.alert("Couldn't update", e.message))}
-              size={28}
-            />
-          ) : null}
-          <TextInput
-            value={title}
-            onChangeText={setTitle}
-            placeholder="What do you need to do?"
-            placeholderTextColor={t.tertiary}
-            autoFocus={!editing}
-            multiline
-            maxLength={300}
-            style={[styles.title, { color: t.label }, editing && task!.completed && { textDecorationLine: "line-through", color: t.secondary }]}
-            accessibilityLabel="Task name"
-          />
-        </View>
-        <TextInput
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="Notes"
-          placeholderTextColor={t.tertiary}
-          multiline
-          maxLength={10000}
-          style={[type.callout, styles.notes, { color: t.label, backgroundColor: t.fill }]}
-        />
-
-        {label("Status")}
-        <Segmented
-          values={["Not started", "In progress"]}
-          selectedIndex={status === "doing" ? 1 : 0}
-          onChange={(e) => {
-            const s = e.nativeEvent.selectedSegmentIndex === 1 ? "doing" : null;
-            setStatus(s);
-            save({ status: s });
-          }}
-          appearance={t.dark ? "dark" : "light"}
-          style={{ height: 34 }}
-        />
-
-        {label("Due")}
-        <Card pad={14}>
-          <View style={styles.chips}>
-            <Chip label="Today" on={!!due && sameDay(due, endOfDay(0))} onPress={() => setDueAndSave(endOfDay(0))} />
-            <Chip label="Tomorrow" on={!!due && sameDay(due, endOfDay(1))} onPress={() => setDueAndSave(endOfDay(1))} />
-            <Chip label="Next week" on={!!due && sameDay(due, endOfDay(7))} onPress={() => setDueAndSave(endOfDay(7))} />
-            <Chip label="No date" on={!due} onPress={() => setDueAndSave(null)} />
-          </View>
-          {due ? (
-            <View style={styles.inline}>
-              <T v="subhead" c="secondary" style={{ flex: 1 }}>
-                Date and time
-              </T>
-              <DateField value={due} onChange={setDueAndSave} />
-            </View>
-          ) : null}
-        </Card>
-
-        {label("Class")}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hscroll}>
-          <Chip label="No class" on={!courseId} onPress={() => { setCourseId(null); save({ courseId: null }); }} />
-          {active.map((c) => (
-            <Chip key={c.id} label={className(c)} on={courseId === c.id} color={c.color} onPress={() => { setCourseId(c.id); save({ courseId: c.id }); }} />
-          ))}
-        </ScrollView>
-
-        {label("Priority")}
-        <View style={styles.chips}>
-          {(["high", "medium", "low"] as const).map((p) => (
-            <Chip key={p} symbol="flag.fill" label={p[0].toUpperCase() + p.slice(1)} on={priority === p} color={p === "high" ? t.red : p === "medium" ? t.orange : t.accent} onPress={() => { const v = priority === p ? null : p; setPriority(v); save({ priority: v }); }} />
-          ))}
-          {!editing ? <Chip symbol={starred ? "star.fill" : "star"} label="Star" on={starred} color={t.gold} onPress={() => setStarred(!starred)} /> : null}
-        </View>
-
-        {label("List")}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hscroll}>
-          <Chip label="No list" on={!listId} onPress={() => { setListId(null); save({ listId: null }); }} />
-          {lists.map((l) => (
-            <Chip key={l.id} label={l.name} on={listId === l.id} color={l.color} onPress={() => { setListId(l.id); save({ listId: l.id }); }} />
-          ))}
-          <Chip symbol="plus" label="New list" onPress={newList} />
-        </ScrollView>
-
-        {due ? (
-          <>
-            {label("Repeat")}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hscroll}>
-              {REPEATS.map((r) => (
-                <Chip key={r.label} symbol={r.id ? "repeat" : undefined} label={r.label} on={repeat === r.id} onPress={() => { setRepeat(r.id); save({ repeat: r.id }); }} />
-              ))}
-            </ScrollView>
-          </>
+        {!editing ? (
+          <T v="largeTitle" accessibilityRole="header" style={styles.screenTitle}>
+            New task
+          </T>
         ) : null}
 
-        {label("Time it takes")}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hscroll}>
-          <Chip label="No estimate" on={!estimate} onPress={() => { setEstimate(null); save({ estimateMinutes: null }); }} />
-          {ESTIMATES.map((m) => (
-            <Chip key={m} label={m < 60 ? `${m} min` : `${m / 60} hr`} on={estimate === m} onPress={() => { setEstimate(m); save({ estimateMinutes: m }); }} />
+        {/* The title first and big, with notes in the same panel. */}
+        <Glass style={styles.panel}>
+          <View style={styles.titleRow}>
+            {editing ? (
+              <CheckCircle
+                done={task!.completed}
+                color={t.accent}
+                label={task!.completed ? "Mark not done" : "Mark done"}
+                onToggle={() => setTaskDone(task!.id, !task!.completed).catch((e: Error) => Alert.alert("Couldn't update", e.message))}
+                size={28}
+              />
+            ) : null}
+            <TextInput
+              value={title}
+              onChangeText={setTitle}
+              placeholder="What do you need to do?"
+              placeholderTextColor={t.tertiary}
+              autoFocus={!editing}
+              multiline
+              maxLength={300}
+              style={[styles.title, { color: t.label }, editing && task!.completed && { textDecorationLine: "line-through", color: t.secondary }]}
+              accessibilityLabel="Task name"
+            />
+          </View>
+          <View style={[styles.sep, { backgroundColor: t.separator }]} />
+          <TextInput value={notes} onChangeText={setNotes} placeholder="Notes" placeholderTextColor={t.tertiary} multiline maxLength={10000} style={[type.body, styles.notes, { color: t.label }]} accessibilityLabel="Notes" />
+        </Glass>
+
+        {/* Quick picks: when, and which class. */}
+        <T v="title2" style={styles.section}>When</T>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hscrollOuter} contentContainerStyle={styles.hscroll}>
+          {dueChip("Today", endOfDay(0), !!due && sameDay(due, endOfDay(0)))}
+          {dueChip("Tomorrow", endOfDay(1), !!due && sameDay(due, endOfDay(1)))}
+          {dueChip("Next week", endOfDay(7), !!due && sameDay(due, endOfDay(7)))}
+          {dueChip("No date", null, !due)}
+        </ScrollView>
+        {due ? (
+          <Glass style={[styles.panel, { marginTop: 12 }]}>
+            <View style={styles.optRow}>
+              <Icon name="calendar" size={18} tintColor={t.secondary} />
+              <T v="body" style={{ flex: 1 }}>Due</T>
+              <DateField value={due} onChange={setDueAndSave} />
+            </View>
+          </Glass>
+        ) : null}
+
+        <T v="title2" style={styles.section}>Class</T>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hscrollOuter} contentContainerStyle={styles.hscroll}>
+          <Chip label="No class" on={!courseId} onPress={() => { setCourseId(null); save({ courseId: null }); }} />
+          {active.map((c) => (
+            <ClassChip key={c.id} label={className(c)} color={c.color || t.accent} seed={c.id} on={courseId === c.id} onPress={() => { setCourseId(c.id); save({ courseId: c.id }); }} />
           ))}
         </ScrollView>
 
-        {label("Reminder")}
-        <Card pad={14}>
-          <View style={styles.chips}>
-            {REMINDERS.filter((r) => r.before == null || due).map((r) => (
-              <Chip
-                key={r.id}
-                symbol={r.id === "none" ? undefined : "bell.fill"}
-                label={r.label}
-                on={reminderPreset === r.id}
-                onPress={() => {
-                  const v = reminderFor(r.id, due);
-                  setReminder(v);
-                  save({ reminderAt: v ? v.toISOString() : null });
-                }}
-              />
-            ))}
-            <Chip
-              label="Pick a time"
-              on={reminderPreset === "custom"}
-              onPress={() => {
-                const v = reminder ?? new Date(Date.now() + 3_600_000);
-                setReminder(v);
-                save({ reminderAt: v.toISOString() });
-              }}
+        {/* Everything else, grouped in one panel of native controls. */}
+        <T v="title2" style={styles.section}>Details</T>
+        <Glass style={styles.panel}>
+          <View style={styles.optRow}>
+            <Icon name="circle.dashed" size={18} tintColor={t.secondary} />
+            <T v="body" style={{ flex: 1 }}>Status</T>
+            <Segmented values={["To do", "Doing"]} selectedIndex={status === "doing" ? 1 : 0} onChange={(e) => { const v = e.nativeEvent.selectedSegmentIndex === 1 ? "doing" : null; setStatus(v); save({ status: v }); }} appearance={t.dark ? "dark" : "light"} style={{ width: 150, height: 32 }} />
+          </View>
+          <Sep />
+          <View style={styles.optRow}>
+            <Icon name="flag" size={18} tintColor={priority === "high" ? t.red : priority === "medium" ? t.orange : t.secondary} />
+            <T v="body" style={{ flex: 1 }}>Priority</T>
+            <PickMenu title="Priority" value={priority ? priority[0].toUpperCase() + priority.slice(1) : "None"} options={([null, "high", "medium", "low"] as const).map((p) => ({ label: p ? p[0].toUpperCase() + p.slice(1) : "None", selected: priority === p, onPress: () => { setPriority(p); save({ priority: p }); } }))} />
+          </View>
+          <Sep />
+          <View style={styles.optRow}>
+            <Icon name="star" size={18} tintColor={starred ? t.gold : t.secondary} />
+            <T v="body" style={{ flex: 1 }}>Star</T>
+            <Switch value={starred} onValueChange={(v) => { Haptics.selectionAsync(); setStarred(v); save({ starred: v }); }} trackColor={{ true: t.accent }} />
+          </View>
+          <Sep />
+          <View style={styles.optRow}>
+            <Icon name="list.bullet" size={18} tintColor={t.secondary} />
+            <T v="body" style={{ flex: 1 }}>List</T>
+            <PickMenu title="List" value={list?.name ?? "None"} options={[{ label: "None", selected: !listId, onPress: () => { setListId(null); save({ listId: null }); } }, ...lists.map((l) => ({ label: l.name, selected: listId === l.id, onPress: () => { setListId(l.id); save({ listId: l.id }); } })), { label: "New list…", icon: "plus", onPress: newList }]} />
+          </View>
+          {due ? (
+            <>
+              <Sep />
+              <View style={styles.optRow}>
+                <Icon name="repeat" size={18} tintColor={t.secondary} />
+                <T v="body" style={{ flex: 1 }}>Repeat</T>
+                <PickMenu title="Repeat" value={REPEATS.find((r) => r.id === repeat)?.label ?? "Never"} options={REPEATS.map((r) => ({ label: r.label, selected: repeat === r.id, onPress: () => { setRepeat(r.id); save({ repeat: r.id }); } }))} />
+              </View>
+            </>
+          ) : null}
+          <Sep />
+          <View style={styles.optRow}>
+            <Icon name="hourglass" size={18} tintColor={t.secondary} />
+            <T v="body" style={{ flex: 1 }}>Time it takes</T>
+            <PickMenu title="Time it takes" value={estimate ? minutesLabel(estimate) : "None"} options={[{ label: "None", selected: !estimate, onPress: () => { setEstimate(null); save({ estimateMinutes: null }); } }, ...ESTIMATES.map((m) => ({ label: minutesLabel(m), selected: estimate === m, onPress: () => { setEstimate(m); save({ estimateMinutes: m }); } }))]} />
+          </View>
+          <Sep />
+          <View style={styles.optRow}>
+            <Icon name="bell" size={18} tintColor={t.secondary} />
+            <T v="body" style={{ flex: 1 }}>Reminder</T>
+            <PickMenu
+              title="Reminder"
+              value={reminderLabel}
+              options={[
+                ...REMINDERS.filter((r) => r.before == null || due).map((r) => ({ label: r.label, selected: reminderPreset === r.id, onPress: () => { const v = reminderFor(r.id, due); setReminder(v); save({ reminderAt: v ? v.toISOString() : null }); } })),
+                { label: "Pick a time", selected: reminderPreset === "custom", onPress: () => { const v = reminder ?? new Date(Date.now() + 3_600_000); setReminder(v); save({ reminderAt: v.toISOString() }); } },
+              ]}
             />
           </View>
           {reminderPreset === "custom" && reminder ? (
-            <View style={styles.inline}>
-              <T v="subhead" c="secondary" style={{ flex: 1 }}>
-                Remind me
-              </T>
-              <DateField value={reminder} onChange={(d) => { setReminder(d); save({ reminderAt: d.toISOString() }); }} />
-            </View>
+            <>
+              <Sep />
+              <View style={styles.optRow}>
+                <Icon name="clock" size={18} tintColor={t.secondary} />
+                <T v="body" style={{ flex: 1 }}>Remind me</T>
+                <DateField value={reminder} onChange={(d) => { setReminder(d); save({ reminderAt: d.toISOString() }); }} />
+              </View>
+            </>
           ) : null}
-        </Card>
+        </Glass>
 
         <View style={styles.sectionHead}>
-          <T v="footnote" c="secondary" style={styles.labelInline}>
-            {`STEPS${steps.length ? `  ${stepsDone}/${steps.length}` : ""}`}
-          </T>
+          <T v="title2" style={{ flexShrink: 1 }}>{steps.length ? `Steps ${stepsDone}/${steps.length}` : "Steps"}</T>
           {editing ? (
             <Pressable onPress={suggestSteps} disabled={aiBusy} hitSlop={8} style={styles.ai} accessibilityRole="button">
-              {aiBusy ? <ActivityIndicator size="small" /> : <Icon name="sparkles" size={13} tintColor={t.accent} />}
-              <T v="footnote" c="accent" style={{ fontWeight: "600" }}>
-                {steps.length ? "Suggest more steps" : "Break it into steps"}
+              {aiBusy ? <ActivityIndicator size="small" /> : <Icon name="sparkles" size={15} tintColor={t.accent} />}
+              <T v="subhead" c="accent" style={{ fontWeight: "600" }}>
+                {steps.length ? "Suggest more" : "Break it into steps"}
               </T>
             </Pressable>
           ) : null}
         </View>
-        <Card pad={0}>
+        <Glass style={styles.panel}>
           {steps.map((s, i) => (
-            <View key={s.id} style={[styles.step, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.separator }]}>
-              <CheckCircle done={s.done} color={t.accent} size={22} label={s.done ? `Mark ${s.title} not done` : `Mark ${s.title} done`} onToggle={() => commitSteps(steps.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)))} />
-              <TextInput
-                value={s.title}
-                onChangeText={(v) => setSteps(steps.map((x) => (x.id === s.id ? { ...x, title: v } : x)))}
-                onEndEditing={() => commitSteps(steps)}
-                style={[type.callout, { flex: 1, color: s.done ? t.secondary : t.label, textDecorationLine: s.done ? "line-through" : "none" }]}
-                placeholder="Step"
-                placeholderTextColor={t.tertiary}
-              />
-              {s.minutes ? <T v="caption" c="secondary">{`${s.minutes}m`}</T> : null}
-              <Pressable hitSlop={10} onPress={() => commitSteps(steps.filter((x) => x.id !== s.id))} accessibilityLabel="Remove step" style={styles.remove}>
-                <Icon name="minus" size={14} weight="bold" tintColor={t.tertiary} />
-              </Pressable>
+            <View key={s.id}>
+              {i > 0 ? <Sep inset={52} /> : null}
+              <View style={styles.step}>
+                <CheckCircle done={s.done} color={t.accent} size={24} label={s.done ? `Mark ${s.title} not done` : `Mark ${s.title} done`} onToggle={() => commitSteps(steps.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)))} />
+                <TextInput
+                  value={s.title}
+                  onChangeText={(v) => setSteps(steps.map((x) => (x.id === s.id ? { ...x, title: v } : x)))}
+                  onEndEditing={() => commitSteps(steps)}
+                  style={[type.body, { flex: 1, color: s.done ? t.secondary : t.label, textDecorationLine: s.done ? "line-through" : "none" }]}
+                  placeholder="Step"
+                  placeholderTextColor={t.tertiary}
+                />
+                {s.minutes ? <T v="footnote" c="secondary">{`${s.minutes}m`}</T> : null}
+                <Pressable hitSlop={6} onPress={() => commitSteps(steps.filter((x) => x.id !== s.id))} accessibilityLabel="Remove step" style={styles.remove}>
+                  <Icon name="minus.circle" size={18} tintColor={t.tertiary} />
+                </Pressable>
+              </View>
             </View>
           ))}
-          <View style={[styles.step, steps.length > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.separator }]}>
+          {steps.length ? <Sep inset={52} /> : null}
+          <View style={styles.step}>
             <View style={styles.plusDot}>
-              <Icon name="plus" size={14} weight="bold" tintColor={t.accent} />
+              <Icon name="plus" size={16} weight="semibold" tintColor={t.accent} />
             </View>
-            <TextInput value={stepDraft} onChangeText={setStepDraft} onSubmitEditing={addStep} submitBehavior="submit" returnKeyType="done" placeholder="Add a step" placeholderTextColor={t.tertiary} style={[type.callout, { flex: 1, color: t.label }]} />
+            <TextInput value={stepDraft} onChangeText={setStepDraft} onSubmitEditing={addStep} submitBehavior="submit" returnKeyType="done" placeholder="Add a step" placeholderTextColor={t.tertiary} style={[type.body, { flex: 1, color: t.label }]} />
           </View>
-        </Card>
+        </Glass>
 
-        {label(`Links${links.length ? `  ${links.length}` : ""}`)}
-        <Card pad={0}>
+        <T v="title2" style={styles.section}>{links.length ? `Links ${links.length}` : "Links"}</T>
+        <Glass style={styles.panel}>
           {links.map((l, i) => (
-            <View key={l.id} style={[styles.step, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.separator }]}>
-              <Icon name="link" size={15} tintColor={t.accent} />
-              <Pressable style={{ flex: 1 }} onPress={() => openLink(l.url)} accessibilityRole="link">
-                <Text numberOfLines={1} style={[type.callout, { color: t.accent, fontWeight: "500" }]}>
-                  {l.title || l.url.replace(/^https?:\/\/(www\.)?/, "")}
-                </Text>
-              </Pressable>
-              <Pressable hitSlop={10} onPress={() => { const next = links.filter((x) => x.id !== l.id); setLinks(next); save({ links: next }); }} accessibilityLabel="Remove link" style={styles.remove}>
-                <Icon name="minus" size={14} weight="bold" tintColor={t.tertiary} />
-              </Pressable>
+            <View key={l.id}>
+              {i > 0 ? <Sep inset={52} /> : null}
+              <View style={styles.step}>
+                <View style={styles.plusDot}>
+                  <Icon name="link" size={16} tintColor={t.accent} />
+                </View>
+                <Pressable style={{ flex: 1, minHeight: 44, justifyContent: "center" }} onPress={() => openLink(l.url)} accessibilityRole="link">
+                  <Text numberOfLines={1} style={[type.body, { color: t.accent }]}>
+                    {l.title || l.url.replace(/^https?:\/\/(www\.)?/, "")}
+                  </Text>
+                </Pressable>
+                <Pressable hitSlop={6} onPress={() => { const next = links.filter((x) => x.id !== l.id); setLinks(next); save({ links: next }); }} accessibilityLabel="Remove link" style={styles.remove}>
+                  <Icon name="minus.circle" size={18} tintColor={t.tertiary} />
+                </Pressable>
+              </View>
             </View>
           ))}
-          <View style={[styles.step, links.length > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.separator }]}>
+          {links.length ? <Sep inset={52} /> : null}
+          <View style={styles.step}>
             <View style={styles.plusDot}>
-              <Icon name="plus" size={14} weight="bold" tintColor={t.accent} />
+              <Icon name="plus" size={16} weight="semibold" tintColor={t.accent} />
             </View>
-            <TextInput
-              value={linkDraft}
-              onChangeText={setLinkDraft}
-              onSubmitEditing={addLink}
-              placeholder="Paste a link"
-              placeholderTextColor={t.tertiary}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              returnKeyType="done"
-              style={[type.callout, { flex: 1, color: t.label }]}
-            />
+            <TextInput value={linkDraft} onChangeText={setLinkDraft} onSubmitEditing={addLink} placeholder="Paste a link" placeholderTextColor={t.tertiary} autoCapitalize="none" autoCorrect={false} keyboardType="url" returnKeyType="done" style={[type.body, { flex: 1, color: t.label }]} />
           </View>
-        </Card>
+        </Glass>
 
         {editing ? (
           <>
-            {task!.focusMinutes ? <T v="footnote" c="secondary" style={{ marginTop: 14, marginHorizontal: 4 }}>{`You've focused on this for ${task!.focusMinutes} minutes.`}</T> : null}
+            {task!.focusMinutes ? <T v="subhead" c="secondary" style={{ marginTop: 16, marginHorizontal: 4 }}>{`You've focused on this for ${task!.focusMinutes} minutes.`}</T> : null}
             <View style={styles.footer}>
               <GlassButton symbol="timer" title="Focus" onPress={() => router.push({ pathname: "/more/focus", params: { taskId: task!.id } } as never)} style={{ flex: 1 }} />
               <GlassButton symbol="trash" title="Delete" destructive onPress={remove} style={{ flex: 1 }} />
@@ -454,7 +434,38 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
           </>
         ) : null}
       </ScrollView>
+      {!editing ? (
+        <View style={styles.addBar}>
+          <GlassButton prominent title="Add task" busy={busy} disabled={!title.trim()} onPress={add} />
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
+  );
+}
+
+function Sep({ inset = 50 }: { inset?: number }) {
+  const t = useTheme();
+  return <View style={{ height: StyleSheet.hairlineWidth, marginLeft: inset, backgroundColor: t.separator }} />;
+}
+
+/** A class choice; the picked one wears the class's textured artwork. */
+function ClassChip({ label, color, seed, on, onPress }: { label: string; color: string; seed: string; on: boolean; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      style={({ pressed }) => [styles.classChip, { backgroundColor: on ? "transparent" : t.fill, opacity: pressed ? 0.8 : 1 }]}
+    >
+      {on ? <ArtCover color={color} seed={seed} width={240} height={60} style={StyleSheet.absoluteFill} /> : <View style={[styles.classDot, { backgroundColor: color }]} />}
+      <Text numberOfLines={1} style={[type.subhead, { color: on ? "#fff" : t.label, fontWeight: "600", maxWidth: 200 }]}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -463,20 +474,25 @@ function sameDay(a: Date, b: Date) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 8 },
-  content: { paddingHorizontal: 16, paddingBottom: 60 },
-  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 4, marginTop: 6 },
-  title: { flex: 1, fontSize: 24, fontWeight: "700", letterSpacing: -0.4, paddingVertical: 8 },
-  notes: { minHeight: 80, borderRadius: radius.md, borderCurve: "continuous", padding: 12, marginTop: 8, textAlignVertical: "top" },
-  label: { fontWeight: "700", letterSpacing: 0.5, marginTop: 22, marginBottom: 8, marginHorizontal: 4 },
-  labelInline: { fontWeight: "700", letterSpacing: 0.5 },
-  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 22, marginBottom: 8, marginHorizontal: 4 },
-  ai: { flexDirection: "row", alignItems: "center", gap: 5 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  hscroll: { gap: 8, paddingRight: 16 },
-  inline: { flexDirection: "row", alignItems: "center", marginTop: 12 },
-  step: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, minHeight: 50 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
+  content: { paddingHorizontal: 16, paddingBottom: 120 },
+  screenTitle: { marginTop: 4, marginBottom: 16, marginHorizontal: 4 },
+  panel: { overflow: "hidden" },
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 4, paddingHorizontal: 12, paddingTop: 8 },
+  title: { flex: 1, fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: -0.5, paddingVertical: 10, paddingHorizontal: 4, minHeight: 56 },
+  sep: { height: StyleSheet.hairlineWidth, marginHorizontal: 16 },
+  notes: { minHeight: 72, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, textAlignVertical: "top" },
+  section: { marginTop: 24, marginBottom: 12, marginHorizontal: 4 },
+  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 24, marginBottom: 12, marginHorizontal: 4 },
+  ai: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 },
+  hscrollOuter: { marginHorizontal: -16, flexGrow: 0 },
+  hscroll: { gap: 8, paddingHorizontal: 16 },
+  optRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, minHeight: 52 },
+  step: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 4, paddingRight: 8, minHeight: 52 },
   plusDot: { width: 44, alignItems: "center" },
-  remove: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  footer: { flexDirection: "row", gap: 10, marginTop: 22 },
+  remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  footer: { flexDirection: "row", gap: 10, marginTop: 24 },
+  addBar: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28 },
+  classChip: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, overflow: "hidden" },
+  classDot: { width: 10, height: 10, borderRadius: 5 },
 });

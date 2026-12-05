@@ -8,6 +8,7 @@ import { StoreProvider, useStore } from "../lib/store";
 import { InboxProvider } from "../lib/inbox";
 import { useAppearanceSync, useTheme } from "../lib/theme";
 import { LIQUID } from "../components/ui";
+import { Celebration } from "../components/celebration";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -61,6 +62,7 @@ function Root() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
           <Stack.Screen name="assignment/[id]" options={page} />
+          <Stack.Screen name="inbox/index" options={{ ...page, title: "Inbox", headerLargeTitle: true }} />
           <Stack.Screen name="inbox/[id]" options={page} />
           <Stack.Screen name="grades" options={{ ...page, title: "Grades", headerLargeTitle: true }} />
           <Stack.Screen name="turn-in/[id]" options={sheet([1])} />
@@ -84,6 +86,7 @@ function Root() {
           <Stack.Screen name="email" options={sheet("fitToContents")} />
         </Stack.Protected>
       </Stack>
+      {signedIn ? <Celebration /> : null}
     </>
   );
 }

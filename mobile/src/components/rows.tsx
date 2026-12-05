@@ -2,7 +2,8 @@ import { memo } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { CheckCircle } from "./check-circle";
+import { CheckCircle, StrikeText, useCheckOff } from "./check-circle";
+import { celebrateIfDayDone } from "./celebration";
 import { Icon } from "./icon";
 import { Pill } from "./ui";
 import { useStore, isDone } from "../lib/store";
@@ -35,7 +36,12 @@ const fail = (e: Error) => Alert.alert("Couldn't update", e.message);
 export const AssignmentRow = memo(function AssignmentRow({ a, showDay = false, hideClass = false }: { a: Assignment; showDay?: boolean; hideClass?: boolean }) {
   const t = useTheme();
   const { setAssignmentDone, updateAssignment } = useStore();
-  const done = isDone(a);
+  const check = useCheckOff(isDone(a), (next) =>
+    setAssignmentDone(a.id, next)
+      .then(() => next && celebrateIfDayDone())
+      .catch(fail),
+  );
+  const done = check.shown;
   const color = a.course?.color ?? t.accent;
   const flag = flagColor(a.priority, t);
   const status = statusOf(a, t);
@@ -59,12 +65,12 @@ export const AssignmentRow = memo(function AssignmentRow({ a, showDay = false, h
       accessibilityLabel={`${a.name}, ${className(a.course)}, ${when}`}
       accessibilityHint="Opens the assignment. Hold for more actions."
     >
-      <CheckCircle done={done} color={color} label={done ? `Mark ${a.name} not done` : `Mark ${a.name} done`} onToggle={() => setAssignmentDone(a.id, !done).catch(fail)} />
+      <CheckCircle done={done} color={color} label={done ? `Mark ${a.name} not done` : `Mark ${a.name} done`} onToggle={check.toggle} />
       <View style={styles.text}>
         <View style={styles.titleLine}>
-          <Text numberOfLines={2} style={[type.body, styles.title, { color: done ? t.secondary : t.label }, done && styles.struck]}>
+          <StrikeText done={done} color={t.label} style={[type.body, styles.title]}>
             {a.name}
-          </Text>
+          </StrikeText>
           {a.starred ? <Icon name="star.fill" size={13} tintColor={t.gold} /> : null}
           {flag ? <Icon name="flag.fill" size={12} tintColor={flag} /> : null}
         </View>
@@ -104,6 +110,11 @@ export const TaskRow = memo(function TaskRow({ task, showDay = false }: { task: 
   const course = task.courseId ? courses.find((c) => c.id === task.courseId) : undefined;
   const color = course?.color ?? t.accent;
   const flag = flagColor(task.priority, t);
+  const check = useCheckOff(task.completed, (next) =>
+    setTaskDone(task.id, next)
+      .then(() => next && celebrateIfDayDone())
+      .catch(fail),
+  );
   const steps = task.subtasks ?? [];
   const stepsDone = steps.filter((s) => s.done).length;
   const late = !task.completed && task.dueAt && new Date(task.dueAt).getTime() < Date.now();
@@ -127,12 +138,12 @@ export const TaskRow = memo(function TaskRow({ task, showDay = false }: { task: 
       accessibilityRole="button"
       accessibilityHint="Opens the task. Hold for more actions."
     >
-      <CheckCircle done={task.completed} color={color} label={task.completed ? `Mark ${task.title} not done` : `Mark ${task.title} done`} onToggle={() => setTaskDone(task.id, !task.completed).catch(fail)} />
+      <CheckCircle done={check.shown} color={color} label={check.shown ? `Mark ${task.title} not done` : `Mark ${task.title} done`} onToggle={check.toggle} />
       <View style={styles.text}>
         <View style={styles.titleLine}>
-          <Text numberOfLines={2} style={[type.body, styles.title, { color: task.completed ? t.secondary : t.label }, task.completed && styles.struck]}>
+          <StrikeText done={check.shown} color={t.label} style={[type.body, styles.title]}>
             {task.title}
-          </Text>
+          </StrikeText>
           {task.starred ? <Icon name="star.fill" size={13} tintColor={t.gold} /> : null}
           {flag ? <Icon name="flag.fill" size={12} tintColor={flag} /> : null}
         </View>
@@ -167,7 +178,6 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 3 },
   titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: { flexShrink: 1, fontWeight: "500" },
-  struck: { textDecorationLine: "line-through" },
   metaLine: { flexDirection: "row", alignItems: "center", gap: 5 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
 });

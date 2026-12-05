@@ -3,7 +3,7 @@ import { Alert, Modal, ScrollView, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { RARITY, SLOT_KIND, availability, dealOfDay, setById, type ShopItem } from "@/lib/rewards/catalog";
 import { upgradeAvatar } from "@/lib/rewards/avatar";
-import { Cosmetic } from "./cosmetic";
+import { ItemArt } from "./item-art";
 import { GlassButton, IconButton, Pill, T } from "./ui";
 import { Icon } from "./icon";
 import { rewardsAct, type RewardsState } from "../lib/rewards";
@@ -116,7 +116,7 @@ export function ItemSheet({ item, onClose, state, balance, level, day }: { item:
         </View>
         <ScrollView contentContainerStyle={styles.content}>
           <View style={[styles.stage, { backgroundColor: t.platter }]}>
-            <Cosmetic item={item} size={168} r={36} name={me?.name?.split(" ")[0]} />
+            <ItemArt item={item} size={220} me={{ avatar: (state?.prefs as { avatar?: never } | undefined)?.avatar ?? null, name: me?.name ?? "You" }} />
           </View>
           <View style={styles.pills}>
             {rarity ? <Pill label={rarity.label} color={rarity.color} /> : null}
@@ -125,7 +125,7 @@ export function ItemSheet({ item, onClose, state, balance, level, day }: { item:
             {deal ? <Pill label="Deal of the day" color={t.green} symbol="tag.fill" /> : null}
             {worn ? <Pill label="Wearing" color={t.accent} symbol="checkmark" /> : owned ? <Pill label="Owned" color={t.green} /> : null}
           </View>
-          <T v="title1" style={{ textAlign: "center", marginTop: 10 }}>{item.name}</T>
+          <T v="title1" style={{ textAlign: "center", marginTop: 12 }}>{item.name}</T>
           <T v="callout" c="secondary" style={{ textAlign: "center", marginTop: 6 }}>{item.desc}</T>
           {set ? <T v="footnote" c="tertiary" style={{ textAlign: "center", marginTop: 8 }}>{`Part of the ${set.name} set`}</T> : null}
           {!owned && !earnable && !item.canes ? (
@@ -149,7 +149,7 @@ export function ItemSheet({ item, onClose, state, balance, level, day }: { item:
 const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 16 },
   content: { paddingHorizontal: 20, paddingBottom: 50 },
-  stage: { alignSelf: "stretch", alignItems: "center", justifyContent: "center", paddingVertical: 28, borderRadius: 28, borderCurve: "continuous", marginTop: 8 },
+  stage: { alignSelf: "stretch", alignItems: "center", justifyContent: "center", paddingVertical: 24, borderRadius: 24, borderCurve: "continuous", marginTop: 8 },
   pills: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 16 },
   price: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 14 },
 });

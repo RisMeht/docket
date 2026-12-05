@@ -11,6 +11,7 @@ import { AssignmentRow, TaskRow } from "../../../components/rows";
 import { WhatsNextCard } from "../../../components/whats-next-card";
 import { Backdrop } from "../../../components/wallpaper";
 import { Icon, type IconName } from "../../../components/icon";
+import { BadgeButton } from "../../../components/badge-button";
 import { Glass, PressScale, T } from "../../../components/ui";
 import { useStore } from "../../../lib/store";
 import { useInbox } from "../../../lib/inbox";
@@ -171,6 +172,7 @@ export default function Today() {
   }, [assignments, tasks, tz, plan, now.toISODate()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bell = useNotifications().unread.length;
+  const inboxUnread = threads.filter((x) => x.workflowState === "unread").length;
   const teachers = useMemo(() => {
     const unread = threads.filter((x) => x.workflowState === "unread").map((x) => ({ id: `m:${x.id}`, title: x.subject || "Message", from: x.participants?.[0] ?? "Teacher", course: null as string | null, go: () => router.push({ pathname: "/inbox/[id]", params: { id: x.id } }) }));
     const fresh = topics
@@ -208,16 +210,8 @@ export default function Today() {
               </T>
             </Glass>
           </PressScale>
-          <PressScale onPress={() => router.push("/notifications")} accessibilityLabel={bell ? `${bell} unread notifications` : "Notifications"}>
-            <Glass kind="chrome" r={22} style={styles.round}>
-              <Icon name={bell ? "bell.badge" : "bell"} size={18} tintColor={t.label} />
-              {bell ? (
-                <View style={[styles.badge, { backgroundColor: t.red }]}>
-                  <Text style={styles.badgeText}>{bell > 9 ? "9+" : bell}</Text>
-                </View>
-              ) : null}
-            </Glass>
-          </PressScale>
+          <BadgeButton symbol="tray" count={inboxUnread} label="Inbox" onPress={() => router.push("/inbox")} />
+          <BadgeButton symbol={bell ? "bell.badge" : "bell"} count={bell} label="Notifications" onPress={() => router.push("/notifications")} />
           <PressScale onPress={() => router.push("/more/settings")} accessibilityLabel="Your account">
             <Glass kind="chrome" r={22} style={styles.round}>
               <T v="subhead" style={{ fontWeight: "700" }}>

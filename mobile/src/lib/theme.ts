@@ -222,20 +222,20 @@ export const type = {
   callout: { fontSize: 16, fontWeight: "400" as const, letterSpacing: -0.31 },
   subhead: { fontSize: 15, fontWeight: "400" as const, letterSpacing: -0.23 },
   footnote: { fontSize: 13, fontWeight: "400" as const, letterSpacing: -0.08 },
-  caption: { fontSize: 12, fontWeight: "400" as const, letterSpacing: 0 },
-  caption2: { fontSize: 11, fontWeight: "500" as const, letterSpacing: 0.06 },
-  /** Small caps-style section labels. */
-  eyebrow: { fontSize: 12, fontWeight: "700" as const, letterSpacing: 0.6, textTransform: "uppercase" as const },
+  caption: { fontSize: 13, fontWeight: "400" as const, letterSpacing: -0.08 },
+  caption2: { fontSize: 13, fontWeight: "500" as const, letterSpacing: -0.08 },
+  /** Small section labels: sentence case, never under 13pt. */
+  eyebrow: { fontSize: 15, fontWeight: "600" as const, letterSpacing: -0.23 },
   /** SF Rounded, for big friendly numbers (streaks, gems, counts). */
   rounded: { fontFamily: "ui-rounded", fontVariant: ["tabular-nums" as const] },
   num: { fontVariant: ["tabular-nums" as const] },
 };
 
 /** Radii (website --r-*): concentric, outer = inner + padding. */
-export const radius = { xs: 6, sm: 10, md: 14, lg: 20, xl: 26, xxl: 32 };
+export const radius = { xs: 6, sm: 10, md: 14, lg: 20, xl: 24, xxl: 32 };
 
 /** Spacing scale (pt). */
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 };
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
 /** One motion language: Apple-like springs, short and interruptible. */
 export const motion = {
