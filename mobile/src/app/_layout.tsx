@@ -21,7 +21,7 @@ function Root() {
 
   // iOS 26 draws sheets in Liquid Glass when their background is clear;
   // Android gets a solid card colour.
-  const sheetBg = Platform.OS === "ios" ? "transparent" : t.card;
+  const sheetBg = Platform.OS === "ios" ? "transparent" : t.solid;
 
   return (
     <>

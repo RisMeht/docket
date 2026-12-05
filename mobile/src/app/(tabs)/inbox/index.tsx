@@ -6,6 +6,7 @@ import { Empty } from "../../../components/empty";
 import { useInbox, htmlToPlain, type Thread, type Topic } from "../../../lib/inbox";
 import { shortStamp } from "../../../lib/dates";
 import { type, useTheme } from "../../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
 
 type Tab = "messages" | "updates";
 
@@ -22,39 +23,41 @@ export default function InboxScreen() {
   const items: (Thread | Topic)[] = tab === "messages" ? inbox.threads.filter((x) => x.workflowState !== "archived") : inbox.topics;
 
   return (
-    <FlatList
-      style={{ backgroundColor: t.background }}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingBottom: 120 }}
-      data={items}
-      keyExtractor={(x) => x.id}
-      refreshControl={<RefreshControl refreshing={inbox.loading && inbox.loadedAt > 0} onRefresh={() => load(true).catch(() => {})} />}
-      ListHeaderComponent={
-        <Segmented
-          style={styles.segment}
-          values={["Messages", "Class updates"]}
-          selectedIndex={tab === "messages" ? 0 : 1}
-          onChange={(e) => setTab(e.nativeEvent.selectedSegmentIndex === 0 ? "messages" : "updates")}
-        />
-      }
-      ListEmptyComponent={
-        inbox.loadedAt === 0 ? undefined : tab === "messages" ? (
-          <Empty symbol="tray" title="No messages" body="Messages from your teachers in Canvas show up here." />
-        ) : (
-          <Empty symbol="megaphone.fill" title="No class updates" body="Announcements your teachers post show up here." />
-        )
-      }
-      renderItem={({ item, index }) => {
-        const first = index === 0;
-        const last = index === items.length - 1;
-        return (
-          <View style={[styles.cell, { backgroundColor: t.card }, first && styles.top, last && styles.bottom]}>
-            {!first ? <View style={[styles.sep, { backgroundColor: t.separator }]} /> : null}
-            {"subject" in item ? <ThreadRow th={item} /> : <TopicRow topic={item} />}
-          </View>
-        );
-      }}
-    />
+    <Backdrop>
+      <FlatList
+       
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingBottom: 120 }}
+        data={items}
+        keyExtractor={(x) => x.id}
+        refreshControl={<RefreshControl refreshing={inbox.loading && inbox.loadedAt > 0} onRefresh={() => load(true).catch(() => {})} />}
+        ListHeaderComponent={
+          <Segmented
+            style={styles.segment}
+            values={["Messages", "Class updates"]}
+            selectedIndex={tab === "messages" ? 0 : 1}
+            onChange={(e) => setTab(e.nativeEvent.selectedSegmentIndex === 0 ? "messages" : "updates")}
+          />
+        }
+        ListEmptyComponent={
+          inbox.loadedAt === 0 ? undefined : tab === "messages" ? (
+            <Empty symbol="tray" title="No messages" body="Messages from your teachers in Canvas show up here." />
+          ) : (
+            <Empty symbol="megaphone.fill" title="No class updates" body="Announcements your teachers post show up here." />
+          )
+        }
+        renderItem={({ item, index }) => {
+          const first = index === 0;
+          const last = index === items.length - 1;
+          return (
+            <View style={[styles.cell, { backgroundColor: t.card }, first && styles.top, last && styles.bottom]}>
+              {!first ? <View style={[styles.sep, { backgroundColor: t.separator }]} /> : null}
+              {"subject" in item ? <ThreadRow th={item} /> : <TopicRow topic={item} />}
+            </View>
+          );
+        }}
+      />
+    </Backdrop>
   );
 }
 

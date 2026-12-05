@@ -7,6 +7,7 @@ import { useStore, isDone } from "../../../lib/store";
 import { dayDiff, dayLabel, startOfDay } from "../../../lib/dates";
 import { type, useTheme } from "../../../lib/theme";
 import type { Assignment, Task } from "../../../lib/types";
+import { Backdrop } from "../../../components/wallpaper";
 
 type Item = { kind: "a"; a: Assignment } | { kind: "t"; task: Task };
 interface DaySection {
@@ -51,40 +52,42 @@ export default function Upcoming() {
   }, [assignments, tasks]);
 
   return (
-    <SectionList
-      style={{ backgroundColor: t.background }}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingBottom: 120 }}
-      sections={sections}
-      keyExtractor={(item) => (item.kind === "a" ? item.a.id : item.task.id)}
-      stickySectionHeadersEnabled={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      ListHeaderComponent={<NewTaskButton />}
-      ListEmptyComponent={<Empty symbol="calendar" title="Nothing coming up" body="New work from Canvas shows up here as soon as it's posted." />}
-      renderSectionHeader={({ section }) => (
-        <View style={styles.header}>
-          <Text style={[type.title3, { color: t.label, fontWeight: "700" }]}>{section.title}</Text>
-          {section.sub ? <Text style={[type.subhead, { color: t.secondary }]}>{section.sub}</Text> : null}
-        </View>
-      )}
-      renderItem={({ item, index, section }) => {
-        const firstRow = index === 0;
-        const lastRow = index === section.data.length - 1;
-        return (
-          <View
-            style={[
-              styles.cell,
-              { backgroundColor: t.card },
-              firstRow && styles.top,
-              lastRow && styles.bottom,
-            ]}
-          >
-            {!firstRow ? <View style={[styles.sep, { backgroundColor: t.separator }]} /> : null}
-            {item.kind === "a" ? <AssignmentRow a={item.a} /> : <TaskRow task={item.task} />}
+    <Backdrop>
+      <SectionList
+       
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingBottom: 120 }}
+        sections={sections}
+        keyExtractor={(item) => (item.kind === "a" ? item.a.id : item.task.id)}
+        stickySectionHeadersEnabled={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+        ListHeaderComponent={<NewTaskButton />}
+        ListEmptyComponent={<Empty symbol="calendar" title="Nothing coming up" body="New work from Canvas shows up here as soon as it's posted." />}
+        renderSectionHeader={({ section }) => (
+          <View style={styles.header}>
+            <Text style={[type.title3, { color: t.label, fontWeight: "700" }]}>{section.title}</Text>
+            {section.sub ? <Text style={[type.subhead, { color: t.secondary }]}>{section.sub}</Text> : null}
           </View>
-        );
-      }}
-    />
+        )}
+        renderItem={({ item, index, section }) => {
+          const firstRow = index === 0;
+          const lastRow = index === section.data.length - 1;
+          return (
+            <View
+              style={[
+                styles.cell,
+                { backgroundColor: t.card },
+                firstRow && styles.top,
+                lastRow && styles.bottom,
+              ]}
+            >
+              {!firstRow ? <View style={[styles.sep, { backgroundColor: t.separator }]} /> : null}
+              {item.kind === "a" ? <AssignmentRow a={item.a} /> : <TaskRow task={item.task} />}
+            </View>
+          );
+        }}
+      />
+    </Backdrop>
   );
 }
 

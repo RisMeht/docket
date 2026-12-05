@@ -50,4 +50,5 @@ export interface Me {
   name: string;
   email: string;
   timezone: string;
+  look?: import("./look").Look | null;
 }

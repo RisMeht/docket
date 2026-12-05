@@ -15,7 +15,7 @@ export function Section({ title, footer, children, trailing }: { title?: string;
           {trailing}
         </View>
       ) : null}
-      <View style={[styles.card, { backgroundColor: t.card }]}>
+      <View style={[styles.card, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
         {items.map((child, i) => (
           <Fragment key={i}>
             {i > 0 ? <View style={[styles.sep, { backgroundColor: t.separator }]} /> : null}
@@ -31,7 +31,7 @@ export function Section({ title, footer, children, trailing }: { title?: string;
 const styles = StyleSheet.create({
   wrap: { marginTop: 22, marginHorizontal: 16 },
   header: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 4, marginBottom: 8 },
-  card: { borderRadius: 26, borderCurve: "continuous", overflow: "hidden" },
+  card: { borderRadius: 26, borderCurve: "continuous", overflow: "hidden", borderWidth: StyleSheet.hairlineWidth },
   // Separators start under the text, not under the check circle.
   sep: { height: StyleSheet.hairlineWidth, marginLeft: 56 },
   footer: { paddingHorizontal: 20, marginTop: 8 },

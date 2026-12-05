@@ -1,19 +1,24 @@
 import { useColorScheme } from "react-native";
+import { useStore } from "./store";
 
-// Apple's system palette (iOS Human Interface Guidelines values) with
-// Docket's accent and priority colours from src/app/globals.css.
+// Docket's palette for phone: the website's accent and priority colours
+// (src/app/globals.css), and content cards as translucent glass over the
+// student's wallpaper, like Docket on the web. Text keeps Apple's system
+// label colours for contrast.
 const light = {
   dark: false,
-  background: "#F2F2F7",
-  card: "#FFFFFF",
-  cardPressed: "#E5E5EA",
-  fill: "rgba(120,120,128,0.12)",
-  label: "#000000",
-  secondary: "rgba(60,60,67,0.6)",
-  tertiary: "rgba(60,60,67,0.3)",
-  separator: "rgba(60,60,67,0.29)",
+  background: "#EEF2F8",
+  card: "rgba(255,255,255,0.66)",
+  cardPressed: "rgba(255,255,255,0.88)",
+  cardBorder: "rgba(255,255,255,0.7)",
+  solid: "#FFFFFF",
+  fill: "rgba(120,120,128,0.14)",
+  label: "#0b1220",
+  secondary: "rgba(30,41,59,0.66)",
+  tertiary: "rgba(30,41,59,0.34)",
+  separator: "rgba(30,41,59,0.14)",
   accent: "#1b76d0",
-  accentSoft: "rgba(27,118,208,0.12)",
+  accentSoft: "rgba(27,118,208,0.13)",
   red: "#d70015",
   gold: "#a86a00",
   green: "#248A3D",
@@ -21,14 +26,16 @@ const light = {
 
 const dark: typeof light = {
   dark: true,
-  background: "#000000",
-  card: "#1C1C1E",
-  cardPressed: "#2C2C2E",
-  fill: "rgba(118,118,128,0.24)",
+  background: "#0b0f19",
+  card: "rgba(22,26,38,0.62)",
+  cardPressed: "rgba(40,46,62,0.78)",
+  cardBorder: "rgba(255,255,255,0.08)",
+  solid: "#1C1C1E",
+  fill: "rgba(118,118,128,0.26)",
   label: "#FFFFFF",
-  secondary: "rgba(235,235,245,0.6)",
-  tertiary: "rgba(235,235,245,0.3)",
-  separator: "rgba(84,84,88,0.65)",
+  secondary: "rgba(235,235,245,0.66)",
+  tertiary: "rgba(235,235,245,0.32)",
+  separator: "rgba(255,255,255,0.1)",
   accent: "#5b9eff",
   accentSoft: "rgba(91,158,255,0.18)",
   red: "#ff6961",
@@ -38,11 +45,28 @@ const dark: typeof light = {
 
 export type Theme = typeof light;
 
-export function useTheme(): Theme {
-  return useColorScheme() === "dark" ? dark : light;
+function soft(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
-/** iOS text styles (points), so the app reads like a system app. */
+/** Light or dark follows the student's Docket setting (or the phone when
+ * they chose Automatic); their accent colour carries over too. */
+export function useMode(): "light" | "dark" {
+  const system = useColorScheme() === "dark" ? "dark" : "light";
+  const look = useStore().me?.look;
+  if (!look || look.auto || !look.theme) return system;
+  return look.theme;
+}
+
+export function useTheme(): Theme {
+  const mode = useMode();
+  const accent = useStore().me?.look?.accent;
+  const base = mode === "dark" ? dark : light;
+  return accent && /^#[0-9a-f]{6}$/i.test(accent) ? { ...base, accent, accentSoft: soft(accent, mode === "dark" ? 0.2 : 0.13) } : base;
+}
+
+/** iOS text styles (points). */
 export const type = {
   largeTitle: { fontSize: 34, fontWeight: "700" as const, letterSpacing: 0.37 },
   title2: { fontSize: 22, fontWeight: "700" as const, letterSpacing: -0.26 },

@@ -8,6 +8,7 @@ import { ClassBadge } from "../../../components/class-badge";
 import { useStore, isDone } from "../../../lib/store";
 import { dayDiff } from "../../../lib/dates";
 import { type, useTheme } from "../../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
 
 export default function ClassScreen() {
   const t = useTheme();
@@ -30,33 +31,35 @@ export default function ClassScreen() {
   const grade = course.currentGrade ?? (course.currentScore != null ? `${Math.round(course.currentScore)}%` : null);
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: t.background }} contentContainerStyle={{ paddingBottom: 120 }}>
-      <Stack.Screen options={{ title: course.name }} />
-      <View style={styles.hero}>
-        <ClassBadge course={course} size={64} />
-        <Text style={[type.title2, { color: t.label, textAlign: "center" }]}>{course.name}</Text>
-        <View style={styles.stats}>
-          {grade ? <Stat label="Grade" value={grade} /> : null}
-          <Stat label="Missing" value={String(groups.missing.length)} danger={groups.missing.length > 0} />
-          <Stat label="Coming up" value={String(groups.coming.length)} />
+    <Backdrop>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 120 }}>
+        <Stack.Screen options={{ title: course.name }} />
+        <View style={styles.hero}>
+          <ClassBadge course={course} size={64} />
+          <Text style={[type.title2, { color: t.label, textAlign: "center" }]}>{course.name}</Text>
+          <View style={styles.stats}>
+            {grade ? <Stat label="Grade" value={grade} /> : null}
+            <Stat label="Missing" value={String(groups.missing.length)} danger={groups.missing.length > 0} />
+            <Stat label="Coming up" value={String(groups.coming.length)} />
+          </View>
         </View>
-      </View>
-      <Section title="Missing">
-        {groups.missing.map((a) => (
-          <AssignmentRow key={a.id} a={a} showDay />
-        ))}
-      </Section>
-      <Section title="Coming up">
-        {groups.coming.map((a) => (
-          <AssignmentRow key={a.id} a={a} showDay />
-        ))}
-      </Section>
-      <Section title="Done">
-        {groups.done.map((a) => (
-          <AssignmentRow key={a.id} a={a} showDay />
-        ))}
-      </Section>
-    </ScrollView>
+        <Section title="Missing">
+          {groups.missing.map((a) => (
+            <AssignmentRow key={a.id} a={a} showDay />
+          ))}
+        </Section>
+        <Section title="Coming up">
+          {groups.coming.map((a) => (
+            <AssignmentRow key={a.id} a={a} showDay />
+          ))}
+        </Section>
+        <Section title="Done">
+          {groups.done.map((a) => (
+            <AssignmentRow key={a.id} a={a} showDay />
+          ))}
+        </Section>
+      </ScrollView>
+    </Backdrop>
   );
 }
 

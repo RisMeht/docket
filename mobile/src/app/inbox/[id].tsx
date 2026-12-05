@@ -10,6 +10,7 @@ import { useInbox, htmlToPlain, type Message } from "../../lib/inbox";
 import { useStore } from "../../lib/store";
 import { shortStamp } from "../../lib/dates";
 import { type, useTheme } from "../../lib/theme";
+import { Backdrop } from "../../components/wallpaper";
 
 export default function ThreadScreen() {
   const t = useTheme();
@@ -45,66 +46,68 @@ export default function ThreadScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.background }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={0}>
-      <Stack.Screen options={{ title: th.subject || "Message" }} />
-      <FlatList
-        ref={list}
-        data={th.messages}
-        keyExtractor={(m) => m.id}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.list}
-        onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
-        ListHeaderComponent={
-          <View style={styles.head}>
-            {th.course ? (
-              <View style={styles.classLine}>
-                <View style={[styles.dot, { backgroundColor: th.course.color }]} />
-                <Text style={[type.subhead, { color: t.secondary, fontWeight: "600" }]}>{th.course.name}</Text>
-              </View>
-            ) : null}
-            <Text style={[type.title3, { color: t.label, textAlign: "center" }]}>{th.subject || "(No subject)"}</Text>
-            <Text style={[type.footnote, { color: t.secondary, textAlign: "center" }]}>{th.participants.join(", ")}</Text>
-          </View>
-        }
-        renderItem={({ item: m }) => {
-          const mine = !!me?.name && m.author === me.name;
-          return (
-            <View style={[styles.msg, mine ? styles.mine : styles.theirs]}>
-              {!mine ? <Text style={[type.footnote, { color: t.secondary, marginLeft: 12, marginBottom: 3 }]}>{m.author}</Text> : null}
-              <View style={[styles.bubble, { backgroundColor: mine ? t.accent : t.card }]}>
-                <Text selectable style={[type.body, { color: mine ? "#fff" : t.label }]}>
-                  {htmlToPlain(m.body)}
-                </Text>
-                {m.attachments.map((a) => (
-                  <Pressable key={a.url} onPress={() => WebBrowser.openBrowserAsync(a.url)} style={styles.attach} accessibilityRole="link">
-                    <Icon name="paperclip" size={14} tintColor={mine ? "#fff" : t.accent} />
-                    <Text numberOfLines={1} style={[type.subhead, { color: mine ? "#fff" : t.accent, fontWeight: "600", flexShrink: 1 }]}>
-                      {a.name}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Text style={[type.caption, { color: t.tertiary, marginTop: 3, marginHorizontal: 12, alignSelf: mine ? "flex-end" : "flex-start" }]}>
-                {shortStamp(m.createdAt)}
-              </Text>
+    <Backdrop>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={0}>
+        <Stack.Screen options={{ title: th.subject || "Message" }} />
+        <FlatList
+          ref={list}
+          data={th.messages}
+          keyExtractor={(m) => m.id}
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.list}
+          onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+          ListHeaderComponent={
+            <View style={styles.head}>
+              {th.course ? (
+                <View style={styles.classLine}>
+                  <View style={[styles.dot, { backgroundColor: th.course.color }]} />
+                  <Text style={[type.subhead, { color: t.secondary, fontWeight: "600" }]}>{th.course.name}</Text>
+                </View>
+              ) : null}
+              <Text style={[type.title3, { color: t.label, textAlign: "center" }]}>{th.subject || "(No subject)"}</Text>
+              <Text style={[type.footnote, { color: t.secondary, textAlign: "center" }]}>{th.participants.join(", ")}</Text>
             </View>
-          );
-        }}
-      />
-      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10), borderTopColor: t.separator, backgroundColor: t.background }]}>
-        <TextInput
-          value={draft}
-          onChangeText={setDraft}
-          placeholder="Reply"
-          placeholderTextColor={t.tertiary}
-          multiline
-          style={[type.body, styles.input, { backgroundColor: t.card, color: t.label }]}
+          }
+          renderItem={({ item: m }) => {
+            const mine = !!me?.name && m.author === me.name;
+            return (
+              <View style={[styles.msg, mine ? styles.mine : styles.theirs]}>
+                {!mine ? <Text style={[type.footnote, { color: t.secondary, marginLeft: 12, marginBottom: 3 }]}>{m.author}</Text> : null}
+                <View style={[styles.bubble, { backgroundColor: mine ? t.accent : t.card }]}>
+                  <Text selectable style={[type.body, { color: mine ? "#fff" : t.label }]}>
+                    {htmlToPlain(m.body)}
+                  </Text>
+                  {m.attachments.map((a) => (
+                    <Pressable key={a.url} onPress={() => WebBrowser.openBrowserAsync(a.url)} style={styles.attach} accessibilityRole="link">
+                      <Icon name="paperclip" size={14} tintColor={mine ? "#fff" : t.accent} />
+                      <Text numberOfLines={1} style={[type.subhead, { color: mine ? "#fff" : t.accent, fontWeight: "600", flexShrink: 1 }]}>
+                        {a.name}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Text style={[type.caption, { color: t.tertiary, marginTop: 3, marginHorizontal: 12, alignSelf: mine ? "flex-end" : "flex-start" }]}>
+                  {shortStamp(m.createdAt)}
+                </Text>
+              </View>
+            );
+          }}
         />
-        <Pressable onPress={send} disabled={!draft.trim() || sending} accessibilityLabel="Send" hitSlop={6} style={{ opacity: !draft.trim() || sending ? 0.35 : 1 }}>
-          <Icon name="arrow.up.circle.fill" size={34} tintColor={t.accent} />
-        </Pressable>
-      </View>
-    </KeyboardAvoidingView>
+        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10), borderTopColor: t.separator, backgroundColor: t.card }]}>
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="Reply"
+            placeholderTextColor={t.tertiary}
+            multiline
+            style={[type.body, styles.input, { backgroundColor: t.card, color: t.label }]}
+          />
+          <Pressable onPress={send} disabled={!draft.trim() || sending} accessibilityLabel="Send" hitSlop={6} style={{ opacity: !draft.trim() || sending ? 0.35 : 1 }}>
+            <Icon name="arrow.up.circle.fill" size={34} tintColor={t.accent} />
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </Backdrop>
   );
 }
 
