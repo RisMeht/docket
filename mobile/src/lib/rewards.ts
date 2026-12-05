@@ -1,0 +1,122 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Storage from "expo-sqlite/kv-store";
+// The website's own rewards maths (src/lib/rewards), shared as-is, so XP,
+// levels, streaks, quests and gems match docketplanner.me exactly.
+import { computeProgress, isDigital, type Progress } from "@/lib/rewards/engine";
+import { holidayGems } from "@/lib/rewards/holiday";
+import { companionGems } from "@/lib/rewards/pets";
+import { api } from "./api";
+import { useStore } from "./store";
+
+interface RewardsState {
+  startedAt: string;
+  spent: number;
+  unlocked: string[];
+  equipped: { pet?: string | null } & Record<string, unknown>;
+  prefs: { enabled?: boolean; boosts?: never[]; breaks?: never[]; holiday?: never; petLog?: never; pets?: Record<string, number> } & Record<string, unknown>;
+  freezes: number;
+  frozenDays: string[];
+  awarded: string[];
+}
+
+const KEY = "docket.rewards.v1";
+// One request per five minutes however many screens show rewards.
+let lastLoad = 0;
+let inflight: Promise<RewardsState | null> | null = null;
+const listeners = new Set<(s: RewardsState) => void>();
+
+function fetchState(force: boolean): Promise<RewardsState | null> {
+  if (!force && Date.now() - lastLoad < 5 * 60_000) return Promise.resolve(null);
+  if (inflight) return inflight;
+  inflight = api<{ state: RewardsState | null }>("/api/rewards")
+    .then((r) => {
+      lastLoad = Date.now();
+      if (r.state) {
+        Storage.setItem(KEY, JSON.stringify(r.state)).catch(() => {});
+        listeners.forEach((l) => l(r.state!));
+      }
+      return r.state;
+    })
+    .finally(() => {
+      inflight = null;
+    });
+  return inflight;
+}
+
+function cached(): RewardsState | null {
+  try {
+    const raw = Storage.getItemSync(KEY);
+    return raw ? (JSON.parse(raw) as RewardsState) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Rewards: what was bought comes from the server (a tiny row); everything
+ * earned is worked out on the phone from the work it already has. */
+export function useRewards() {
+  const { assignments, tasks, me } = useStore();
+  const [state, setState] = useState<RewardsState | null>(cached);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async (force = false) => {
+    try {
+      await fetchState(force);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    listeners.add(setState);
+    fetchState(false)
+      .then(() => setFailed(false))
+      .catch(() => setFailed(true));
+    return () => {
+      listeners.delete(setState);
+    };
+  }, [load]);
+
+  const progress: Progress | null = useMemo(() => {
+    if (!state || !me) return null;
+    try {
+      const p = computeProgress({
+        assignments: assignments.map((a) => ({
+          id: a.id,
+          name: a.name,
+          dueAt: a.dueAt,
+          completed: a.status === "completed",
+          completedAt: a.completedAt ?? null,
+          submittedAt: a.submittedAt,
+          points: a.pointsPossible,
+          excused: a.excused ?? a.status === "excused",
+          digital: isDigital(a.submissionTypes),
+          courseId: a.courseId,
+        })),
+        tasks: tasks.map((k) => ({
+          id: k.id,
+          title: k.title,
+          createdAt: k.createdAt ?? new Date(0).toISOString(),
+          completed: k.completed,
+          completedAt: k.completedAt ?? null,
+          steps: (k.subtasks ?? []).filter((s) => s.done).length,
+          focusMinutes: k.focusMinutes ?? null,
+        })),
+        state: { startedAt: state.startedAt, awarded: state.awarded ?? [], frozenDays: state.frozenDays ?? [], boosts: state.prefs?.boosts ?? [], breaks: state.prefs?.breaks ?? [] },
+        timezone: me.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+        now: new Date(),
+        seed: state.startedAt,
+      });
+      p.bonus += holidayGems(p.events, p.today, state.prefs?.holiday);
+      p.bonus += companionGems(p.events, { log: state.prefs?.petLog, equipped: state.equipped?.pet ?? null, adopted: state.prefs?.pets, earned: p.earned, today: p.today }).total;
+      return p;
+    } catch {
+      return null;
+    }
+  }, [assignments, tasks, state, me]);
+
+  const balance = state && progress ? Math.max(0, progress.earned + progress.bonus - state.spent) : 0;
+  const enabled = state?.prefs?.enabled !== false;
+  return { state, progress, balance, enabled, failed, reload: () => load(true) };
+}

@@ -13,8 +13,17 @@ export class ApiError extends Error {
 /** Calls Docket's API. Sign-in sets Docket's usual session cookie, which the
  * phone's networking stack keeps and sends with every request, exactly like
  * a browser. */
+/** Simulator-only demo data (see demo.ts), switched on only by building
+ * with EXPO_PUBLIC_DEMO=1. Builds for phones never set it. */
+export const DEMO = process.env.EXPO_PUBLIC_DEMO === "1";
+
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, headers, ...rest } = init;
+  if (DEMO) {
+    const { demoApi } = require("./demo") as typeof import("./demo");
+    await new Promise((r) => setTimeout(r, 150));
+    return demoApi(path, init.method) as T;
+  }
   let res: Response;
   try {
     res = await fetch(`${DOCKET_URL}${path}`, {

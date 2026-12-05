@@ -3,13 +3,16 @@ import { AppState } from "react-native";
 import Storage from "expo-sqlite/kv-store";
 import { api, ApiError } from "./api";
 import { signInWithGoogle } from "./google";
-import type { Assignment, Course, Me, Task } from "./types";
+import type { Assignment, CanvasConnection, Course, GoogleCalendarConnection, Me, Task } from "./types";
+import type { Look } from "./look";
 
 interface Snapshot {
   me: Me | null;
   assignments: Assignment[];
   tasks: Task[];
   courses: Course[];
+  canvas?: CanvasConnection | null;
+  google?: GoogleCalendarConnection | null;
   loadedAt: number;
 }
 
@@ -30,6 +33,10 @@ interface Store extends Snapshot {
   deleteTask: (id: string) => Promise<void>;
   addTask: (input: { title: string; description?: string | null; dueAt: string | null; courseId: string | null; priority: Task["priority"] }) => Promise<void>;
   replaceAssignment: (a: Partial<Assignment> & { id: string }) => void;
+  /** Saves the student's theme, light/dark and accent on their account. */
+  setLook: (patch: Partial<Look>) => Promise<void>;
+  connectCanvas: (baseUrl: string, token: string) => Promise<string>;
+  syncCanvas: () => Promise<void>;
 }
 
 const CACHE_KEY = "docket.snapshot.v1";
@@ -72,7 +79,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (inflight.current) return inflight.current;
     const run = (async () => {
       try {
-        const { user } = await api<{ user: Me | null }>("/api/auth/me");
+        const { user, canvasConnection, googleCalendarConnection } = await api<{ user: Me | null; canvasConnection?: CanvasConnection | null; googleCalendarConnection?: GoogleCalendarConnection | null }>("/api/auth/me");
         if (!user) {
           setSignedIn(false);
           save(empty);
@@ -83,7 +90,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           api<{ tasks: Task[] }>("/api/tasks"),
           api<{ courses: Course[] }>("/api/courses"),
         ]);
-        save({ me: user, assignments: a.assignments, tasks: t.tasks, courses: c.courses, loadedAt: Date.now() });
+        save({ me: user, assignments: a.assignments, tasks: t.tasks, courses: c.courses, canvas: canvasConnection ?? null, google: googleCalendarConnection ?? null, loadedAt: Date.now() });
         setSignedIn(true);
         setError(null);
       } catch (e) {
@@ -222,11 +229,45 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [save],
   );
 
+  const setLook = useCallback(
+    async (patch: Partial<Look>) => {
+      const cur = snapRef.current;
+      if (!cur.me) return;
+      const before = cur.me.look ?? {};
+      const next = { ...before, ...patch };
+      save({ ...cur, me: { ...cur.me, look: next } });
+      try {
+        // The server keeps only these keys (src/lib/saved-look.ts).
+        const { theme, auto, scene, accent, still, display } = next;
+        await api("/api/user/look", { method: "PUT", json: Object.fromEntries(Object.entries({ theme, auto, scene, accent, still, display }).filter(([, v]) => v !== undefined)) });
+      } catch (e) {
+        const now = snapRef.current;
+        if (now.me) save({ ...now, me: { ...now.me, look: before } });
+        throw e;
+      }
+    },
+    [save],
+  );
+
+  const connectCanvas = useCallback(
+    async (baseUrl: string, token: string) => {
+      const res = await api<{ canvasName: string }>("/api/canvas/connect", { method: "POST", json: { baseUrl, token } });
+      await load();
+      return res.canvasName;
+    },
+    [load],
+  );
+
+  const syncCanvas = useCallback(async () => {
+    await api("/api/canvas/sync?force=1", { method: "POST", json: {} });
+    await load();
+  }, [load]);
+
   const replaceAssignment = useCallback((a: Partial<Assignment> & { id: string }) => patchAssignment(a.id, a), [patchAssignment]);
 
   const value = useMemo<Store>(
-    () => ({ ...snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment }),
-    [snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment],
+    () => ({ ...snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment, setLook, connectCanvas, syncCanvas }),
+    [snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment, setLook, connectCanvas, syncCanvas],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

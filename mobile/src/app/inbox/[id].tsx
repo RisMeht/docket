@@ -73,14 +73,14 @@ export default function ThreadScreen() {
             return (
               <View style={[styles.msg, mine ? styles.mine : styles.theirs]}>
                 {!mine ? <Text style={[type.footnote, { color: t.secondary, marginLeft: 12, marginBottom: 3 }]}>{m.author}</Text> : null}
-                <View style={[styles.bubble, { backgroundColor: mine ? t.accent : t.card }]}>
-                  <Text selectable style={[type.body, { color: mine ? "#fff" : t.label }]}>
+                <View style={[styles.bubble, { backgroundColor: mine ? t.accent : t.card, borderColor: t.cardBorder, borderWidth: mine ? 0 : StyleSheet.hairlineWidth }]}>
+                  <Text selectable style={[type.body, { color: mine ? t.onAccent : t.label }]}>
                     {htmlToPlain(m.body)}
                   </Text>
                   {m.attachments.map((a) => (
                     <Pressable key={a.url} onPress={() => WebBrowser.openBrowserAsync(a.url)} style={styles.attach} accessibilityRole="link">
-                      <Icon name="paperclip" size={14} tintColor={mine ? "#fff" : t.accent} />
-                      <Text numberOfLines={1} style={[type.subhead, { color: mine ? "#fff" : t.accent, fontWeight: "600", flexShrink: 1 }]}>
+                      <Icon name="paperclip" size={14} tintColor={mine ? t.onAccent : t.accent} />
+                      <Text numberOfLines={1} style={[type.subhead, { color: mine ? t.onAccent : t.accent, fontWeight: "600", flexShrink: 1 }]}>
                         {a.name}
                       </Text>
                     </Pressable>
@@ -93,14 +93,14 @@ export default function ThreadScreen() {
             );
           }}
         />
-        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10), borderTopColor: t.separator, backgroundColor: t.card }]}>
+        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10), borderTopColor: t.separator, backgroundColor: t.thick }]}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
             placeholder="Reply"
             placeholderTextColor={t.tertiary}
             multiline
-            style={[type.body, styles.input, { backgroundColor: t.card, color: t.label }]}
+            style={[type.body, styles.input, { backgroundColor: t.fill, color: t.label }]}
           />
           <Pressable onPress={send} disabled={!draft.trim() || sending} accessibilityLabel="Send" hitSlop={6} style={{ opacity: !draft.trim() || sending ? 0.35 : 1 }}>
             <Icon name="arrow.up.circle.fill" size={34} tintColor={t.accent} />

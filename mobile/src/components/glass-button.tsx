@@ -25,7 +25,7 @@ export function GlassButton({
   style?: ViewStyle;
 }) {
   const t = useTheme();
-  const fg = prominent ? "#fff" : t.label;
+  const fg = prominent ? t.onAccent : t.label;
   const inner = (
     <View style={styles.inner}>
       {busy ? (

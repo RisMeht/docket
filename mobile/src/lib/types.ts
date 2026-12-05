@@ -33,6 +33,10 @@ export interface Assignment {
   completedOverride: boolean | null;
   hidden: boolean;
   status: AssignmentStatus;
+  completedAt?: string | null;
+  excused?: boolean;
+  starred?: boolean;
+  unlockAt?: string | null;
 }
 
 export interface Task {
@@ -43,6 +47,40 @@ export interface Task {
   completed: boolean;
   priority: "low" | "medium" | "high" | null;
   courseId: string | null;
+  completedAt?: string | null;
+  createdAt?: string;
+  starred?: boolean;
+  estimateMinutes?: number | null;
+  focusMinutes?: number | null;
+  subtasks?: { id: string; title: string; done: boolean }[];
+}
+
+export interface CanvasConnection {
+  baseUrl: string;
+  canvasName: string | null;
+  lastSyncedAt: string | null;
+  lastSyncStatus: string | null;
+  lastSyncError: string | null;
+  tokenExpiresAt: string | null;
+  connectionSource: string | null;
+}
+
+export interface GoogleCalendarConnection {
+  googleEmail: string | null;
+}
+
+/** One thing on the calendar that isn't an assignment or a task. */
+export interface CalEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string | null;
+  allDay: boolean;
+  location: string | null;
+  color: string;
+  /** "Docket", "Canvas", "Google" or the linked calendar's name. */
+  source: string;
+  url?: string | null;
 }
 
 export interface Me {

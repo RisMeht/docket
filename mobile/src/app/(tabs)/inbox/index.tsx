@@ -7,6 +7,8 @@ import { useInbox, htmlToPlain, type Thread, type Topic } from "../../../lib/inb
 import { shortStamp } from "../../../lib/dates";
 import { type, useTheme } from "../../../lib/theme";
 import { Backdrop } from "../../../components/wallpaper";
+import { TabToolbar } from "../../../components/header";
+import { className } from "../../../lib/work";
 
 type Tab = "messages" | "updates";
 
@@ -24,10 +26,11 @@ export default function InboxScreen() {
 
   return (
     <Backdrop>
+      <TabToolbar />
       <FlatList
        
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120 }}
         data={items}
         keyExtractor={(x) => x.id}
         refreshControl={<RefreshControl refreshing={inbox.loading && inbox.loadedAt > 0} onRefresh={() => load(true).catch(() => {})} />}
@@ -50,7 +53,7 @@ export default function InboxScreen() {
           const first = index === 0;
           const last = index === items.length - 1;
           return (
-            <View style={[styles.cell, { backgroundColor: t.card }, first && styles.top, last && styles.bottom]}>
+            <View style={[styles.cell, { backgroundColor: t.card, borderColor: t.cardBorder }, first && styles.top, last && styles.bottom]}>
               {!first ? <View style={[styles.sep, { backgroundColor: t.separator }]} /> : null}
               {"subject" in item ? <ThreadRow th={item} /> : <TopicRow topic={item} />}
             </View>
@@ -68,7 +71,7 @@ function ThreadRow({ th }: { th: Thread }) {
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/inbox/[id]", params: { id: th.id } })}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.cardPressed }]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.platter }]}
     >
       <View style={[styles.unread, { backgroundColor: unread ? t.accent : "transparent" }]} />
       <View style={{ flex: 1, gap: 2 }}>
@@ -94,13 +97,13 @@ function TopicRow({ topic }: { topic: Topic }) {
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/update/[id]", params: { id: topic.id } })}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.cardPressed }]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.platter }]}
     >
       <View style={[styles.unread, { backgroundColor: topic.course.color }]} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={styles.topLine}>
           <Text numberOfLines={1} style={[type.subhead, { color: t.secondary, fontWeight: "600", flex: 1 }]}>
-            {topic.course.name}
+            {className(topic.course)}
           </Text>
           {topic.postedAt ? <Text style={[type.subhead, { color: t.secondary }]}>{shortStamp(topic.postedAt)}</Text> : null}
         </View>
@@ -116,12 +119,12 @@ function TopicRow({ topic }: { topic: Topic }) {
 }
 
 const styles = StyleSheet.create({
-  segment: { marginHorizontal: 16, marginTop: 4, marginBottom: 16, height: 34 },
-  cell: { marginHorizontal: 16, overflow: "hidden" },
-  top: { borderTopLeftRadius: 26, borderTopRightRadius: 26, borderCurve: "continuous" },
-  bottom: { borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderCurve: "continuous" },
+  segment: { marginTop: 4, marginBottom: 16, height: 34 },
+  cell: { overflow: "hidden", borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth },
+  top: { borderTopLeftRadius: 26, borderTopRightRadius: 26, borderCurve: "continuous", borderTopWidth: StyleSheet.hairlineWidth },
+  bottom: { borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderCurve: "continuous", borderBottomWidth: StyleSheet.hairlineWidth },
   sep: { height: StyleSheet.hairlineWidth, marginLeft: 34 },
-  row: { flexDirection: "row", gap: 10, paddingLeft: 12, paddingRight: 16, paddingVertical: 12 },
+  row: { flexDirection: "row", gap: 10, paddingLeft: 14, paddingRight: 16, paddingVertical: 13 },
   unread: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },
   topLine: { flexDirection: "row", alignItems: "baseline", gap: 8 },
 });

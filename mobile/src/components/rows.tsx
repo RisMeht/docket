@@ -2,37 +2,42 @@ import { memo } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { CheckCircle } from "./check-circle";
-import { useStore, isDone } from "../lib/store";
-import { formatTime, dueLabel, dayDiff, dayLabel } from "../lib/dates";
-import { type, useTheme, type Theme } from "../lib/theme";
+import { Icon } from "./icon";
+import { Pill } from "./ui";
+import { useStore } from "../lib/store";
+import { formatTime, dayDiff, dayLabel } from "../lib/dates";
+import { className, isDone, isLate, statusOf } from "../lib/work";
+import { type, useTheme } from "../lib/theme";
 import type { Assignment, Task } from "../lib/types";
 
-function priorityMark(p: Assignment["priority"], t: Theme) {
-  if (p === "high") return { text: "!!! ", color: t.red };
-  if (p === "medium") return { text: "!! ", color: t.gold };
-  if (p === "low") return { text: "! ", color: t.secondary };
-  return null;
+/** When, in the fewest words: "11:59 PM" in a day's list, "Tomorrow, 11:59 PM" elsewhere. */
+function when(iso: string | null, showDay: boolean): string | null {
+  if (!iso) return null;
+  if (!showDay) return formatTime(iso);
+  const d = dayLabel(iso);
+  return dayDiff(iso) < -1 ? d : `${d}, ${formatTime(iso)}`;
 }
 
-/** What the second line says: the class, then when, then trouble. */
-function meta(a: Assignment, showDay: boolean) {
-  const when = !a.dueAt ? null : !showDay ? formatTime(a.dueAt) : dayDiff(a.dueAt) < 0 ? dayLabel(a.dueAt) : dueLabel(a.dueAt);
-  return [a.course?.name, when].filter(Boolean).join(" · ");
-}
-
-export const AssignmentRow = memo(function AssignmentRow({ a, showDay = false }: { a: Assignment; showDay?: boolean }) {
+/**
+ * One assignment: a check in its class colour, the name, then the class and
+ * time; one status chip on the right when there's something to say. Tap
+ * opens it; the check marks it done.
+ */
+export const AssignmentRow = memo(function AssignmentRow({ a, showDay = false, compact = false }: { a: Assignment; showDay?: boolean; compact?: boolean }) {
   const t = useTheme();
   const { setAssignmentDone } = useStore();
   const done = isDone(a);
-  const mark = priorityMark(a.priority, t);
-  const late = a.status === "missing" || a.status === "overdue";
   const color = a.course?.color ?? t.accent;
+  const status = statusOf(a, t);
+  const flagged = (a.priority === "high" || a.starred) && !done;
+  const time = when(a.dueAt, showDay);
 
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/assignment/[id]", params: { id: a.id } })}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.cardPressed }]}
+      style={({ pressed }) => [styles.row, compact && styles.compact, pressed && { backgroundColor: t.platter }]}
       accessibilityRole="button"
+      accessibilityLabel={`${a.name}, ${className(a.course)}${time ? `, ${time}` : ""}${status ? `, ${status.label}` : ""}`}
       accessibilityHint="Opens the assignment"
     >
       <CheckCircle
@@ -42,34 +47,35 @@ export const AssignmentRow = memo(function AssignmentRow({ a, showDay = false }:
         onToggle={() => setAssignmentDone(a.id, !done).catch((e: Error) => Alert.alert("Couldn't update", e.message))}
       />
       <View style={styles.text}>
-        <Text numberOfLines={2} style={[type.body, { color: done ? t.secondary : t.label }]}>
-          {mark ? <Text style={{ color: mark.color, fontWeight: "600" }}>{mark.text}</Text> : null}
+        <Text numberOfLines={2} style={[type.body, { color: done ? t.secondary : t.label, textDecorationLine: done && !status ? "line-through" : "none" }]}>
           {a.name}
         </Text>
-        <View style={styles.metaLine}>
+        <View style={styles.meta}>
           <View style={[styles.dot, { backgroundColor: color }]} />
-          <Text numberOfLines={1} style={[type.subhead, { color: t.secondary, flexShrink: 1 }]}>
-            {late && !done ? <Text style={{ color: t.red, fontWeight: "600" }}>{a.status === "missing" ? "Missing · " : "Late · "}</Text> : null}
-            {meta(a, showDay)}
+          <Text numberOfLines={1} style={[type.footnote, { color: t.secondary, flexShrink: 1 }]}>
+            {className(a.course)}
+            {time ? <Text style={{ color: isLate(a) ? t.red : t.secondary }}>{`  ·  ${time}`}</Text> : null}
           </Text>
+          {flagged ? <Icon name="flag.fill" size={11} tintColor={t.gold} style={{ marginLeft: 6 }} /> : null}
         </View>
       </View>
+      {status ? <Pill label={status.label} color={status.color} /> : null}
     </Pressable>
   );
 });
 
-export const TaskRow = memo(function TaskRow({ task }: { task: Task }) {
+export const TaskRow = memo(function TaskRow({ task, showDay = false, compact = false }: { task: Task; showDay?: boolean; compact?: boolean }) {
   const t = useTheme();
   const { setTaskDone, courses } = useStore();
   const course = task.courseId ? courses.find((c) => c.id === task.courseId) : undefined;
-  const mark = priorityMark(task.priority, t);
-  const overdue = !task.completed && task.dueAt && dayDiff(task.dueAt) < 0;
-  const sub = [course?.name ?? "Personal", task.dueAt ? formatTime(task.dueAt) : null].filter(Boolean).join(" · ");
+  const overdue = !task.completed && !!task.dueAt && dayDiff(task.dueAt) < 0;
+  const time = when(task.dueAt, showDay);
+  const flagged = (task.priority === "high" || task.starred) && !task.completed;
 
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/task/[id]", params: { id: task.id } })}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.cardPressed }]}
+      style={({ pressed }) => [styles.row, compact && styles.compact, pressed && { backgroundColor: t.platter }]}
       accessibilityRole="button"
       accessibilityHint="Edits the task"
     >
@@ -80,15 +86,16 @@ export const TaskRow = memo(function TaskRow({ task }: { task: Task }) {
         onToggle={() => setTaskDone(task.id, !task.completed).catch((e: Error) => Alert.alert("Couldn't update", e.message))}
       />
       <View style={styles.text}>
-        <Text numberOfLines={2} style={[type.body, { color: task.completed ? t.secondary : t.label }]}>
-          {mark ? <Text style={{ color: mark.color, fontWeight: "600" }}>{mark.text}</Text> : null}
+        <Text numberOfLines={2} style={[type.body, { color: task.completed ? t.secondary : t.label, textDecorationLine: task.completed ? "line-through" : "none" }]}>
           {task.title}
         </Text>
-        <View style={styles.metaLine}>
-          <View style={[styles.dot, { backgroundColor: course?.color ?? t.tertiary }]} />
-          <Text numberOfLines={1} style={[type.subhead, { color: overdue ? t.red : t.secondary }]}>
-            {sub}
+        <View style={styles.meta}>
+          <Icon name="checklist" size={11} tintColor={course?.color ?? t.tertiary} style={{ marginRight: 5 }} />
+          <Text numberOfLines={1} style={[type.footnote, { color: t.secondary, flexShrink: 1 }]}>
+            {course ? className(course) : "Your task"}
+            {time ? <Text style={{ color: overdue ? t.red : t.secondary }}>{`  ·  ${time}`}</Text> : null}
           </Text>
+          {flagged ? <Icon name="flag.fill" size={11} tintColor={t.gold} style={{ marginLeft: 6 }} /> : null}
         </View>
       </View>
     </Pressable>
@@ -96,8 +103,9 @@ export const TaskRow = memo(function TaskRow({ task }: { task: Task }) {
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "flex-start", gap: 16, paddingLeft: 16, paddingRight: 18, paddingVertical: 12, minHeight: 60 },
-  text: { flex: 1, gap: 3, paddingTop: 1 },
-  metaLine: { flexDirection: "row", alignItems: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingLeft: 16, paddingRight: 14, paddingVertical: 12, minHeight: 62 },
+  compact: { paddingVertical: 10, minHeight: 54 },
+  text: { flex: 1, gap: 3 },
+  meta: { flexDirection: "row", alignItems: "center" },
   dot: { width: 7, height: 7, borderRadius: 4, marginRight: 6 },
 });

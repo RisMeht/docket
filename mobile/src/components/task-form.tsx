@@ -41,22 +41,25 @@ function whenOf(iso: string | null): When {
 }
 
 /** New task and Edit task share this form. */
-export function TaskForm({ task }: { task?: Task }) {
+export function TaskForm({ task, date }: { task?: Task; date?: string }) {
   const t = useTheme();
   const { addTask, updateTask, deleteTask, courses } = useStore();
   const [title, setTitle] = useState(task?.title ?? "");
   const [notes, setNotes] = useState(task?.description ?? "");
-  const [when, setWhen] = useState<When>(task ? whenOf(task.dueAt) : "today");
+  // From the calendar: the day you were looking at, due at 11:59 PM.
+  const picked = !task && date ? (() => { const d = new Date(date); d.setHours(23, 59, 0, 0); return Number.isNaN(d.getTime()) ? null : d.toISOString(); })() : null;
+  const keepAt = task?.dueAt ?? picked;
+  const [when, setWhen] = useState<When>(task ? whenOf(task.dueAt) : picked ? whenOf(picked) : "today");
   const [priority, setPriority] = useState<Task["priority"]>(task?.priority ?? null);
   const [courseId, setCourseId] = useState<string | null>(task?.courseId ?? null);
   const [busy, setBusy] = useState(false);
   const active = courses.filter((c) => c.isActive && !c.archived);
-  const whenItems = task?.dueAt && whenOf(task.dueAt) === "keep" ? [{ id: "keep" as When, label: dayLabel(task.dueAt) }, ...WHEN] : WHEN;
+  const whenItems = keepAt && whenOf(keepAt) === "keep" ? [{ id: "keep" as When, label: dayLabel(keepAt) }, ...WHEN] : WHEN;
 
   const save = async () => {
     if (!title.trim()) return;
     setBusy(true);
-    const fields = { title: title.trim(), dueAt: dueFor(when, task?.dueAt ?? null), courseId, priority };
+    const fields = { title: title.trim(), dueAt: dueFor(when, keepAt), courseId, priority };
     try {
       if (task) await updateTask(task.id, { ...fields, description: notes.trim() || null });
       else await addTask({ ...fields, description: notes.trim() || null });
@@ -97,7 +100,7 @@ export function TaskForm({ task }: { task?: Task }) {
         placeholderTextColor={t.tertiary}
         returnKeyType="done"
         onSubmitEditing={save}
-        style={[type.body, styles.input, { backgroundColor: t.card, color: t.label }]}
+        style={[type.body, styles.input, { backgroundColor: t.fill, color: t.label }]}
       />
       <TextInput
         value={notes}
@@ -105,7 +108,7 @@ export function TaskForm({ task }: { task?: Task }) {
         placeholder="Notes"
         placeholderTextColor={t.tertiary}
         multiline
-        style={[type.body, styles.input, styles.notes, { backgroundColor: t.card, color: t.label }]}
+        style={[type.body, styles.input, styles.notes, { backgroundColor: t.fill, color: t.label }]}
       />
 
       <Label text="When" />
@@ -171,8 +174,8 @@ function Chip({ label, selected, onPress, color }: { label: string; selected: bo
       accessibilityState={{ selected }}
       style={[styles.chip, { backgroundColor: selected ? t.accent : t.fill }]}
     >
-      {color ? <View style={[styles.dot, { backgroundColor: selected ? "#fff" : color }]} /> : null}
-      <Text numberOfLines={1} style={[type.subhead, { color: selected ? "#fff" : t.label, fontWeight: "600", maxWidth: 180 }]}>
+      {color ? <View style={[styles.dot, { backgroundColor: selected ? t.onAccent : color }]} /> : null}
+      <Text numberOfLines={1} style={[type.subhead, { color: selected ? t.onAccent : t.label, fontWeight: "600", maxWidth: 180 }]}>
         {label}
       </Text>
     </Pressable>

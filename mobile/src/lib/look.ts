@@ -7,6 +7,8 @@ export interface Look {
   auto?: boolean;
   scene?: string;
   accent?: string | null;
+  still?: boolean;
+  display?: string;
 }
 
 // Mirrors src/lib/theme-catalog.ts and src/lib/theme-scenes.ts.
@@ -18,10 +20,15 @@ const LEGACY: Record<string, string> = {
 };
 const ATELIER = new Set(["lagoon", "moonrise", "cedar", "cove", "observatory", "terrace"]);
 
-export function wallpaperUrl(scene: string | undefined, mode: "light" | "dark"): string | null {
-  const id = scene ? (LEGACY[scene] ?? scene) : "horizon";
+/** The scene a student's look points at, with retired ones mapped. */
+export function sceneId(scene: string | undefined | null): string {
+  return scene ? (LEGACY[scene] ?? scene) : "horizon";
+}
+
+export function wallpaperUrl(scene: string | undefined, mode: "light" | "dark", thumb = false): string | null {
+  const id = sceneId(scene);
   if (!/^[a-z-]{1,24}$/.test(id)) return null;
-  if (THEMES.has(id)) return `${DOCKET_URL}/themes/${id}-${mode}.webp`;
+  if (THEMES.has(id)) return `${DOCKET_URL}/themes/${id}-${mode}${thumb ? "-thumb" : ""}.webp`;
   if (ATELIER.has(id)) return `${DOCKET_URL}/scenes/${id}-${mode}.svg`;
   return `${DOCKET_URL}/scenes/${id}-${mode}-bg.webp`;
 }
