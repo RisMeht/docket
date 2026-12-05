@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
+import * as Haptics from "expo-haptics";
 import { Segmented } from "../../../components/segmented";
+import { TabToolbar } from "../../../components/tab-toolbar";
 import { Empty } from "../../../components/empty";
 import { useInbox, htmlToPlain, type Thread, type Topic } from "../../../lib/inbox";
 import { shortStamp } from "../../../lib/dates";
@@ -32,15 +34,25 @@ export default function InboxScreen() {
         keyExtractor={(x) => x.id}
         refreshControl={<RefreshControl refreshing={inbox.loading && inbox.loadedAt > 0} onRefresh={() => load(true).catch(() => {})} />}
         ListHeaderComponent={
-          <Segmented
-            style={styles.segment}
-            values={["Messages", "Class updates"]}
-            selectedIndex={tab === "messages" ? 0 : 1}
-            onChange={(e) => setTab(e.nativeEvent.selectedSegmentIndex === 0 ? "messages" : "updates")}
-          />
+          <>
+            <TabToolbar />
+            <Segmented
+              style={styles.segment}
+              values={["Messages", "Class updates"]}
+              selectedIndex={tab === "messages" ? 0 : 1}
+              onChange={(e) => {
+                Haptics.selectionAsync();
+                setTab(e.nativeEvent.selectedSegmentIndex === 0 ? "messages" : "updates");
+              }}
+            />
+          </>
         }
         ListEmptyComponent={
-          inbox.loadedAt === 0 ? undefined : tab === "messages" ? (
+          inbox.loadedAt === 0 && inbox.loading ? (
+            <ActivityIndicator style={{ marginTop: 48 }} accessibilityLabel="Loading your inbox" />
+          ) : inbox.loadedAt === 0 ? (
+            <Empty symbol="tray" title="Couldn't load your inbox" body="Check your connection, then pull down to try again." />
+          ) : tab === "messages" ? (
             <Empty symbol="tray" title="No messages" body="Messages from your teachers in Canvas show up here." />
           ) : (
             <Empty symbol="megaphone.fill" title="No class updates" body="Announcements your teachers post show up here." />
@@ -50,7 +62,7 @@ export default function InboxScreen() {
           const first = index === 0;
           const last = index === items.length - 1;
           return (
-            <View style={[styles.cell, { backgroundColor: t.card }, first && styles.top, last && styles.bottom]}>
+            <View style={[styles.cell, { backgroundColor: t.card, borderColor: t.cardBorder }, first && styles.top, last && styles.bottom]}>
               {!first ? <View style={[styles.sep, { backgroundColor: t.separator }]} /> : null}
               {"subject" in item ? <ThreadRow th={item} /> : <TopicRow topic={item} />}
             </View>
@@ -117,9 +129,9 @@ function TopicRow({ topic }: { topic: Topic }) {
 
 const styles = StyleSheet.create({
   segment: { marginHorizontal: 16, marginTop: 4, marginBottom: 16, height: 34 },
-  cell: { marginHorizontal: 16, overflow: "hidden" },
-  top: { borderTopLeftRadius: 26, borderTopRightRadius: 26, borderCurve: "continuous" },
-  bottom: { borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderCurve: "continuous" },
+  cell: { marginHorizontal: 16, overflow: "hidden", borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth },
+  top: { borderTopLeftRadius: 26, borderTopRightRadius: 26, borderCurve: "continuous", borderTopWidth: StyleSheet.hairlineWidth },
+  bottom: { borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderCurve: "continuous", borderBottomWidth: StyleSheet.hairlineWidth },
   sep: { height: StyleSheet.hairlineWidth, marginLeft: 34 },
   row: { flexDirection: "row", gap: 10, paddingLeft: 12, paddingRight: 16, paddingVertical: 12 },
   unread: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },

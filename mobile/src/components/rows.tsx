@@ -15,12 +15,12 @@ function priorityMark(p: Assignment["priority"], t: Theme) {
 }
 
 /** What the second line says: the class, then when, then trouble. */
-function meta(a: Assignment, showDay: boolean) {
+function meta(a: Assignment, showDay: boolean, hideClass: boolean) {
   const when = !a.dueAt ? null : !showDay ? formatTime(a.dueAt) : dayDiff(a.dueAt) < 0 ? dayLabel(a.dueAt) : dueLabel(a.dueAt);
-  return [a.course?.name, when].filter(Boolean).join(" · ");
+  return [hideClass ? null : a.course?.name, when].filter(Boolean).join(" · ") || "No due date";
 }
 
-export const AssignmentRow = memo(function AssignmentRow({ a, showDay = false }: { a: Assignment; showDay?: boolean }) {
+export const AssignmentRow = memo(function AssignmentRow({ a, showDay = false, hideClass = false }: { a: Assignment; showDay?: boolean; hideClass?: boolean }) {
   const t = useTheme();
   const { setAssignmentDone } = useStore();
   const done = isDone(a);
@@ -50,7 +50,7 @@ export const AssignmentRow = memo(function AssignmentRow({ a, showDay = false }:
           <View style={[styles.dot, { backgroundColor: color }]} />
           <Text numberOfLines={1} style={[type.subhead, { color: t.secondary, flexShrink: 1 }]}>
             {late && !done ? <Text style={{ color: t.red, fontWeight: "600" }}>{a.status === "missing" ? "Missing · " : "Late · "}</Text> : null}
-            {meta(a, showDay)}
+            {meta(a, showDay, hideClass)}
           </Text>
         </View>
       </View>

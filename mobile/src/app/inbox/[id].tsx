@@ -16,7 +16,7 @@ export default function ThreadScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { threads, markRead, reply } = useInbox();
+  const { threads, markRead, reply, load, loading } = useInbox();
   const { me } = useStore();
   const th = threads.find((x) => x.id === id);
   const [draft, setDraft] = useState("");
@@ -27,7 +27,13 @@ export default function ThreadScreen() {
     if (id) markRead(id);
   }, [id, markRead]);
 
-  if (!th) return <Empty symbol="tray" title="Message not found" />;
+  // Opened straight from a link before the inbox loaded.
+  const missing = !th;
+  useEffect(() => {
+    if (missing) load().catch(() => {});
+  }, [missing, load]);
+
+  if (!th) return loading ? null : <Empty symbol="tray" title="Message not found" />;
 
   const send = async () => {
     const body = draft.trim();
