@@ -20,6 +20,7 @@ import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
+import { InvitePrompt } from "@/components/share/invite-prompt";
 import { CanvasHealthAlert } from "@/components/canvas-health-alert";
 import { daysUntil, useChristmas } from "@/lib/use-christmas";
 import { IntentLink as Link } from "@/components/ui/intent-link";
@@ -470,7 +471,7 @@ export default function TodayPage() {
         <div className="order-1 min-w-0">
         <WhatsNext />
         <div className="mt-4 flex flex-col gap-3 empty:hidden [&>*~*]:hidden">
-          <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
+          <CanvasHealthAlert /><InstallPrompt /><PushPrompt /><InvitePrompt />
         </div>
         <Tabs
           value={tab}
