@@ -67,6 +67,7 @@ export const RELEASES: Release[] = [
       "The dim behind pop-ups is lighter work for your phone, so opening and closing them is smoother.",
       "Rows of tabs and chips that keep going fade at the edge, so you can tell there's more to swipe to.",
       "Long titles in Up next wrap onto a second line, and row names on the More page always show in full.",
+      "After your first full week, a small card on Today lets you send a classmate your invite link in one tap. It only shares your link, never your classes, grades or week, and you both get gems when they join.",
     ],
   },
   {
