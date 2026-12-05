@@ -17,6 +17,7 @@ import type { Assignment, Task } from "../../../lib/types";
 const monthTitle = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 const dayTitle = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
 const narrow = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
+const monthDayFmt = new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric" });
 const WEEK = Array.from({ length: 7 }, (_, i) => narrow.format(new Date(2026, 10, 1 + i))); // Nov 1 2026 is a Sunday
 
 type Entry = { kind: "a"; a: Assignment; at: number } | { kind: "t"; k: Task; at: number } | { kind: "e"; e: CalEvent; at: number };
@@ -250,11 +251,12 @@ function Day({ date, entries, title }: { date: Date; entries: Entry[]; title?: s
   const allDay = entries.filter((x) => x.kind === "e" && x.e.allDay) as Extract<Entry, { kind: "e" }>[];
   const timed = entries.filter((x) => !(x.kind === "e" && x.e.allDay));
   const rel = dayDiff(date.toISOString());
+  const due = entries.filter((x) => x.kind !== "e").length;
   return (
     <View>
       <SectionHeader title={title ?? (rel === 0 ? "Today" : rel === 1 ? "Tomorrow" : dayTitle.format(date).split(",")[0])} />
       <T v="subhead" c="secondary" style={{ marginTop: -6, marginBottom: 10, marginHorizontal: 4 }}>
-        {dayTitle.format(date)}
+        {`${monthDayFmt.format(date)}${due ? ` · ${due} due` : ""}`}
       </T>
       {allDay.length ? (
         <View style={styles.allDay}>

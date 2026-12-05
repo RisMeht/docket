@@ -8,23 +8,23 @@ items done in this pass and checked on the simulator.
 - [FIXED] Default theme: app used Horizon, website Bloom.
 - [FIXED] Christmas mode (on by default Dec 1 to Jan 4): village background and red accent.
 - [BROKEN] Search field icon draws black in dark mode.
-- [BROKEN] Tabs: website phone tabs are Today, Calendar, Inbox, Classes, More. App has Assignments instead of More.
-- [BROKEN] Class names: website uses the friendly name ("Computer Vision"), app shows the full Canvas name in places.
-- [BROKEN] Wording differs from the website on many screens (headings, empty states, buttons).
-- [CHECK] Black text / black screens with a forced light or dark theme and custom accents.
+- [FIXED] Tabs: Today, Calendar, Inbox, Classes, More, like the website. The More tab is a port of /more.
+- [FIXED] Class names: friendly name where the website uses it (What's next, Inbox, Catch up, Plan); full name on Classes cards, like the website.
+- [FIXED on Today, Classes, Inbox, More, Catch up, Plan] Wording copied from the website. Other screens still to check.
+- [FIXED] Picked tabs and segments drew near-black in dark mode; new `selected` theme colour.
 
 ## Screens
 
 ### Today
-- PARTIAL Eyebrow date (no "· N days to Christmas"); greeting (no Merry Christmas / Happy New Year variants)
-- MISSING Stats: N due today, N missing, Xh of work
-- PARTIAL Catch up (web: one-at-a-time focus sheet; app: short list)
-- MISSING Plan tonight / Plan tomorrow and Today's plan panel (`/api/plan`)
-- WORKING What's next (Turn in, Done, another suggestion). MISSING its Ask and companion
-- PARTIAL Week / Next / All / Missing / Done tabs card (app has a different layout)
-- PARTIAL Missing grouped by class + "Your tasks · Past their date"; "You're done for the week"
-- PARTIAL Starred and "From your teachers" panels
-- MISSING Notifications bell panel (app bell opens Inbox)
+- FIXED Top bar (search, bell, account), Canvas sync failing banner with Try again and Fix
+- FIXED Eyebrow "· N days to Christmas", holiday greetings, streak flame
+- FIXED Stats: N due today, N missing, Xh of work (the website's workload maths)
+- FIXED Catch up: one at a time (Open it, Done / Turned in, Won't do, Skip), as a sheet
+- FIXED Plan tonight (pick, timeline, finish by, breaks, move to tomorrow) and Plan tomorrow (wrap up, plan); Today's plan panel; saved to `/api/plan`
+- FIXED What's next: website lib shared as-is, Focus, Turn it in / Open, another suggestion, why, Then. MISSING Ask and companion
+- FIXED Week / Next / All / Missing / Done card with day headers, Week of, No due date, Missing by class, "You're done for the week"
+- FIXED Starred and "From your teachers" panels; New task button
+- MISSING Notifications bell panel (bell opens Inbox)
 
 ### Assignment
 - WORKING Class, title, status pills, star, mark done, instructions, grade, plan fields
@@ -41,17 +41,17 @@ items done in this pass and checked on the simulator.
 - MISSING Per-step time and reorder, Duplicate
 
 ### Calendar
-- PARTIAL Views (web Day / Week / Month / List, phone default List)
+- FIXED Views: Day / Week / Month / List, List by default like the website
 - MISSING Filters, removed events, due panel, plan tray, planner tools, Google event creation
 - PARTIAL Event detail (mark done, colour); create wording
 
 ### Inbox
-- PARTIAL Folders (web: Unread, Announcements, Comments, Messages, Discussions, Updates, Starred)
-- MISSING Comments feed, Canvas updates feed, archive / delete / star, drafts, like / follow / edit post
+- FIXED One feed like the website: All, Unread, Announcements, Comments, Messages, Discussions; search; read state shared with the website
+- MISSING Starred and Sent folders, Updates digest, archive / delete / star, drafts, like / follow / edit post
 - WORKING Threads, reply, compose, announcements and discussions
 
 ### Classes and class page
-- WORKING Class cards. MISSING Past classes
+- FIXED Class cards like the website: cover art, code, term, to do, missing, % done or grade; Past classes
 - PARTIAL Tabs (web: Work, Updates, Materials, Discuss, Groups, Grades)
 - MISSING Updates, Discuss, Groups tabs; class search; offline; class label and colour editor; "Right now"
 - PARTIAL Grades tab (trend, what do I need, outcomes, AI estimate)
@@ -61,7 +61,7 @@ items done in this pass and checked on the simulator.
 - MISSING Outlook, goal, Past classes, AI outlook, What-if dialog
 
 ### More
-- MISSING More tab and its tiles (Missing, Starred, Notes, Grades)
+- FIXED More tab like the website: profile and Canvas status, Missing / Starred / Notes / Grades tiles, Rewards, Your work, School, Docket, Help groups
 - MISSING Recent activity, Office hours, Canvas Groups, What's new, Guides, Take the tour
 - PARTIAL My files (web: your Canvas files), Customize, Settings split, Insights metrics
 
