@@ -223,8 +223,8 @@ export function WhatsNext({ className }: { className?: string }) {
                   )}
                 </p>
                 {pick ? (
-                  <h3 className="t-title3 mt-0.5 truncate text-foreground">
-                    <button type="button" onClick={() => open(pick.item)} className="max-w-full truncate text-left hover:underline hover:decoration-foreground-subtle hover:underline-offset-4" title={pick.item.title}>
+                  <h3 className="t-title3 mt-0.5 truncate text-foreground max-sm:whitespace-normal">
+                    <button type="button" onClick={() => open(pick.item)} className="max-w-full truncate text-left max-sm:whitespace-normal hover:underline hover:decoration-foreground-subtle hover:underline-offset-4" title={pick.item.title}>
                       {pick.item.title}
                     </button>
                   </h3>

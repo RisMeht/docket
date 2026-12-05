@@ -46,13 +46,27 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
-    version: "3.6.3",
+    version: "3.6.4",
     date: "2026-12-05",
     title: "Your theme, right away",
     summary: "Docket now opens with the theme you picked, instead of showing Christmas Eve first.",
     items: [
       "Reloading Docket no longer flashes the Christmas Eve background before switching to your own theme. If you turned Christmas mode's background off, it stays off from the first moment.",
       "Your wallpaper shows the instant the page opens and is kept on your device, so it no longer downloads again every time.",
+    ],
+  },
+  {
+    version: "3.6.3",
+    date: "2026-12-05",
+    title: "Smoother sheets on phones",
+    summary: "Pop-ups on your phone follow your finger exactly and slide away smoothly when you swipe them down.",
+    items: [
+      "Dragging a pop-up now moves it with your finger right away, instead of trailing behind it.",
+      "Swiping a pop-up down sends it off at the speed you threw it, and letting go early springs it back into place.",
+      "Customize and other side panels can be swiped down to close on phones too.",
+      "The dim behind pop-ups is lighter work for your phone, so opening and closing them is smoother.",
+      "Rows of tabs and chips that keep going fade at the edge, so you can tell there's more to swipe to.",
+      "Long titles in Up next wrap onto a second line, and row names on the More page always show in full.",
     ],
   },
   {
