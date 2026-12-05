@@ -46,7 +46,7 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
-    version: "3.6.3",
+    version: "3.6.4",
     date: "2026-12-05",
     title: "Your theme, right away",
     summary: "Docket now opens with the theme you picked, instead of showing Christmas Eve first.",
