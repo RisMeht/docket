@@ -48,11 +48,16 @@ export const RELEASES: Release[] = [
   {
     version: "3.6.3",
     date: "2026-12-05",
-    title: "Bring a classmate",
-    summary: "After your first week, Today offers an easy way to send a classmate your invite link.",
+    title: "Smoother sheets on phones",
+    summary: "Pop-ups on your phone follow your finger exactly and slide away smoothly when you swipe them down.",
     items: [
-      "A small card on Today, after your first full week, lets you send your invite link in one tap: the share sheet on your phone, or copied and ready to paste on a computer. You both get gems when they join.",
-      "It only shares your link, never your classes, grades or week. Close it and it stays away for a while.",
+      "Dragging a pop-up now moves it with your finger right away, instead of trailing behind it.",
+      "Swiping a pop-up down sends it off at the speed you threw it, and letting go early springs it back into place.",
+      "Customize and other side panels can be swiped down to close on phones too.",
+      "The dim behind pop-ups is lighter work for your phone, so opening and closing them is smoother.",
+      "Rows of tabs and chips that keep going fade at the edge, so you can tell there's more to swipe to.",
+      "Long titles in Up next wrap onto a second line, and row names on the More page always show in full.",
+      "After your first full week, a small card on Today lets you send a classmate your invite link in one tap. It only shares your link, never your classes, grades or week, and you both get gems when they join.",
     ],
   },
   {
