@@ -2432,6 +2432,12 @@ html[data-native="ios"] :is(input, textarea, [contenteditable], .canvas-content)
 
 /* Switching: the new layer is invisible until its picture has decoded,
    then crossfades in over the old one; the picture settles a touch. */
+/* The picture the init script chose, painted before the app loads. */
+.scene-backdrop.scene-boot {
+  background: var(--scene-boot, none) var(--scene-boot-pos, center) / cover no-repeat;
+  transform: scale(1.02);
+  transform-origin: 50% 55%;
+}
 .scene-backdrop.scene-prep {
   opacity: 0;
   visibility: hidden;

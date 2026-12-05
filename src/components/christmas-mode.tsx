@@ -11,8 +11,10 @@ const BULBS = ["#ef4444", "#fbbf24", "#22c55e", "#3b82f6", "#ec4899"];
  * twinkle in CSS; reduced motion keeps them lit and still.
  */
 export function ChristmasMode() {
-  const { on, scene } = useChristmas();
+  const { on, scene, loaded, known } = useChristmas();
   useEffect(() => {
+    // Hydrating: leave what the init script set until there's an answer.
+    if (!known) return;
     const root = document.documentElement;
     if (on) root.setAttribute("data-xmas", "");
     else root.removeAttribute("data-xmas");
@@ -20,11 +22,16 @@ export function ChristmasMode() {
     // without touching the student's own saved background.
     if (scene) root.setAttribute("data-xmas-scene", "");
     else root.removeAttribute("data-xmas-scene");
-    try {
-      localStorage.setItem("docket-xmas-scene", scene ? "1" : "0");
-    } catch {}
+    // Remembered for the next load (the init script and useChristmas), but
+    // only once their real settings are in, never the loading guess.
+    if (loaded) {
+      try {
+        localStorage.setItem("docket-xmas", on ? "1" : "0");
+        localStorage.setItem("docket-xmas-scene", scene ? "1" : "0");
+      } catch {}
+    }
     return () => root.removeAttribute("data-xmas");
-  }, [on, scene]);
+  }, [on, scene, loaded, known]);
   if (!on) return null;
   return (
     <div className="xmas-garland" aria-hidden>
