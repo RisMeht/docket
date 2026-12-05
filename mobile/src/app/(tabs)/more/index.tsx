@@ -48,7 +48,7 @@ export default function More() {
   const starred = assignments.filter((a) => a.starred && !a.hidden && a.status !== "completed").length + tasks.filter((k) => k.starred && !k.completed).length;
   const hidden = assignments.filter((a) => a.hidden).length;
   const name = me?.name || me?.email || "Student";
-  const canvasLine = !canvas ? "Canvas not connected" : canvas.lastSyncStatus === "error" || canvas.lastSyncStatus === "failed" ? "Canvas needs a fix" : canvas.lastSyncedAt ? `Canvas · ${ago(canvas.lastSyncedAt)}` : "Canvas · syncing";
+  const canvasLine = !canvas ? "Canvas not connected" : canvas.lastSyncError || canvas.lastSyncStatus === "error" || canvas.lastSyncStatus === "failed" ? "Canvas needs a fix" : canvas.lastSyncedAt ? `Canvas · ${ago(canvas.lastSyncedAt)}` : "Canvas · syncing";
 
   return (
     <Backdrop>
