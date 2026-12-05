@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, type StyleProp, type TextStyle } from "react-native";
 import Animated, { Easing, interpolate, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
@@ -142,12 +142,14 @@ export function useSettledDone(doneIds: string[]): Set<string> {
   const key = doneIds.slice().sort().join("|");
   const [shown, setShown] = useState(() => new Set(doneIds));
   useEffect(() => {
-    const next = new Set(key ? key.split("|") : []);
-    setShown((s) => new Set([...s].filter((id) => next.has(id))));
-    const tm = setTimeout(() => setShown(next), CHECK_MS.total);
+    const tm = setTimeout(() => setShown(new Set(key ? key.split("|") : [])), CHECK_MS.total);
     return () => clearTimeout(tm);
   }, [key]);
-  return shown;
+  // Undone rows leave Completed at once; newly done ones wait for the timer.
+  return useMemo(() => {
+    const now = new Set(key ? key.split("|") : []);
+    return new Set([...shown].filter((id) => now.has(id)));
+  }, [shown, key]);
 }
 
 const BITS = Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * Math.PI * 2 + (i % 2 ? 0.2 : 0), d: 70 + (i % 3) * 22, s: 6 + (i % 4) * 2 }));

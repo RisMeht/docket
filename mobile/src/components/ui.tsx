@@ -365,7 +365,7 @@ export function Chip({ label, on, onPress, symbol, color }: { label: string; on?
       style={({ pressed }) => [styles.chip, { backgroundColor: on ? c : t.fill, opacity: pressed ? 0.75 : 1 }]}
     >
       {symbol ? <Icon name={symbol} size={13} weight="semibold" tintColor={on ? inkOn(c) : color ?? t.label} /> : null}
-      <Text style={[type.subhead, { color: on ? inkOn(c) : t.label, fontWeight: on ? "600" : "500" }]}>{label}</Text>
+      <Text numberOfLines={1} style={[type.subhead, { color: on ? inkOn(c) : t.label, fontWeight: on ? "600" : "500", maxWidth: 220 }]}>{label}</Text>
     </Pressable>
   );
 }

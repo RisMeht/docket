@@ -102,7 +102,7 @@ export function ItemSheet({ item, onClose, state, balance, level, day }: { item:
     action = <GlassButton title={item.referral ? `Invite ${item.referral} friends to get it` : item.pass ? "From the Docket Pass" : "Can't be bought"} disabled onPress={() => {}} />;
   } else {
     const short = !item.canes && balance < price;
-    action = <GlassButton prominent title={short ? `${price - balance} more gems needed` : item.canes ? `Buy for ${item.canes} canes` : `Buy for ${price} gems`} symbol={short ? "lock.fill" : "diamond.fill"} disabled={short} busy={busy} onPress={buy} />;
+    action = <GlassButton prominent={!short} title={short ? `${(price - balance).toLocaleString()} more gems needed` : item.canes ? `Buy for ${item.canes} canes` : `Buy for ${price} gems`} symbol={short ? "lock.fill" : "diamond.fill"} disabled={short} busy={busy} onPress={buy} />;
   }
 
   return (

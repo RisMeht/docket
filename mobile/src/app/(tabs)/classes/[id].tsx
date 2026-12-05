@@ -121,7 +121,7 @@ export default function ClassScreen() {
             ) : null}
           </View>
           <View style={styles.coverText}>
-            <Text style={[type.largeTitle, styles.coverTitle]} numberOfLines={3} accessibilityRole="header">{className(c)}</Text>
+            <Text style={[type.largeTitle, styles.coverTitle]} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">{className(c)}</Text>
             {c.name !== className(c) ? <Text style={[type.subhead, styles.coverSub]} numberOfLines={2}>{c.name}</Text> : null}
             <View style={styles.progress}>
               <View style={styles.track}>

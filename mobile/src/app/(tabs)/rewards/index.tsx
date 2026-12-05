@@ -8,7 +8,7 @@ import { Fluent } from "../../../components/item-art";
 import { useUnread } from "../../../components/header";
 import { GemCount } from "./shop";
 import { Icon } from "../../../components/icon";
-import { Bar, Card, EmptyScreen, GlassButton, ListCard, PressScale, SectionHeader, T } from "../../../components/ui";
+import { Bar, Card, EmptyScreen, GlassButton, ListCard, PressScale, T } from "../../../components/ui";
 import { CHEST, chestState, chestTier } from "@/lib/rewards/daily";
 import { itemById } from "@/lib/rewards/catalog";
 import { rewardsAct, useRewards } from "../../../lib/rewards";
@@ -154,45 +154,47 @@ export default function Rewards() {
           </PressScale>
         </View>
 
-        <SectionHeader title="Daily box" style={styles.section} />
-        <Card>
+        <Card style={styles.section}>
           <View style={styles.chest}>
-            <Animated.View style={[styles.chestIcon, { backgroundColor: soft(tier.color, 0.2), transform: [{ scale: pop }] }]}>
-              <Icon name={chest === "opened" ? "gift" : "gift.fill"} size={30} tintColor={chest === "locked" ? t.tertiary : tier.color} />
+            <Animated.View style={[styles.chestIcon, { opacity: chest === "ready" ? 1 : 0.55, transform: [{ scale: pop }] }]}>
+              <Fluent name={chest === "opened" ? "package" : "wrapped-gift"} size={60} />
             </Animated.View>
             <View style={{ flex: 1, gap: 3 }}>
               <T v="headline">{tier.name}</T>
               <T v="footnote" c="secondary">
                 {chest === "opened" ? "Opened. A new one comes tomorrow." : chest === "locked" ? "Finish one thing today to open it." : `${tier.min} to ${tier.max} gems, maybe a surprise.`}
               </T>
-              {progress.streak < 7 ? <T v="caption" c="tertiary">{progress.streak < 3 ? "Keep a 3-day streak for a better box." : "Keep a 7-day streak for the best box."}</T> : null}
+              {progress.streak < 7 ? <T v="footnote" c="secondary">{progress.streak < 3 ? "Keep a 3-day streak for a better box." : "Keep a 7-day streak for the best box."}</T> : null}
             </View>
           </View>
-          {chest === "ready" ? <GlassButton prominent title="Open it" symbol="sparkles" busy={busy} onPress={openChest} style={{ marginTop: 14 }} /> : null}
+          {chest === "ready" ? <GlassButton prominent title="Open it" symbol="gift.fill" busy={busy} onPress={openChest} style={{ marginTop: 14 }} /> : null}
         </Card>
 
-        <SectionHeader title="Streak" style={styles.section} />
-        <Card>
+        <Card style={styles.section}>
+          <T v="title2" accessibilityRole="header" style={{ marginBottom: 16 }}>Streak</T>
           <View style={styles.week}>
             {week.map((d, i) => (
               <View key={i} style={styles.weekDay}>
                 <View style={[styles.flame, { backgroundColor: d.on ? soft(FLAME, 0.18) : d.held ? t.platter : "transparent", borderColor: d.today ? t.accent : "transparent" }]}>
                   <Icon name={d.held && !d.on ? "snowflake" : "flame.fill"} size={16} tintColor={d.on ? FLAME : d.held ? "#5ac8fa" : t.tertiary} />
                 </View>
-                <T v="caption2" c={d.today ? "accent" : "tertiary"} style={{ fontWeight: "700" }}>{d.label}</T>
+                <T v="footnote" c={d.today ? "accent" : "secondary"} style={{ fontWeight: "700" }}>{d.label}</T>
               </View>
             ))}
           </View>
           <T v="footnote" c={progress.streakAtRisk ? "red" : "secondary"} style={{ marginTop: 12 }}>
-            {progress.streakAtRisk ? "Finish one thing today to keep your streak." : progress.streak ? `Longest streak: ${progress.longestStreak} days.` : "Finish something today to start a streak."}
+            {progress.streakAtRisk ? "Finish one thing today to keep your streak." : progress.streak ? `Longest streak: ${progress.longestStreak} ${progress.longestStreak === 1 ? "day" : "days"}.` : "Finish something today to start a streak."}
           </T>
-          {state.freezes ? <T v="caption" c="tertiary" style={{ marginTop: 4 }}>{`${state.freezes} streak freeze${state.freezes === 1 ? "" : "s"} saved for a missed day.`}</T> : null}
+          {state.freezes ? <T v="footnote" c="secondary" style={{ marginTop: 4 }}>{`${state.freezes} streak freeze${state.freezes === 1 ? "" : "s"} saved for a missed day.`}</T> : null}
         </Card>
 
         {progress.quests.length ? (
           <>
-            <SectionHeader title="Today's quests" style={styles.section} count={progress.quests.filter((q) => q.done).length} />
-            <ListCard inset={58}>
+            <ListCard inset={58} style={styles.section}>
+              <View style={styles.cardHead}>
+                <T v="title2" accessibilityRole="header">Today&apos;s quests</T>
+                <T v="headline" c="secondary" style={type.num}>{`${progress.quests.filter((q) => q.done).length}/${progress.quests.length}`}</T>
+              </View>
               {progress.quests.map((q) => (
                 <View key={q.id} style={styles.quest}>
                   <View style={[styles.questIcon, { backgroundColor: q.done ? t.greenSoft : t.platter }]}>
@@ -212,30 +214,35 @@ export default function Rewards() {
           </>
         ) : null}
 
-        <SectionHeader title="Badges" count={earned} style={styles.section} />
+        <Card style={styles.section}>
+        <View style={[styles.cardHead, { paddingHorizontal: 0, paddingTop: 0 }]}>
+          <T v="title2" accessibilityRole="header">Badges</T>
+          <T v="headline" c="secondary" style={type.num}>{`${earned}/${progress.badges.length}`}</T>
+        </View>
         <View style={styles.badges}>
           {progress.badges
             .slice()
             .sort((x, y) => Number(y.earned) - Number(x.earned) || y.value / y.goal - x.value / x.goal)
             .map((b) => (
-              <Card key={b.id} style={styles.badge} pad={12}>
+              <View key={b.id} style={[styles.badge, { backgroundColor: t.fill }]}>
                 <View style={styles.badgeInner} accessible accessibilityLabel={`${b.name}. ${b.earned ? "Earned." : `${Math.min(b.value, b.goal)} of ${b.goal}.`} ${b.desc}`}>
-                  <View style={[styles.badgeIcon, { backgroundColor: b.earned ? soft("#f5b301", 0.2) : t.platter }]}>
-                    <Icon name={b.earned ? "medal.fill" : "lock.fill"} size={18} tintColor={b.earned ? "#e0a100" : t.tertiary} />
+                  <View style={[styles.badgeIcon, !b.earned && { opacity: 0.35 }]}>
+                    <Fluent name={b.earned ? "sports-medal" : "locked"} size={40} />
                   </View>
                   <T v="footnote" numberOfLines={1} c={b.earned ? "label" : "secondary"} style={{ fontWeight: "700", textAlign: "center" }}>{b.name}</T>
                   {b.earned ? (
-                    <T v="caption" c="secondary" numberOfLines={2} style={{ textAlign: "center" }}>{b.desc}</T>
+                    <T v="footnote" c="secondary" numberOfLines={2} style={{ textAlign: "center" }}>{b.desc}</T>
                   ) : (
                     <View style={{ alignSelf: "stretch", gap: 4 }}>
                       <Bar value={Math.min(1, b.value / b.goal)} color={t.accent} height={4} />
-                      <T v="caption2" c="tertiary" style={{ textAlign: "center" }}>{`${Math.min(b.value, b.goal)} of ${b.goal}`}</T>
+                      <T v="footnote" c="secondary" style={{ textAlign: "center" }}>{`${Math.min(b.value, b.goal)} of ${b.goal}`}</T>
                     </View>
                   )}
                 </View>
-              </Card>
+              </View>
             ))}
         </View>
+        </Card>
       </ScrollView>
     </Backdrop>
   );
@@ -258,12 +265,12 @@ const styles = StyleSheet.create({
   hero: { flexDirection: "row", alignItems: "center", gap: 16 },
   heroStats: { flexDirection: "row", alignSelf: "stretch", marginTop: 16, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth },
   big: { flex: 1, alignItems: "center", gap: 2 },
-  row2: { flexDirection: "row", gap: 10, marginTop: 14 },
+  row2: { flexDirection: "row", gap: 12, marginTop: 16 },
   tile: { gap: 4, minHeight: 112 },
   tileIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   section: { marginTop: 24 },
   chest: { flexDirection: "row", alignItems: "center", gap: 14 },
-  chestIcon: { width: 60, height: 60, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  chestIcon: { width: 60, height: 60, alignItems: "center", justifyContent: "center" },
   week: { flexDirection: "row", justifyContent: "space-between" },
   weekDay: { alignItems: "center", gap: 5 },
   flame: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 1.5 },
@@ -271,7 +278,8 @@ const styles = StyleSheet.create({
   questIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   questTop: { flexDirection: "row", alignItems: "center", gap: 8 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  badge: { width: "31%", flexGrow: 1 },
+  badge: { width: "47%", flexGrow: 1, borderRadius: 18, padding: 12, borderCurve: "continuous" },
+  cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 },
   badgeInner: { alignItems: "center", gap: 6, minHeight: 112 },
-  badgeIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  badgeIcon: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
 });
