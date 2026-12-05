@@ -54,7 +54,7 @@ export default function Classes() {
   function Switch() {
     return (
       <View style={[styles.switch, { backgroundColor: t.fill }]}>
-        <View style={[styles.switchOn, { backgroundColor: t.solid }]}>
+        <View style={[styles.switchOn, { backgroundColor: t.selected }]}>
           <T v="subhead" style={{ fontWeight: "600" }}>
             Classes
           </T>

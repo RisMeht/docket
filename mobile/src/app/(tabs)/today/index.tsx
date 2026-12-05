@@ -199,7 +199,7 @@ export default function Today() {
         {/* Top bar: search, notifications, account (the website's top bar). */}
         <View style={styles.topBar}>
           <PressScale style={{ flex: 1 }} onPress={() => router.push({ pathname: "/lists", params: { view: "upcoming" } })} accessibilityRole="search" accessibilityLabel="Search or ask Docket">
-            <Glass kind="chrome" interactive r={999} style={styles.search}>
+            <Glass kind="chrome" r={999} style={styles.search}>
               <Icon name="magnifyingglass" size={16} tintColor={t.secondary} />
               <T v="body" c="secondary" numberOfLines={1}>
                 Search or ask
@@ -422,7 +422,7 @@ function Stat({ value, label, alert, onPress }: { value: number | string; label:
 function TabBtn({ on, label, count, alert, onPress }: { on: boolean; label: string; count?: number; alert?: boolean; onPress: () => void }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} style={[styles.tab, on && { backgroundColor: t.solid }]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+    <Pressable onPress={onPress} style={[styles.tab, on && { backgroundColor: t.selected }]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
       <T v="subhead" style={{ fontWeight: on ? "600" : "500" }} c={on ? "label" : "secondary"}>
         {label}
       </T>

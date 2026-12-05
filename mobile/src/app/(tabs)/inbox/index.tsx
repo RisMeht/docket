@@ -55,7 +55,7 @@ export default function InboxScreen() {
     const out: Item[] = [];
     for (const x of inbox.topics) {
       const recent = x.postedAt ? new Date(x.postedAt).getTime() > cutoff : false;
-      out.push({ kind: x.isAnnouncement ? "announcement" : "discussion", id: x.id, readKey: x.id, title: x.title, from: x.authorName, at: x.postedAt, preview: htmlToPlain(x.message ?? "").slice(0, 180), unread: recent && !read.has(x.id), course: x.course, go: () => router.push({ pathname: "/update/[id]", params: { id: x.id } }) });
+      out.push({ kind: x.isAnnouncement ? "announcement" : "discussion", id: x.id, readKey: x.id, title: x.title, from: x.authorName, at: x.postedAt, preview: htmlToPlain(x.message ?? "").replace(/\s+/g, " ").trim().slice(0, 180), unread: recent && !read.has(x.id), course: x.course, go: () => router.push({ pathname: "/update/[id]", params: { id: x.id } }) });
     }
     for (const th of inbox.threads) {
       if (th.workflowState === "archived") continue;
@@ -117,7 +117,7 @@ export default function InboxScreen() {
             </T>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.chips, { backgroundColor: t.fill }]}>
               {chips.map(([v, label]) => (
-                <Pressable key={v} onPress={() => setFilter(v)} style={[styles.chip, filter === v && { backgroundColor: t.solid }]} accessibilityRole="tab" accessibilityState={{ selected: filter === v }}>
+                <Pressable key={v} onPress={() => setFilter(v)} style={[styles.chip, filter === v && { backgroundColor: t.selected }]} accessibilityRole="tab" accessibilityState={{ selected: filter === v }}>
                   <T v="subhead" c={filter === v ? "label" : "secondary"} style={{ fontWeight: filter === v ? "600" : "500" }}>
                     {label}
                   </T>

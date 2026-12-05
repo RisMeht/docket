@@ -58,7 +58,7 @@ export default function Plan() {
       <View style={styles.modes}>
         <View style={[styles.segment, { backgroundColor: t.fill }]}>
           {(["tonight", "tomorrow"] as const).map((m) => (
-            <Pressable key={m} onPress={() => setMode(m)} style={[styles.segBtn, mode === m && { backgroundColor: t.solid }]} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
+            <Pressable key={m} onPress={() => setMode(m)} style={[styles.segBtn, mode === m && { backgroundColor: t.selected }]} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
               <T v="subhead" style={{ fontWeight: "600" }} c={mode === m ? "label" : "secondary"}>
                 {m === "tonight" ? "Tonight" : "Tomorrow"}
               </T>

@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 },
   tile: { width: "48.4%" },
   tileInner: { padding: 14, gap: 14, minHeight: 92 },
-  tileTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  tileTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 28 },
   badge: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, alignItems: "center", justifyContent: "center" },
   badgeText: { color: "#fff", fontSize: 13, fontWeight: "700" },
 });

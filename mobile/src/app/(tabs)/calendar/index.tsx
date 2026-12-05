@@ -20,8 +20,8 @@ const narrow = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
 const WEEK = Array.from({ length: 7 }, (_, i) => narrow.format(new Date(2026, 10, 1 + i))); // Nov 1 2026 is a Sunday
 
 type Entry = { kind: "a"; a: Assignment; at: number } | { kind: "t"; k: Task; at: number } | { kind: "e"; e: CalEvent; at: number };
-type Mode = "week" | "month" | "agenda";
-const MODES: Mode[] = ["week", "month", "agenda"];
+type Mode = "day" | "week" | "month" | "list";
+const MODES: Mode[] = ["day", "week", "month", "list"];
 
 function key(d: Date) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -42,7 +42,7 @@ export default function CalendarScreen() {
   const { assignments, tasks, refreshing, refresh } = useStore();
   const { events, reload } = useEvents();
   const [selected, setSelected] = useState(() => startOfDay(new Date()));
-  const [mode, setMode] = useState<Mode>("week");
+  const [mode, setMode] = useState<Mode>("list");
   const [linked, setLinked] = useState<string | undefined>(undefined);
   if (params.date !== linked) {
     setLinked(params.date);
@@ -101,7 +101,7 @@ export default function CalendarScreen() {
     setSelected((s) => {
       const d = new Date(s);
       if (mode === "month") d.setMonth(d.getMonth() + dir, 1);
-      else d.setDate(d.getDate() + 7 * dir);
+      else d.setDate(d.getDate() + (mode === "day" ? 1 : 7) * dir);
       return startOfDay(d);
     });
   };
@@ -152,9 +152,9 @@ export default function CalendarScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => Promise.all([refresh(), reload()]).then(() => {})} />}
       >
-        <Segmented values={["Week", "Month", "Agenda"]} selectedIndex={MODES.indexOf(mode)} onChange={(e) => pickMode(MODES[e.nativeEvent.selectedSegmentIndex])} appearance={t.dark ? "dark" : "light"} style={{ height: 34, marginBottom: 12 }} />
+        <Segmented values={["Day", "Week", "Month", "List"]} selectedIndex={MODES.indexOf(mode)} onChange={(e) => pickMode(MODES[e.nativeEvent.selectedSegmentIndex])} appearance={t.dark ? "dark" : "light"} style={{ height: 34, marginBottom: 12 }} />
 
-        {mode !== "agenda" ? (
+        {mode === "week" || mode === "month" ? (
           <Card pad={0}>
             <View {...swipe.panHandlers}>
               <View style={styles.monthBar}>
@@ -210,7 +210,21 @@ export default function CalendarScreen() {
           </Card>
         ) : null}
 
-        {mode === "agenda" ? (
+        {mode === "day" ? (
+          <View style={styles.monthBar}>
+            <Pressable onPress={() => move(-1)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Previous day" style={styles.arrow}>
+              <Icon name="chevron.left" size={16} weight="semibold" tintColor={t.accent} />
+            </Pressable>
+            <Pressable onPress={() => setSelected(today)} accessibilityRole="button" accessibilityLabel="Today">
+              <T v="subhead" style={{ fontWeight: "600" }}>Today</T>
+            </Pressable>
+            <Pressable onPress={() => move(1)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Next day" style={styles.arrow}>
+              <Icon name="chevron.right" size={16} weight="semibold" tintColor={t.accent} />
+            </Pressable>
+          </View>
+        ) : null}
+
+        {mode === "list" ? (
           agendaDays.length ? (
             agendaDays.map((d) => <Day key={key(d)} date={d} entries={sorted(d)} />)
           ) : (

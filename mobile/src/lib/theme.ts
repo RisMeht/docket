@@ -31,6 +31,8 @@ const light = {
   platter: "rgba(30,41,59,0.055)",
   /** Sheets, inputs and pop-ups on surfaces without glass. */
   solid: "#FFFFFF",
+  /** A picked segment or tab on a fill track. */
+  selected: "#FFFFFF",
   elevated: "#F7F8FB",
   fill: "rgba(120,120,128,0.13)",
   fillStrong: "rgba(120,120,128,0.22)",
@@ -66,6 +68,7 @@ const dark: typeof light = {
   cardBorder: "rgba(255,255,255,0.10)",
   platter: "rgba(255,255,255,0.065)",
   solid: "#1C1C1E",
+  selected: "rgba(255,255,255,0.2)",
   elevated: "#242428",
   fill: "rgba(118,118,128,0.24)",
   fillStrong: "rgba(118,118,128,0.36)",
