@@ -139,7 +139,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/scenes/")) {
+  if (url.pathname.startsWith("/scenes/") || url.pathname.startsWith("/themes/")) {
     event.respondWith(staleWhileRevalidate(req));
     return;
   }

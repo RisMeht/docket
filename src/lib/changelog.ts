@@ -46,6 +46,16 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.6.3",
+    date: "2026-12-05",
+    title: "Your theme, right away",
+    summary: "Docket now opens with the theme you picked, instead of showing Christmas Eve first.",
+    items: [
+      "Reloading Docket no longer flashes the Christmas Eve background before switching to your own theme. If you turned Christmas mode's background off, it stays off from the first moment.",
+      "Your wallpaper shows the instant the page opens and is kept on your device, so it no longer downloads again every time.",
+    ],
+  },
+  {
     version: "3.6.2",
     date: "2026-12-04",
     title: "Profiles you can message from",

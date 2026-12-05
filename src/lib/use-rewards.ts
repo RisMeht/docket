@@ -174,6 +174,8 @@ export function useRewards() {
     ready: !!state && !!progress,
     error,
     retry: mutate,
+    /** The server's answer has arrived (prefs below are real, not defaults). */
+    loaded: !!data,
     shared,
     state,
     progress,

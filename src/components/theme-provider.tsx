@@ -86,6 +86,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
  * head) so there's never a flash of the wrong theme/scene. */
 export const THEME_INIT_SCRIPT = `
 (function () {
+  var xmasScene = false;
   try {
     // Weaker machines (most school Chromebooks) get a lighter glass so
     // blur doesn't eat every frame. See [data-perf="lite"] in globals.css.
@@ -105,9 +106,13 @@ export const THEME_INIT_SCRIPT = `
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
     if (localStorage.getItem('docket-xmas-scene') === '1' && (md >= 1101 || md <= 104)) {
       document.documentElement.setAttribute('data-xmas-scene', '');
+      xmasScene = true;
       var xl = document.createElement('link'), dk = localStorage.getItem('${STORAGE_KEY}') === 'dark' || (localStorage.getItem('${APPEARANCE_KEY}') === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
       xl.rel = 'preload'; xl.as = 'image'; xl.href = '/themes/village-' + (dk ? 'dark' : 'light') + '.webp'; xl.setAttribute('fetchpriority', 'high');
       document.head.appendChild(xl);
+      // Painted by SceneBackground's placeholder before the app has loaded.
+      document.documentElement.style.setProperty('--scene-boot', 'url(' + xl.href + '), url(/themes/village-' + (dk ? 'dark' : 'light') + '-thumb.webp)');
+      document.documentElement.style.setProperty('--scene-boot-pos', '82% 50%');
     }
   } catch (e) {}
   try {
@@ -158,14 +163,18 @@ export const THEME_INIT_SCRIPT = `
     }
     document.documentElement.setAttribute('data-theme', t);
     document.documentElement.setAttribute('data-scene', s);
-    // Start downloading the background picture now, before the app loads.
-    if (s !== 'classic' && s !== 'custom' && location.pathname !== '/') {
+    // Start downloading the background picture now, before the app loads,
+    // and paint it from the first frame (SceneBackground's placeholder).
+    // Not when Christmas Eve covers it: that one is already on its way.
+    if (s !== 'classic' && s !== 'custom' && location.pathname !== '/' && !xmasScene) {
       var pre = document.createElement('link');
+      var collection = ${JSON.stringify([...THEME_IDS, "village"])}.includes(s);
       pre.rel = 'preload';
       pre.as = 'image';
-      pre.href = ${JSON.stringify([...THEME_IDS, "village"])}.includes(s) ? '/themes/' + s + '-' + t + '.webp' : '/scenes/' + s + '-' + t + (${JSON.stringify(ATELIER_SCENES)}.includes(s) ? '.svg' : '-bg.webp');
+      pre.href = collection ? '/themes/' + s + '-' + t + '.webp' : '/scenes/' + s + '-' + t + (${JSON.stringify(ATELIER_SCENES)}.includes(s) ? '.svg' : '-bg.webp');
       pre.setAttribute('fetchpriority', 'high');
       document.head.appendChild(pre);
+      document.documentElement.style.setProperty('--scene-boot', 'url(' + pre.href + ')' + (collection ? ', url(/themes/' + s + '-' + t + '-thumb.webp)' : ''));
     }
   } catch (e) {}
 })();
