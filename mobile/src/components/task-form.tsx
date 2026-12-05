@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Card, Chip, GlassButton, IconButton, T } from "./ui";
-import { Icon } from "./icon";
+import { Chip, GlassButton, IconButton, T } from "./ui";
+import { Icon, type IconName } from "./icon";
 import { CheckCircle } from "./check-circle";
 import { DateField } from "./date-field";
 import { openLink } from "./rich-text";
@@ -11,7 +11,7 @@ import { Segmented } from "./segmented";
 import { useStore } from "../lib/store";
 import { api } from "../lib/api";
 import { className } from "../lib/work";
-import { radius, type, useTheme } from "../lib/theme";
+import { inkOn, mix, type, useTheme } from "../lib/theme";
 import type { Repeat, Subtask, Task, TaskInput, TaskLink } from "../lib/types";
 
 /*
@@ -211,32 +211,46 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
       },
     ]);
 
-  const label = (s: string) => <T v="footnote" c="secondary" style={styles.label}>{s.toUpperCase()}</T>;
   const stepsDone = steps.filter((s) => s.done).length;
+  const sep = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.separator };
+  /** A row of the grouped details panel: a plain label, then its controls. */
+  const field = (name: string, symbol: IconName, body: React.ReactNode, first = false) => (
+    <View style={[styles.field, !first && sep]}>
+      <View style={styles.fieldHead}>
+        <Icon name={symbol} size={17} tintColor={t.secondary} />
+        <T v="body" style={{ fontWeight: "600" }}>{name}</T>
+      </View>
+      {body}
+    </View>
+  );
+  const addBg = title.trim() ? t.accent : mix(t.accent, t.solid, 0.55);
+  const pickDate = () => setDueAndSave(due ?? endOfDay(2));
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <View style={styles.bar}>
-        <IconButton symbol="xmark" label="Close" onPress={() => router.back()} size={40} />
+        <IconButton symbol="xmark" label="Close" onPress={() => router.back()} size={44} />
         <T v="headline" style={{ flex: 1, textAlign: "center" }}>
           {editing ? "Task" : "New task"}
         </T>
         {editing ? (
-          <IconButton symbol={starred ? "star.fill" : "star"} color={starred ? t.gold : undefined} label={starred ? "Unstar" : "Star"} onPress={() => { setStarred(!starred); save({ starred: !starred }); }} size={40} />
+          <IconButton symbol={starred ? "star.fill" : "star"} color={starred ? t.gold : undefined} label={starred ? "Unstar" : "Star"} onPress={() => { setStarred(!starred); save({ starred: !starred }); }} size={44} />
         ) : (
-          <GlassButton small prominent title="Add" busy={busy} disabled={!title.trim()} onPress={add} />
+          <IconButton symbol={starred ? "star.fill" : "star"} color={starred ? t.gold : undefined} label={starred ? "Unstar" : "Star"} onPress={() => setStarred(!starred)} size={44} />
         )}
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <ScrollView contentContainerStyle={[styles.content, !editing && { paddingBottom: 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <View style={styles.titleRow}>
           {editing ? (
-            <CheckCircle
-              done={task!.completed}
-              color={t.accent}
-              label={task!.completed ? "Mark not done" : "Mark done"}
-              onToggle={() => setTaskDone(task!.id, !task!.completed).catch((e: Error) => Alert.alert("Couldn't update", e.message))}
-              size={28}
-            />
+            <View style={{ paddingTop: 6 }}>
+              <CheckCircle
+                done={task!.completed}
+                color={t.accent}
+                label={task!.completed ? "Mark not done" : "Mark done"}
+                onToggle={() => setTaskDone(task!.id, !task!.completed).catch((e: Error) => Alert.alert("Couldn't update", e.message))}
+                size={28}
+              />
+            </View>
           ) : null}
           <TextInput
             value={title}
@@ -250,184 +264,178 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
             accessibilityLabel="Task name"
           />
         </View>
-        <TextInput
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="Notes"
-          placeholderTextColor={t.tertiary}
-          multiline
-          maxLength={10000}
-          style={[type.callout, styles.notes, { color: t.label, backgroundColor: t.fill }]}
-        />
 
-        {label("Status")}
-        <Segmented
-          values={["Not started", "In progress"]}
-          selectedIndex={status === "doing" ? 1 : 0}
-          onChange={(e) => {
-            const s = e.nativeEvent.selectedSegmentIndex === 1 ? "doing" : null;
-            setStatus(s);
-            save({ status: s });
-          }}
-          appearance={t.dark ? "dark" : "light"}
-          style={{ height: 34 }}
-        />
-
-        {label("Due")}
-        <Card pad={14}>
-          <View style={styles.chips}>
-            <Chip label="Today" on={!!due && sameDay(due, endOfDay(0))} onPress={() => setDueAndSave(endOfDay(0))} />
-            <Chip label="Tomorrow" on={!!due && sameDay(due, endOfDay(1))} onPress={() => setDueAndSave(endOfDay(1))} />
-            <Chip label="Next week" on={!!due && sameDay(due, endOfDay(7))} onPress={() => setDueAndSave(endOfDay(7))} />
-            <Chip label="No date" on={!due} onPress={() => setDueAndSave(null)} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.quick} contentContainerStyle={styles.hscroll}>
+          <Chip symbol="calendar" label="Today" on={!!due && sameDay(due, endOfDay(0))} onPress={() => setDueAndSave(endOfDay(0))} />
+          <Chip label="Tomorrow" on={!!due && sameDay(due, endOfDay(1))} onPress={() => setDueAndSave(endOfDay(1))} />
+          <Chip label="Next week" on={!!due && sameDay(due, endOfDay(7))} onPress={() => setDueAndSave(endOfDay(7))} />
+          <Chip label="Pick a date" on={!!due && ![0, 1, 7].some((n) => sameDay(due, endOfDay(n)))} onPress={pickDate} />
+          <Chip label="No date" on={!due} onPress={() => setDueAndSave(null)} />
+        </ScrollView>
+        {due ? (
+          <View style={[styles.inline, { backgroundColor: t.fill }]}>
+            <T v="body" c="secondary" style={{ flex: 1 }}>Due</T>
+            <DateField value={due} onChange={setDueAndSave} />
           </View>
-          {due ? (
-            <View style={styles.inline}>
-              <T v="subhead" c="secondary" style={{ flex: 1 }}>
-                Date and time
-              </T>
-              <DateField value={due} onChange={setDueAndSave} />
-            </View>
-          ) : null}
-        </Card>
-
-        {label("Class")}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hscroll}>
-          <Chip label="No class" on={!courseId} onPress={() => { setCourseId(null); save({ courseId: null }); }} />
+        ) : null}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.quick} contentContainerStyle={styles.hscroll}>
+          <Chip symbol="books.vertical" label="No class" on={!courseId} onPress={() => { setCourseId(null); save({ courseId: null }); }} />
           {active.map((c) => (
             <Chip key={c.id} label={className(c)} on={courseId === c.id} color={c.color} onPress={() => { setCourseId(c.id); save({ courseId: c.id }); }} />
           ))}
         </ScrollView>
 
-        {label("Priority")}
-        <View style={styles.chips}>
-          {(["high", "medium", "low"] as const).map((p) => (
-            <Chip key={p} symbol="flag.fill" label={p[0].toUpperCase() + p.slice(1)} on={priority === p} color={p === "high" ? t.red : p === "medium" ? t.orange : t.accent} onPress={() => { const v = priority === p ? null : p; setPriority(v); save({ priority: v }); }} />
+        <View style={[styles.group, { backgroundColor: t.fill }]}>
+          <TextInput
+            value={notes}
+            onChangeText={setNotes}
+            placeholder="Add notes"
+            placeholderTextColor={t.tertiary}
+            multiline
+            maxLength={10000}
+            style={[type.body, styles.notes, { color: t.label }]}
+            accessibilityLabel="Notes"
+          />
+          {field("Status", "circle.lefthalf.filled", (
+            <Segmented
+              values={["Not started", "In progress"]}
+              selectedIndex={status === "doing" ? 1 : 0}
+              onChange={(e) => {
+                const v = e.nativeEvent.selectedSegmentIndex === 1 ? "doing" : null;
+                setStatus(v);
+                save({ status: v });
+              }}
+              appearance={t.dark ? "dark" : "light"}
+              style={{ height: 36 }}
+            />
           ))}
-          {!editing ? <Chip symbol={starred ? "star.fill" : "star"} label="Star" on={starred} color={t.gold} onPress={() => setStarred(!starred)} /> : null}
-        </View>
-
-        {label("List")}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hscroll}>
-          <Chip label="No list" on={!listId} onPress={() => { setListId(null); save({ listId: null }); }} />
-          {lists.map((l) => (
-            <Chip key={l.id} label={l.name} on={listId === l.id} color={l.color} onPress={() => { setListId(l.id); save({ listId: l.id }); }} />
+          {field("Priority", "flag", (
+            <View style={styles.chips}>
+              {(["high", "medium", "low"] as const).map((p) => (
+                <Chip key={p} symbol="flag.fill" label={p[0].toUpperCase() + p.slice(1)} on={priority === p} color={p === "high" ? t.red : p === "medium" ? t.gold : t.accent} onPress={() => { const v = priority === p ? null : p; setPriority(v); save({ priority: v }); }} />
+              ))}
+            </View>
           ))}
-          <Chip symbol="plus" label="New list" onPress={newList} />
-        </ScrollView>
-
-        {due ? (
-          <>
-            {label("Repeat")}
+          {field("List", "list.bullet", (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hscroll}>
-              {REPEATS.map((r) => (
-                <Chip key={r.label} symbol={r.id ? "repeat" : undefined} label={r.label} on={repeat === r.id} onPress={() => { setRepeat(r.id); save({ repeat: r.id }); }} />
+              <Chip label="No list" on={!listId} onPress={() => { setListId(null); save({ listId: null }); }} />
+              {lists.map((l) => (
+                <Chip key={l.id} label={l.name} on={listId === l.id} color={l.color} onPress={() => { setListId(l.id); save({ listId: l.id }); }} />
+              ))}
+              <Chip symbol="plus" label="New list" onPress={newList} />
+            </ScrollView>
+          ))}
+          {due
+            ? field("Repeat", "repeat", (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hscroll}>
+                  {REPEATS.map((r) => (
+                    <Chip key={r.label} label={r.label} on={repeat === r.id} onPress={() => { setRepeat(r.id); save({ repeat: r.id }); }} />
+                  ))}
+                </ScrollView>
+              ))
+            : null}
+          {field("Time it takes", "clock", (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hscroll}>
+              <Chip label="No estimate" on={!estimate} onPress={() => { setEstimate(null); save({ estimateMinutes: null }); }} />
+              {ESTIMATES.map((m) => (
+                <Chip key={m} label={m < 60 ? `${m} min` : `${m / 60} hr`} on={estimate === m} onPress={() => { setEstimate(m); save({ estimateMinutes: m }); }} />
               ))}
             </ScrollView>
-          </>
-        ) : null}
-
-        {label("Time it takes")}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hscroll}>
-          <Chip label="No estimate" on={!estimate} onPress={() => { setEstimate(null); save({ estimateMinutes: null }); }} />
-          {ESTIMATES.map((m) => (
-            <Chip key={m} label={m < 60 ? `${m} min` : `${m / 60} hr`} on={estimate === m} onPress={() => { setEstimate(m); save({ estimateMinutes: m }); }} />
           ))}
-        </ScrollView>
-
-        {label("Reminder")}
-        <Card pad={14}>
-          <View style={styles.chips}>
-            {REMINDERS.filter((r) => r.before == null || due).map((r) => (
-              <Chip
-                key={r.id}
-                symbol={r.id === "none" ? undefined : "bell.fill"}
-                label={r.label}
-                on={reminderPreset === r.id}
-                onPress={() => {
-                  const v = reminderFor(r.id, due);
-                  setReminder(v);
-                  save({ reminderAt: v ? v.toISOString() : null });
-                }}
-              />
-            ))}
-            <Chip
-              label="Pick a time"
-              on={reminderPreset === "custom"}
-              onPress={() => {
-                const v = reminder ?? new Date(Date.now() + 3_600_000);
-                setReminder(v);
-                save({ reminderAt: v.toISOString() });
-              }}
-            />
-          </View>
-          {reminderPreset === "custom" && reminder ? (
-            <View style={styles.inline}>
-              <T v="subhead" c="secondary" style={{ flex: 1 }}>
-                Remind me
-              </T>
-              <DateField value={reminder} onChange={(d) => { setReminder(d); save({ reminderAt: d.toISOString() }); }} />
-            </View>
-          ) : null}
-        </Card>
+          {field("Reminder", "bell", (
+            <>
+              <View style={styles.chips}>
+                {REMINDERS.filter((r) => r.before == null || due).map((r) => (
+                  <Chip
+                    key={r.id}
+                    label={r.label}
+                    on={reminderPreset === r.id}
+                    onPress={() => {
+                      const v = reminderFor(r.id, due);
+                      setReminder(v);
+                      save({ reminderAt: v ? v.toISOString() : null });
+                    }}
+                  />
+                ))}
+                <Chip
+                  label="Pick a time"
+                  on={reminderPreset === "custom"}
+                  onPress={() => {
+                    const v = reminder ?? new Date(Date.now() + 3_600_000);
+                    setReminder(v);
+                    save({ reminderAt: v.toISOString() });
+                  }}
+                />
+              </View>
+              {reminderPreset === "custom" && reminder ? (
+                <View style={[styles.inline, { marginTop: 8, paddingHorizontal: 0 }]}>
+                  <T v="body" c="secondary" style={{ flex: 1 }}>Remind me</T>
+                  <DateField value={reminder} onChange={(d) => { setReminder(d); save({ reminderAt: d.toISOString() }); }} />
+                </View>
+              ) : null}
+            </>
+          ))}
+        </View>
 
         <View style={styles.sectionHead}>
-          <T v="footnote" c="secondary" style={styles.labelInline}>
-            {`STEPS${steps.length ? `  ${stepsDone}/${steps.length}` : ""}`}
-          </T>
+          <T v="title3" style={{ fontWeight: "700" }}>{steps.length ? `Steps  ${stepsDone}/${steps.length}` : "Steps"}</T>
           {editing ? (
             <Pressable onPress={suggestSteps} disabled={aiBusy} hitSlop={8} style={styles.ai} accessibilityRole="button">
-              {aiBusy ? <ActivityIndicator size="small" /> : <Icon name="sparkles" size={13} tintColor={t.accent} />}
-              <T v="footnote" c="accent" style={{ fontWeight: "600" }}>
-                {steps.length ? "Suggest more steps" : "Break it into steps"}
+              {aiBusy ? <ActivityIndicator size="small" /> : <Icon name="list.bullet.indent" size={15} tintColor={t.accent} />}
+              <T v="subhead" c="accent" style={{ fontWeight: "600" }}>
+                {steps.length ? "Suggest more" : "Break it into steps"}
               </T>
             </Pressable>
           ) : null}
         </View>
-        <Card pad={0}>
+        <View style={[styles.group, { backgroundColor: t.fill, paddingVertical: 0 }]}>
           {steps.map((s, i) => (
-            <View key={s.id} style={[styles.step, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.separator }]}>
+            <View key={s.id} style={[styles.step, i > 0 && sep]}>
               <CheckCircle done={s.done} color={t.accent} size={22} label={s.done ? `Mark ${s.title} not done` : `Mark ${s.title} done`} onToggle={() => commitSteps(steps.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)))} />
               <TextInput
                 value={s.title}
                 onChangeText={(v) => setSteps(steps.map((x) => (x.id === s.id ? { ...x, title: v } : x)))}
                 onEndEditing={() => commitSteps(steps)}
-                style={[type.callout, { flex: 1, color: s.done ? t.secondary : t.label, textDecorationLine: s.done ? "line-through" : "none" }]}
+                style={[type.body, { flex: 1, color: s.done ? t.secondary : t.label, textDecorationLine: s.done ? "line-through" : "none" }]}
                 placeholder="Step"
                 placeholderTextColor={t.tertiary}
               />
-              {s.minutes ? <T v="caption" c="secondary">{`${s.minutes}m`}</T> : null}
-              <Pressable hitSlop={10} onPress={() => commitSteps(steps.filter((x) => x.id !== s.id))} accessibilityLabel="Remove step" style={styles.remove}>
-                <Icon name="minus" size={14} weight="bold" tintColor={t.tertiary} />
+              {s.minutes ? <T v="footnote" c="secondary">{`${s.minutes}m`}</T> : null}
+              <Pressable hitSlop={6} onPress={() => commitSteps(steps.filter((x) => x.id !== s.id))} accessibilityLabel="Remove step" style={styles.remove}>
+                <Icon name="minus.circle" size={18} tintColor={t.tertiary} />
               </Pressable>
             </View>
           ))}
-          <View style={[styles.step, steps.length > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.separator }]}>
+          <View style={[styles.step, steps.length > 0 && sep]}>
             <View style={styles.plusDot}>
-              <Icon name="plus" size={14} weight="bold" tintColor={t.accent} />
+              <Icon name="plus" size={16} weight="bold" tintColor={t.accent} />
             </View>
-            <TextInput value={stepDraft} onChangeText={setStepDraft} onSubmitEditing={addStep} submitBehavior="submit" returnKeyType="done" placeholder="Add a step" placeholderTextColor={t.tertiary} style={[type.callout, { flex: 1, color: t.label }]} />
+            <TextInput value={stepDraft} onChangeText={setStepDraft} onSubmitEditing={addStep} submitBehavior="submit" returnKeyType="done" placeholder="Add a step" placeholderTextColor={t.tertiary} style={[type.body, { flex: 1, color: t.label }]} />
           </View>
-        </Card>
+        </View>
 
-        {label(`Links${links.length ? `  ${links.length}` : ""}`)}
-        <Card pad={0}>
+        <View style={styles.sectionHead}>
+          <T v="title3" style={{ fontWeight: "700" }}>{links.length ? `Links  ${links.length}` : "Links"}</T>
+        </View>
+        <View style={[styles.group, { backgroundColor: t.fill, paddingVertical: 0 }]}>
           {links.map((l, i) => (
-            <View key={l.id} style={[styles.step, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.separator }]}>
-              <Icon name="link" size={15} tintColor={t.accent} />
+            <View key={l.id} style={[styles.step, i > 0 && sep]}>
+              <View style={styles.plusDot}>
+                <Icon name="link" size={16} tintColor={t.accent} />
+              </View>
               <Pressable style={{ flex: 1 }} onPress={() => openLink(l.url)} accessibilityRole="link">
-                <Text numberOfLines={1} style={[type.callout, { color: t.accent, fontWeight: "500" }]}>
+                <Text numberOfLines={1} style={[type.body, { color: t.accent, fontWeight: "500" }]}>
                   {l.title || l.url.replace(/^https?:\/\/(www\.)?/, "")}
                 </Text>
               </Pressable>
-              <Pressable hitSlop={10} onPress={() => { const next = links.filter((x) => x.id !== l.id); setLinks(next); save({ links: next }); }} accessibilityLabel="Remove link" style={styles.remove}>
-                <Icon name="minus" size={14} weight="bold" tintColor={t.tertiary} />
+              <Pressable hitSlop={6} onPress={() => { const next = links.filter((x) => x.id !== l.id); setLinks(next); save({ links: next }); }} accessibilityLabel="Remove link" style={styles.remove}>
+                <Icon name="minus.circle" size={18} tintColor={t.tertiary} />
               </Pressable>
             </View>
           ))}
-          <View style={[styles.step, links.length > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.separator }]}>
+          <View style={[styles.step, links.length > 0 && sep]}>
             <View style={styles.plusDot}>
-              <Icon name="plus" size={14} weight="bold" tintColor={t.accent} />
+              <Icon name="plus" size={16} weight="bold" tintColor={t.accent} />
             </View>
             <TextInput
               value={linkDraft}
@@ -439,14 +447,14 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
               autoCorrect={false}
               keyboardType="url"
               returnKeyType="done"
-              style={[type.callout, { flex: 1, color: t.label }]}
+              style={[type.body, { flex: 1, color: t.label }]}
             />
           </View>
-        </Card>
+        </View>
 
         {editing ? (
           <>
-            {task!.focusMinutes ? <T v="footnote" c="secondary" style={{ marginTop: 14, marginHorizontal: 4 }}>{`You've focused on this for ${task!.focusMinutes} minutes.`}</T> : null}
+            {task!.focusMinutes ? <T v="subhead" c="secondary" style={{ marginTop: 16, marginHorizontal: 4 }}>{`You've focused on this for ${task!.focusMinutes} minutes.`}</T> : null}
             <View style={styles.footer}>
               <GlassButton symbol="timer" title="Focus" onPress={() => router.push({ pathname: "/more/focus", params: { taskId: task!.id } } as never)} style={{ flex: 1 }} />
               <GlassButton symbol="trash" title="Delete" destructive onPress={remove} style={{ flex: 1 }} />
@@ -454,6 +462,20 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
           </>
         ) : null}
       </ScrollView>
+      {!editing ? (
+        <View style={styles.addWrap}>
+          <Pressable
+            onPress={add}
+            disabled={!title.trim() || busy}
+            accessibilityRole="button"
+            accessibilityLabel="Add task"
+            accessibilityState={{ disabled: !title.trim() || busy }}
+            style={({ pressed }) => [styles.addBtn, { backgroundColor: addBg, opacity: pressed ? 0.85 : 1 }]}
+          >
+            {busy ? <ActivityIndicator color={inkOn(t.accent)} /> : <Text style={[type.headline, { color: inkOn(addBg) }]}>Add task</Text>}
+          </Pressable>
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -463,20 +485,24 @@ function sameDay(a: Date, b: Date) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 8 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
   content: { paddingHorizontal: 16, paddingBottom: 60 },
-  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 4, marginTop: 6 },
-  title: { flex: 1, fontSize: 24, fontWeight: "700", letterSpacing: -0.4, paddingVertical: 8 },
-  notes: { minHeight: 80, borderRadius: radius.md, borderCurve: "continuous", padding: 12, marginTop: 8, textAlignVertical: "top" },
-  label: { fontWeight: "700", marginTop: 22, marginBottom: 8, marginHorizontal: 4 },
-  labelInline: { fontWeight: "700" },
-  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 22, marginBottom: 8, marginHorizontal: 4 },
-  ai: { flexDirection: "row", alignItems: "center", gap: 5 },
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 4, marginTop: 8 },
+  title: { flex: 1, fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: 0.2, paddingVertical: 8 },
+  quick: { marginHorizontal: -16, marginTop: 16 },
+  hscroll: { gap: 8, paddingHorizontal: 16 },
+  inline: { flexDirection: "row", alignItems: "center", marginTop: 8, borderRadius: 16, paddingHorizontal: 16, minHeight: 52, borderCurve: "continuous" },
+  group: { marginTop: 24, borderRadius: 24, borderCurve: "continuous", paddingVertical: 4, overflow: "hidden" },
+  notes: { minHeight: 88, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, textAlignVertical: "top" },
+  field: { paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
+  fieldHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 24, marginHorizontal: 4, marginBottom: -12 },
+  ai: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  hscroll: { gap: 8, paddingRight: 16 },
-  inline: { flexDirection: "row", alignItems: "center", marginTop: 12 },
-  step: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, minHeight: 50 },
-  plusDot: { width: 44, alignItems: "center" },
-  remove: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  footer: { flexDirection: "row", gap: 10, marginTop: 22 },
+  step: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, minHeight: 52 },
+  plusDot: { width: 32, alignItems: "center" },
+  remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  footer: { flexDirection: "row", gap: 12, marginTop: 24 },
+  addWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 },
+  addBtn: { height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", borderCurve: "continuous" },
 });
