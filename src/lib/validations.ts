@@ -6,6 +6,8 @@ export const signupSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").max(200),
   timezone: z.string().min(1).max(100).default("America/New_York"),
   ref: z.string().trim().max(200).optional(),
+  // Clickwrap: the form can't be sent without ticking the agreement box.
+  acceptTerms: z.literal(true, { message: "Agree to the Terms and Privacy Policy to make an account" }),
 });
 
 export const loginSchema = z.object({

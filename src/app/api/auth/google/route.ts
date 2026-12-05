@@ -5,6 +5,7 @@ import { buildGoogleAuthUrl, isGoogleOAuthConfigured } from "@/lib/google-oauth"
 
 import { GOOGLE_SIGNIN_STATE_COOKIE as STATE_COOKIE } from "@/lib/google-state";
 import { isChallenge } from "@/lib/app-handoff";
+import { TERMS_COOKIE, TERMS_VERSION } from "@/lib/legal";
 
 export async function GET(request: NextRequest) {
   if (!isGoogleOAuthConfigured()) {
@@ -31,6 +32,12 @@ export async function GET(request: NextRequest) {
     path: "/",
     maxAge: 600,
   });
+
+  // From the sign-up page, where the agreement box was ticked: a new
+  // account made by this sign-in starts with the Terms accepted.
+  if (request.nextUrl.searchParams.get("terms") === TERMS_VERSION) {
+    store.set(TERMS_COOKIE, TERMS_VERSION, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 600 });
+  }
 
   return NextResponse.redirect(authUrl);
 }

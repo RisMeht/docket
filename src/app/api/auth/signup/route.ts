@@ -9,6 +9,7 @@ import { siteFlags } from "@/lib/admin-tables";
 import { clientIp, hitAll, tooMany } from "@/lib/rate-limit";
 import { claimReferral } from "@/lib/referral";
 import { parseInviteCode } from "@/lib/invite-code";
+import { withAcceptance } from "@/lib/legal";
 
 export async function POST(request: NextRequest) {
   try {
@@ -34,6 +35,7 @@ export async function POST(request: NextRequest) {
         timezone: body.timezone,
         emailVerificationToken,
         emailVerificationSentAt: new Date(),
+        workspaceEmoji: withAcceptance(null, "signup"),
       },
     });
 
