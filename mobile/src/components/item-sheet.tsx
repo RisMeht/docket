@@ -3,13 +3,12 @@ import { Alert, Modal, ScrollView, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { RARITY, SLOT_KIND, availability, dealOfDay, setById, type ShopItem } from "@/lib/rewards/catalog";
 import { upgradeAvatar } from "@/lib/rewards/avatar";
-import { Cosmetic } from "./cosmetic";
+import { Fluent, ItemArt, fillsTile, rarityColor } from "./item-art";
 import { GlassButton, IconButton, Pill, T } from "./ui";
-import { Icon } from "./icon";
 import { rewardsAct, type RewardsState } from "../lib/rewards";
 import { useStore } from "../lib/store";
 import { playSound } from "../lib/sound";
-import { useTheme } from "../lib/theme";
+import { soft, useTheme } from "../lib/theme";
 
 export const GEM = "#3fa8f5";
 
@@ -115,8 +114,8 @@ export function ItemSheet({ item, onClose, state, balance, level, day }: { item:
           <IconButton symbol="xmark" label="Close" onPress={onClose} size={40} />
         </View>
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={[styles.stage, { backgroundColor: t.platter }]}>
-            <Cosmetic item={item} size={168} r={36} name={me?.name?.split(" ")[0]} />
+          <View style={[styles.stage, { backgroundColor: soft(rarityColor(item), t.dark ? 0.24 : 0.12) }, fillsTile(item) && item.kind !== "avatar" && styles.stageFill]}>
+            <ItemArt item={item} size={item.kind === "avatar" ? 240 : fillsTile(item) ? 320 : 220} dark={t.dark} wearer={{ name: me?.name ?? "", avatar: (state?.prefs as { avatar?: never } | undefined)?.avatar ?? null }} />
           </View>
           <View style={styles.pills}>
             {rarity ? <Pill label={rarity.label} color={rarity.color} /> : null}
@@ -130,8 +129,8 @@ export function ItemSheet({ item, onClose, state, balance, level, day }: { item:
           {set ? <T v="footnote" c="tertiary" style={{ textAlign: "center", marginTop: 8 }}>{`Part of the ${set.name} set`}</T> : null}
           {!owned && !earnable && !item.canes ? (
             <View style={styles.price}>
-              <Icon name="diamond.fill" size={18} tintColor={GEM} />
-              <T v="title2" style={{ fontWeight: "800" }}>{String(price)}</T>
+              <Fluent name="gem-stone" size={26} />
+              <T v="title2" style={{ fontWeight: "800" }}>{price.toLocaleString()}</T>
               {deal ? <T v="callout" c="tertiary" style={{ textDecorationLine: "line-through" }}>{String(item.price)}</T> : null}
             </View>
           ) : null}
@@ -149,7 +148,8 @@ export function ItemSheet({ item, onClose, state, balance, level, day }: { item:
 const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 16 },
   content: { paddingHorizontal: 20, paddingBottom: 50 },
-  stage: { alignSelf: "stretch", alignItems: "center", justifyContent: "center", paddingVertical: 28, borderRadius: 28, borderCurve: "continuous", marginTop: 8 },
+  stage: { alignSelf: "stretch", alignItems: "center", justifyContent: "center", paddingVertical: 20, minHeight: 260, borderRadius: 24, borderCurve: "continuous", marginTop: 8, overflow: "hidden" },
+  stageFill: { paddingVertical: 0, height: 300 },
   pills: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 16 },
   price: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 14 },
 });

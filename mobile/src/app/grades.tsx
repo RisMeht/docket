@@ -42,7 +42,7 @@ export default function Grades() {
                   <Text style={[type.title3, type.rounded, { color: t.label, fontWeight: "800" }]}>{avg != null ? `${Math.round(avg)}%` : "–"}</Text>
                 </Ring>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <T v="caption2" c="secondary" style={{ fontWeight: "700", letterSpacing: 0.5 }}>AVERAGE</T>
+                  <T v="caption2" c="secondary" style={{ fontWeight: "700" }}>Average</T>
                   <T v="headline">{avg == null ? "No grades posted yet" : avg >= 90 ? "Looking great" : avg >= 80 ? "Doing well" : avg >= 70 ? "Steady" : "Room to grow"}</T>
                   <T v="footnote" c="secondary">{`Across ${scored.length} of ${classes.length} classes with grades`}</T>
                 </View>

@@ -429,7 +429,7 @@ function TabBtn({ on, label, count, alert, onPress }: { on: boolean; label: stri
       {count ? (
         alert ? (
           <View style={[styles.countPill, { backgroundColor: `${t.red}1F` }]}>
-            <Text style={{ color: t.red, fontSize: 11, fontWeight: "700" }}>{count}</Text>
+            <Text style={{ color: t.red, fontSize: 13, fontWeight: "700" }}>{count}</Text>
           </View>
         ) : (
           <T v="caption" c="tertiary" style={{ fontWeight: "500", fontVariant: ["tabular-nums"] }}>
@@ -557,15 +557,15 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", alignItems: "center", gap: 8 },
   search: { height: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
   round: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  badge: { position: "absolute", top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
-  badgeText: { color: "#fff", fontSize: 10, fontWeight: "700" },
+  badge: { position: "absolute", top: 0, right: 0, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
+  badgeText: { color: "#fff", fontSize: 13, fontWeight: "700" },
   alert: { flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: "transparent" },
   alertIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   alertBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   fix: { height: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   fixText: { color: "#fff", fontSize: 15, fontWeight: "600" },
   hero: { padding: 18, gap: 6 },
-  eyebrow: { fontWeight: "700", letterSpacing: 0.6, lineHeight: 17 },
+  eyebrow: { fontWeight: "700", lineHeight: 17 },
   greeting: { fontWeight: "700", letterSpacing: -0.6, fontSize: 30, lineHeight: 36 },
   stats: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4, marginLeft: -8, marginTop: 2 },
   stat: { flexDirection: "row", alignItems: "baseline", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },

@@ -190,6 +190,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: "700", letterSpacing: -0.4, paddingVertical: 8 },
   line: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, minHeight: 52 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth },
-  label: { fontWeight: "700", letterSpacing: 0.5, marginTop: 22, marginBottom: 8, marginHorizontal: 4 },
+  label: { fontWeight: "700", marginTop: 22, marginBottom: 8, marginHorizontal: 4 },
   colors: { flexDirection: "row", flexWrap: "wrap", gap: 8, borderRadius: radius.md },
 });

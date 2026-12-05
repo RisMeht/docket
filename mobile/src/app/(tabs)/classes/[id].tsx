@@ -339,7 +339,7 @@ function Grades({ graded, model, current }: { graded: Assignment[]; model: { wei
             <Text style={[type.subhead, type.rounded, { color: t.label, fontWeight: "700" }]}>{projected != null ? `${Math.round(projected * 10) / 10}%` : "–"}</Text>
           </Ring>
           <View style={{ flex: 1, gap: 2 }}>
-            <T v="caption2" c="secondary" style={{ fontWeight: "700", letterSpacing: 0.5 }}>
+            <T v="caption2" c="secondary" style={{ fontWeight: "700" }}>
               {changed ? "WITH YOUR WHAT-IF SCORES" : "CURRENT GRADE"}
             </T>
             <T v="footnote" c="secondary">

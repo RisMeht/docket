@@ -164,7 +164,7 @@ export function SectionHeader({ title, action, onAction, style, count }: { title
   return (
     <View style={[styles.sectionHeader, style]}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, flex: 1 }}>
-        <T v="title3" style={{ fontWeight: "700" }} accessibilityRole="header">
+        <T v="title2" accessibilityRole="header">
           {title}
         </T>
         {count != null ? <T v="subhead" c="secondary" style={type.num}>{count}</T> : null}
@@ -426,7 +426,7 @@ export function Stat({ value, label, color }: { value: string; label: string; co
 
 const styles = StyleSheet.create({
   groupRow: { flexDirection: "row", alignItems: "center" },
-  sectionHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, paddingTop: 26, paddingBottom: 10 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, paddingTop: 24, paddingBottom: 8 },
   pill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, alignSelf: "flex-start" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 52, paddingVertical: 10 },
   button: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },

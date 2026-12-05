@@ -46,7 +46,7 @@ export default function Invite() {
                 </View>
                 <T v="title2" style={{ textAlign: "center" }}>{`Get ${r.gems * (r.multiplier || 1)} gems for each friend`}</T>
                 <T v="subhead" c="secondary" style={{ textAlign: "center" }}>When a classmate joins with your link and keeps using Docket, you both earn gems.</T>
-                <T v="caption" c="tertiary" style={{ marginTop: 10, fontWeight: "700", letterSpacing: 0.6 }}>YOUR CODE</T>
+                <T v="caption" c="tertiary" style={{ marginTop: 10, fontWeight: "700" }}>Your code</T>
                 <T v="largeTitle" style={{ letterSpacing: 4, fontWeight: "800" }} selectable>{r.code}</T>
               </View>
               <View style={styles.buttons}>

@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { Backdrop } from "../../../components/wallpaper";
 import { EmptyScreen, EmptyState, Glass, PressScale, SectionHeader, T } from "../../../components/ui";
-import { Cosmetic } from "../../../components/cosmetic";
+import { ItemArt } from "../../../components/item-art";
 import { ItemSheet, canWear, isWorn } from "../../../components/item-sheet";
 import { Icon } from "../../../components/icon";
 import { SHOP, collectionScore, type ShopItem } from "@/lib/rewards/catalog";
@@ -53,9 +53,9 @@ export default function Locker() {
                   return (
                     <PressScale key={i.id} onPress={() => setOpen(i)} style={styles.cell} accessibilityRole="button" accessibilityLabel={`${i.name}${worn ? ", wearing" : ""}`}>
                       <Glass r={20} interactive style={[styles.tile, worn && { borderColor: t.accent, borderWidth: 2 }]}>
-                        <Cosmetic item={i} size={72} r={16} name={me?.name?.split(" ")[0]} />
+                        <View style={styles.art}><ItemArt item={i} size={72} dark={t.dark} wearer={{ name: me?.name ?? "", avatar: (state.prefs as { avatar?: never }).avatar ?? null }} /></View>
                         <T v="caption" numberOfLines={1} style={{ fontWeight: "700", marginTop: 6 }}>{i.name}</T>
-                        <T v="caption2" c={worn ? "accent" : "tertiary"} style={{ fontWeight: "700" }}>{worn ? "WEARING" : canWear(i) ? "Tap to wear" : "Owned"}</T>
+                        <T v="caption2" c={worn ? "accent" : "tertiary"} style={{ fontWeight: "700" }}>{worn ? "Wearing" : canWear(i) ? "Tap to wear" : "Owned"}</T>
                       </Glass>
                     </PressScale>
                   );
@@ -71,6 +71,7 @@ export default function Locker() {
 }
 
 const styles = StyleSheet.create({
+  art: { width: 72, height: 72, borderRadius: 16, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: 16, paddingBottom: 60 },
   summary: { flexDirection: "row", alignItems: "center", gap: 6, marginHorizontal: 4 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },

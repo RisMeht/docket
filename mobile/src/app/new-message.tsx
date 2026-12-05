@@ -151,7 +151,7 @@ export default function NewMessage() {
 const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 8 },
   content: { paddingHorizontal: 16, paddingBottom: 60 },
-  label: { fontWeight: "700", letterSpacing: 0.5, marginTop: 18, marginBottom: 8, marginHorizontal: 4 },
+  label: { fontWeight: "700", marginTop: 18, marginBottom: 8, marginHorizontal: 4 },
   line: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, minHeight: 46 },
   person: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, minHeight: 48 },
   check: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },

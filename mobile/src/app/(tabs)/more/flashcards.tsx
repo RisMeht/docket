@@ -124,11 +124,11 @@ function Study({ deck, onClose }: { deck: Deck; onClose: (decks?: Deck[]) => voi
           <>
             <Pressable onPress={flip} style={styles.cardWrap} accessibilityRole="button" accessibilityLabel={flipped ? `Answer: ${card.back}` : `Question: ${card.front}. Tap to flip`}>
               <Animated.View style={[styles.face, { backgroundColor: t.card, borderColor: t.cardBorder, transform: [{ perspective: 900 }, { rotateY: front }] }]}>
-                <T v="caption2" c="tertiary" style={styles.faceLabel}>QUESTION</T>
+                <T v="caption2" c="tertiary" style={styles.faceLabel}>Question</T>
                 <T v="title2" style={{ textAlign: "center" }}>{card.front}</T>
               </Animated.View>
               <Animated.View style={[styles.face, styles.backFace, { backgroundColor: t.accentSoft, borderColor: t.cardBorder, transform: [{ perspective: 900 }, { rotateY: back }] }]}>
-                <T v="caption2" c="tertiary" style={styles.faceLabel}>ANSWER</T>
+                <T v="caption2" c="tertiary" style={styles.faceLabel}>Answer</T>
                 <T v="title3" style={{ textAlign: "center" }}>{card.back}</T>
               </Animated.View>
             </Pressable>
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   cardWrap: { flex: 1, maxHeight: 420, marginTop: 20 },
   face: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 28, borderCurve: "continuous", borderWidth: StyleSheet.hairlineWidth, padding: 26, alignItems: "center", justifyContent: "center", backfaceVisibility: "hidden" },
   backFace: {},
-  faceLabel: { position: "absolute", top: 18, fontWeight: "800", letterSpacing: 0.8 },
+  faceLabel: { position: "absolute", top: 18, fontWeight: "800" },
   marks: { flexDirection: "row", gap: 10, marginTop: 20 },
   title: { fontSize: 24, fontWeight: "800" },
   cardHead: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },

@@ -222,10 +222,10 @@ export const type = {
   callout: { fontSize: 16, fontWeight: "400" as const, letterSpacing: -0.31 },
   subhead: { fontSize: 15, fontWeight: "400" as const, letterSpacing: -0.23 },
   footnote: { fontSize: 13, fontWeight: "400" as const, letterSpacing: -0.08 },
-  caption: { fontSize: 12, fontWeight: "400" as const, letterSpacing: 0 },
-  caption2: { fontSize: 11, fontWeight: "500" as const, letterSpacing: 0.06 },
-  /** Small caps-style section labels. */
-  eyebrow: { fontSize: 12, fontWeight: "700" as const, letterSpacing: 0.6, textTransform: "uppercase" as const },
+  caption: { fontSize: 13, fontWeight: "400" as const, letterSpacing: -0.08 },
+  caption2: { fontSize: 13, fontWeight: "500" as const, letterSpacing: -0.08 },
+  /** Small group labels: sentence case, never under 13pt (design system). */
+  eyebrow: { fontSize: 13, fontWeight: "600" as const, letterSpacing: -0.08 },
   /** SF Rounded, for big friendly numbers (streaks, gems, counts). */
   rounded: { fontFamily: "ui-rounded", fontVariant: ["tabular-nums" as const] },
   num: { fontVariant: ["tabular-nums" as const] },

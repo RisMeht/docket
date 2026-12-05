@@ -187,7 +187,7 @@ export default function AssignmentScreen() {
                 <Text style={[type.subhead, { color: t.label, fontWeight: "700" }, type.num]}>{ratio != null ? `${Math.round(ratio * 100)}%` : (a.grade ?? "")}</Text>
               </Ring>
               <View style={{ flex: 1, gap: 2 }}>
-                <T v="caption2" c="secondary" style={{ fontWeight: "700", letterSpacing: 0.5 }}>
+                <T v="caption2" c="secondary" style={{ fontWeight: "700" }}>
                   YOUR GRADE
                 </T>
                 <T v="title2" style={type.num}>
@@ -380,7 +380,7 @@ function Fact({ label, value, tone }: { label: string; value: string; tone?: str
   const t = useTheme();
   return (
     <View style={styles.fact} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={[type.caption2, { color: t.secondary, fontWeight: "700", letterSpacing: 0.5 }]}>{label.toUpperCase()}</Text>
+      <Text style={[type.caption2, { color: t.secondary, fontWeight: "700" }]}>{label}</Text>
       <Text numberOfLines={2} style={[type.subhead, { color: tone ?? t.label, fontWeight: "600" }]}>
         {value}
       </Text>

@@ -1,19 +1,22 @@
 import { useMemo, useState } from "react";
-import { Alert, Animated, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Animated, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Stack, router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Backdrop } from "../../../components/wallpaper";
-import { Icon, type IconName } from "../../../components/icon";
-import { Bar, Card, EmptyScreen, EmptyState, GlassButton, ListCard, PressScale, Ring, SectionHeader, T } from "../../../components/ui";
+import { Avatar } from "../../../components/avatar";
+import { Fluent } from "../../../components/item-art";
+import { useUnread } from "../../../components/header";
+import { GemCount } from "./shop";
+import { Icon } from "../../../components/icon";
+import { Bar, Card, EmptyScreen, GlassButton, ListCard, PressScale, SectionHeader, T } from "../../../components/ui";
 import { CHEST, chestState, chestTier } from "@/lib/rewards/daily";
 import { itemById } from "@/lib/rewards/catalog";
 import { rewardsAct, useRewards } from "../../../lib/rewards";
 import { useStore } from "../../../lib/store";
 import { playSound } from "../../../lib/sound";
-import { radius, soft, type, useTheme } from "../../../lib/theme";
+import { soft, type, useTheme } from "../../../lib/theme";
 
 const narrow = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
-const GEM = "#3fa8f5";
 const FLAME = "#ff7a1a";
 
 /**
@@ -23,6 +26,7 @@ const FLAME = "#ff7a1a";
  */
 export default function Rewards() {
   const t = useTheme();
+  const unread = useUnread();
   const { refreshing, refresh } = useStore();
   const { progress, balance, enabled, failed, reload, state } = useRewards();
   const [busy, setBusy] = useState(false);
@@ -90,6 +94,14 @@ export default function Rewards() {
   return (
     <Backdrop>
       <Stack.Screen options={{ title: "Rewards" }} />
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.View>
+          <GemCount balance={balance} />
+        </Stack.Toolbar.View>
+        <Stack.Toolbar.Button icon="tray" accessibilityLabel={unread ? `Inbox, ${unread} unread` : "Inbox"} onPress={() => router.push("/inbox")}>
+          {unread ? <Stack.Toolbar.Badge>{String(unread)}</Stack.Toolbar.Badge> : null}
+        </Stack.Toolbar.Button>
+      </Stack.Toolbar>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
@@ -101,49 +113,43 @@ export default function Rewards() {
           </Card>
         ) : null}
 
-        <Card pad={0}>
-          <View style={[styles.wash, { backgroundColor: soft(t.accent, t.dark ? 0.22 : 0.12) }]} />
+        <Card>
           <View style={styles.hero}>
-            <Ring value={progress.levelProgress} size={116} stroke={11} color={t.accent}>
-              <T v="caption2" c="secondary" style={{ fontWeight: "700", letterSpacing: 0.5 }}>LEVEL</T>
-              <Text style={[styles.level, type.rounded, { color: t.label }]}>{progress.level}</Text>
-            </Ring>
-            <T v="title2" style={{ marginTop: 12 }}>{progress.levelTitle}</T>
-            <T v="subhead" c="secondary" style={type.num}>{`${progress.earned.toLocaleString()} XP  ·  ${Math.max(0, progress.levelTo - progress.earned).toLocaleString()} to level ${progress.level + 1}`}</T>
-            <View style={styles.heroStats}>
-              <Big symbol="flame.fill" color={FLAME} value={String(progress.streak)} label="day streak" />
-              <Big symbol="diamond.fill" color={GEM} value={balance.toLocaleString()} label="gems" />
-              <Big symbol="bolt.fill" color={t.gold} value={String(progress.todayXp)} label="XP today" />
+            <Avatar look={(state.prefs as { avatar?: never }).avatar ?? null} size={112} frame="bust" style={{ borderRadius: 24 }} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <T v="title1" style={type.num}>{`Level ${progress.level}`}</T>
+              <T v="subhead" c="secondary" numberOfLines={2}>{progress.levelTitle}</T>
+              <View style={{ marginTop: 8 }}><Bar value={progress.levelProgress} color={t.accent} /></View>
+              <T v="footnote" c="secondary" style={type.num}>{`${Math.max(0, progress.levelTo - progress.earned).toLocaleString()} XP to level ${progress.level + 1}`}</T>
             </View>
+          </View>
+          <View style={[styles.heroStats, { borderTopColor: t.separator }]}>
+            <Big art="fire" value={String(progress.streak)} label="day streak" />
+            <Big art="gem-stone" value={balance.toLocaleString()} label="gems" />
+            <Big art="high-voltage" value={String(progress.todayXp)} label="XP today" />
           </View>
         </Card>
 
         <View style={styles.row2}>
           <PressScale style={{ flex: 1 }} onPress={() => router.push("/rewards/shop")} accessibilityRole="button" accessibilityLabel="Shop">
             <Card style={styles.tile}>
-              <View style={[styles.tileIcon, { backgroundColor: "#af52de" }]}>
-                <Icon name="bag.fill" size={18} tintColor="#fff" />
-              </View>
+              <Fluent name="package" size={44} />
               <T v="headline">Shop</T>
-              <T v="caption" c="secondary">Spend gems</T>
+              <T v="footnote" c="secondary">Spend gems</T>
             </Card>
           </PressScale>
           <PressScale style={{ flex: 1 }} onPress={() => router.push("/rewards/style")} accessibilityRole="button" accessibilityLabel="Locker">
             <Card style={styles.tile}>
-              <View style={[styles.tileIcon, { backgroundColor: "#ff9500" }]}>
-                <Icon name="tshirt.fill" size={18} tintColor="#fff" />
-              </View>
+              <Fluent name="running-shoe" size={44} />
               <T v="headline">Locker</T>
-              <T v="caption" c="secondary">{`${state.unlocked.length} owned`}</T>
+              <T v="footnote" c="secondary">{`${state.unlocked.length} owned`}</T>
             </Card>
           </PressScale>
           <PressScale style={{ flex: 1 }} onPress={() => router.push("/rewards/league")} accessibilityRole="button" accessibilityLabel="League">
             <Card style={styles.tile}>
-              <View style={[styles.tileIcon, { backgroundColor: "#34c759" }]}>
-                <Icon name="trophy.fill" size={18} tintColor="#fff" />
-              </View>
+              <Fluent name="trophy" size={44} />
               <T v="headline">League</T>
-              <T v="caption" c="secondary">This week</T>
+              <T v="footnote" c="secondary">This week</T>
             </Card>
           </PressScale>
         </View>
@@ -235,11 +241,11 @@ export default function Rewards() {
   );
 }
 
-function Big({ symbol, color, value, label }: { symbol: IconName; color: string; value: string; label: string }) {
+function Big({ art, value, label }: { art: string; value: string; label: string }) {
   return (
     <View style={styles.big} accessible accessibilityLabel={`${value} ${label}`}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-        <Icon name={symbol} size={16} tintColor={color} />
+        <Fluent name={art} size={22} />
         <T v="title3" style={[type.rounded, { fontWeight: "700" }]}>{value}</T>
       </View>
       <T v="caption" c="secondary">{label}</T>
@@ -249,10 +255,8 @@ function Big({ symbol, color, value, label }: { symbol: IconName; color: string;
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 60 },
-  wash: { position: "absolute", top: 0, left: 0, right: 0, height: 150, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderCurve: "continuous" },
-  hero: { alignItems: "center", paddingVertical: 24, paddingHorizontal: 16, gap: 2 },
-  level: { fontSize: 40, fontWeight: "800", letterSpacing: -0.5, marginTop: -2 },
-  heroStats: { flexDirection: "row", alignSelf: "stretch", marginTop: 20 },
+  hero: { flexDirection: "row", alignItems: "center", gap: 16 },
+  heroStats: { flexDirection: "row", alignSelf: "stretch", marginTop: 16, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth },
   big: { flex: 1, alignItems: "center", gap: 2 },
   row2: { flexDirection: "row", gap: 10, marginTop: 14 },
   tile: { gap: 4, minHeight: 112 },
