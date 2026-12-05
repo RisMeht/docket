@@ -1,5 +1,13 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+
+## Phone app redesign (Dec 5, 2026)
+- **Branch:** `claude/project-thread-in6dgu`, last app commit `c0e9bf9`. Not merged or deployed.
+- **Done:** tabs Today/Calendar/Classes/Rewards/More, with Inbox as a badged top-bar button. Shop and Rewards use the website's real art and let you try pieces on your avatar. New task puts the title first. Class page has an art header and progress bar. Shared check-off animation and day-done celebration. The Mac's rival version is installed as "Docket"; it's on the Mac, unpushed, at `12d4225`.
+- **Left:** Rishaan picks a version. Then redesign the other screens, run on Android, add What's New.
+- **Design decisions:** 34/22/17pt type, nothing under 13pt, no all-caps. 8pt rhythm, 24pt corners, 44pt targets. Glass behind all text, no glass on glass, one accent, no tinted icon squares, respect Reduce Motion.
+- **Inspo:** the journal app gives calm dark spacing, a centered greeting and a week strip. The meditation app gives full-bleed art, elegant headlines and glass buttons. The projects app gives huge titles, textured gradient cards and round checks.
+
 ## START HERE (updated Nov 24, 2026)
 **Read this section first. It is current; older sections below are history.**
 
