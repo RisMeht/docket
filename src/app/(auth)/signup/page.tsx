@@ -11,6 +11,8 @@ import { GoogleButton } from "@/components/auth/google-button";
 import { OrDivider } from "@/components/auth/or-divider";
 import { InviteBanner } from "@/components/auth/invite-banner";
 import { savedInviteCode } from "@/lib/invite-code";
+import { AgreeRow } from "@/components/legal/agree-row";
+import { TERMS_VERSION } from "@/lib/legal";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -20,6 +22,15 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  // Counts tries to continue without the box ticked, to nudge it each time.
+  const [attention, setAttention] = useState(0);
+  function needAgreement() {
+    if (agreed) return true;
+    setAttention((n) => n + 1);
+    document.getElementById("signup-agree")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    return false;
+  }
   // From the Docket Chrome extension (or a school link): ?school=<Canvas
   // address> picks the school, so onboarding skips straight to connecting.
   useEffect(() => { track("signup_started"); }, []);
@@ -33,13 +44,14 @@ export default function SignupPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!needAgreement()) return;
     setError(null);
     setLoading(true);
     try {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, timezone: DETECTED_TIMEZONE, ref: savedInviteCode() ?? undefined }),
+        body: JSON.stringify({ name, email, password, timezone: DETECTED_TIMEZONE, ref: savedInviteCode() ?? undefined, acceptTerms: true }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't create your account");
@@ -60,7 +72,7 @@ export default function SignupPage() {
       <p className="mt-2.5 text-[16px] leading-relaxed text-foreground-muted">Free for students. You&apos;ll be looking at your week in about a minute.</p>
 
       <div className="mt-8 flex flex-col gap-2.5">
-        <GoogleButton />
+        <GoogleButton guard={needAgreement} terms={TERMS_VERSION} />
       </div>
 
       <div className="mt-5">
@@ -87,8 +99,9 @@ export default function SignupPage() {
             <span className="text-[12px] text-foreground-muted">{password ? ["Too short", "Okay", "Good", "Strong"][strength] : "At least 8 characters"}</span>
           </div>
         </div>
+        <AgreeRow id="signup-agree" checked={agreed} onChange={(v) => { setAgreed(v); if (v) setAttention(0); }} attention={attention || undefined} />
         {error && <p className="text-[13px] text-danger">{error}</p>}
-        <Button type="submit" size="lg" disabled={loading} className="mt-2 h-12 text-[15px]">
+        <Button type="submit" size="lg" disabled={loading} className="h-12 text-[15px]">
           {loading ? "Creating account…" : "Create account"}
         </Button>
       </form>
@@ -98,11 +111,6 @@ export default function SignupPage() {
         <Link href="/login" className="text-accent hover:text-accent-hover">
           Log in
         </Link>
-      </p>
-      <p className="mt-3 text-center text-[12px] text-foreground-subtle">
-        By signing up you confirm you&apos;re 13 or older and agree to the{" "}
-        <Link href="/terms" className="underline hover:text-foreground">Terms</Link> and{" "}
-        <Link href="/privacy" className="underline hover:text-foreground">Privacy policy</Link>.
       </p>
     </div>
   );

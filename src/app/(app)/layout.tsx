@@ -38,6 +38,8 @@ import { PRIVATE_PREVIEW, canSeePreview } from "@/lib/preview";
 import { isAdminEmail } from "@/lib/admin";
 import { headers } from "next/headers";
 import { needsSetup } from "@/lib/setup-state";
+import { TermsGate } from "@/components/legal/terms-gate";
+import { isReturning, needsTermsAcceptance } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
 
@@ -96,7 +98,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <EdgeSwipeBack />
       </div>
       <AgentLauncher />
-      <DeferredOverlays />
+      {/* Until the current Terms are accepted, their window is the only
+          pop-up: launch tours and announcements wait behind it. */}
+      {needsTermsAcceptance(user.workspaceEmoji) ? <TermsGate returning={isReturning(user.createdAt)} /> : <DeferredOverlays />}
       <FocusRoom />
       <XpWatcher />
       <DocketViewer />
