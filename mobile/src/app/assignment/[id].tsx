@@ -11,6 +11,7 @@ import { api } from "../../lib/api";
 import { dueLabel } from "../../lib/dates";
 import { parseInstructions } from "../../lib/html";
 import { canTurnIn } from "../../lib/submit";
+import { SubmissionFeedback } from "../../components/submission-feedback";
 import { type, useTheme } from "../../lib/theme";
 
 const stamp = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -46,7 +47,8 @@ export default function AssignmentSheet() {
   const submitted = a.submissionStatus === "submitted" || a.submissionStatus === "graded" || a.submissionStatus === "pending_review";
   const late = (a.status === "missing" || a.status === "overdue") && !done;
   const turnIn = canTurnIn(a.submissionTypes);
-  const facts = [a.pointsPossible != null ? `${a.pointsPossible} pts` : null, a.grade ? `Graded ${a.grade}` : null].filter(Boolean).join(" · ");
+  const graded = a.score != null || !!a.grade;
+  const facts = graded ? null : a.pointsPossible != null ? `${a.pointsPossible} points` : null;
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -62,6 +64,17 @@ export default function AssignmentSheet() {
         {late ? (a.status === "missing" ? " · Missing" : " · Late") : ""}
       </Text>
       {facts ? <Text style={[type.callout, { color: t.secondary, marginTop: 2 }]}>{facts}</Text> : null}
+      {graded ? (
+        <View style={[styles.grade, { backgroundColor: t.accentSoft }]}>
+          <Text style={[styles.gradeValue, { color: t.accent }]}>
+            {a.score != null ? `${Math.round(a.score * 100) / 100}` : a.grade}
+            {a.score != null && a.pointsPossible ? <Text style={[type.title3, { color: t.accent, fontWeight: "600" }]}> / {a.pointsPossible}</Text> : null}
+          </Text>
+          <Text style={[type.subhead, { color: t.accent, fontWeight: "600" }]}>
+            {a.score != null && a.pointsPossible ? `${Math.round((a.score / a.pointsPossible) * 100)}%` : "Graded"}
+          </Text>
+        </View>
+      ) : null}
       {submitted && a.submittedAt ? (
         <Text style={[type.callout, { color: t.green, marginTop: 2, fontWeight: "600" }]}>Turned in {stamp.format(new Date(a.submittedAt))}</Text>
       ) : null}
@@ -116,6 +129,8 @@ export default function AssignmentSheet() {
         </View>
       )}
 
+      {submitted || graded ? <SubmissionFeedback assignmentId={a.id} /> : null}
+
       <View style={{ marginHorizontal: -16 }}>
         <Section title={doc.links.length ? "Links and files" : undefined}>
           {doc.links.map((l) => (
@@ -139,4 +154,6 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   actions: { flexDirection: "row", gap: 10, marginTop: 20 },
   li: { flexDirection: "row", gap: 10, paddingLeft: 4 },
+  grade: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 14, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 18, borderCurve: "continuous" },
+  gradeValue: { fontSize: 28, fontWeight: "700", fontVariant: ["tabular-nums"] },
 });
