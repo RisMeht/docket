@@ -52,6 +52,23 @@ type GlassProps = {
 
 export function Glass({ children, style, r = radius.xl, kind = "panel", interactive, tint, pointerEvents }: GlassProps) {
   const t = useTheme();
+  if (LIQUID && !interactive) {
+    // Glass as a background layer, not a container: a GlassView that holds
+    // its children keeps its first height when they change under Fabric.
+    const shape = { borderRadius: r, borderCurve: "continuous" as const };
+    return (
+      <View pointerEvents={pointerEvents} style={[shape, style]}>
+        <GlassView
+          glassEffectStyle={kind === "chrome" && !tint ? "clear" : "regular"}
+          colorScheme={t.mode}
+          tintColor={tint ?? (kind === "panel" ? t.glassTint : undefined)}
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, shape]}
+        />
+        {children}
+      </View>
+    );
+  }
   if (LIQUID) {
     return (
       <GlassView
