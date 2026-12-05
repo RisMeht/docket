@@ -1,3 +1,17 @@
+# Handoff: native SwiftUI app (2026-12-05)
+
+**Branch:** `ios-native` (local, not pushed). **Project:** `ios/Docket Native/`. Design rules: `docs/DESIGN_BRIEF.md`. `mobile/` untouched.
+
+**Done:** API client (docketplanner.me), email + Google sign-in, session token in Keychain, themes + wallpaper, shared check-off with undo and celebration, tabs, toolbar (Search, Inbox with badge, Ask, New task), Today, Catch up, New task sheet. Release build installed on iPhone 13 (launch blocked: phone was locked).
+
+**Not verified:** real sign-in and real data (screenshots use `-demo` sample data, Debug only), check-off/undo/celebration by touch, saving a new task, scroll frame rate (iPhone 13 is 60Hz).
+
+**Left:** Calendar, Classes, Rewards are placeholders; More is account + sign out. Inbox is read-only; Search is local; Ask is a placeholder. No assignment/task detail screen. Today lacks Plan tonight/tomorrow, streak/rewards progress, Focus timer, date/class grouping toggle.
+
+**Build:** `xcodebuild -project "ios/Docket Native/Docket Native.xcodeproj" -scheme "Docket Native" -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build` (launch args `-demo`, `-demo -newTask`).
+
+---
+
 # Handoff: phone app redesign (Mac version)
 
 **Branch:** local `claude/project-thread-in6dgu`, not pushed. Intended remote: `claude/app-redesign-mac`. The remote in6dgu holds a separate cloud version (c0e9bf9).
