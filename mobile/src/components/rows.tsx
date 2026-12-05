@@ -2,7 +2,7 @@ import { memo } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { CheckCircle } from "./check-circle";
+import { CheckCircle, StrikeText } from "./check-circle";
 import { Icon } from "./icon";
 import { Pill } from "./ui";
 import { useStore, isDone } from "../lib/store";
@@ -62,9 +62,9 @@ export const AssignmentRow = memo(function AssignmentRow({ a, showDay = false, h
       <CheckCircle done={done} color={color} label={done ? `Mark ${a.name} not done` : `Mark ${a.name} done`} onToggle={() => setAssignmentDone(a.id, !done).catch(fail)} />
       <View style={styles.text}>
         <View style={styles.titleLine}>
-          <Text numberOfLines={2} style={[type.body, styles.title, { color: done ? t.secondary : t.label }, done && styles.struck]}>
+          <StrikeText done={done} numberOfLines={2} style={[type.body, styles.title, { color: t.label }]}>
             {a.name}
-          </Text>
+          </StrikeText>
           {a.starred ? <Icon name="star.fill" size={13} tintColor={t.gold} /> : null}
           {flag ? <Icon name="flag.fill" size={12} tintColor={flag} /> : null}
         </View>
@@ -130,9 +130,9 @@ export const TaskRow = memo(function TaskRow({ task, showDay = false }: { task: 
       <CheckCircle done={task.completed} color={color} label={task.completed ? `Mark ${task.title} not done` : `Mark ${task.title} done`} onToggle={() => setTaskDone(task.id, !task.completed).catch(fail)} />
       <View style={styles.text}>
         <View style={styles.titleLine}>
-          <Text numberOfLines={2} style={[type.body, styles.title, { color: task.completed ? t.secondary : t.label }, task.completed && styles.struck]}>
+          <StrikeText done={task.completed} numberOfLines={2} style={[type.body, styles.title, { color: t.label }]}>
             {task.title}
-          </Text>
+          </StrikeText>
           {task.starred ? <Icon name="star.fill" size={13} tintColor={t.gold} /> : null}
           {flag ? <Icon name="flag.fill" size={12} tintColor={flag} /> : null}
         </View>
@@ -167,7 +167,6 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 3 },
   titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: { flexShrink: 1, fontWeight: "500" },
-  struck: { textDecorationLine: "line-through" },
   metaLine: { flexDirection: "row", alignItems: "center", gap: 5 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
 });
