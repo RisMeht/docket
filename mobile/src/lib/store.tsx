@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from "react-native";
 import Storage from "expo-sqlite/kv-store";
 import { api, ApiError } from "./api";
+import { signInWithGoogle } from "./google";
 import type { Assignment, Course, Me, Task } from "./types";
 
 interface Snapshot {
@@ -19,6 +20,8 @@ interface Store extends Snapshot {
   error: string | null;
   refresh: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
+  /** false when the student closed the Google sheet. */
+  signInGoogle: () => Promise<boolean>;
   signOut: () => Promise<void>;
   setAssignmentDone: (id: string, done: boolean) => Promise<void>;
   setTaskDone: (id: string, done: boolean) => Promise<void>;
@@ -117,6 +120,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [load],
   );
 
+  const signInGoogle = useCallback(async () => {
+    const done = await signInWithGoogle();
+    if (!done) return false;
+    await load();
+    return true;
+  }, [load]);
+
   const signOut = useCallback(async () => {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {});
     save(empty);
@@ -173,8 +183,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const replaceAssignment = useCallback((a: Partial<Assignment> & { id: string }) => patchAssignment(a.id, a), [patchAssignment]);
 
   const value = useMemo<Store>(
-    () => ({ ...snap, signedIn, refreshing, error, refresh, signIn, signOut, setAssignmentDone, setTaskDone, addTask, replaceAssignment }),
-    [snap, signedIn, refreshing, error, refresh, signIn, signOut, setAssignmentDone, setTaskDone, addTask, replaceAssignment],
+    () => ({ ...snap, signedIn, refreshing, error, refresh, signIn, signInGoogle, signOut, setAssignmentDone, setTaskDone, addTask, replaceAssignment }),
+    [snap, signedIn, refreshing, error, refresh, signIn, signInGoogle, signOut, setAssignmentDone, setTaskDone, addTask, replaceAssignment],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

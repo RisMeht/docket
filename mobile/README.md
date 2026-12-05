@@ -10,7 +10,7 @@ This replaces nothing yet: `native/` (the WKWebView wrapper) still works.
 
 ## What v1 does
 
-- Sign in with email and password (Docket's normal session cookie).
+- Sign in with Google (Apple's secure sign-in sheet, see below) or email and password.
 - **Today**: due today, missing, tasks and tomorrow, with three count tiles.
 - **Upcoming**: everything ahead, grouped by day.
 - **Classes**: each class with its grade, then a class page.
@@ -48,8 +48,22 @@ refresh. The Simulator works too: `npx expo run:ios`.
 
 Android: `npx expo run:android` with Android Studio installed.
 
-To use a local server instead of production, start it with
+Builds talk to the test site (test.docketplanner.me, same data as
+production) until the app's server routes ship to production; then change
+the default in `src/lib/api.ts`. To use a local server instead, start it with
 `EXPO_PUBLIC_DOCKET_URL=http://<your-mac>.local:3000 npx expo run:ios`.
+
+## Google sign-in
+
+Google blocks sign-in inside embedded web views, so the app opens
+`/api/auth/google?app_challenge=…` in Apple's sign-in sheet
+(`ASWebAuthenticationSession` via `expo-web-browser`). The callback sees the
+challenge in the OAuth state and, instead of setting a cookie in the sheet,
+redirects to `docket://auth?code=…`: a two-minute signed code bound to the
+challenge (S256, as in PKCE). The app posts the code and its secret verifier
+to `/api/auth/app-exchange`, which sets the normal session cookie. The sheet
+returns the redirect only to the app that opened it, and a stolen code is
+useless without the verifier. Server side: `src/lib/app-handoff.ts`.
 
 ## Checks
 
@@ -60,10 +74,6 @@ npm run lint
 
 ## Next
 
-- **Google sign-in**: Google blocks sign-in inside embedded web views. Plan:
-  Apple's sign-in sheet (`ASWebAuthenticationSession`, via
-  `expo-web-browser`'s auth session) plus a short-lived, one-time code the
-  app swaps for a session, protected with a PKCE-style verifier.
 - **Push notifications** (APNs) need the paid Apple Developer Program.
 - **TestFlight and the App Store** need the paid program too
   (`npx eas-cli build -p ios` then `eas submit`).
