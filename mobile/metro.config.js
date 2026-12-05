@@ -26,3 +26,9 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 };
 
 module.exports = config;
+// PREVIEW ONLY (never commit)
+const _r = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (ctx, name, platform) => {
+  if (platform === "web" && name === "expo-sqlite/kv-store") return { type: "sourceFile", filePath: path.join(__dirname, ".preview/kv.js") };
+  return _r(ctx, name, platform);
+};
