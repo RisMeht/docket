@@ -66,7 +66,7 @@ export function GroupedRow(
         <span className={cn("truncate text-[14px] font-medium leading-snug", destructive ? "text-danger" : "text-foreground")}>{title}</span>
         {subtitle && <span className="truncate text-[12px] leading-snug text-foreground-muted">{subtitle}</span>}
       </span>
-      {detail && <span className="shrink-0 truncate text-[13px] text-foreground-muted t-num">{detail}</span>}
+      {detail && <span className="min-w-0 max-w-[50%] shrink truncate text-[13px] text-foreground-muted t-num">{detail}</span>}
       {trailing}
       {props.href && !trailing && <ChevronRight className="size-3.5 shrink-0 text-foreground-subtle" weight="bold" />}
     </>
