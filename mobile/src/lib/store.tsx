@@ -20,12 +20,15 @@ interface Store extends Snapshot {
   error: string | null;
   refresh: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
+  signUp: (name: string, email: string, password: string) => Promise<void>;
   /** false when the student closed the Google sheet. */
   signInGoogle: () => Promise<boolean>;
   signOut: () => Promise<void>;
   setAssignmentDone: (id: string, done: boolean) => Promise<void>;
   setTaskDone: (id: string, done: boolean) => Promise<void>;
-  addTask: (input: { title: string; dueAt: string | null; courseId: string | null; priority: Task["priority"] }) => Promise<void>;
+  updateTask: (id: string, patch: Partial<Pick<Task, "title" | "description" | "dueAt" | "priority" | "courseId">>) => Promise<void>;
+  deleteTask: (id: string) => Promise<void>;
+  addTask: (input: { title: string; description?: string | null; dueAt: string | null; courseId: string | null; priority: Task["priority"] }) => Promise<void>;
   replaceAssignment: (a: Partial<Assignment> & { id: string }) => void;
 }
 
@@ -120,6 +123,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [load],
   );
 
+  const signUp = useCallback(
+    async (name: string, email: string, password: string) => {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      await api("/api/auth/signup", { method: "POST", json: { name: name.trim(), email: email.trim(), password, timezone } });
+      await load();
+    },
+    [load],
+  );
+
   const signInGoogle = useCallback(async () => {
     const done = await signInWithGoogle();
     if (!done) return false;
@@ -161,10 +173,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const cur = snapRef.current;
       save({ ...cur, tasks: cur.tasks.map((t) => (t.id === id ? { ...t, completed: done } : t)) });
       try {
-        await api(`/api/tasks/${id}`, { method: "PATCH", json: { completed: done } });
+        const res = await api<{ next: Task | null }>(`/api/tasks/${id}`, { method: "PATCH", json: { completed: done } });
+        // A repeating task, finished: the next one appears.
+        if (res.next) save({ ...snapRef.current, tasks: [...snapRef.current.tasks, res.next] });
       } catch (e) {
         const now = snapRef.current;
         save({ ...now, tasks: now.tasks.map((t) => (t.id === id ? { ...t, completed: !done } : t)) });
+        throw e;
+      }
+    },
+    [save],
+  );
+
+  const updateTask = useCallback<Store["updateTask"]>(
+    async (id, patch) => {
+      const before = snapRef.current.tasks.find((k) => k.id === id);
+      save({ ...snapRef.current, tasks: snapRef.current.tasks.map((k) => (k.id === id ? { ...k, ...patch } : k)) });
+      try {
+        await api(`/api/tasks/${id}`, { method: "PATCH", json: patch });
+      } catch (e) {
+        if (before) save({ ...snapRef.current, tasks: snapRef.current.tasks.map((k) => (k.id === id ? before : k)) });
+        throw e;
+      }
+    },
+    [save],
+  );
+
+  const deleteTask = useCallback(
+    async (id: string) => {
+      const before = snapRef.current.tasks;
+      save({ ...snapRef.current, tasks: before.filter((k) => k.id !== id) });
+      try {
+        await api(`/api/tasks/${id}`, { method: "DELETE" });
+      } catch (e) {
+        save({ ...snapRef.current, tasks: before });
         throw e;
       }
     },
@@ -183,8 +225,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const replaceAssignment = useCallback((a: Partial<Assignment> & { id: string }) => patchAssignment(a.id, a), [patchAssignment]);
 
   const value = useMemo<Store>(
-    () => ({ ...snap, signedIn, refreshing, error, refresh, signIn, signInGoogle, signOut, setAssignmentDone, setTaskDone, addTask, replaceAssignment }),
-    [snap, signedIn, refreshing, error, refresh, signIn, signInGoogle, signOut, setAssignmentDone, setTaskDone, addTask, replaceAssignment],
+    () => ({ ...snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment }),
+    [snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

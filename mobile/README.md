@@ -48,9 +48,8 @@ refresh. The Simulator works too: `npx expo run:ios`.
 
 Android: `npx expo run:android` with Android Studio installed.
 
-Builds talk to the test site (test.docketplanner.me, same data as
-production) until the app's server routes ship to production; then change
-the default in `src/lib/api.ts`. To use a local server instead, start it with
+Builds talk to production (docketplanner.me), where Google sign-in is set
+up. To use a local server instead, start it with
 `EXPO_PUBLIC_DOCKET_URL=http://<your-mac>.local:3000 npx expo run:ios`.
 
 ## Google sign-in

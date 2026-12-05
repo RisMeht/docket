@@ -67,7 +67,12 @@ export const TaskRow = memo(function TaskRow({ task }: { task: Task }) {
   const sub = [course?.name ?? "Personal", task.dueAt ? formatTime(task.dueAt) : null].filter(Boolean).join(" · ");
 
   return (
-    <View style={styles.row}>
+    <Pressable
+      onPress={() => router.push({ pathname: "/task/[id]", params: { id: task.id } })}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.cardPressed }]}
+      accessibilityRole="button"
+      accessibilityHint="Edits the task"
+    >
       <CheckCircle
         done={task.completed}
         color={course?.color ?? t.accent}
@@ -86,7 +91,7 @@ export const TaskRow = memo(function TaskRow({ task }: { task: Task }) {
           </Text>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 });
 

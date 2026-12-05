@@ -30,6 +30,14 @@ const ANDROID = {
   "gearshape.fill": "settings",
   "megaphone.fill": "campaign",
   "questionmark.folder": "folder_off",
+  tray: "inbox",
+  "envelope.fill": "mail",
+  "link.badge.plus": "add_link",
+  "arrow.up.circle.fill": "send",
+  "bubble.left.and.bubble.right.fill": "forum",
+  "paperclip": "attach_file",
+  "graduationcap.fill": "school",
+  "text.bubble": "comment",
 } as const satisfies Partial<Record<SFSymbol, string>>;
 
 export type IconName = keyof typeof ANDROID;

@@ -1,7 +1,7 @@
-import { useState, type ComponentType } from "react";
+import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import RNSegmentedControl, { type SegmentedControlProps } from "@react-native-segmented-control/segmented-control";
+import { Segmented as SegmentedControl } from "../../components/segmented";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import * as Haptics from "expo-haptics";
@@ -10,9 +10,6 @@ import { GlassButton } from "../../components/glass-button";
 import { useStore } from "../../lib/store";
 import { SUBMIT_KINDS, submit, uploadToCanvas, type PickedFile, type SubmitKind } from "../../lib/submit";
 import { type, useTheme } from "../../lib/theme";
-
-// The package types its class against older React Native typings.
-const SegmentedControl = RNSegmentedControl as unknown as ComponentType<SegmentedControlProps>;
 
 const KIND_LABEL: Record<SubmitKind, string> = { online_upload: "File", online_text_entry: "Text", online_url: "Link" };
 

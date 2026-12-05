@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { StoreProvider, useStore } from "../lib/store";
+import { InboxProvider } from "../lib/inbox";
 import { useTheme } from "../lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -48,6 +49,29 @@ function Root() {
             }}
           />
           <Stack.Screen
+            name="task/[id]"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: "fitToContents",
+              sheetGrabberVisible: true,
+              contentStyle: { backgroundColor: sheetBg },
+            }}
+          />
+          <Stack.Screen
+            name="inbox/[id]"
+            options={{ presentation: "card", headerShown: true, title: "", headerBackButtonDisplayMode: "minimal", headerTransparent: Platform.OS === "ios" }}
+          />
+          <Stack.Screen
+            name="update/[id]"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 1],
+              sheetGrabberVisible: true,
+              sheetExpandsWhenScrolledToEdge: true,
+              contentStyle: { backgroundColor: sheetBg },
+            }}
+          />
+          <Stack.Screen
             name="new-task"
             options={{
               presentation: "formSheet",
@@ -59,6 +83,15 @@ function Root() {
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
+          <Stack.Screen
+            name="email"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: "fitToContents",
+              sheetGrabberVisible: true,
+              contentStyle: { backgroundColor: sheetBg },
+            }}
+          />
         </Stack.Protected>
       </Stack>
     </>
@@ -68,7 +101,9 @@ function Root() {
 export default function Layout() {
   return (
     <StoreProvider>
-      <Root />
+      <InboxProvider>
+        <Root />
+      </InboxProvider>
     </StoreProvider>
   );
 }

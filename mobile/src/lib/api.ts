@@ -1,9 +1,8 @@
 import { Platform } from "react-native";
 
-/** The Docket server. Until the app's server routes (in-app Google sign-in)
- * reach production, builds talk to the test site, which shares production's
- * data. Override with EXPO_PUBLIC_DOCKET_URL, e.g. http://<your-mac>.local:3000 */
-export const DOCKET_URL = (process.env.EXPO_PUBLIC_DOCKET_URL ?? "https://test.docketplanner.me").replace(/\/$/, "");
+/** The Docket server (production; Google sign-in is set up there). Point a
+ * dev build elsewhere with EXPO_PUBLIC_DOCKET_URL=http://<your-mac>.local:3000 */
+export const DOCKET_URL = (process.env.EXPO_PUBLIC_DOCKET_URL ?? "https://docketplanner.me").replace(/\/$/, "");
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {

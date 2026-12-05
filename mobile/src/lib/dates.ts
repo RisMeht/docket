@@ -51,3 +51,12 @@ export function greeting(now = new Date()): string {
   if (h < 17) return "Good afternoon";
   return "Good evening";
 }
+
+/** Mail-style stamp: "3:42 PM" today, "Tuesday" this week, else "Dec 3". */
+export function shortStamp(iso: string, now = new Date()): string {
+  const n = dayDiff(iso, now);
+  if (n === 0) return formatTime(iso);
+  if (n === -1) return "Yesterday";
+  if (n > -7 && n < 0) return weekday.format(new Date(iso));
+  return monthDay.format(new Date(iso));
+}
