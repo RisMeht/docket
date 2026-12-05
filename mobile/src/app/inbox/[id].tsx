@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { AttachmentTray, pickAttachment } from "../../components/attachments";
+import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as WebBrowser from "expo-web-browser";
 import * as Haptics from "expo-haptics";
+import { Backdrop } from "../../components/wallpaper";
 import { Icon } from "../../components/icon";
-import { Empty } from "../../components/empty";
-import { useInbox, htmlToPlain, type Message } from "../../lib/inbox";
+import { EmptyScreen, EmptyState, Glass, T } from "../../components/ui";
+import { RichText, openLink } from "../../components/rich-text";
+import { useInbox, type Message } from "../../lib/inbox";
 import { useStore } from "../../lib/store";
+import { uploadUserFile, type PickedFile } from "../../lib/submit";
 import { shortStamp } from "../../lib/dates";
 import { type, useTheme } from "../../lib/theme";
-import { Backdrop } from "../../components/wallpaper";
 
+/** One Canvas conversation as a chat, with a reply box that can carry files. */
 export default function ThreadScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -20,6 +23,7 @@ export default function ThreadScreen() {
   const { me } = useStore();
   const th = threads.find((x) => x.id === id);
   const [draft, setDraft] = useState("");
+  const [files, setFiles] = useState<PickedFile[]>([]);
   const [sending, setSending] = useState(false);
   const list = useRef<FlatList<Message>>(null);
 
@@ -27,21 +31,23 @@ export default function ThreadScreen() {
     if (id) markRead(id);
   }, [id, markRead]);
 
-  // Opened straight from a link before the inbox loaded.
   const missing = !th;
   useEffect(() => {
-    if (missing) load().catch(() => {});
+    if (missing) load(true).catch(() => {});
   }, [missing, load]);
 
-  if (!th) return loading ? null : <Empty symbol="tray" title="Message not found" />;
+  if (!th) return <Backdrop>{loading ? null : <EmptyScreen symbol="tray" title="Message not found" body="It may have been deleted in Canvas." />}</Backdrop>;
 
+  const canSend = (!!draft.trim() || files.length > 0) && !sending;
   const send = async () => {
-    const body = draft.trim();
-    if (!body) return;
+    if (!canSend) return;
     setSending(true);
     try {
-      await reply(th.id, body);
+      const ids: string[] = [];
+      for (const f of files) ids.push(await uploadUserFile(f));
+      await reply(th.id, draft.trim() || files.map((f) => f.name).join(", "), ids);
       setDraft("");
+      setFiles([]);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setTimeout(() => list.current?.scrollToEnd({ animated: true }), 300);
     } catch (e) {
@@ -53,80 +59,103 @@ export default function ThreadScreen() {
 
   return (
     <Backdrop>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={0}>
-        <Stack.Screen options={{ title: th.subject || "Message" }} />
+      <Stack.Screen options={{ title: th.course?.name ?? "Message" }} />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <FlatList
           ref={list}
           data={th.messages}
           keyExtractor={(m) => m.id}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.list}
+          keyboardDismissMode="interactive"
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
           ListHeaderComponent={
             <View style={styles.head}>
-              {th.course ? (
-                <View style={styles.classLine}>
-                  <View style={[styles.dot, { backgroundColor: th.course.color }]} />
-                  <Text style={[type.subhead, { color: t.secondary, fontWeight: "600" }]}>{th.course.name}</Text>
-                </View>
-              ) : null}
-              <Text style={[type.title3, { color: t.label, textAlign: "center" }]}>{th.subject || "(No subject)"}</Text>
-              <Text style={[type.footnote, { color: t.secondary, textAlign: "center" }]}>{th.participants.join(", ")}</Text>
+              <T v="title3" style={{ textAlign: "center" }} selectable>
+                {th.subject || "(No subject)"}
+              </T>
+              <T v="footnote" c="secondary" style={{ textAlign: "center" }}>
+                {th.participants.join(", ")}
+              </T>
             </View>
           }
-          renderItem={({ item: m }) => {
+          renderItem={({ item: m, index }) => {
             const mine = !!me?.name && m.author === me.name;
+            const prev = th.messages[index - 1];
+            const grouped = prev && prev.author === m.author;
             return (
-              <View style={[styles.msg, mine ? styles.mine : styles.theirs]}>
-                {!mine ? <Text style={[type.footnote, { color: t.secondary, marginLeft: 12, marginBottom: 3 }]}>{m.author}</Text> : null}
-                <View style={[styles.bubble, { backgroundColor: mine ? t.accent : t.card }]}>
-                  <Text selectable style={[type.body, { color: mine ? t.onAccent : t.label }]}>
-                    {htmlToPlain(m.body)}
-                  </Text>
-                  {m.attachments.map((a) => (
-                    <Pressable key={a.url} onPress={() => WebBrowser.openBrowserAsync(a.url)} style={styles.attach} accessibilityRole="link">
-                      <Icon name="paperclip" size={14} tintColor={mine ? t.onAccent : t.accent} />
-                      <Text numberOfLines={1} style={[type.subhead, { color: mine ? t.onAccent : t.accent, fontWeight: "600", flexShrink: 1 }]}>
-                        {a.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                <Text style={[type.caption, { color: t.tertiary, marginTop: 3, marginHorizontal: 12, alignSelf: mine ? "flex-end" : "flex-start" }]}>
+              <View style={[styles.msg, mine ? styles.mine : styles.theirs, { marginTop: grouped ? 4 : 14 }]}>
+                {!mine && !grouped ? (
+                  <T v="caption" c="secondary" style={{ marginLeft: 12, marginBottom: 3, fontWeight: "600" }}>
+                    {m.author}
+                  </T>
+                ) : null}
+                {mine ? (
+                  <View style={[styles.bubble, { backgroundColor: t.accent }]}>
+                    <Body m={m} color={t.onAccent} />
+                  </View>
+                ) : (
+                  <Glass r={20} style={styles.bubble}>
+                    <Body m={m} color={t.label} />
+                  </Glass>
+                )}
+                <T v="caption2" c="tertiary" style={{ marginTop: 3, marginHorizontal: 12, alignSelf: mine ? "flex-end" : "flex-start" }}>
                   {shortStamp(m.createdAt)}
-                </Text>
+                </T>
               </View>
             );
           }}
         />
-        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10), borderTopColor: t.separator, backgroundColor: t.card }]}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            placeholder="Reply"
-            placeholderTextColor={t.tertiary}
-            multiline
-            style={[type.body, styles.input, { backgroundColor: t.card, color: t.label }]}
-          />
-          <Pressable onPress={send} disabled={!draft.trim() || sending} accessibilityLabel="Send" hitSlop={6} style={{ opacity: !draft.trim() || sending ? 0.35 : 1 }}>
-            <Icon name="arrow.up.circle.fill" size={34} tintColor={t.accent} />
-          </Pressable>
-        </View>
+        <Glass r={0} kind="chrome" style={{ paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10) }}>
+          <AttachmentTray files={files} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />
+          <View style={styles.composer}>
+            <Pressable onPress={async () => setFiles([...files, ...(await pickAttachment())].slice(0, 10))} hitSlop={8} accessibilityLabel="Attach a file" style={styles.round}>
+              <Icon name="paperclip" size={20} tintColor={t.secondary} />
+            </Pressable>
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              placeholder="Reply"
+              placeholderTextColor={t.tertiary}
+              multiline
+              style={[type.body, styles.input, { backgroundColor: t.fill, color: t.label }]}
+            />
+            <Pressable onPress={send} disabled={!canSend} accessibilityLabel="Send" hitSlop={6} style={[styles.round, { opacity: canSend ? 1 : 0.35 }]}>
+              <Icon name={sending ? "ellipsis.circle.fill" : "arrow.up.circle.fill"} size={34} tintColor={t.accent} />
+            </Pressable>
+          </View>
+        </Glass>
       </KeyboardAvoidingView>
     </Backdrop>
   );
 }
 
+function Body({ m, color }: { m: Message; color: string }) {
+  const html = /<[a-z][\s\S]*>/i.test(m.body) ? m.body : m.body.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>");
+  return (
+    <>
+      <RichText html={html} color={color} linkColor={color} />
+      {m.attachments.map((a) => (
+        <Pressable key={a.url} onPress={() => openLink(a.url)} style={styles.attach} accessibilityRole="link" accessibilityLabel={`Open ${a.name}`}>
+          <Icon name="doc.fill" size={14} tintColor={color} />
+          <T v="subhead" numberOfLines={1} style={{ color, fontWeight: "600", flexShrink: 1, textDecorationLine: "underline" }}>
+            {a.name}
+          </T>
+        </Pressable>
+      ))}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   list: { paddingHorizontal: 12, paddingBottom: 16 },
-  head: { alignItems: "center", gap: 4, paddingVertical: 16, paddingHorizontal: 24 },
-  classLine: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  msg: { marginTop: 10, maxWidth: "84%" },
+  head: { alignItems: "center", gap: 4, paddingVertical: 12, paddingHorizontal: 24 },
+  msg: { maxWidth: "84%" },
   mine: { alignSelf: "flex-end" },
   theirs: { alignSelf: "flex-start" },
   bubble: { borderRadius: 20, borderCurve: "continuous", paddingHorizontal: 14, paddingVertical: 10, gap: 8 },
-  attach: { flexDirection: "row", alignItems: "center", gap: 6 },
-  composer: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 12, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
-  input: { flex: 1, minHeight: 38, maxHeight: 140, borderRadius: 19, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 8 },
+  attach: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 28 },
+  composer: { flexDirection: "row", alignItems: "flex-end", gap: 6, paddingHorizontal: 10 },
+  round: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  input: { flex: 1, minHeight: 40, maxHeight: 140, borderRadius: 20, paddingHorizontal: 14, paddingTop: 9, paddingBottom: 9 },
 });

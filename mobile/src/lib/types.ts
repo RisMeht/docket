@@ -13,6 +13,8 @@ export interface Course {
   currentGrade: string | null;
   currentScore: number | null;
   badgeLabel?: string | null;
+  term?: string | null;
+  canvasId?: string;
 }
 
 export interface Assignment {
@@ -31,9 +33,35 @@ export interface Assignment {
   score: number | null;
   priority: "low" | "medium" | "high" | null;
   completedOverride: boolean | null;
+  completedAt?: string | null;
   hidden: boolean;
   status: AssignmentStatus;
+  starred?: boolean;
+  personalNotes?: string | null;
+  listId?: string | null;
+  reminderAt?: string | null;
+  excused?: boolean;
+  missingFlag?: boolean;
+  late?: boolean;
+  unlockAt?: string | null;
+  description?: string | null;
+  canvasId?: string;
 }
+
+export interface Subtask {
+  id: string;
+  title: string;
+  done: boolean;
+  minutes?: number | null;
+}
+
+export interface TaskLink {
+  id: string;
+  url: string;
+  title?: string | null;
+}
+
+export type Repeat = "daily" | "weekdays" | "weekly" | "biweekly" | "monthly";
 
 export interface Task {
   id: string;
@@ -41,8 +69,32 @@ export interface Task {
   description: string | null;
   dueAt: string | null;
   completed: boolean;
+  completedAt?: string | null;
   priority: "low" | "medium" | "high" | null;
   courseId: string | null;
+  starred?: boolean;
+  listId?: string | null;
+  subtasks?: Subtask[];
+  reminderAt?: string | null;
+  repeat?: Repeat | null;
+  estimateMinutes?: number | null;
+  focusMinutes?: number | null;
+  links?: TaskLink[];
+  status?: "doing" | null;
+  createdAt?: string;
+}
+
+/** Fields a task can be created or edited with (same as the website). */
+export type TaskInput = Partial<Pick<Task, "title" | "description" | "dueAt" | "priority" | "courseId" | "starred" | "listId" | "subtasks" | "reminderAt" | "repeat" | "estimateMinutes" | "links" | "status">> & { addFocusMinutes?: number };
+
+/** Docket-only fields a student can change on an assignment. */
+export type AssignmentInput = Partial<Pick<Assignment, "starred" | "priority" | "completedOverride" | "personalNotes" | "listId" | "reminderAt" | "hidden">> & { estimateMinutes?: number | null; plannedFor?: string | null };
+
+export interface List {
+  id: string;
+  name: string;
+  color: string;
+  icon: string | null;
 }
 
 export interface Me {
@@ -51,4 +103,7 @@ export interface Me {
   email: string;
   timezone: string;
   look?: import("./look").Look | null;
+  emailNotificationsEnabled?: boolean;
+  weeklySummaryEnabled?: boolean;
+  notificationEmail?: string | null;
 }

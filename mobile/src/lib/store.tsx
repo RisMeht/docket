@@ -4,13 +4,26 @@ import Storage from "expo-sqlite/kv-store";
 import type { Look } from "./look";
 import { api, ApiError } from "./api";
 import { signInWithGoogle } from "./google";
-import type { Assignment, Course, Me, Task } from "./types";
+import type { Assignment, AssignmentInput, Course, List, Me, Task, TaskInput } from "./types";
+
+export interface CanvasConnection {
+  baseUrl: string;
+  canvasName: string | null;
+  lastSyncedAt: string | null;
+  lastSyncStatus: string | null;
+  lastSyncError: string | null;
+  tokenExpiresAt: string | null;
+  connectionSource?: string | null;
+}
 
 interface Snapshot {
   me: Me | null;
   assignments: Assignment[];
   tasks: Task[];
   courses: Course[];
+  lists: List[];
+  canvas: CanvasConnection | null;
+  google: { googleEmail: string } | null;
   loadedAt: number;
 }
 
@@ -27,9 +40,14 @@ interface Store extends Snapshot {
   signOut: () => Promise<void>;
   setAssignmentDone: (id: string, done: boolean) => Promise<void>;
   setTaskDone: (id: string, done: boolean) => Promise<void>;
-  updateTask: (id: string, patch: Partial<Pick<Task, "title" | "description" | "dueAt" | "priority" | "courseId">>) => Promise<void>;
+  updateTask: (id: string, patch: TaskInput) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
-  addTask: (input: { title: string; description?: string | null; dueAt: string | null; courseId: string | null; priority: Task["priority"] }) => Promise<void>;
+  addTask: (input: TaskInput & { title: string }) => Promise<Task>;
+  /** Changes Docket's own fields on an assignment (star, priority, notes, list, reminder, hidden, plan). */
+  updateAssignment: (id: string, patch: AssignmentInput) => Promise<void>;
+  addList: (name: string, color?: string) => Promise<List>;
+  syncCanvas: () => Promise<void>;
+  connectCanvas: (baseUrl: string, token: string) => Promise<string>;
   replaceAssignment: (a: Partial<Assignment> & { id: string }) => void;
   /** Changes the saved Docket look (same as Customize on the web). */
   updateLook: (patch: Partial<Look>) => Promise<void>;
@@ -41,12 +59,12 @@ const CACHE_KEY = "docket.snapshot.v1";
 // back to the foreground after a while.
 const STALE_MS = 5 * 60_000;
 
-const empty: Snapshot = { me: null, assignments: [], tasks: [], courses: [], loadedAt: 0 };
+const empty: Snapshot = { me: null, assignments: [], tasks: [], courses: [], lists: [], canvas: null, google: null, loadedAt: 0 };
 
 function readCache(): Snapshot | null {
   try {
     const raw = Storage.getItemSync(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as Snapshot) : null;
+    return raw ? ({ ...empty, ...(JSON.parse(raw) as Snapshot) }) : null;
   } catch {
     return null;
   }
@@ -75,18 +93,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (inflight.current) return inflight.current;
     const run = (async () => {
       try {
-        const { user } = await api<{ user: Me | null }>("/api/auth/me");
+        const { user, canvasConnection, googleCalendarConnection } = await api<{ user: Me | null; canvasConnection?: CanvasConnection | null; googleCalendarConnection?: { googleEmail: string } | null }>("/api/auth/me");
         if (!user) {
           setSignedIn(false);
           save(empty);
           return;
         }
-        const [a, t, c] = await Promise.all([
+        const [a, t, c, l] = await Promise.all([
           api<{ assignments: Assignment[] }>("/api/assignments"),
           api<{ tasks: Task[] }>("/api/tasks"),
           api<{ courses: Course[] }>("/api/courses"),
+          api<{ lists: List[] }>("/api/lists").catch(() => ({ lists: snapRef.current.lists })),
         ]);
-        save({ me: user, assignments: a.assignments, tasks: t.tasks, courses: c.courses, loadedAt: Date.now() });
+        save({ me: user, assignments: a.assignments, tasks: t.tasks, courses: c.courses, lists: l.lists, canvas: canvasConnection ?? null, google: googleCalendarConnection ?? null, loadedAt: Date.now() });
         setSignedIn(true);
         setError(null);
       } catch (e) {
@@ -210,7 +229,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const before = snapRef.current.tasks.find((k) => k.id === id);
       save({ ...snapRef.current, tasks: snapRef.current.tasks.map((k) => (k.id === id ? { ...k, ...patch } : k)) });
       try {
-        await api(`/api/tasks/${id}`, { method: "PATCH", json: patch });
+        const res = await api<{ task?: Task }>(`/api/tasks/${id}`, { method: "PATCH", json: patch });
+        if (res.task) save({ ...snapRef.current, tasks: snapRef.current.tasks.map((k) => (k.id === id ? { ...k, ...res.task } : k)) });
       } catch (e) {
         if (before) save({ ...snapRef.current, tasks: snapRef.current.tasks.map((k) => (k.id === id ? before : k)) });
         throw e;
@@ -238,15 +258,57 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const { task } = await api<{ task: Task }>("/api/tasks", { method: "POST", json: input });
       const cur = snapRef.current;
       save({ ...cur, tasks: [...cur.tasks, task] });
+      return task;
     },
     [save],
+  );
+
+  const updateAssignment = useCallback<Store["updateAssignment"]>(
+    async (id, patch) => {
+      const before = snapRef.current.assignments.find((a) => a.id === id);
+      if (!before) return;
+      const { estimateMinutes: _e, plannedFor: _p, ...fields } = patch;
+      const next: Partial<Assignment> = { ...fields };
+      if (patch.completedOverride !== undefined) next.status = patch.completedOverride ? "completed" : statusWithoutDone({ ...before, completedOverride: null });
+      patchAssignment(id, next);
+      try {
+        await api(`/api/assignments/${id}`, { method: "PATCH", json: patch });
+      } catch (e) {
+        patchAssignment(id, before);
+        throw e;
+      }
+    },
+    [patchAssignment],
+  );
+
+  const addList = useCallback<Store["addList"]>(
+    async (name, color) => {
+      const { list } = await api<{ list: List }>("/api/lists", { method: "POST", json: { name, color } });
+      save({ ...snapRef.current, lists: [...snapRef.current.lists, list] });
+      return list;
+    },
+    [save],
+  );
+
+  const syncCanvas = useCallback(async () => {
+    await api("/api/canvas/sync?force=1", { method: "POST" });
+    await load();
+  }, [load]);
+
+  const connectCanvas = useCallback(
+    async (baseUrl: string, token: string) => {
+      const res = await api<{ canvasName: string }>("/api/canvas/connect", { method: "POST", json: { baseUrl, token } });
+      await load();
+      return res.canvasName;
+    },
+    [load],
   );
 
   const replaceAssignment = useCallback((a: Partial<Assignment> & { id: string }) => patchAssignment(a.id, a), [patchAssignment]);
 
   const value = useMemo<Store>(
-    () => ({ ...snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment, updateLook }),
-    [snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, replaceAssignment, updateLook],
+    () => ({ ...snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, updateAssignment, addList, syncCanvas, connectCanvas, replaceAssignment, updateLook }),
+    [snap, signedIn, refreshing, error, refresh, signIn, signUp, signInGoogle, signOut, setAssignmentDone, setTaskDone, updateTask, deleteTask, addTask, updateAssignment, addList, syncCanvas, connectCanvas, replaceAssignment, updateLook],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

@@ -45,7 +45,9 @@ interface Inbox extends InboxData {
   /** Loads when Inbox is first opened (not at launch), then on pull. */
   load: (force?: boolean) => Promise<void>;
   markRead: (id: string) => void;
-  reply: (id: string, body: string) => Promise<void>;
+  reply: (id: string, body: string, attachmentIds?: string[]) => Promise<void>;
+  send: (msg: { courseId: string; personIds: string[]; subject: string; body: string; attachmentIds?: string[] }) => Promise<void>;
+  unread: number;
 }
 
 const KEY = "docket.inbox.v1";
@@ -76,7 +78,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
       setLoading(true);
       try {
         const [i, d] = await Promise.all([api<{ threads: Thread[] }>("/api/inbox"), api<{ topics: Topic[] }>("/api/discussions")]);
-        save({ threads: i.threads, topics: d.topics.filter((x) => x.isAnnouncement), loadedAt: Date.now() });
+        save({ threads: i.threads, topics: d.topics, loadedAt: Date.now() });
       } finally {
         setLoading(false);
       }
@@ -95,14 +97,22 @@ export function InboxProvider({ children }: { children: ReactNode }) {
   );
 
   const reply = useCallback(
-    async (id: string, body: string) => {
-      await api(`/api/inbox/${id}/reply`, { method: "POST", json: { body } });
+    async (id: string, body: string, attachmentIds: string[] = []) => {
+      await api(`/api/inbox/${id}/reply`, { method: "POST", json: { body, attachmentIds } });
       await load(true);
     },
     [load],
   );
 
-  const value = useMemo(() => ({ ...data, loading, load, markRead, reply }), [data, loading, load, markRead, reply]);
+  const send = useCallback(
+    async (msg: { courseId: string; personIds: string[]; subject: string; body: string; attachmentIds?: string[] }) => {
+      await api("/api/inbox", { method: "POST", json: { attachmentIds: [], ...msg } });
+      await load(true);
+    },
+    [load],
+  );
+  const unread = data.threads.filter((x) => x.workflowState === "unread").length;
+  const value = useMemo(() => ({ ...data, loading, load, markRead, reply, send, unread }), [data, loading, load, markRead, reply, send, unread]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

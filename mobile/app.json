@@ -35,7 +35,10 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 96,
           "backgroundColor": "#F2F2F7",
-          "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#000000" }
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#000000"
+          }
         }
       ],
       [
@@ -47,7 +50,8 @@
         }
       ],
       "expo-sqlite",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true

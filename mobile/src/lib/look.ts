@@ -56,3 +56,8 @@ export function wallpaperUrl(scene: string | undefined, mode: "light" | "dark"):
   if (ATELIER.has(id)) return `${DOCKET_URL}/scenes/${id}-${mode}.svg`;
   return `${DOCKET_URL}/scenes/${id}-${mode}-bg.webp`;
 }
+
+/** The current theme id, with retired names mapped to their replacements. */
+export function sceneId(scene: string | undefined): string {
+  return scene ? (LEGACY[scene] ?? scene) : "horizon";
+}

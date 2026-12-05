@@ -44,11 +44,16 @@ export function fullDate(d: Date): string {
   return full.format(d);
 }
 
-export function greeting(now = new Date()): string {
-  const h = now.getHours();
-  if (h < 5) return "Up late";
+/** The website's greeting rule, in the student's own time zone. */
+export function greeting(tz?: string | null, now = new Date()): string {
+  let h = now.getHours();
+  if (tz) {
+    try {
+      h = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(now));
+    } catch {}
+  }
   if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
+  if (h < 18) return "Good afternoon";
   return "Good evening";
 }
 

@@ -1,27 +1,25 @@
 import { useEffect } from "react";
-import { Appearance, Platform } from "react-native";
+import { Platform } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
 import { StatusBar } from "expo-status-bar";
 import { StoreProvider, useStore } from "../lib/store";
 import { InboxProvider } from "../lib/inbox";
-import { useTheme } from "../lib/theme";
+import { useAppearanceSync, useTheme } from "../lib/theme";
+import { LIQUID } from "../components/ui";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Root() {
-  const { signedIn, me } = useStore();
+  const { signedIn } = useStore();
   const t = useTheme();
-  const look = me?.look;
-  const forced = look && !look.auto && look.theme ? look.theme : "auto";
+  // Sheets, menus, pickers and keyboards follow Docket's light or dark.
+  useAppearanceSync();
 
-  // Native UI (sheets, glass, menus, keyboards) must use the same light or
-  // dark as Docket's colours. When the phone was dark and the student's
-  // Docket theme light, sheets drew dark glass under dark text: the "black
-  // assignment screen".
   useEffect(() => {
-    Appearance.setColorScheme?.(forced);
-  }, [forced]);
+    SystemUI.setBackgroundColorAsync(t.background).catch(() => {});
+  }, [t.background]);
 
   useEffect(() => {
     if (signedIn !== null) SplashScreen.hideAsync().catch(() => {});
@@ -29,92 +27,54 @@ function Root() {
 
   if (signedIn === null) return null;
 
-  // iOS 26 draws sheets in Liquid Glass when their background is clear;
-  // Android gets a solid card colour.
-  const sheetBg = Platform.OS === "ios" ? "transparent" : t.solid;
+  // iOS 26+: a clear sheet is drawn in real Liquid Glass. Before iOS 26 a
+  // clear sheet is simply empty (the old "black screen"), so older iOS and
+  // Android get Docket's solid sheet colour.
+  const sheetBg = LIQUID ? "transparent" : t.solid;
+  const sheet = (detents: number[] | "fitToContents") => ({
+    presentation: "formSheet" as const,
+    sheetAllowedDetents: detents,
+    sheetGrabberVisible: true,
+    sheetCornerRadius: LIQUID ? undefined : 28,
+    sheetExpandsWhenScrolledToEdge: true,
+    contentStyle: { backgroundColor: sheetBg },
+  });
+  // Pushed pages sit over the wallpaper with a glass bar.
+  const page = {
+    presentation: "card" as const,
+    headerShown: true,
+    title: "",
+    headerTransparent: Platform.OS === "ios",
+    headerBackButtonDisplayMode: "minimal" as const,
+    headerShadowVisible: false,
+    headerTintColor: t.accent,
+    headerTitleStyle: { color: t.label },
+    headerStyle: Platform.OS === "android" ? { backgroundColor: t.solid } : undefined,
+    headerBlurEffect: Platform.OS === "ios" && !LIQUID ? (t.dark ? ("systemChromeMaterialDark" as const) : ("systemChromeMaterialLight" as const)) : undefined,
+    contentStyle: { backgroundColor: t.background },
+  };
 
   return (
     <>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.background } }}>
+      <StatusBar style={t.dark ? "light" : "dark"} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.background }, animation: "default" }}>
         <Stack.Protected guard={signedIn}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="assignment/[id]"
-            options={{
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.6, 1],
-              sheetGrabberVisible: true,
-              sheetExpandsWhenScrolledToEdge: true,
-              contentStyle: { backgroundColor: sheetBg },
-            }}
-          />
-          <Stack.Screen
-            name="turn-in/[id]"
-            options={{
-              presentation: "formSheet",
-              sheetAllowedDetents: [1],
-              sheetGrabberVisible: true,
-              contentStyle: { backgroundColor: sheetBg },
-            }}
-          />
-          <Stack.Screen
-            name="task/[id]"
-            options={{
-              presentation: "formSheet",
-              sheetAllowedDetents: "fitToContents",
-              sheetGrabberVisible: true,
-              contentStyle: { backgroundColor: sheetBg },
-            }}
-          />
-          <Stack.Screen
-            name="inbox/[id]"
-            options={{ presentation: "card", headerShown: true, title: "", headerBackButtonDisplayMode: "minimal", headerTransparent: Platform.OS === "ios" }}
-          />
-          <Stack.Screen
-            name="update/[id]"
-            options={{
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.6, 1],
-              sheetGrabberVisible: true,
-              sheetExpandsWhenScrolledToEdge: true,
-              contentStyle: { backgroundColor: sheetBg },
-            }}
-          />
-          <Stack.Screen
-            name="you"
-            options={{
-              presentation: "formSheet",
-              sheetAllowedDetents: [1],
-              sheetGrabberVisible: true,
-              contentStyle: { backgroundColor: sheetBg },
-            }}
-          />
-          <Stack.Screen
-            name="connect-canvas"
-            options={{ presentation: "modal", headerTransparent: Platform.OS === "ios", headerBackButtonDisplayMode: "minimal", contentStyle: { backgroundColor: sheetBg } }}
-          />
-          <Stack.Screen
-            name="new-task"
-            options={{
-              presentation: "formSheet",
-              sheetAllowedDetents: "fitToContents",
-              sheetGrabberVisible: true,
-              contentStyle: { backgroundColor: sheetBg },
-            }}
-          />
+          <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+          <Stack.Screen name="assignment/[id]" options={page} />
+          <Stack.Screen name="inbox/[id]" options={page} />
+          <Stack.Screen name="grades" options={{ ...page, title: "Grades", headerLargeTitle: true }} />
+          <Stack.Screen name="turn-in/[id]" options={sheet([1])} />
+          <Stack.Screen name="task/[id]" options={sheet([0.75, 1])} />
+          <Stack.Screen name="new-task" options={sheet([0.75, 1])} />
+          <Stack.Screen name="update/[id]" options={sheet([0.6, 1])} />
+          <Stack.Screen name="event/[id]" options={sheet("fitToContents")} />
+          <Stack.Screen name="new-message" options={sheet([1])} />
+          <Stack.Screen name="you" options={{ presentation: "modal", contentStyle: { backgroundColor: LIQUID ? "transparent" : t.background } }} />
+          <Stack.Screen name="connect-canvas" options={{ ...page, presentation: "modal" }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
-          <Stack.Screen
-            name="email"
-            options={{
-              presentation: "formSheet",
-              sheetAllowedDetents: "fitToContents",
-              sheetGrabberVisible: true,
-              contentStyle: { backgroundColor: sheetBg },
-            }}
-          />
+          <Stack.Screen name="email" options={sheet("fitToContents")} />
         </Stack.Protected>
       </Stack>
     </>

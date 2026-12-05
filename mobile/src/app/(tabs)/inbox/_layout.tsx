@@ -1,9 +1,9 @@
 import { Stack } from "expo-router";
-import { largeTitleScreen } from "../../../components/header";
+import { useLargeTitle } from "../../../components/header";
 
 export default function Layout() {
   return (
-    <Stack screenOptions={largeTitleScreen()}>
+    <Stack screenOptions={useLargeTitle()}>
       <Stack.Screen name="index" options={{ title: "Inbox" }} />
     </Stack>
   );

@@ -1,199 +1,332 @@
-import { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { LayoutAnimation, PanResponder, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Stack, router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
-import * as WebBrowser from "expo-web-browser";
-import { AssignmentRow, TaskRow } from "../../../components/rows";
-import { Section } from "../../../components/section";
-import { GlassCard } from "../../../components/glass-card";
 import { Icon } from "../../../components/icon";
-import { TabToolbar } from "../../../components/tab-toolbar";
+import { AssignmentRow, TaskRow } from "../../../components/rows";
+import { Card, Glass, ListCard, SectionHeader, T } from "../../../components/ui";
+import { Segmented } from "../../../components/segmented";
 import { Backdrop } from "../../../components/wallpaper";
 import { useStore } from "../../../lib/store";
-import { useCalendarEvents, type CalEvent } from "../../../lib/calendar";
-import { formatTime, startOfDay } from "../../../lib/dates";
-import { type, useTheme } from "../../../lib/theme";
+import { useEvents, type CalEvent } from "../../../lib/calendar";
+import { dayDiff, formatTime, startOfDay } from "../../../lib/dates";
+import { isDone } from "../../../lib/work";
+import { inkOn, type, useTheme } from "../../../lib/theme";
+import type { Assignment, Task } from "../../../lib/types";
 
-const monthName = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+const monthTitle = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 const dayTitle = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
-const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(undefined, { weekday: "narrow" }).format(new Date(2024, 0, 7 + i)));
-const keyOf = (d: Date) => startOfDay(d).getTime();
+const narrow = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
+const WEEK = Array.from({ length: 7 }, (_, i) => narrow.format(new Date(2026, 10, 1 + i))); // Nov 1 2026 is a Sunday
 
-/** Month grid over an agenda, like the website's Calendar and Apple's:
- * homework, tasks, Canvas events and Google Calendar together. */
-export default function Calendar() {
+type Entry = { kind: "a"; a: Assignment; at: number } | { kind: "t"; k: Task; at: number } | { kind: "e"; e: CalEvent; at: number };
+type Mode = "week" | "month" | "agenda";
+const MODES: Mode[] = ["week", "month", "agenda"];
+
+function key(d: Date) {
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+function sameDay(a: Date, b: Date) {
+  return key(a) === key(b);
+}
+
+/*
+ * The calendar, like the website's: a week or a month grid with each day's
+ * class colours, then the chosen day as an agenda, or an agenda of the next
+ * two weeks. Assignments, tasks, Docket events, Canvas events, linked
+ * calendar feeds and Google Calendar share one list; swipe to move.
+ */
+export default function CalendarScreen() {
   const t = useTheme();
-  const { assignments, tasks, refresh, refreshing } = useStore();
-  const { events, loading, load } = useCalendarEvents();
-  const [today] = useState(() => startOfDay(new Date()));
-  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [selected, setSelected] = useState(today.getTime());
+  const params = useLocalSearchParams<{ date?: string }>();
+  const { assignments, tasks, refreshing, refresh } = useStore();
+  const { events, reload } = useEvents();
+  const [selected, setSelected] = useState(() => startOfDay(new Date()));
+  const [mode, setMode] = useState<Mode>("week");
+  const [linked, setLinked] = useState<string | undefined>(undefined);
+  if (params.date !== linked) {
+    setLinked(params.date);
+    const d = params.date ? new Date(params.date) : null;
+    if (d && !Number.isNaN(d.getTime())) setSelected(startOfDay(d));
+  }
 
   const byDay = useMemo(() => {
-    const map = new Map<number, { colors: string[]; count: number }>();
-    const add = (iso: string, color: string | null) => {
-      const k = keyOf(new Date(iso));
-      const v = map.get(k) ?? { colors: [], count: 0 };
-      v.count++;
-      if (color && v.colors.length < 3 && !v.colors.includes(color)) v.colors.push(color);
-      map.set(k, v);
+    const m = new Map<string, Entry[]>();
+    const add = (d: Date, e: Entry) => {
+      const k = key(d);
+      const list = m.get(k) ?? [];
+      list.push(e);
+      m.set(k, list);
     };
-    for (const a of assignments) if (a.dueAt && !a.hidden) add(a.dueAt, a.course?.color ?? null);
-    for (const k of tasks) if (k.dueAt && !k.completed) add(k.dueAt, null);
-    for (const e of events) add(e.start, e.color ?? t.secondary);
-    return map;
-  }, [assignments, tasks, events, t.secondary]);
+    for (const a of assignments) if (a.dueAt && !a.hidden) add(new Date(a.dueAt), { kind: "a", a, at: new Date(a.dueAt).getTime() });
+    for (const k of tasks) if (k.dueAt) add(new Date(k.dueAt), { kind: "t", k, at: new Date(k.dueAt).getTime() });
+    for (const e of events) {
+      const start = startOfDay(new Date(e.start));
+      const end = e.end ? new Date(e.end) : start;
+      for (let d = new Date(start), n = 0; d <= end && n < 31; d.setDate(d.getDate() + 1), n++) {
+        if (n > 0 && e.allDay && d.getTime() === startOfDay(end).getTime()) break;
+        add(new Date(d), { kind: "e", e, at: e.allDay ? 0 : new Date(e.start).getTime() });
+      }
+    }
+    return m;
+  }, [assignments, tasks, events]);
 
-  const cells = useMemo(() => {
-    const first = new Date(month);
-    const start = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
-    const weeks = Math.ceil((first.getDay() + new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()) / 7);
-    return Array.from({ length: weeks * 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
-  }, [month]);
+  const days = useMemo(() => {
+    const out: Date[] = [];
+    if (mode === "month") {
+      const first = new Date(selected.getFullYear(), selected.getMonth(), 1);
+      const start = new Date(first);
+      start.setDate(1 - first.getDay());
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        if (i >= 35 && d.getMonth() !== selected.getMonth()) break;
+        out.push(d);
+      }
+    } else {
+      const start = new Date(selected);
+      start.setDate(selected.getDate() - selected.getDay());
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        out.push(d);
+      }
+    }
+    return out;
+  }, [selected, mode]);
 
-  const agenda = useMemo(() => {
-    const due = assignments.filter((a) => a.dueAt && !a.hidden && keyOf(new Date(a.dueAt)) === selected).sort((a, b) => a.dueAt!.localeCompare(b.dueAt!));
-    const todo = tasks.filter((k) => k.dueAt && keyOf(new Date(k.dueAt)) === selected);
-    const evs = events.filter((e) => keyOf(new Date(e.start)) === selected);
-    return { due, todo, evs };
-  }, [assignments, tasks, events, selected]);
-
-  const shift = (n: number) => {
+  const move = (dir: number) => {
     Haptics.selectionAsync();
-    setMonth((m) => new Date(m.getFullYear(), m.getMonth() + n, 1));
+    LayoutAnimation.configureNext(LayoutAnimation.create(180, "easeInEaseOut", "opacity"));
+    setSelected((s) => {
+      const d = new Date(s);
+      if (mode === "month") d.setMonth(d.getMonth() + dir, 1);
+      else d.setDate(d.getDate() + 7 * dir);
+      return startOfDay(d);
+    });
   };
-  const pick = (d: Date) => {
-    Haptics.selectionAsync();
-    setSelected(d.getTime());
-    if (d.getMonth() !== month.getMonth()) setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+  const moveRef = useRef(move);
+  moveRef.current = move;
+  const [swipe] = useState(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+      onPanResponderRelease: (_, g) => {
+        if (Math.abs(g.dx) > 50) moveRef.current(g.dx < 0 ? 1 : -1);
+      },
+    }),
+  );
+
+  const today = startOfDay(new Date());
+  const sorted = (d: Date) => (byDay.get(key(d)) ?? []).slice().sort((x, y) => x.at - y.at);
+  const entries = sorted(selected);
+  const rel = dayDiff(selected.toISOString());
+  const pickMode = (m: Mode) => {
+    LayoutAnimation.configureNext(LayoutAnimation.create(240, "easeInEaseOut", "opacity"));
+    setMode(m);
   };
-  const empty = agenda.due.length + agenda.todo.length + agenda.evs.length === 0;
+  const agendaDays = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    return d;
+  }).filter((d) => (byDay.get(key(d)) ?? []).length);
 
   return (
     <Backdrop>
+      <Stack.Toolbar placement="left">
+        <Stack.Toolbar.Button icon="person.crop.circle" accessibilityLabel="You" onPress={() => router.push("/you")} />
+      </Stack.Toolbar>
+      <Stack.Toolbar placement="right">
+        {!sameDay(selected, today) ? (
+          <Stack.Toolbar.Button accessibilityLabel="Go to today" onPress={() => setSelected(today)}>
+            Today
+          </Stack.Toolbar.Button>
+        ) : null}
+        <Stack.Toolbar.Menu icon="plus" accessibilityLabel="Add">
+          <Stack.Toolbar.MenuAction icon="checklist" onPress={() => router.push({ pathname: "/new-task", params: { date: selected.toISOString() } })}>
+            New task
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="calendar.badge.plus" onPress={() => router.push({ pathname: "/event/[id]", params: { id: "new", date: selected.toISOString() } } as never)}>
+            New event
+          </Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: 120 }}
-        refreshControl={<RefreshControl refreshing={refreshing || loading} onRefresh={() => void Promise.all([refresh(), load()])} />}
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => Promise.all([refresh(), reload()]).then(() => {})} />}
       >
-        <TabToolbar />
-        <GlassCard style={styles.card}>
-          <View style={styles.monthRow}>
-            <Text style={[type.title3, { color: t.label, fontWeight: "700", flex: 1 }]}>{monthName.format(month)}</Text>
-            {month.getMonth() !== today.getMonth() || selected !== today.getTime() ? (
-              <Pressable
-                onPress={() => {
-                  setMonth(new Date(today.getFullYear(), today.getMonth(), 1));
-                  setSelected(today.getTime());
-                }}
-                style={[styles.todayBtn, { backgroundColor: t.accentSoft }]}
-                accessibilityRole="button"
-              >
-                <Text style={[type.subhead, { color: t.accent, fontWeight: "600" }]}>Today</Text>
-              </Pressable>
-            ) : null}
-            <Pressable onPress={() => shift(-1)} hitSlop={8} style={styles.chev} accessibilityRole="button" accessibilityLabel="Previous month">
-              <Icon name="chevron.left" size={17} weight="semibold" tintColor={t.accent} />
-            </Pressable>
-            <Pressable onPress={() => shift(1)} hitSlop={8} style={styles.chev} accessibilityRole="button" accessibilityLabel="Next month">
-              <Icon name="chevron.right" size={17} weight="semibold" tintColor={t.accent} />
-            </Pressable>
-          </View>
-          <View style={styles.grid}>
-            {WEEKDAYS.map((w, i) => (
-              <Text key={i} style={[styles.weekday, { color: t.tertiary }]}>
-                {w}
-              </Text>
-            ))}
-            {cells.map((d) => {
-              const k = d.getTime();
-              const info = byDay.get(k);
-              const on = k === selected;
-              const isToday = k === today.getTime();
-              const outside = d.getMonth() !== month.getMonth();
-              const fg = on ? (isToday ? t.onAccent : "#fff") : isToday ? t.accent : outside ? t.tertiary : t.label;
-              return (
-                <Pressable
-                  key={k}
-                  onPress={() => pick(d)}
-                  style={styles.cell}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${dayTitle.format(d)}${info ? `, ${info.count} items` : ""}`}
-                >
-                  <View style={[styles.num, on && { backgroundColor: isToday ? t.accent : t.dark ? "rgba(255,255,255,0.22)" : t.label }]}>
-                    <Text style={[styles.numText, { color: fg, fontWeight: isToday || on ? "700" : "500" }]}>{d.getDate()}</Text>
-                  </View>
-                  <View style={styles.dots}>
-                    {(info?.colors.length ? info.colors : info ? [t.tertiary] : []).map((c, i) => (
-                      <View key={i} style={[styles.dot, { backgroundColor: outside ? t.tertiary : c }]} />
-                    ))}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        </GlassCard>
+        <Segmented values={["Week", "Month", "Agenda"]} selectedIndex={MODES.indexOf(mode)} onChange={(e) => pickMode(MODES[e.nativeEvent.selectedSegmentIndex])} appearance={t.dark ? "dark" : "light"} style={{ height: 34, marginBottom: 12 }} />
 
-        <Text style={[type.title3, styles.dayTitle, { color: t.label }]}>{selected === today.getTime() ? "Today" : dayTitle.format(new Date(selected))}</Text>
-        {empty ? (
-          <GlassCard style={[styles.card, styles.nothing]}>
-            <Text style={[type.callout, { color: t.secondary }]}>Nothing on this day.</Text>
-          </GlassCard>
+        {mode !== "agenda" ? (
+          <Card pad={0}>
+            <View {...swipe.panHandlers}>
+              <View style={styles.monthBar}>
+                <T v="headline">{monthTitle.format(selected)}</T>
+                <View style={styles.arrows}>
+                  <Pressable onPress={() => move(-1)} hitSlop={8} accessibilityRole="button" accessibilityLabel={mode === "month" ? "Previous month" : "Previous week"} style={styles.arrow}>
+                    <Icon name="chevron.left" size={16} weight="semibold" tintColor={t.accent} />
+                  </Pressable>
+                  <Pressable onPress={() => move(1)} hitSlop={8} accessibilityRole="button" accessibilityLabel={mode === "month" ? "Next month" : "Next week"} style={styles.arrow}>
+                    <Icon name="chevron.right" size={16} weight="semibold" tintColor={t.accent} />
+                  </Pressable>
+                </View>
+              </View>
+              <View style={styles.grid}>
+                {WEEK.map((w, i) => (
+                  <Text key={i} style={[type.caption2, styles.weekday, { color: t.tertiary }]}>
+                    {w}
+                  </Text>
+                ))}
+                {days.map((d) => {
+                  const isSel = sameDay(d, selected);
+                  const isToday = sameDay(d, today);
+                  const out = mode === "month" && d.getMonth() !== selected.getMonth();
+                  const list = byDay.get(key(d)) ?? [];
+                  const open = list.filter((x) => !(x.kind === "a" && isDone(x.a)) && !(x.kind === "t" && x.k.completed));
+                  const colors = [...new Set(open.map((x) => (x.kind === "a" ? x.a.course?.color : x.kind === "e" ? x.e.color : t.accent) ?? t.accent))].slice(0, 3);
+                  const selBg = isToday ? t.accent : t.label;
+                  return (
+                    <Pressable
+                      key={d.toISOString()}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setSelected(startOfDay(d));
+                      }}
+                      style={styles.cell}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSel }}
+                      accessibilityLabel={`${dayTitle.format(d)}, ${list.length ? `${list.length} items` : "nothing"}`}
+                    >
+                      <View style={[styles.num, isSel && { backgroundColor: selBg }]}>
+                        <Text style={[type.callout, type.num, { fontWeight: isSel || isToday ? "700" : "500", color: isSel ? inkOn(selBg) : isToday ? t.accent : out ? t.tertiary : t.label }]}>{d.getDate()}</Text>
+                      </View>
+                      <View style={styles.dots}>
+                        {colors.map((c, i) => (
+                          <View key={i} style={[styles.dotSmall, { backgroundColor: c }]} />
+                        ))}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </Card>
         ) : null}
-        <Section title={agenda.evs.length ? "Events" : undefined}>
-          {agenda.evs.map((e) => (
-            <EventRow key={e.id} e={e} />
-          ))}
-        </Section>
-        <Section title={agenda.due.length + agenda.todo.length && agenda.evs.length ? "Due" : undefined}>
-          {agenda.due.map((a) => (
-            <AssignmentRow key={a.id} a={a} />
-          ))}
-          {agenda.todo.map((k) => (
-            <TaskRow key={k.id} task={k} />
-          ))}
-        </Section>
+
+        {mode === "agenda" ? (
+          agendaDays.length ? (
+            agendaDays.map((d) => <Day key={key(d)} date={d} entries={sorted(d)} />)
+          ) : (
+            <Card>
+              <View style={styles.empty}>
+                <Icon name="calendar" size={20} tintColor={t.tertiary} />
+                <T v="callout" c="secondary" style={{ flex: 1 }}>
+                  Nothing in the next two weeks.
+                </T>
+              </View>
+            </Card>
+          )
+        ) : (
+          <Day date={selected} entries={entries} title={rel === 0 ? "Today" : rel === 1 ? "Tomorrow" : rel === -1 ? "Yesterday" : undefined} />
+        )}
       </ScrollView>
     </Backdrop>
   );
 }
 
+function Day({ date, entries, title }: { date: Date; entries: Entry[]; title?: string }) {
+  const t = useTheme();
+  const allDay = entries.filter((x) => x.kind === "e" && x.e.allDay) as Extract<Entry, { kind: "e" }>[];
+  const timed = entries.filter((x) => !(x.kind === "e" && x.e.allDay));
+  const rel = dayDiff(date.toISOString());
+  return (
+    <View>
+      <SectionHeader title={title ?? (rel === 0 ? "Today" : rel === 1 ? "Tomorrow" : dayTitle.format(date).split(",")[0])} />
+      <T v="subhead" c="secondary" style={{ marginTop: -6, marginBottom: 10, marginHorizontal: 4 }}>
+        {dayTitle.format(date)}
+      </T>
+      {allDay.length ? (
+        <View style={styles.allDay}>
+          {allDay.map(({ e }) => (
+            <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } } as never)} accessibilityRole="button" accessibilityLabel={`${e.title}, all day`}>
+              <Glass r={14} style={styles.allDayChip}>
+                <View style={[styles.bar, { backgroundColor: e.color ?? t.accent }]} />
+                <T v="subhead" numberOfLines={1} style={{ fontWeight: "600", flexShrink: 1, flex: 1 }}>
+                  {e.title}
+                </T>
+                <T v="footnote" c="secondary">
+                  All day
+                </T>
+              </Glass>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {timed.length ? (
+        <ListCard inset={56}>
+          {timed.map((x) => (x.kind === "a" ? <AssignmentRow key={x.a.id} a={x.a} /> : x.kind === "t" ? <TaskRow key={x.k.id} task={x.k} /> : <EventRow key={x.e.id} e={x.e} />))}
+        </ListCard>
+      ) : !allDay.length ? (
+        <Card>
+          <View style={styles.empty}>
+            <Icon name="calendar" size={20} tintColor={t.tertiary} />
+            <T v="callout" c="secondary" style={{ flex: 1 }}>
+              Nothing on this day.
+            </T>
+            <Pressable onPress={() => router.push({ pathname: "/new-task", params: { date: date.toISOString() } })} hitSlop={10} accessibilityRole="button">
+              <T v="subhead" c="accent" style={{ fontWeight: "600" }}>
+                Add
+              </T>
+            </Pressable>
+          </View>
+        </Card>
+      ) : null}
+    </View>
+  );
+}
+
 function EventRow({ e }: { e: CalEvent }) {
   const t = useTheme();
-  const when = e.allDay ? "All day" : e.end ? `${formatTime(e.start)} – ${formatTime(e.end)}` : formatTime(e.start);
+  const range = e.end ? `${formatTime(e.start)} – ${formatTime(e.end)}` : formatTime(e.start);
   return (
     <Pressable
-      onPress={() => (e.url ? WebBrowser.openBrowserAsync(e.url) : undefined)}
-      style={({ pressed }) => [styles.event, pressed && e.url ? { backgroundColor: t.cardPressed } : null]}
-      accessibilityRole={e.url ? "link" : "text"}
+      onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } } as never)}
+      style={({ pressed }) => [styles.event, pressed && { backgroundColor: t.platter }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${e.title}, ${range}${e.location ? `, ${e.location}` : ""}`}
     >
-      <View style={[styles.eventBar, { backgroundColor: e.color ?? t.accent }]} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={2} style={[type.body, { color: t.label }]}>
-          {e.title}
-        </Text>
-        <Text numberOfLines={1} style={[type.subhead, { color: t.secondary }]}>
-          {[when, e.location, e.source].filter(Boolean).join(" · ")}
-        </Text>
+      <View style={styles.eventTime}>
+        <View style={[styles.eventBar, { backgroundColor: e.color ?? t.accent }]} />
       </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="body" numberOfLines={2} style={{ fontWeight: "500" }}>
+          {e.title}
+        </T>
+        <T v="footnote" c="secondary" numberOfLines={1}>
+          {[range, e.location, e.source].filter(Boolean).join("  ·  ")}
+        </T>
+      </View>
+      <Icon name="chevron.right" size={12} weight="semibold" tintColor={t.tertiary} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 16, marginTop: 8 },
-  monthRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
-  todayBtn: { paddingHorizontal: 12, height: 30, borderRadius: 15, justifyContent: "center", marginRight: 4 },
-  chev: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
+  content: { paddingHorizontal: 16, paddingBottom: 130 },
+  monthBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
+  arrows: { flexDirection: "row", gap: 4 },
+  arrow: { width: 44, height: 40, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8, paddingBottom: 10 },
-  weekday: { width: `${100 / 7}%`, textAlign: "center", fontSize: 12, fontWeight: "600", paddingVertical: 6 },
-  cell: { width: `${100 / 7}%`, alignItems: "center", paddingVertical: 3, gap: 3 },
-  num: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  numText: { fontSize: 17, fontVariant: ["tabular-nums"] },
+  weekday: { width: `${100 / 7}%`, textAlign: "center", marginBottom: 4, fontWeight: "700" },
+  cell: { width: `${100 / 7}%`, alignItems: "center", paddingVertical: 3, gap: 3, minHeight: 50 },
+  num: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   dots: { flexDirection: "row", gap: 3, height: 5 },
-  dot: { width: 5, height: 5, borderRadius: 3 },
-  dayTitle: { fontWeight: "700", marginHorizontal: 20, marginTop: 24 },
-  nothing: { paddingHorizontal: 16, paddingVertical: 14, marginTop: 10 },
-  event: { flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 60 },
-  eventBar: { width: 4, borderRadius: 2 },
+  dotSmall: { width: 5, height: 5, borderRadius: 2.5 },
+  allDay: { gap: 8, marginBottom: 10 },
+  allDayChip: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, height: 46 },
+  bar: { width: 4, height: 20, borderRadius: 2 },
+  empty: { flexDirection: "row", alignItems: "center", gap: 12 },
+  event: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 10, paddingRight: 14, paddingVertical: 12, minHeight: 62 },
+  eventTime: { width: 44, alignItems: "center" },
+  eventBar: { width: 5, height: 34, borderRadius: 2.5 },
 });

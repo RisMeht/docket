@@ -76,3 +76,12 @@ export async function submit(
   if (!res.ok || !data.assignment) throw new ApiError(data.error ?? "Canvas didn't take the submission. Try again.", res.status);
   return data.assignment;
 }
+
+/** Puts a file in your own Canvas files so a message can carry it (the
+ * website's composer does the same). Returns the Canvas file id. */
+export async function uploadUserFile(file: PickedFile): Promise<string> {
+  const form = new FormData();
+  form.append("file", { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+  const res = await api<{ fileId: number | string }>("/api/canvas/user-files", { method: "POST", body: form });
+  return String(res.fileId);
+}
