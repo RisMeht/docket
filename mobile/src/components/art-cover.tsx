@@ -54,7 +54,7 @@ export const ArtCover = memo(function ArtCover({ color, seed, style, width = 400
       const env = Math.pow(Math.sin((i / n) * Math.PI), 0.8);
       const amp = (0.35 + 0.65 * ((Math.sin(i * freq * 6 + phase) + 1) / 2)) * env * (0.6 + 0.4 * r());
       const center = 0.5 + tilt * (i / n - 0.5);
-      return { x: (i / n) * width, h: amp * height * 0.62, cy: center * height, o: 0.25 + 0.55 * r() };
+      return { x: (i / n) * width, h: amp * height * 0.62, cy: center * height, o: 0.2 + 0.4 * r() };
     });
     return { a, b, c, wave, strokes, gx: 20 + r() * 60, gy: 25 + r() * 40 };
   }, [color, seed, width, height]);

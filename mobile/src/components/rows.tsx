@@ -36,10 +36,10 @@ const fail = (e: Error) => Alert.alert("Couldn't update", e.message);
 export const AssignmentRow = memo(function AssignmentRow({ a, showDay = false, hideClass = false }: { a: Assignment; showDay?: boolean; hideClass?: boolean }) {
   const t = useTheme();
   const { setAssignmentDone, updateAssignment } = useStore();
-  const check = useCheckOff(isDone(a), (next) =>
-    setAssignmentDone(a.id, next)
-      .then(() => next && celebrateIfDayDone())
-      .catch(fail),
+  const check = useCheckOff(isDone(a), (next) => {
+    if (next) celebrateIfDayDone();
+    setAssignmentDone(a.id, next).catch(fail);
+  },
   );
   const done = check.shown;
   const color = a.course?.color ?? t.accent;
@@ -110,10 +110,10 @@ export const TaskRow = memo(function TaskRow({ task, showDay = false }: { task: 
   const course = task.courseId ? courses.find((c) => c.id === task.courseId) : undefined;
   const color = course?.color ?? t.accent;
   const flag = flagColor(task.priority, t);
-  const check = useCheckOff(task.completed, (next) =>
-    setTaskDone(task.id, next)
-      .then(() => next && celebrateIfDayDone())
-      .catch(fail),
+  const check = useCheckOff(task.completed, (next) => {
+    if (next) celebrateIfDayDone();
+    setTaskDone(task.id, next).catch(fail);
+  },
   );
   const steps = task.subtasks ?? [];
   const stepsDone = steps.filter((s) => s.done).length;

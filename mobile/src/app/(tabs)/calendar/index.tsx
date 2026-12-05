@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { LayoutAnimation, PanResponder, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { PanResponder, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import Storage from "expo-sqlite/kv-store";
@@ -181,7 +181,6 @@ export default function CalendarScreen() {
 
   const move = (dir: number) => {
     Haptics.selectionAsync();
-    LayoutAnimation.configureNext(LayoutAnimation.create(180, "easeInEaseOut", "opacity"));
     setSelected((s) => {
       const d = new Date(s);
       if (mode === "month") d.setMonth(d.getMonth() + dir, 1);
@@ -206,7 +205,6 @@ export default function CalendarScreen() {
   const entries = sorted(selected);
   const rel = dayDiff(selected.toISOString());
   const pickMode = (m: Mode) => {
-    LayoutAnimation.configureNext(LayoutAnimation.create(240, "easeInEaseOut", "opacity"));
     setMode(m);
     setPickedDay(false);
   };
@@ -218,7 +216,7 @@ export default function CalendarScreen() {
   }).filter((d) => (byDay.get(key(d)) ?? []).length);
 
   return (
-    <Backdrop>
+    <Backdrop bare>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Menu icon={hiding ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"} accessibilityLabel="What to show">
           <Stack.Toolbar.Menu inline title="Show on the calendar">

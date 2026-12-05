@@ -103,7 +103,7 @@ export function ItemSheet({ item, onClose, state, balance, level, day }: { item:
     action = <GlassButton title={item.referral ? `Invite ${item.referral} friends to get it` : item.pass ? "From the Docket Pass" : "Can't be bought"} disabled onPress={() => {}} />;
   } else {
     const short = !item.canes && balance < price;
-    action = <GlassButton prominent title={short ? `${price - balance} more gems needed` : item.canes ? `Buy for ${item.canes} canes` : `Buy for ${price} gems`} symbol={short ? "lock.fill" : "diamond.fill"} disabled={short} busy={busy} onPress={buy} />;
+    action = <GlassButton prominent title={short ? `Need ${(price - balance).toLocaleString()} more` : item.canes ? `Buy for ${item.canes} canes` : `Buy for ${price} gems`} symbol={short ? "lock.fill" : "diamond.fill"} disabled={short} busy={busy} onPress={buy} />;
   }
 
   return (
@@ -115,8 +115,8 @@ export function ItemSheet({ item, onClose, state, balance, level, day }: { item:
           <IconButton symbol="xmark" label="Close" onPress={onClose} size={40} />
         </View>
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={[styles.stage, { backgroundColor: t.platter }]}>
-            <ItemArt item={item} size={220} me={{ avatar: (state?.prefs as { avatar?: never } | undefined)?.avatar ?? null, name: me?.name ?? "You" }} />
+          <View style={styles.stage}>
+            <ItemArt item={item} size={248} me={{ avatar: (state?.prefs as { avatar?: never } | undefined)?.avatar ?? null, name: me?.name ?? "You" }} />
           </View>
           <View style={styles.pills}>
             {rarity ? <Pill label={rarity.label} color={rarity.color} /> : null}
@@ -149,7 +149,7 @@ export function ItemSheet({ item, onClose, state, balance, level, day }: { item:
 const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 16 },
   content: { paddingHorizontal: 20, paddingBottom: 50 },
-  stage: { alignSelf: "stretch", alignItems: "center", justifyContent: "center", paddingVertical: 24, borderRadius: 24, borderCurve: "continuous", marginTop: 8 },
+  stage: { alignSelf: "stretch", alignItems: "center", justifyContent: "center", paddingVertical: 8, marginTop: 8 },
   pills: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 16 },
   price: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 14 },
 });

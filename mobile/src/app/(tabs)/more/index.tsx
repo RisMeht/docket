@@ -51,7 +51,7 @@ export default function More() {
   const canvasLine = !canvas ? "Canvas not connected" : canvas.lastSyncError || canvas.lastSyncStatus === "error" || canvas.lastSyncStatus === "failed" ? "Canvas needs a fix" : canvas.lastSyncedAt ? `Canvas · ${ago(canvas.lastSyncedAt)}` : "Canvas · syncing";
 
   return (
-    <Backdrop>
+    <Backdrop bare>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Card onPress={go("/more/settings")}>
           <View style={styles.profile}>

@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, Sc
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Chip, Glass, GlassButton, IconButton, T } from "./ui";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ArtCover } from "./art-cover";
 import { PickMenu } from "./pick-menu";
 import { Icon } from "./icon";
@@ -46,6 +47,26 @@ function endOfDay(offset: number): Date {
   d.setDate(d.getDate() + offset);
   d.setHours(23, 59, 0, 0);
   return d;
+}
+
+/** A soft edge in the sheet colour: rising to solid (bottom bar) or fading
+ * out downward from solid (top edge). */
+function Fade({ color, style, down }: { color: string; style: object; down?: boolean }) {
+  const id = down ? "tf-down" : "tf-up";
+  return (
+    <View style={style} pointerEvents="none">
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color} stopOpacity={down ? 1 : 0} />
+            <Stop offset="0.35" stopColor={color} stopOpacity={down ? 0.6 : 1} />
+            <Stop offset="1" stopColor={color} stopOpacity={down ? 0 : 1} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
 }
 
 export function TaskForm({ task, initialDue, initialCourse, initialList }: { task?: Task; initialDue?: Date | null; initialCourse?: string | null; initialList?: string | null }) {
@@ -226,6 +247,7 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
         <View style={{ flex: 1 }} />
         {editing ? <IconButton symbol={starred ? "star.fill" : "star"} color={starred ? t.gold : undefined} label={starred ? "Unstar" : "Star"} onPress={() => { setStarred(!starred); save({ starred: !starred }); }} size={44} /> : null}
       </View>
+      <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         {!editing ? (
           <T v="largeTitle" accessibilityRole="header" style={styles.screenTitle}>
@@ -253,6 +275,7 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
               autoFocus={!editing}
               multiline
               maxLength={300}
+              maxFontSizeMultiplier={1.5}
               style={[styles.title, { color: t.label }, editing && task!.completed && { textDecorationLine: "line-through", color: t.secondary }]}
               accessibilityLabel="Task name"
             />
@@ -282,7 +305,7 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
         <T v="title2" style={styles.section}>Class</T>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hscrollOuter} contentContainerStyle={styles.hscroll}>
           <Chip label="No class" on={!courseId} onPress={() => { setCourseId(null); save({ courseId: null }); }} />
-          {active.map((c) => (
+          {[...active].sort((a, b) => Number(b.id === initialCourse) - Number(a.id === initialCourse)).map((c) => (
             <ClassChip key={c.id} label={className(c)} color={c.color || t.accent} seed={c.id} on={courseId === c.id} onPress={() => { setCourseId(c.id); save({ courseId: c.id }); }} />
           ))}
         </ScrollView>
@@ -434,9 +457,17 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
           </>
         ) : null}
       </ScrollView>
+      {/* Rows soften as they pass under the close button instead of being cut. */}
+      <Fade color={t.background} style={styles.topFade} down />
+      </View>
       {!editing ? (
         <View style={styles.addBar}>
-          <GlassButton prominent title="Add task" busy={busy} disabled={!title.trim()} onPress={add} />
+          {/* Content scrolls under a fade, never visible through the button. */}
+          <Fade color={t.background} style={StyleSheet.absoluteFill} />
+          {/* A solid backing, so a dimmed (empty title) button never shows rows through it. */}
+          <View style={[styles.addBacking, { backgroundColor: t.background }]}>
+            <GlassButton prominent title="Add task" busy={busy} disabled={!title.trim()} onPress={add} />
+          </View>
         </View>
       ) : null}
     </KeyboardAvoidingView>
@@ -492,7 +523,9 @@ const styles = StyleSheet.create({
   plusDot: { width: 44, alignItems: "center" },
   remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   footer: { flexDirection: "row", gap: 10, marginTop: 24 },
-  addBar: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28 },
+  addBacking: { borderRadius: 999, borderCurve: "continuous" },
+  topFade: { position: "absolute", top: 0, left: 0, right: 0, height: 20 },
+  addBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 28 },
   classChip: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, overflow: "hidden" },
   classDot: { width: 10, height: 10, borderRadius: 5 },
 });

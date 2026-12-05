@@ -23,6 +23,9 @@ export function useLargeTitle(): Options {
     headerLargeTitleStyle: { color: t.label },
     headerStyle: Platform.OS === "android" ? { backgroundColor: t.solid } : undefined,
     contentStyle: { backgroundColor: "transparent" },
+    // A firm edge under the bar, so collapsed titles and toolbar buttons
+    // always read clearly over scrolling content (iOS 26).
+    scrollEdgeEffects: { top: "hard" },
   };
 }
 

@@ -18,7 +18,7 @@ export default function Classes() {
   const inactive = courses.filter((c) => !c.isActive || c.archived);
 
   return (
-    <Backdrop>
+    <Backdrop bare>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
         <View style={styles.head}>
           <T v="subhead" c="secondary">

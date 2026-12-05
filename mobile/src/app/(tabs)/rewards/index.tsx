@@ -62,9 +62,12 @@ export default function RewardsTab() {
 
   const gems = (
     <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Button icon="diamond.fill" accessibilityLabel={`${balance} gems`} onPress={() => router.push("/rewards/progress")}>
-        {balance.toLocaleString()}
-      </Stack.Toolbar.Button>
+      <Stack.Toolbar.View>
+        <View style={styles.gems} accessible accessibilityLabel={`${balance} gems`}>
+          <Icon name="diamond.fill" size={16} tintColor={GEM} />
+          <Text style={[type.headline, type.rounded, { color: t.label, fontWeight: "800" }]}>{balance.toLocaleString()}</Text>
+        </View>
+      </Stack.Toolbar.View>
     </Stack.Toolbar>
   );
 
@@ -81,7 +84,7 @@ export default function RewardsTab() {
       }
     };
     return (
-      <Backdrop>
+      <Backdrop bare>
         {!state && !failed ? (
           <EmptyScreen symbol="diamond.fill" title="Earn as you get work done" body="Finish assignments and tasks to earn gems, keep a streak and dress up your character." action={busy ? "Starting…" : "Start earning"} onAction={start} />
         ) : (
@@ -96,8 +99,7 @@ export default function RewardsTab() {
   const card = (item: ShopItem) => <ItemCard key={item.id} item={item} owned={state.unlocked.includes(item.id)} worn={isWorn(item, state, (me?.look as { scene?: string } | undefined)?.scene)} price={priceOf(item, day)} me={wearer} onPress={() => setOpen(item)} />;
 
   return (
-    <Backdrop>
-      {gems}
+    <Backdrop bare>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { Promise.all([refresh(), reload()]).catch(() => {}); }} />}>
         {/* You: your character, level and streak. */}
         <PressScale onPress={() => router.push("/rewards/progress")} accessibilityRole="button" accessibilityLabel={`Level ${level}, ${progress.streak} day streak. Your progress`} scaleTo={0.985}>
@@ -190,6 +192,7 @@ export default function RewardsTab() {
           </>
         )}
       </ScrollView>
+      {gems}
       <ItemSheet item={open} onClose={() => setOpen(null)} state={state} balance={balance} level={level} day={day} />
     </Backdrop>
   );
@@ -276,5 +279,6 @@ const styles = StyleSheet.create({
   rarity: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   rarityText: { fontSize: 13, fontWeight: "700" },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  gems: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 36 },
   price: { flexDirection: "row", alignItems: "center", gap: 4 },
 });

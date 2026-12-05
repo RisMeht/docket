@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, LayoutAnimation, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { StatusBar } from "expo-status-bar";
@@ -90,7 +90,6 @@ export default function ClassScreen() {
   const missing = work.filter(isLate);
   const graded = work.filter((a) => a.score != null || a.grade).sort((x, y) => (y.dueAt ?? "").localeCompare(x.dueAt ?? ""));
   const pick = (s: Section) => {
-    LayoutAnimation.configureNext(LayoutAnimation.create(200, "easeInEaseOut", "opacity"));
     setSection(s);
   };
   const live = section === "work" || section === "updates" || section === "discuss" || section === "groups";
@@ -144,8 +143,8 @@ export default function ClassScreen() {
           </View>
           <View style={styles.addWrap}>
             <PressScale onPress={() => router.push({ pathname: "/new-task", params: { courseId: c.id } })} accessibilityRole="button" accessibilityLabel="New task for this class">
-              <Glass kind="chrome" interactive r={30} style={styles.add}>
-                <Icon name="plus" size={24} weight="medium" tintColor={t.label} />
+              <Glass kind="chrome" interactive r={30} tint={t.accent} style={styles.add}>
+                <Icon name="plus" size={24} weight="semibold" tintColor={t.onAccent} />
               </Glass>
             </PressScale>
           </View>
@@ -292,7 +291,6 @@ function Modules({ modules, canvasMap }: { modules: Module[]; canvasMap: Map<str
           <Card key={m.id} pad={0}>
             <Pressable
               onPress={() => {
-                LayoutAnimation.configureNext(LayoutAnimation.create(220, "easeInEaseOut", "opacity"));
                 setOpen(isOpen ? null : m.id);
               }}
               style={styles.moduleHead}

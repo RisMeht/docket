@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { LayoutAnimation, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DateTime } from "luxon";
@@ -12,6 +12,7 @@ import { WhatsNextCard } from "../../../components/whats-next-card";
 import { Backdrop } from "../../../components/wallpaper";
 import { Icon, type IconName } from "../../../components/icon";
 import { BadgeButton } from "../../../components/badge-button";
+import { StatusFade } from "../../../components/status-fade";
 import { Glass, PressScale, T } from "../../../components/ui";
 import { useStore } from "../../../lib/store";
 import { useInbox } from "../../../lib/inbox";
@@ -183,7 +184,8 @@ export default function Today() {
 
   const switchTab = (v: Tab) => {
     Haptics.selectionAsync();
-    LayoutAnimation.configureNext(LayoutAnimation.create(200, "easeInEaseOut", "opacity"));
+    // No LayoutAnimation here: it leaves the native glass panel at its old
+    // height, so rows spill out over the wallpaper.
     setTab(v);
   };
   const sync = async () => {
@@ -198,7 +200,7 @@ export default function Today() {
   const groups = tab === "todo" || tab === "next" || tab === "later" ? data.groups[tab] : [];
 
   return (
-    <Backdrop>
+    <Backdrop bare>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 6 }]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.label} />} showsVerticalScrollIndicator={false}>
         {/* Top bar: search, notifications, account (the website's top bar). */}
         <View style={styles.topBar}>
@@ -390,6 +392,7 @@ export default function Today() {
           </Panel>
         ) : null}
       </ScrollView>
+      <StatusFade />
       <View pointerEvents="box-none" style={[styles.fabWrap, { bottom: insets.bottom + 70 }]}>
         <PressScale onPress={() => router.push("/new-task")} accessibilityRole="button" accessibilityLabel="New task">
           <Glass kind="chrome" interactive r={30} tint={t.accent} style={styles.fab}>

@@ -13,13 +13,13 @@ import { useTheme } from "../lib/theme";
 
 export type Wearer = { avatar?: Partial<AvatarConfig> | null; name: string };
 
-function Grad({ id, colors, size, radial }: { id: string; colors: string[]; size: number; radial?: boolean }) {
-  const stops = colors.map((c, k) => <Stop key={k} offset={`${(k / Math.max(1, colors.length - 1)) * 100}%`} stopColor={c} />);
+function Grad({ id, colors, size, radial, fade }: { id: string; colors: string[]; size: number; radial?: boolean; fade?: boolean }) {
+  const stops = colors.map((c, k) => <Stop key={k} offset={`${(k / Math.max(1, colors.length - 1)) * 100}%`} stopColor={c} stopOpacity={fade && k === colors.length - 1 ? 0 : 1} />);
   return (
     <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
       <Defs>
         {radial ? (
-          <RadialGradient id={id} cx="50%" cy="45%" r="60%">
+          <RadialGradient id={id} cx="50%" cy={fade ? "50%" : "45%"} r={fade ? "50%" : "60%"}>
             {stops}
           </RadialGradient>
         ) : (
@@ -81,7 +81,7 @@ export const ItemArt = memo(function ItemArt({ item, size, me }: { item: ShopIte
       );
     }
     case "glow":
-      return stage(<Avatar config={me.avatar} size={size * 0.58} round />, <Grad id={id} colors={[...colors, t.fill]} size={size} radial />);
+      return stage(<Avatar config={me.avatar} size={size * 0.58} round />, <Grad id={id} colors={[...colors, colors[colors.length - 1]]} size={size} radial fade />);
     case "banner":
       return stage(
         <View style={styles.bannerRow}>
@@ -119,7 +119,7 @@ export const ItemArt = memo(function ItemArt({ item, size, me }: { item: ShopIte
     }
     case "pet": {
       const art = PET_ART[item.id]?.art ?? "egg";
-      return stage(<Fluent name={art} size={size * 0.72} />, <Grad id={id} colors={[...colors.slice(0, 2), t.fill]} size={size} radial />);
+      return stage(<Fluent name={art} size={size * 0.72} />, <Grad id={id} colors={[...colors.slice(0, 2), colors[0]]} size={size} radial fade />);
     }
     case "icon":
       return stage(<Fluent name={ICON_ART[item.id] ?? "sparkles"} size={size * 0.62} />, <Grad id={id} colors={colors} size={size} />);
