@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
-import { Backdrop } from "../../components/wallpaper";
-import { Card, EmptyScreen, EmptyState, SectionHeader, T } from "../../components/ui";
-import { useRewards } from "../../lib/rewards";
-import { useStore } from "../../lib/store";
-import { className } from "../../lib/work";
-import { type, useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Card, EmptyScreen, EmptyState, SectionHeader, T } from "../../../components/ui";
+import { useRewards } from "../../../lib/rewards";
+import { useStore } from "../../../lib/store";
+import { className } from "../../../lib/work";
+import { type, useTheme } from "../../../lib/theme";
 
 const narrow = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
 

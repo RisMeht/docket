@@ -2,15 +2,15 @@ import { useMemo, useState } from "react";
 import { Alert, Animated, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Backdrop } from "../../components/wallpaper";
-import { Icon, type IconName } from "../../components/icon";
-import { Bar, Card, EmptyScreen, EmptyState, GlassButton, ListCard, PressScale, Ring, SectionHeader, T } from "../../components/ui";
+import { Backdrop } from "../../../components/wallpaper";
+import { Icon, type IconName } from "../../../components/icon";
+import { Bar, Card, EmptyScreen, EmptyState, GlassButton, ListCard, PressScale, Ring, SectionHeader, T } from "../../../components/ui";
 import { CHEST, chestState, chestTier } from "@/lib/rewards/daily";
 import { itemById } from "@/lib/rewards/catalog";
-import { rewardsAct, useRewards } from "../../lib/rewards";
-import { useStore } from "../../lib/store";
-import { playSound } from "../../lib/sound";
-import { radius, soft, type, useTheme } from "../../lib/theme";
+import { rewardsAct, useRewards } from "../../../lib/rewards";
+import { useStore } from "../../../lib/store";
+import { playSound } from "../../../lib/sound";
+import { radius, soft, type, useTheme } from "../../../lib/theme";
 
 const narrow = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
 const GEM = "#3fa8f5";
@@ -119,7 +119,7 @@ export default function Rewards() {
         </Card>
 
         <View style={styles.row2}>
-          <PressScale style={{ flex: 1 }} onPress={() => router.push("/you/shop")} accessibilityRole="button" accessibilityLabel="Shop">
+          <PressScale style={{ flex: 1 }} onPress={() => router.push("/more/shop")} accessibilityRole="button" accessibilityLabel="Shop">
             <Card style={styles.tile}>
               <View style={[styles.tileIcon, { backgroundColor: "#af52de" }]}>
                 <Icon name="bag.fill" size={18} tintColor="#fff" />
@@ -128,7 +128,7 @@ export default function Rewards() {
               <T v="caption" c="secondary">Spend gems</T>
             </Card>
           </PressScale>
-          <PressScale style={{ flex: 1 }} onPress={() => router.push("/you/style")} accessibilityRole="button" accessibilityLabel="Locker">
+          <PressScale style={{ flex: 1 }} onPress={() => router.push("/more/style")} accessibilityRole="button" accessibilityLabel="Locker">
             <Card style={styles.tile}>
               <View style={[styles.tileIcon, { backgroundColor: "#ff9500" }]}>
                 <Icon name="tshirt.fill" size={18} tintColor="#fff" />
@@ -137,7 +137,7 @@ export default function Rewards() {
               <T v="caption" c="secondary">{`${state.unlocked.length} owned`}</T>
             </Card>
           </PressScale>
-          <PressScale style={{ flex: 1 }} onPress={() => router.push("/you/league")} accessibilityRole="button" accessibilityLabel="League">
+          <PressScale style={{ flex: 1 }} onPress={() => router.push("/more/league")} accessibilityRole="button" accessibilityLabel="League">
             <Card style={styles.tile}>
               <View style={[styles.tileIcon, { backgroundColor: "#34c759" }]}>
                 <Icon name="trophy.fill" size={18} tintColor="#fff" />

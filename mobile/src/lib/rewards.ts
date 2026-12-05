@@ -3,7 +3,7 @@ import Storage from "expo-sqlite/kv-store";
 // The website's own rewards maths (src/lib/rewards), shared as-is, so XP,
 // levels, streaks, quests and gems match docketplanner.me exactly.
 import { computeProgress, isDigital, type Progress } from "@/lib/rewards/engine";
-import { holidayGems } from "@/lib/rewards/holiday";
+import { holidayGems, holidayOn } from "@/lib/rewards/holiday";
 import { companionGems } from "@/lib/rewards/pets";
 import { api } from "./api";
 import { useStore } from "./store";
@@ -56,6 +56,33 @@ export async function rewardsAct<P = unknown>(action: Record<string, unknown>): 
     listeners.forEach((l) => l(r.state));
   }
   return r;
+}
+
+/**
+ * Christmas mode (the website's useChristmas): on by default for everyone
+ * from Dec 1 to Jan 4; rewards prefs `xmas: false` turns it off and
+ * `xmasScene: false` keeps the student's own background. Reads only the
+ * cached prefs, so every screen can afford it.
+ */
+export function useChristmas() {
+  const [prefs, setPrefs] = useState<Record<string, unknown> | undefined>(() => cached()?.prefs);
+  useEffect(() => {
+    const l = (s: RewardsState) => setPrefs(s.prefs);
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  }, []);
+  const today = new Date().toLocaleDateString("en-CA");
+  const season = holidayOn(today);
+  const on = season && prefs?.xmas !== false;
+  return {
+    season,
+    on,
+    scene: on && prefs?.xmasScene !== false,
+    set: (v: boolean) => rewardsAct({ type: "prefs", prefs: { xmas: v } }),
+    setScene: (v: boolean) => rewardsAct({ type: "prefs", prefs: { xmasScene: v } }),
+  };
 }
 
 function cached(): RewardsState | null {

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Appearance, useColorScheme } from "react-native";
 import { useStore } from "./store";
 import { sceneId } from "./look";
+import { useChristmas } from "./rewards";
 
 /*
  * Docket's design tokens for iPhone and Android, translated from the
@@ -112,7 +113,7 @@ const SCENES: Record<string, [accent: string, sky: string, darkAccent: string, d
 };
 
 export function sceneAccent(scene: string, mode: "light" | "dark"): string {
-  const s = SCENES[sceneId(scene)] ?? SCENES.horizon;
+  const s = SCENES[sceneId(scene)] ?? SCENES.bloom;
   return mode === "dark" ? s[2] : s[0];
 }
 
@@ -177,13 +178,24 @@ export function useAppearanceSync() {
   }, [forced]);
 }
 
+/** The background showing: the student's theme, or Christmas Eve while
+ * Christmas mode's background is on (html[data-xmas-scene] on the web). */
+export function useScene(): string {
+  const look = useStore().me?.look;
+  const xmas = useChristmas();
+  return xmas.scene ? "village" : sceneId(look?.scene);
+}
+
 export function useTheme(): Theme {
   const mode = useMode();
   const look = useStore().me?.look;
+  const scene = useScene();
   const base = mode === "dark" ? dark : light;
-  const s = SCENES[sceneId(look?.scene)];
+  const s = SCENES[scene];
   const custom = look?.accent && /^#[0-9a-f]{6}$/i.test(look.accent) ? look.accent : null;
-  let accent = custom ?? (s ? (mode === "dark" ? s[2] : s[0]) : base.accent);
+  // Christmas mode's red (globals.css html[data-xmas][data-xmas-scene]).
+  const festive = scene === "village" ? (mode === "dark" ? "#f87171" : "#c0392b") : null;
+  let accent = custom ?? festive ?? (s ? (mode === "dark" ? s[2] : s[0]) : base.accent);
   // A custom accent that would vanish on this surface gets nudged readable.
   accent = readable(accent, base);
   return {

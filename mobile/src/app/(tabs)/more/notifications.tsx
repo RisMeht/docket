@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Switch, View } from "react-native";
 import { Stack } from "expo-router";
-import { Backdrop } from "../../components/wallpaper";
-import { Card, SectionHeader, Skeleton, T } from "../../components/ui";
-import { api } from "../../lib/api";
-import { useStore } from "../../lib/store";
-import { useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Card, SectionHeader, Skeleton, T } from "../../../components/ui";
+import { api } from "../../../lib/api";
+import { useStore } from "../../../lib/store";
+import { useTheme } from "../../../lib/theme";
 
 type Prefs = { grades: boolean; comments: boolean; newWork: boolean; dueChanges: boolean; announcements: boolean; messages: boolean; reminders: boolean; quietStart: number | null; quietEnd: number | null };
 const ITEMS: { key: keyof Prefs; title: string; sub: string }[] = [

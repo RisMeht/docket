@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { AssignmentRow, TaskRow } from "../../../components/rows";
-import { Segmented } from "../../../components/segmented";
-import { Backdrop } from "../../../components/wallpaper";
-import { EmptyState, ListCard, Skeleton, Card, T } from "../../../components/ui";
-import { useStore } from "../../../lib/store";
-import { dayDiff, dayLabel, startOfDay } from "../../../lib/dates";
-import { className, isDone, isLate } from "../../../lib/work";
-import { type, useTheme } from "../../../lib/theme";
-import type { Assignment, Task } from "../../../lib/types";
+import { AssignmentRow, TaskRow } from "../components/rows";
+import { Segmented } from "../components/segmented";
+import { Backdrop } from "../components/wallpaper";
+import { EmptyState, ListCard, Skeleton, Card, T } from "../components/ui";
+import { useStore } from "../lib/store";
+import { dayDiff, dayLabel, startOfDay } from "../lib/dates";
+import { className, isDone, isLate } from "../lib/work";
+import { type, useTheme } from "../lib/theme";
+import type { Assignment, Task } from "../lib/types";
 
 type Mode = "upcoming" | "missing" | "starred" | "done";
 const MODES: Mode[] = ["upcoming", "missing", "starred", "done"];
@@ -129,9 +129,6 @@ export default function Assignments() {
           },
         }}
       />
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon="person.crop.circle" accessibilityLabel="You" onPress={() => router.push("/you")} />
-      </Stack.Toolbar>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Menu icon={only || !showTasks || showHidden ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"} accessibilityLabel="Filter">
           <Stack.Toolbar.MenuAction isOn={!only} onPress={() => setOnly(null)}>

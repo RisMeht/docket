@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Stack, router } from "expo-router";
-import { Backdrop } from "../../components/wallpaper";
-import { EmptyScreen, EmptyState, Glass, PressScale, SectionHeader, T } from "../../components/ui";
-import { Cosmetic } from "../../components/cosmetic";
-import { ItemSheet, canWear, isWorn } from "../../components/item-sheet";
-import { Icon } from "../../components/icon";
+import { Backdrop } from "../../../components/wallpaper";
+import { EmptyScreen, EmptyState, Glass, PressScale, SectionHeader, T } from "../../../components/ui";
+import { Cosmetic } from "../../../components/cosmetic";
+import { ItemSheet, canWear, isWorn } from "../../../components/item-sheet";
+import { Icon } from "../../../components/icon";
 import { SHOP, collectionScore, type ShopItem } from "@/lib/rewards/catalog";
 import { SHELVES } from "@/lib/rewards/shop";
-import { useRewards } from "../../lib/rewards";
-import { useStore } from "../../lib/store";
-import { useTheme } from "../../lib/theme";
+import { useRewards } from "../../../lib/rewards";
+import { useStore } from "../../../lib/store";
+import { useTheme } from "../../../lib/theme";
 
 /** Your Locker: everything you own, by kind, with what you're wearing
  * marked. Tap a piece to put it on or take it off. */
@@ -42,7 +42,7 @@ export default function Locker() {
           <T v="subhead" c="secondary">{`Collection score ${collectionScore(state.unlocked)}`}</T>
         </View>
         {groups.length === 0 ? (
-          <EmptyState symbol="bag" title="Your Locker is empty" body="Pieces you buy or earn show up here, ready to wear." action="Open the Shop" onAction={() => router.push("/you/shop")} />
+          <EmptyState symbol="bag" title="Your Locker is empty" body="Pieces you buy or earn show up here, ready to wear." action="Open the Shop" onAction={() => router.push("/more/shop")} />
         ) : (
           groups.map((g) => (
             <View key={g.id}>

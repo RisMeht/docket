@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Alert, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Stack } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Backdrop } from "../../components/wallpaper";
-import { Card, GlassButton, SectionHeader, T } from "../../components/ui";
-import { api } from "../../lib/api";
-import { useStore } from "../../lib/store";
-import { type, useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Card, GlassButton, SectionHeader, T } from "../../../components/ui";
+import { api } from "../../../lib/api";
+import { useStore } from "../../../lib/store";
+import { type, useTheme } from "../../../lib/theme";
 
 /** Account: name, time zone, where emails go, and deleting the account. */
 export default function Account() {

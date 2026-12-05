@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
-import { Backdrop } from "../../components/wallpaper";
-import { Segmented } from "../../components/segmented";
-import { Icon } from "../../components/icon";
-import { Card, EmptyScreen, EmptyState, Glass, PressScale, SectionHeader, T } from "../../components/ui";
-import { Cosmetic } from "../../components/cosmetic";
-import { GEM, ItemSheet, isWorn, priceOf } from "../../components/item-sheet";
+import { Backdrop } from "../../../components/wallpaper";
+import { Segmented } from "../../../components/segmented";
+import { Icon } from "../../../components/icon";
+import { Card, EmptyScreen, EmptyState, Glass, PressScale, SectionHeader, T } from "../../../components/ui";
+import { Cosmetic } from "../../../components/cosmetic";
+import { GEM, ItemSheet, isWorn, priceOf } from "../../../components/item-sheet";
 import { RARITY, SHOP, WINTER_MARKET, availability, currentDrop, dealOfDay, dropEnd, itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { DEPARTMENTS, SHELVES, newArrivals, shopVisible, weeklyPicks, type Department } from "@/lib/rewards/shop";
 import { HOLIDAY } from "@/lib/rewards/holiday";
-import { useRewards } from "../../lib/rewards";
-import { useStore } from "../../lib/store";
-import { useTheme } from "../../lib/theme";
+import { useRewards } from "../../../lib/rewards";
+import { useStore } from "../../../lib/store";
+import { useTheme } from "../../../lib/theme";
 
 type Tab = "featured" | Department;
 const TABS: Tab[] = ["featured", ...DEPARTMENTS.map((d) => d.id)];

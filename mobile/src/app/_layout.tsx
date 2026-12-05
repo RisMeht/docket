@@ -69,7 +69,7 @@ function Root() {
           <Stack.Screen name="update/[id]" options={sheet([0.6, 1])} />
           <Stack.Screen name="event/[id]" options={sheet("fitToContents")} />
           <Stack.Screen name="new-message" options={sheet([1])} />
-          <Stack.Screen name="you" options={{ presentation: "modal", contentStyle: { backgroundColor: LIQUID ? "transparent" : t.background } }} />
+          <Stack.Screen name="lists" options={page} />
           <Stack.Screen name="connect-canvas" options={{ ...page, presentation: "modal" }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>

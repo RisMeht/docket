@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Stack, router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Backdrop } from "../../components/wallpaper";
-import { Icon } from "../../components/icon";
-import { Card, EmptyState, GlassButton, ListCard, SectionHeader, Skeleton, T } from "../../components/ui";
-import { api } from "../../lib/api";
-import { playSound } from "../../lib/sound";
-import { inkOn, useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Icon } from "../../../components/icon";
+import { Card, EmptyState, GlassButton, ListCard, SectionHeader, Skeleton, T } from "../../../components/ui";
+import { api } from "../../../lib/api";
+import { playSound } from "../../../lib/sound";
+import { inkOn, useTheme } from "../../../lib/theme";
 
 type Friend = { userId: string; name: string; level: number; streak: number; weekXp: number; doneToday: boolean; cheered: boolean; cheeredYou: boolean; buddy: { streak: number } };
 type Overview = { friends: Friend[]; incoming: { userId: string; name: string }[]; outgoing: { userId: string; name: string }[]; me: { weekXp: number; streak: number }; limit: number };
@@ -37,7 +37,7 @@ export default function Friends() {
   const add = () => {
     const go = (code?: string) => code?.trim() && act({ action: "request", code: code.trim() });
     if (Platform.OS === "ios") Alert.prompt("Add a friend", "Type their 6-character code. They can find it in You, then Invite classmates.", go);
-    else router.push("/you/invite");
+    else router.push("/more/invite");
   };
 
   const ranked = data ? [...data.friends.map((f) => ({ ...f, you: false })), { userId: "me", name: "You", weekXp: data.me.weekXp, streak: data.me.streak, you: true } as Friend & { you: boolean }].sort((a, b) => b.weekXp - a.weekXp) : [];

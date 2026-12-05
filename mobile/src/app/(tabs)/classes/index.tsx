@@ -39,9 +39,6 @@ export default function Classes() {
 
   return (
     <Backdrop>
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon="person.crop.circle" accessibilityLabel="You" onPress={() => router.push("/you")} />
-      </Stack.Toolbar>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button icon="chart.bar.fill" accessibilityLabel="Grades" onPress={() => router.push("/grades")} />
       </Stack.Toolbar>

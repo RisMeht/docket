@@ -88,7 +88,7 @@ export default function Today() {
       >
         {/* Greeting bar */}
         <View style={styles.greetBar}>
-          <PressScale onPress={() => router.push("/you")} accessibilityRole="button" accessibilityLabel="You: account, rewards and settings">
+          <PressScale onPress={() => router.push("/more")} accessibilityRole="button" accessibilityLabel="You: account, rewards and settings">
             <Glass kind="chrome" interactive r={24} tint={t.accent} style={styles.avatar}>
               <Text style={[type.headline, { color: t.onAccent, fontWeight: "700" }]}>{initial}</Text>
             </Glass>
@@ -117,7 +117,7 @@ export default function Today() {
             {fullDate(new Date())}
           </T>
           {enabled && progress ? (
-            <Pressable onPress={() => router.push("/you/rewards")} hitSlop={8} style={styles.stats} accessibilityRole="button" accessibilityLabel={`${progress.streak} day streak, ${balance} gems, level ${progress.level}`}>
+            <Pressable onPress={() => router.push("/more/rewards")} hitSlop={8} style={styles.stats} accessibilityRole="button" accessibilityLabel={`${progress.streak} day streak, ${balance} gems, level ${progress.level}`}>
               <Icon name="flame.fill" size={13} tintColor={progress.streakAtRisk ? t.tertiary : t.orange} />
               <T v="footnote" style={[type.num, { fontWeight: "700" }]}>
                 {progress.streak}
@@ -132,7 +132,7 @@ export default function Today() {
         </View>
 
         {canvas?.lastSyncError ? (
-          <Banner symbol="exclamationmark.triangle.fill" color={t.orange} title="Canvas needs attention" body="Your classes stopped syncing. Tap to reconnect." onPress={() => router.push("/you/canvas")} />
+          <Banner symbol="exclamationmark.triangle.fill" color={t.orange} title="Canvas needs attention" body="Your classes stopped syncing. Tap to reconnect." onPress={() => router.push("/more/canvas")} />
         ) : courses.length === 0 ? (
           <Banner symbol="link.badge.plus" color={t.accent} title="Connect Canvas" body="Sign in to your school once and your classes and homework appear here." onPress={() => router.push("/connect-canvas")} />
         ) : null}
@@ -229,7 +229,7 @@ export default function Today() {
 
         {selected === 0 && week.missing.length ? (
           <>
-            <SectionHeader title="Catch up" count={week.missing.length} action="See all" onAction={() => router.push({ pathname: "/assignments", params: { view: "missing" } })} />
+            <SectionHeader title="Catch up" count={week.missing.length} action="See all" onAction={() => router.push({ pathname: "/lists", params: { view: "missing" } })} />
             <ListCard inset={56}>
               {week.missing.slice(0, 3).map((a) => (
                 <AssignmentRow key={a.id} a={a} showDay />
@@ -242,9 +242,9 @@ export default function Today() {
         <SectionHeader title="Jump to" />
         <View style={styles.grid}>
           <Shortcut symbol="chart.bar.fill" color="#34a853" label="Grades" onPress={() => router.push("/grades")} />
-          <Shortcut symbol="trophy.fill" color="#f2a900" label="Rewards" onPress={() => router.push("/you/rewards")} />
-          <Shortcut symbol="bag.fill" color="#af52de" label="Shop" onPress={() => router.push("/you/shop")} />
-          <Shortcut symbol="star.fill" color="#ff9500" label="Starred" onPress={() => router.push({ pathname: "/assignments", params: { view: "starred" } })} />
+          <Shortcut symbol="trophy.fill" color="#f2a900" label="Rewards" onPress={() => router.push("/more/rewards")} />
+          <Shortcut symbol="bag.fill" color="#af52de" label="Shop" onPress={() => router.push("/more/shop")} />
+          <Shortcut symbol="star.fill" color="#ff9500" label="Starred" onPress={() => router.push({ pathname: "/lists", params: { view: "starred" } })} />
         </View>
 
         {fresh.length ? (

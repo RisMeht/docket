@@ -47,9 +47,6 @@ export default function InboxScreen() {
 
   return (
     <Backdrop>
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon="person.crop.circle" accessibilityLabel="You" onPress={() => router.push("/you")} />
-      </Stack.Toolbar>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button icon="square.and.pencil" accessibilityLabel="New message" onPress={() => router.push("/new-message")} />
       </Stack.Toolbar>

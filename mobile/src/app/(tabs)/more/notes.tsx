@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Stack, router, useFocusEffect } from "expo-router";
-import { Backdrop } from "../../components/wallpaper";
-import { Icon } from "../../components/icon";
-import { EmptyState, Glass, PressScale, Skeleton, T } from "../../components/ui";
-import { plainText } from "../../components/rich-text";
-import { api } from "../../lib/api";
-import { useStore } from "../../lib/store";
-import { shortStamp } from "../../lib/dates";
-import { radius, useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Icon } from "../../../components/icon";
+import { EmptyState, Glass, PressScale, Skeleton, T } from "../../../components/ui";
+import { plainText } from "../../../components/rich-text";
+import { api } from "../../../lib/api";
+import { useStore } from "../../../lib/store";
+import { shortStamp } from "../../../lib/dates";
+import { radius, useTheme } from "../../../lib/theme";
 
 export type Note = { id: string; title: string; body: string | null; courseId: string | null; pinned: boolean; updatedAt: string };
 
@@ -28,7 +28,7 @@ export default function Notes() {
   const create = async () => {
     try {
       const r = await api<{ note: Note }>("/api/notes", { method: "POST", json: { title: "Untitled note", body: "" } });
-      router.push({ pathname: "/you/note", params: { id: r.note.id } });
+      router.push({ pathname: "/more/note", params: { id: r.note.id } });
     } catch (e) {
       Alert.alert("Couldn't make a note", e instanceof Error ? e.message : "Try again.");
     }
@@ -60,7 +60,7 @@ export default function Notes() {
             {shown.map((n) => {
               const c = courses.find((x) => x.id === n.courseId);
               return (
-                <PressScale key={n.id} onPress={() => router.push({ pathname: "/you/note", params: { id: n.id } })} style={styles.cell} accessibilityRole="button" accessibilityLabel={n.title}>
+                <PressScale key={n.id} onPress={() => router.push({ pathname: "/more/note", params: { id: n.id } })} style={styles.cell} accessibilityRole="button" accessibilityLabel={n.title}>
                   <Glass r={radius.lg} interactive style={styles.card}>
                     <View style={styles.top}>
                       {c ? <View style={[styles.dot, { backgroundColor: c.color }]} /> : null}

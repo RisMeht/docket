@@ -1,11 +1,11 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Backdrop } from "../../components/wallpaper";
-import { EmptyState, GlassButton, ListCard, T } from "../../components/ui";
-import { useStore } from "../../lib/store";
-import { dayLabel } from "../../lib/dates";
-import { useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { EmptyState, GlassButton, ListCard, T } from "../../../components/ui";
+import { useStore } from "../../../lib/store";
+import { dayLabel } from "../../../lib/dates";
+import { useTheme } from "../../../lib/theme";
 
 /** Assignments you've hidden, with a way to bring each one back. */
 export default function Hidden() {

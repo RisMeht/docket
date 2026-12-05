@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Backdrop } from "../../components/wallpaper";
-import { Chip, GlassButton, Skeleton, T } from "../../components/ui";
-import { api } from "../../lib/api";
-import { useStore } from "../../lib/store";
-import { className } from "../../lib/work";
-import { type, useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Chip, GlassButton, Skeleton, T } from "../../../components/ui";
+import { api } from "../../../lib/api";
+import { useStore } from "../../../lib/store";
+import { className } from "../../../lib/work";
+import { type, useTheme } from "../../../lib/theme";
 import type { Note } from "./notes";
 
 /** One note: title, class, pin and the text, saved as you type. From
@@ -49,7 +49,7 @@ export default function NoteScreen() {
     try {
       await api("/api/flashcards/generate", { method: "POST", json: { title: note.title, text: note.body } });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.push("/you/flashcards");
+      router.push("/more/flashcards");
     } catch (e) {
       Alert.alert("Couldn't make cards", e instanceof Error ? e.message : "Try again.");
     } finally {

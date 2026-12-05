@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Alert, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Stack } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Backdrop } from "../../components/wallpaper";
-import { Icon } from "../../components/icon";
-import { Card, Chip, GlassButton, ListCard, SectionHeader, T } from "../../components/ui";
-import { api } from "../../lib/api";
-import { type, useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Icon } from "../../../components/icon";
+import { Card, Chip, GlassButton, ListCard, SectionHeader, T } from "../../../components/ui";
+import { api } from "../../../lib/api";
+import { type, useTheme } from "../../../lib/theme";
 
 const FAQ = [
   { q: "How does Docket get my work?", a: "It reads your classes, assignments, grades and messages from Canvas with the connection you set up in You, then Canvas. It syncs on its own every so often, or pull down on any screen." },

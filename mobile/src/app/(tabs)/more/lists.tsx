@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Alert, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Stack, router } from "expo-router";
-import { Backdrop } from "../../components/wallpaper";
-import { Icon } from "../../components/icon";
-import { EmptyState, ListCard, PressScale, SectionHeader, T } from "../../components/ui";
-import { TaskRow } from "../../components/rows";
-import { useStore } from "../../lib/store";
-import { useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Icon } from "../../../components/icon";
+import { EmptyState, ListCard, PressScale, SectionHeader, T } from "../../../components/ui";
+import { TaskRow } from "../../../components/rows";
+import { useStore } from "../../../lib/store";
+import { useTheme } from "../../../lib/theme";
 
 const COLORS = ["#007aff", "#34c759", "#ff9500", "#ff2d55", "#af52de", "#5856d6"];
 

@@ -448,7 +448,7 @@ export function TaskForm({ task, initialDue, initialCourse, initialList }: { tas
           <>
             {task!.focusMinutes ? <T v="footnote" c="secondary" style={{ marginTop: 14, marginHorizontal: 4 }}>{`You've focused on this for ${task!.focusMinutes} minutes.`}</T> : null}
             <View style={styles.footer}>
-              <GlassButton symbol="timer" title="Focus" onPress={() => router.push({ pathname: "/you/focus", params: { taskId: task!.id } } as never)} style={{ flex: 1 }} />
+              <GlassButton symbol="timer" title="Focus" onPress={() => router.push({ pathname: "/more/focus", params: { taskId: task!.id } } as never)} style={{ flex: 1 }} />
               <GlassButton symbol="trash" title="Delete" destructive onPress={remove} style={{ flex: 1 }} />
             </View>
           </>

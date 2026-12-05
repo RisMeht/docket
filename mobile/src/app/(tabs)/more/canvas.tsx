@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import * as Haptics from "expo-haptics";
-import { Icon } from "../../components/icon";
-import { Card, GlassButton, ListCard, Row, SectionHeader } from "../../components/ui";
-import { Backdrop } from "../../components/wallpaper";
-import { useStore } from "../../lib/store";
-import { api } from "../../lib/api";
-import { openWeb } from "../../lib/web";
-import { type, useTheme } from "../../lib/theme";
+import { Icon } from "../../../components/icon";
+import { Card, GlassButton, ListCard, Row, SectionHeader } from "../../../components/ui";
+import { Backdrop } from "../../../components/wallpaper";
+import { useStore } from "../../../lib/store";
+import { api } from "../../../lib/api";
+import { openWeb } from "../../../lib/web";
+import { type, useTheme } from "../../../lib/theme";
 
 type School = { name: string; domain: string; verified: boolean };
 

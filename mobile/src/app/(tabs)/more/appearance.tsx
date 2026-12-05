@@ -1,14 +1,14 @@
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
-import { Icon } from "../../components/icon";
-import { Card, SectionHeader } from "../../components/ui";
-import { Segmented } from "../../components/segmented";
-import { Backdrop } from "../../components/wallpaper";
-import { useStore } from "../../lib/store";
-import { sceneId, thumbUrl } from "../../lib/look";
-import { SEASONAL_THEMES, THEMES, THEME_GROUPS, seasonalThemesVisible } from "../../lib/themes";
-import { radius, sceneAccent, type, useMode, useTheme } from "../../lib/theme";
+import { Icon } from "../../../components/icon";
+import { Card, SectionHeader } from "../../../components/ui";
+import { Segmented } from "../../../components/segmented";
+import { Backdrop } from "../../../components/wallpaper";
+import { useStore } from "../../../lib/store";
+import { sceneId, thumbUrl } from "../../../lib/look";
+import { SEASONAL_THEMES, THEMES, THEME_GROUPS, seasonalThemesVisible } from "../../../lib/themes";
+import { radius, sceneAccent, type, useMode, useTheme } from "../../../lib/theme";
 
 const MODES = ["Automatic", "Light", "Dark"] as const;
 // A few accents to pick from besides the theme's own (the website's swatches).

@@ -1,7 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
-import { useStore } from "../lib/store";
-import { useMode } from "../lib/theme";
+import { useMode, useScene } from "../lib/theme";
 import { wallpaperUrl } from "../lib/look";
 
 const FALLBACK = { light: require("../../assets/welcome-light.jpg"), dark: require("../../assets/welcome-dark.jpg") };
@@ -10,7 +9,7 @@ const FALLBACK = { light: require("../../assets/welcome-light.jpg"), dark: requi
  * draws instantly after the first launch; Horizon shows until it loads. */
 export function Wallpaper() {
   const mode = useMode();
-  const scene = useStore().me?.look?.scene;
+  const scene = useScene();
   const url = wallpaperUrl(scene, mode);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">

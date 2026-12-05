@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 import { Stack } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Backdrop } from "../../components/wallpaper";
-import { Card, EmptyState, ListCard, Row, SectionHeader, Skeleton, T } from "../../components/ui";
-import { api } from "../../lib/api";
-import { useStore } from "../../lib/store";
+import { Backdrop } from "../../../components/wallpaper";
+import { Card, EmptyState, ListCard, Row, SectionHeader, Skeleton, T } from "../../../components/ui";
+import { api } from "../../../lib/api";
+import { useStore } from "../../../lib/store";
 
 type W = { id: string; label: string; canvasConnected: boolean; isCurrent: boolean };
 type Data = { workspaces: W[]; shared: { id: string; label: string; isCurrent?: boolean }[]; sharingEnabled: boolean };

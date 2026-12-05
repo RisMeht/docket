@@ -3,11 +3,11 @@ import { AppState, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
-import { Backdrop } from "../../components/wallpaper";
-import { Card, Chip, GlassButton, Ring, SectionHeader, T } from "../../components/ui";
-import { useStore } from "../../lib/store";
-import { playSound } from "../../lib/sound";
-import { type, useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Card, Chip, GlassButton, Ring, SectionHeader, T } from "../../../components/ui";
+import { useStore } from "../../../lib/store";
+import { playSound } from "../../../lib/sound";
+import { type, useTheme } from "../../../lib/theme";
 
 const LENGTHS = [15, 25, 45, 60];
 

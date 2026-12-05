@@ -132,9 +132,6 @@ export default function CalendarScreen() {
 
   return (
     <Backdrop>
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon="person.crop.circle" accessibilityLabel="You" onPress={() => router.push("/you")} />
-      </Stack.Toolbar>
       <Stack.Toolbar placement="right">
         {!sameDay(selected, today) ? (
           <Stack.Toolbar.Button accessibilityLabel="Go to today" onPress={() => setSelected(today)}>

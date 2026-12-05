@@ -33,10 +33,13 @@ export const THEME_LIST = [
 
 /** The accent the theme brings when the student hasn't picked their own. */
 export function themeAccent(scene: string | undefined, mode: "light" | "dark"): string | null {
-  const id = scene ? (LEGACY[scene] ?? scene) : "horizon";
+  const id = scene ? (LEGACY[scene] ?? scene) : DEFAULT_SCENE;
   const hit = THEME_LIST.find((x) => x.id === id);
   return hit ? hit.accent[mode === "dark" ? 1 : 0] : null;
 }
+
+/** The website's default theme (src/components/theme-provider.tsx). */
+export const DEFAULT_SCENE = "bloom";
 
 export const thumbUrl = (id: string, mode: "light" | "dark") => `${DOCKET_URL}/themes/${id}-${mode}-thumb.webp`;
 
@@ -50,7 +53,7 @@ const LEGACY: Record<string, string> = {
 const ATELIER = new Set(["lagoon", "moonrise", "cedar", "cove", "observatory", "terrace"]);
 
 export function wallpaperUrl(scene: string | undefined, mode: "light" | "dark"): string | null {
-  const id = scene ? (LEGACY[scene] ?? scene) : "horizon";
+  const id = scene ? (LEGACY[scene] ?? scene) : DEFAULT_SCENE;
   if (!/^[a-z-]{1,24}$/.test(id)) return null;
   if (THEMES.has(id)) return `${DOCKET_URL}/themes/${id}-${mode}.webp`;
   if (ATELIER.has(id)) return `${DOCKET_URL}/scenes/${id}-${mode}.svg`;
@@ -59,5 +62,5 @@ export function wallpaperUrl(scene: string | undefined, mode: "light" | "dark"):
 
 /** The current theme id, with retired names mapped to their replacements. */
 export function sceneId(scene: string | undefined): string {
-  return scene ? (LEGACY[scene] ?? scene) : "horizon";
+  return scene ? (LEGACY[scene] ?? scene) : DEFAULT_SCENE;
 }

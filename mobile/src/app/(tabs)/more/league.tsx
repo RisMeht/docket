@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
-import { Backdrop } from "../../components/wallpaper";
-import { Card, EmptyState, GlassButton, ListCard, Skeleton, T } from "../../components/ui";
-import { Icon } from "../../components/icon";
-import { api } from "../../lib/api";
-import { inkOn, soft, useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Card, EmptyState, GlassButton, ListCard, Skeleton, T } from "../../../components/ui";
+import { Icon } from "../../../components/icon";
+import { api } from "../../../lib/api";
+import { inkOn, soft, useTheme } from "../../../lib/theme";
 
 type Standing = { userId: string; name: string; xp: number; rank: number; you: boolean };
 type League = { joined: boolean; endsAt: string; tierName: string; size: number; rank: number; xp: number; up: number; down: number; standings: Standing[]; prizes: { place: number; gems?: number }[]; ladder: { id: number; name: string }[]; tier: number };

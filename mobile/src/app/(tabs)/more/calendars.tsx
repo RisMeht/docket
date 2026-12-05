@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Linking, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import { Card, GlassButton, ListCard, Row, SectionHeader } from "../../components/ui";
-import { Backdrop } from "../../components/wallpaper";
-import { useStore } from "../../lib/store";
-import { useEvents } from "../../lib/calendar";
-import { api } from "../../lib/api";
-import { openWeb } from "../../lib/web";
-import { type, useTheme } from "../../lib/theme";
+import { Card, GlassButton, ListCard, Row, SectionHeader } from "../../../components/ui";
+import { Backdrop } from "../../../components/wallpaper";
+import { useStore } from "../../../lib/store";
+import { useEvents } from "../../../lib/calendar";
+import { api } from "../../../lib/api";
+import { openWeb } from "../../../lib/web";
+import { type, useTheme } from "../../../lib/theme";
 
 type Link = { id: string; provider: string; label: string; lastSyncError: string | null };
 

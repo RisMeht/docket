@@ -3,11 +3,11 @@ import { ScrollView, Share, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { Backdrop } from "../../components/wallpaper";
-import { Icon } from "../../components/icon";
-import { Card, EmptyState, GlassButton, ListCard, SectionHeader, Skeleton, T } from "../../components/ui";
-import { api } from "../../lib/api";
-import { useTheme } from "../../lib/theme";
+import { Backdrop } from "../../../components/wallpaper";
+import { Icon } from "../../../components/icon";
+import { Card, EmptyState, GlassButton, ListCard, SectionHeader, Skeleton, T } from "../../../components/ui";
+import { api } from "../../../lib/api";
+import { useTheme } from "../../../lib/theme";
 
 type Ref = { code: string; link: string; gems: number; multiplier: number; paid: number; earned: number; friends: { name: string; paid: boolean; gems: number }[]; ladder: { at: number; gems: number; label?: string }[] };
 

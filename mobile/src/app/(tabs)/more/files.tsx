@@ -1,9 +1,9 @@
 import { ScrollView, StyleSheet } from "react-native";
 import { Stack, router } from "expo-router";
-import { Backdrop } from "../../components/wallpaper";
-import { EmptyState, ListCard, Row } from "../../components/ui";
-import { useStore } from "../../lib/store";
-import { className } from "../../lib/work";
+import { Backdrop } from "../../../components/wallpaper";
+import { EmptyState, ListCard, Row } from "../../../components/ui";
+import { useStore } from "../../../lib/store";
+import { className } from "../../../lib/work";
 
 /** Files, class by class: each opens that class's Canvas files. */
 export default function Files() {
