@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { LayoutAnimation, PanResponder, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
+import Storage from "expo-sqlite/kv-store";
 import { Icon } from "../../../components/icon";
 import { AssignmentRow, TaskRow } from "../../../components/rows";
 import { Card, Glass, ListCard, SectionHeader, T } from "../../../components/ui";
@@ -11,6 +12,7 @@ import { useStore } from "../../../lib/store";
 import { useEvents, type CalEvent } from "../../../lib/calendar";
 import { dayDiff, formatTime, startOfDay } from "../../../lib/dates";
 import { isDone } from "../../../lib/work";
+import { usePlan } from "../../../lib/plan";
 import { inkOn, type, useTheme } from "../../../lib/theme";
 import type { Assignment, Task } from "../../../lib/types";
 
@@ -20,7 +22,41 @@ const narrow = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
 const monthDayFmt = new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric" });
 const WEEK = Array.from({ length: 7 }, (_, i) => narrow.format(new Date(2026, 10, 1 + i))); // Nov 1 2026 is a Sunday
 
-type Entry = { kind: "a"; a: Assignment; at: number } | { kind: "t"; k: Task; at: number } | { kind: "e"; e: CalEvent; at: number };
+type Plan = { kind: "assignment" | "task"; id: string; title: string; color: string | null; due: string | null };
+type Entry = { kind: "a"; a: Assignment; at: number } | { kind: "t"; k: Task; at: number } | { kind: "e"; e: CalEvent; at: number } | { kind: "p"; p: Plan; at: number };
+type DuePlacement = "auto" | "list" | "lane" | "grid";
+type Prefs = { off: string[]; showDone: boolean; dues: DuePlacement };
+const PREFS_KEY = "docket-calendar-prefs";
+const KINDS = [
+  { key: "assignment", label: "Assignments" },
+  { key: "task", label: "Your tasks" },
+  { key: "canvas", label: "Canvas events" },
+  { key: "docket", label: "Events made in Docket" },
+  { key: "plan", label: "Planned work" },
+] as const;
+const DUES: [DuePlacement, string][] = [
+  ["auto", "Automatic"],
+  ["list", "In a list beside the week"],
+  ["lane", "In a row above the hours"],
+  ["grid", "In the hours, at their due time"],
+];
+function readPrefs(): Prefs {
+  try {
+    const raw = Storage.getItemSync(PREFS_KEY);
+    if (raw) return { off: [], showDone: true, dues: "auto", ...(JSON.parse(raw) as Partial<Prefs>) };
+  } catch {}
+  return { off: [], showDone: true, dues: "auto" };
+}
+/** What the Show menu calls an entry: its kind, or a linked calendar by name. */
+function kindOf(x: Entry): string {
+  if (x.kind === "a") return "assignment";
+  if (x.kind === "t") return "task";
+  if (x.kind === "p") return "plan";
+  if (x.e.id.startsWith("d:")) return "docket";
+  if (x.e.id.startsWith("c:")) return "canvas";
+  return `cal:${x.e.source}`;
+}
+const finished = (x: Entry) => (x.kind === "a" && isDone(x.a)) || (x.kind === "t" && x.k.completed);
 type Mode = "day" | "week" | "month" | "list";
 const MODES: Mode[] = ["day", "week", "month", "list"];
 
@@ -45,13 +81,23 @@ export default function CalendarScreen() {
   const [selected, setSelected] = useState(() => startOfDay(new Date()));
   const [mode, setMode] = useState<Mode>("list");
   const [linked, setLinked] = useState<string | undefined>(undefined);
+  const [prefs, setPrefsState] = useState(readPrefs);
+  const setPrefs = (patch: Partial<Prefs>) =>
+    setPrefsState((p) => {
+      const next = { ...p, ...patch };
+      Storage.setItem(PREFS_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  const toggleShown = (k: string) => setPrefs({ off: prefs.off.includes(k) ? prefs.off.filter((x) => x !== k) : [...prefs.off, k] });
+  const [pickedDay, setPickedDay] = useState(false);
+  const plan = usePlan();
   if (params.date !== linked) {
     setLinked(params.date);
     const d = params.date ? new Date(params.date) : null;
     if (d && !Number.isNaN(d.getTime())) setSelected(startOfDay(d));
   }
 
-  const byDay = useMemo(() => {
+  const all = useMemo(() => {
     const m = new Map<string, Entry[]>();
     const add = (d: Date, e: Entry) => {
       const k = key(d);
@@ -69,8 +115,45 @@ export default function CalendarScreen() {
         add(new Date(d), { kind: "e", e, at: e.allDay ? 0 : new Date(e.start).getTime() });
       }
     }
+    const byA = new Map(assignments.map((a) => [a.id, a]));
+    const byT = new Map(tasks.map((k) => [k.id, k]));
+    const planned = new Map<string, Plan>();
+    for (const a of assignments) if (a.plannedFor && !isDone(a)) planned.set(`assignment:${a.id}`, { kind: "assignment", id: a.id, title: a.name, color: a.course?.color ?? null, due: a.dueAt });
+    for (const p of plan) {
+      const a = p.kind === "assignment" ? byA.get(p.id) : null;
+      const k = p.kind === "task" ? byT.get(p.id) : null;
+      if ((a && isDone(a)) || k?.completed || (!a && !k)) continue;
+      const [y, mo, d] = p.plannedFor.split("-").map(Number);
+      add(new Date(y, mo - 1, d), { kind: "p", p: { kind: p.kind, id: p.id, title: a?.name ?? k!.title, color: a?.course?.color ?? null, due: a?.dueAt ?? k?.dueAt ?? null }, at: -1 });
+      planned.delete(`${p.kind}:${p.id}`);
+    }
+    for (const x of planned.values()) {
+      const [y, mo, d] = byA.get(x.id)!.plannedFor!.slice(0, 10).split("-").map(Number);
+      add(new Date(y, mo - 1, d), { kind: "p", p: x, at: -1 });
+    }
     return m;
-  }, [assignments, tasks, events]);
+  }, [assignments, tasks, events, plan]);
+
+  // What the Show menu can turn off: the kinds on the calendar, and each
+  // linked calendar by name. Remembered on this device, like the website.
+  const { kinds, calendars } = useMemo(() => {
+    const kinds = new Set<string>();
+    const cals = new Map<string, string>();
+    for (const list of all.values())
+      for (const x of list) {
+        const k = kindOf(x);
+        if (k.startsWith("cal:")) {
+          if (x.kind === "e" && !cals.has(x.e.source)) cals.set(x.e.source, x.e.color ?? "#0ea5e9");
+        } else kinds.add(k);
+      }
+    return { kinds, calendars: [...cals].map(([name, color]) => ({ name, color })).sort((a, b) => a.name.localeCompare(b.name)) };
+  }, [all]);
+  const byDay = useMemo(() => {
+    const m = new Map<string, Entry[]>();
+    for (const [k, list] of all) m.set(k, list.filter((x) => !prefs.off.includes(kindOf(x)) && (prefs.showDone || !finished(x))));
+    return m;
+  }, [all, prefs.off, prefs.showDone]);
+  const hiding = prefs.off.length > 0 || !prefs.showDone;
 
   const days = useMemo(() => {
     const out: Date[] = [];
@@ -105,6 +188,7 @@ export default function CalendarScreen() {
       else d.setDate(d.getDate() + (mode === "day" ? 1 : 7) * dir);
       return startOfDay(d);
     });
+    setPickedDay(false);
   };
   const moveRef = useRef(move);
   moveRef.current = move;
@@ -124,7 +208,9 @@ export default function CalendarScreen() {
   const pickMode = (m: Mode) => {
     LayoutAnimation.configureNext(LayoutAnimation.create(240, "easeInEaseOut", "opacity"));
     setMode(m);
+    setPickedDay(false);
   };
+  const weekList = mode === "week" && !pickedDay && (prefs.dues === "auto" || prefs.dues === "list");
   const agendaDays = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
@@ -134,6 +220,41 @@ export default function CalendarScreen() {
   return (
     <Backdrop>
       <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Menu icon={hiding ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"} accessibilityLabel="What to show">
+          <Stack.Toolbar.Menu inline title="Show on the calendar">
+            {KINDS.filter((k) => kinds.has(k.key) || prefs.off.includes(k.key) || k.key === "assignment").map((k) => (
+              <Stack.Toolbar.MenuAction key={k.key} isOn={!prefs.off.includes(k.key)} onPress={() => toggleShown(k.key)}>
+                {k.label}
+              </Stack.Toolbar.MenuAction>
+            ))}
+            <Stack.Toolbar.MenuAction isOn={prefs.showDone} onPress={() => setPrefs({ showDone: !prefs.showDone })}>
+              Finished work
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+          {calendars.length ? (
+            <Stack.Toolbar.Menu inline title="Calendars">
+              {calendars.map((c) => (
+                <Stack.Toolbar.MenuAction key={c.name} isOn={!prefs.off.includes(`cal:${c.name}`)} onPress={() => toggleShown(`cal:${c.name}`)}>
+                  {c.name}
+                </Stack.Toolbar.MenuAction>
+              ))}
+            </Stack.Toolbar.Menu>
+          ) : null}
+          <Stack.Toolbar.Menu inline title="Assignments in Day and Week">
+            {DUES.map(([v, label]) => (
+              <Stack.Toolbar.MenuAction key={v} isOn={prefs.dues === v} onPress={() => setPrefs({ dues: v })}>
+                {label}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
+          {hiding ? (
+            <Stack.Toolbar.Menu inline>
+              <Stack.Toolbar.MenuAction icon="eye" onPress={() => setPrefs({ off: [], showDone: true })}>
+                Show everything
+              </Stack.Toolbar.MenuAction>
+            </Stack.Toolbar.Menu>
+          ) : null}
+        </Stack.Toolbar.Menu>
         {!sameDay(selected, today) ? (
           <Stack.Toolbar.Button accessibilityLabel="Go to today" onPress={() => setSelected(today)}>
             Today
@@ -180,7 +301,7 @@ export default function CalendarScreen() {
                   const isToday = sameDay(d, today);
                   const out = mode === "month" && d.getMonth() !== selected.getMonth();
                   const list = byDay.get(key(d)) ?? [];
-                  const open = list.filter((x) => !(x.kind === "a" && isDone(x.a)) && !(x.kind === "t" && x.k.completed));
+                  const open = list.filter((x) => x.kind !== "p" && !finished(x));
                   const colors = [...new Set(open.map((x) => (x.kind === "a" ? x.a.course?.color : x.kind === "e" ? x.e.color : t.accent) ?? t.accent))].slice(0, 3);
                   const selBg = isToday ? t.accent : t.label;
                   return (
@@ -189,6 +310,7 @@ export default function CalendarScreen() {
                       onPress={() => {
                         Haptics.selectionAsync();
                         setSelected(startOfDay(d));
+                        setPickedDay(true);
                       }}
                       style={styles.cell}
                       accessibilityRole="button"
@@ -238,8 +360,29 @@ export default function CalendarScreen() {
               </View>
             </Card>
           )
+        ) : weekList ? (
+          <DuePanel
+            days={days}
+            today={today}
+            itemsOn={sorted}
+            onPickDay={(d) => {
+              Haptics.selectionAsync();
+              setSelected(startOfDay(d));
+              setPickedDay(true);
+            }}
+          />
         ) : (
-          <Day date={selected} entries={entries} title={rel === 0 ? "Today" : rel === 1 ? "Tomorrow" : rel === -1 ? "Yesterday" : undefined} />
+          <>
+            {mode === "week" && pickedDay && (prefs.dues === "auto" || prefs.dues === "list") ? (
+              <Pressable onPress={() => setPickedDay(false)} style={styles.back} accessibilityRole="button" hitSlop={8}>
+                <Icon name="chevron.left" size={13} weight="semibold" tintColor={t.secondary} />
+                <T v="subhead" c="secondary" style={{ fontWeight: "600" }}>
+                  This week
+                </T>
+              </Pressable>
+            ) : null}
+            <Day date={selected} entries={entries} title={rel === 0 ? "Today" : rel === 1 ? "Tomorrow" : rel === -1 ? "Yesterday" : undefined} />
+          </>
         )}
       </ScrollView>
     </Backdrop>
@@ -251,7 +394,7 @@ function Day({ date, entries, title }: { date: Date; entries: Entry[]; title?: s
   const allDay = entries.filter((x) => x.kind === "e" && x.e.allDay) as Extract<Entry, { kind: "e" }>[];
   const timed = entries.filter((x) => !(x.kind === "e" && x.e.allDay));
   const rel = dayDiff(date.toISOString());
-  const due = entries.filter((x) => x.kind !== "e").length;
+  const due = entries.filter((x) => x.kind === "a" || x.kind === "t").length;
   return (
     <View>
       <SectionHeader title={title ?? (rel === 0 ? "Today" : rel === 1 ? "Tomorrow" : dayTitle.format(date).split(",")[0])} />
@@ -277,7 +420,7 @@ function Day({ date, entries, title }: { date: Date; entries: Entry[]; title?: s
       ) : null}
       {timed.length ? (
         <ListCard inset={56}>
-          {timed.map((x) => (x.kind === "a" ? <AssignmentRow key={x.a.id} a={x.a} /> : x.kind === "t" ? <TaskRow key={x.k.id} task={x.k} /> : <EventRow key={x.e.id} e={x.e} />))}
+          {timed.map((x) => (x.kind === "a" ? <AssignmentRow key={x.a.id} a={x.a} /> : x.kind === "t" ? <TaskRow key={x.k.id} task={x.k} /> : x.kind === "p" ? <PlanRow key={`p:${x.p.kind}:${x.p.id}`} p={x.p} /> : <EventRow key={x.e.id} e={x.e} />))}
         </ListCard>
       ) : !allDay.length ? (
         <Card>
@@ -295,6 +438,86 @@ function Day({ date, entries, title }: { date: Date; entries: Entry[]; title?: s
         </Card>
       ) : null}
     </View>
+  );
+}
+
+/** The website's DuePanel: what's due in the days on screen as one calm
+ * list, unfinished first; tap a day to see all of it. */
+function DuePanel({ days, today, itemsOn, onPickDay }: { days: Date[]; today: Date; itemsOn: (d: Date) => Entry[]; onPickDay: (d: Date) => void }) {
+  const t = useTheme();
+  const groups = days
+    .map((d) => {
+      const due = itemsOn(d).filter((x) => x.kind === "a" || x.kind === "t");
+      return { d, items: [...due.filter((x) => !finished(x)), ...due.filter(finished)] };
+    })
+    .filter((g) => g.items.length > 0);
+  const left = groups.reduce((n, g) => n + g.items.filter((x) => !finished(x)).length, 0);
+  const done = groups.reduce((n, g) => n + g.items.filter(finished).length, 0);
+  const thisWeek = days.some((d) => sameDay(d, today));
+  const short = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+  const label = (d: Date) => {
+    const diff = Math.round((startOfDay(d).getTime() - today.getTime()) / 86400000);
+    return diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : dayTitle.format(d).split(",")[0];
+  };
+  return (
+    <View>
+      <SectionHeader title={thisWeek ? "Due this week" : `Due ${short.format(days[0])} – ${short.format(days[days.length - 1])}`} />
+      <T v="subhead" c="secondary" style={{ marginTop: -6, marginBottom: 10, marginHorizontal: 4 }}>
+        {left || done ? [left ? `${left} to do` : "All done", done ? `${done} done` : null].filter(Boolean).join(" · ") : "Nothing due"}
+      </T>
+      {!groups.length ? (
+        <Card>
+          <View style={styles.empty}>
+            <Icon name="checkmark.circle" size={20} tintColor={t.tertiary} />
+            <T v="callout" c="secondary" style={{ flex: 1 }}>
+              A clear week. Nothing is due.
+            </T>
+          </View>
+        </Card>
+      ) : (
+        groups.map(({ d, items }) => (
+          <View key={key(d)} style={{ marginBottom: 12 }}>
+            <Pressable onPress={() => onPickDay(d)} style={styles.dueDay} accessibilityRole="button" accessibilityLabel={`${dayTitle.format(d)}, show the day`}>
+              <T v="footnote" style={{ fontWeight: "600", color: sameDay(d, today) ? t.accent : t.tertiary }}>
+                {label(d)}
+              </T>
+              <T v="footnote" c="tertiary">
+                {short.format(d)}
+              </T>
+              <View style={{ flex: 1 }} />
+              <Icon name="chevron.right" size={11} weight="semibold" tintColor={t.tertiary} />
+            </Pressable>
+            <ListCard inset={56}>{items.map((x) => (x.kind === "a" ? <AssignmentRow key={x.a.id} a={x.a} /> : x.kind === "t" ? <TaskRow key={x.k.id} task={x.k} /> : null))}</ListCard>
+          </View>
+        ))
+      )}
+    </View>
+  );
+}
+
+function PlanRow({ p }: { p: Plan }) {
+  const t = useTheme();
+  const due = p.due ? `Due ${dayTitle.format(new Date(p.due))}` : null;
+  return (
+    <Pressable
+      onPress={() => (p.kind === "assignment" ? router.push({ pathname: "/assignment/[id]", params: { id: p.id } }) : router.push({ pathname: "/task/[id]", params: { id: p.id } } as never))}
+      style={({ pressed }) => [styles.event, pressed && { backgroundColor: t.platter }]}
+      accessibilityRole="button"
+      accessibilityLabel={`Work on ${p.title}${due ? `, ${due}` : ""}`}
+    >
+      <View style={styles.eventTime}>
+        <View style={[styles.eventBar, { backgroundColor: p.color ?? t.accent, opacity: 0.55 }]} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="body" numberOfLines={2} style={{ fontWeight: "500" }}>
+          {`Work on: ${p.title}`}
+        </T>
+        <T v="footnote" c="secondary" numberOfLines={1}>
+          {[due, "Planned in Docket"].filter(Boolean).join("  ·  ")}
+        </T>
+      </View>
+      <Icon name="chevron.right" size={12} weight="semibold" tintColor={t.tertiary} />
+    </Pressable>
   );
 }
 
@@ -336,6 +559,8 @@ const styles = StyleSheet.create({
   dots: { flexDirection: "row", gap: 3, height: 5 },
   dotSmall: { width: 5, height: 5, borderRadius: 2.5 },
   allDay: { gap: 8, marginBottom: 10 },
+  back: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingHorizontal: 4, paddingTop: 8 },
+  dueDay: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 6, paddingBottom: 6 },
   allDayChip: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, height: 46 },
   bar: { width: 4, height: 20, borderRadius: 2 },
   empty: { flexDirection: "row", alignItems: "center", gap: 12 },

@@ -267,8 +267,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (id, patch) => {
       const before = snapRef.current.assignments.find((a) => a.id === id);
       if (!before) return;
-      const { estimateMinutes: _e, plannedFor: _p, ...fields } = patch;
-      const next: Partial<Assignment> = { ...fields };
+      const next: Partial<Assignment> = { ...patch };
       if (patch.completedOverride !== undefined) next.status = patch.completedOverride ? "completed" : statusWithoutDone({ ...before, completedOverride: null });
       patchAssignment(id, next);
       try {

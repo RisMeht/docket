@@ -46,6 +46,8 @@ export interface Assignment {
   unlockAt?: string | null;
   description?: string | null;
   canvasId?: string;
+  estimateMinutes?: number | null;
+  plannedFor?: string | null;
 }
 
 export interface Subtask {

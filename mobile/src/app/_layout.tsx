@@ -72,6 +72,11 @@ function Root() {
           <Stack.Screen name="lists" options={page} />
           <Stack.Screen name="catch-up" options={sheet([0.62, 1])} />
           <Stack.Screen name="plan" options={sheet([1])} />
+          <Stack.Screen name="discussion" options={page} />
+          <Stack.Screen name="group/[id]" options={page} />
+          <Stack.Screen name="conversation/[id]" options={page} />
+          <Stack.Screen name="new-topic" options={sheet([0.7, 1])} />
+          <Stack.Screen name="notifications" options={sheet([0.75, 1])} />
           <Stack.Screen name="connect-canvas" options={{ ...page, presentation: "modal" }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>

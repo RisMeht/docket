@@ -14,10 +14,15 @@ import { className, gradeColor, isLate, trim } from "../../../lib/work";
 import { scoreColor } from "../../../lib/grades";
 import { inkOn, radius, soft, type, useTheme } from "../../../lib/theme";
 import type { Assignment } from "../../../lib/types";
+import { FeedRow, useFeed } from "../../../components/feed";
+import { DiscussHub, CourseGroups, useMyGroups } from "../../../components/class-live";
 
-type Section = "work" | "grades" | "modules" | "pages" | "files" | "people" | "syllabus";
+type Section = "work" | "updates" | "discuss" | "groups" | "grades" | "modules" | "pages" | "files" | "people" | "syllabus";
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "work", label: "Work" },
+  { id: "updates", label: "Updates" },
+  { id: "discuss", label: "Discuss" },
+  { id: "groups", label: "Groups" },
   { id: "grades", label: "Grades" },
   { id: "modules", label: "Modules" },
   { id: "pages", label: "Pages" },
@@ -37,15 +42,18 @@ type Group = { id: string; name: string; weight: number | null; items: { id: str
 export default function ClassScreen() {
   const t = useTheme();
   const { id, section: start } = useLocalSearchParams<{ id: string; section?: Section }>();
-  const { courses, assignments, refreshing, refresh } = useStore();
+  const { courses, assignments, refreshing, refresh, me } = useStore();
+  const feed = useFeed(id);
+  const groups = useMyGroups();
+  const tz = me?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
   const c = courses.find((x) => x.id === id);
   const [section, setSection] = useState<Section>(start ?? "work");
   const [data, setData] = useState<Partial<Record<Section, unknown>>>({});
   const [failed, setFailed] = useState<Partial<Record<Section, string>>>({});
 
   useEffect(() => {
-    if (section === "work" || data[section] !== undefined) return;
-    const path: Record<Exclude<Section, "work">, string> = {
+    if (section === "work" || section === "updates" || section === "discuss" || section === "groups" || data[section] !== undefined) return;
+    const path: Record<Exclude<Section, "work" | "updates" | "discuss" | "groups">, string> = {
       grades: `/api/courses/${id}/grade-model`,
       modules: `/api/courses/${id}/modules`,
       pages: `/api/courses/${id}/pages`,
@@ -80,7 +88,10 @@ export default function ClassScreen() {
     LayoutAnimation.configureNext(LayoutAnimation.create(200, "easeInEaseOut", "opacity"));
     setSection(s);
   };
-  const loading = section !== "work" && data[section] === undefined && !failed[section];
+  const live = section === "work" || section === "updates" || section === "discuss" || section === "groups";
+  const loading = !live && data[section] === undefined && !failed[section];
+  const inGroup = (groups.data ?? []).some((g) => String(g.course_id) === c.canvasId);
+  const unreadUpdates = feed.items.filter((i) => i.unread).length;
 
   return (
     <Backdrop>
@@ -117,8 +128,8 @@ export default function ClassScreen() {
         </Card>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-          {SECTIONS.map((s) => (
-            <Chip key={s.id} label={s.label} on={section === s.id} color={color} onPress={() => pick(s.id)} />
+          {SECTIONS.filter((s) => s.id !== "groups" || inGroup || section === "groups").map((s) => (
+            <Chip key={s.id} label={s.id === "updates" && unreadUpdates ? `Updates ${unreadUpdates}` : s.label} on={section === s.id} color={color} onPress={() => pick(s.id)} />
           ))}
         </ScrollView>
 
@@ -153,6 +164,36 @@ export default function ClassScreen() {
               <EmptyState symbol="checkmark.seal.fill" title="Nothing coming up" body="New work from this class shows up here." />
             )}
           </>
+        ) : section === "updates" ? (
+          feed.items.length ? (
+            <View>
+              {feed.items.map((item, i) => (
+                <FeedRow
+                  key={`${item.kind}:${item.id}`}
+                  item={item}
+                  tz={tz}
+                  hideClass
+                  first={i === 0}
+                  last={i === feed.items.length - 1}
+                  onOpen={() => {
+                    if (item.unread && item.readKey) feed.markRead(item.readKey);
+                    item.go();
+                  }}
+                />
+              ))}
+            </View>
+          ) : feed.loadedAt === 0 ? (
+            <Card style={{ gap: 12 }}>
+              <Skeleton width="60%" />
+              <Skeleton width="80%" />
+            </Card>
+          ) : (
+            <EmptyState symbol="tray" title="Nothing from your teacher yet" body="Announcements, messages and comments from this class show up here." />
+          )
+        ) : section === "discuss" ? (
+          c.canvasId ? <DiscussHub courseCanvasId={c.canvasId} tz={tz} /> : null
+        ) : section === "groups" ? (
+          c.canvasId ? <CourseGroups courseCanvasId={c.canvasId} groups={groups} /> : null
         ) : section === "grades" ? (
           <Grades graded={graded} model={data.grades as { weighted: boolean; groups: Group[] }} current={c.currentScore} />
         ) : section === "modules" ? (

@@ -7,7 +7,7 @@ items done in this pass and checked on the simulator.
 ## Shared causes (fix first)
 - [FIXED] Default theme: app used Horizon, website Bloom.
 - [FIXED] Christmas mode (on by default Dec 1 to Jan 4): village background and red accent.
-- [BROKEN] Search field icon draws black in dark mode.
+- [FIXED] Search field icon and glass in dark mode (stray glass mark on Today's top bar removed; Calendar, Inbox, Classes, More, assignments and Lists search checked in dark).
 - [FIXED] Tabs: Today, Calendar, Inbox, Classes, More, like the website. The More tab is a port of /more.
 - [FIXED] Class names: friendly name where the website uses it (What's next, Inbox, Catch up, Plan); full name on Classes cards, like the website.
 - [FIXED on Today, Classes, Inbox, More, Catch up, Plan] Wording copied from the website. Other screens still to check.
@@ -24,15 +24,15 @@ items done in this pass and checked on the simulator.
 - FIXED What's next: website lib shared as-is, Focus, Turn it in / Open, another suggestion, why, Then. MISSING Ask and companion
 - FIXED Week / Next / All / Missing / Done card with day headers, Week of, No due date, Missing by class, "You're done for the week"
 - FIXED Starred and "From your teachers" panels; New task button
-- MISSING Notifications bell panel (bell opens Inbox)
+- FIXED Notifications bell panel: New / Earlier, grades folded, attention card, Mark all read, settings; unread badge on the bell
 
 ### Assignment
-- WORKING Class, title, status pills, star, mark done, instructions, grade, plan fields
-- PARTIAL Facts (web adds Opens, Closes, Attempts, File types, Group work, Peer review, Late policy)
-- PARTIAL Attachments open in a browser sheet; "Hide from Today" wording
-- MISSING Text size, AI Summarize, Focus on this, Do it tonight, Take notes, AI grade estimate
-- PARTIAL Turn in: missing recording, writer, photos to PDF, not open / closed / discussion states, "needs a submission" prompt
-- PARTIAL Comments and history (attempt history, delete comment); rubric before grading
+- FIXED Class chip, title, fact line, Mark done, "This needs a submission", journey track, star, Hide from Today, Open in Canvas, Share
+- FIXED Facts live from Canvas: Opens, Closes, Attempts, File types, Group work, Peer review, Late penalty, Late policy, files
+- FIXED Inline links open natively (Canvas files, pages, assignments, announcements, classes); "Hide from Today" wording
+- FIXED Text size, Summarize, Focus on this, Do it tonight, Take notes, private notes, time it'll take, work on it. MISSING AI grade estimate
+- FIXED Turn in states: per-type buttons, Submit again, Turned in, Not open / Closed with reason, Quiz, discussion, on Canvas, excused, nothing to hand in. PARTIAL recording, writer, photos to PDF
+- FIXED Comments (reply, delete yours, links), attempt history, rubric before and after grading
 - MISSING Peer reviews
 
 ### Task
@@ -42,18 +42,18 @@ items done in this pass and checked on the simulator.
 
 ### Calendar
 - FIXED Views: Day / Week / Month / List, List by default like the website
-- MISSING Filters, removed events, due panel, plan tray, planner tools, Google event creation
+- FIXED Show menu (kinds, Finished work, each linked calendar, where assignments go, Show everything; remembered), Due this week panel, planned work on the calendar. MISSING removed events, plan tray, planner tools, Google event creation
 - PARTIAL Event detail (mark done, colour); create wording
 
 ### Inbox
 - FIXED One feed like the website: All, Unread, Announcements, Comments, Messages, Discussions; search; read state shared with the website
-- MISSING Starred and Sent folders, Updates digest, archive / delete / star, drafts, like / follow / edit post
+- FIXED Starred, Sent and Archived folders; star, archive, delete; like, follow, edit and delete your posts. MISSING Updates digest, drafts
 - WORKING Threads, reply, compose, announcements and discussions
 
 ### Classes and class page
 - FIXED Class cards like the website: cover art, code, term, to do, missing, % done or grade; Past classes
-- PARTIAL Tabs (web: Work, Updates, Materials, Discuss, Groups, Grades)
-- MISSING Updates, Discuss, Groups tabs; class search; offline; class label and colour editor; "Right now"
+- FIXED Tabs: Work, Updates, Discuss, Groups (group page: people, announcements, discussions, pages, files, message group), Grades, Modules, Pages, Files, People, Syllabus
+- MISSING class search; offline; class label and colour editor; "Right now"
 - PARTIAL Grades tab (trend, what do I need, outcomes, AI estimate)
 
 ### Grades

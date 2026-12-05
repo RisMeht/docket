@@ -9,6 +9,8 @@ import { Icon } from "../../components/icon";
 import { EmptyScreen, EmptyState, Glass, T } from "../../components/ui";
 import { RichText, openLink } from "../../components/rich-text";
 import { useInbox, type Message } from "../../lib/inbox";
+import { api } from "../../lib/api";
+import { useCanvas } from "../../lib/canvas";
 import { useStore } from "../../lib/store";
 import { uploadUserFile, type PickedFile } from "../../lib/submit";
 import { shortStamp } from "../../lib/dates";
@@ -26,6 +28,24 @@ export default function ThreadScreen() {
   const [files, setFiles] = useState<PickedFile[]>([]);
   const [sending, setSending] = useState(false);
   const list = useRef<FlatList<Message>>(null);
+  const canvasId = (th as { canvasId?: string } | undefined)?.canvasId;
+  const live = useCanvas<{ starred?: boolean }>(canvasId ? `/conversations/${canvasId}` : null, { auto_mark_as_read: "false" });
+  const [star, setStar] = useState<boolean | null>(null);
+  const starred = star ?? !!live.data?.starred;
+  // Archive, delete and star go to Canvas too (the website's ThreadView).
+  const act = async (action: "archive" | "delete" | "star" | "unstar") => {
+    try {
+      await api(`/api/inbox/${id}`, { method: "PATCH", json: { action } });
+      Haptics.selectionAsync();
+      if (action === "star" || action === "unstar") setStar(action === "star");
+      else {
+        load(true).catch(() => {});
+        router.back();
+      }
+    } catch (e) {
+      Alert.alert("Couldn't do that", e instanceof Error ? e.message : "Try again.");
+    }
+  };
 
   useEffect(() => {
     if (id) markRead(id);
@@ -60,6 +80,26 @@ export default function ThreadScreen() {
   return (
     <Backdrop>
       <Stack.Screen options={{ title: th.course?.name ?? "Message" }} />
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button icon={starred ? "star.fill" : "star"} accessibilityLabel={starred ? "Remove star" : "Star"} onPress={() => act(starred ? "unstar" : "star")} />
+        <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="More">
+          <Stack.Toolbar.MenuAction icon="archivebox" onPress={() => act("archive")}>
+            Archive
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            icon="trash"
+            destructive
+            onPress={() =>
+              Alert.alert("Delete this conversation?", "It's removed from Canvas too.", [
+                { text: "Cancel", style: "cancel" },
+                { text: "Delete", style: "destructive", onPress: () => act("delete") },
+              ])
+            }
+          >
+            Delete
+          </Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <FlatList
           ref={list}

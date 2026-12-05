@@ -19,6 +19,7 @@ import { formatMinutes, usePlan } from "../../../lib/plan";
 import { className } from "../../../lib/work";
 import { radius, useTheme } from "../../../lib/theme";
 import type { Assignment, Task } from "../../../lib/types";
+import { useNotifications } from "../../notifications";
 
 type Tab = "todo" | "next" | "later" | "missing" | "completed";
 const HORIZONS = [
@@ -169,6 +170,7 @@ export default function Today() {
     };
   }, [assignments, tasks, tz, plan, now.toISODate()]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const bell = useNotifications().unread.length;
   const teachers = useMemo(() => {
     const unread = threads.filter((x) => x.workflowState === "unread").map((x) => ({ id: `m:${x.id}`, title: x.subject || "Message", from: x.participants?.[0] ?? "Teacher", course: null as string | null, go: () => router.push({ pathname: "/inbox/[id]", params: { id: x.id } }) }));
     const fresh = topics
@@ -206,18 +208,18 @@ export default function Today() {
               </T>
             </Glass>
           </PressScale>
-          <PressScale onPress={() => router.push("/inbox")} accessibilityLabel={teachers.length ? `${teachers.length} unread notifications` : "Notifications"}>
-            <Glass kind="chrome" interactive r={22} style={styles.round}>
-              <Icon name="bell" size={18} tintColor={t.label} />
-              {teachers.length ? (
+          <PressScale onPress={() => router.push("/notifications")} accessibilityLabel={bell ? `${bell} unread notifications` : "Notifications"}>
+            <Glass kind="chrome" r={22} style={styles.round}>
+              <Icon name={bell ? "bell.badge" : "bell"} size={18} tintColor={t.label} />
+              {bell ? (
                 <View style={[styles.badge, { backgroundColor: t.red }]}>
-                  <Text style={styles.badgeText}>{teachers.length}</Text>
+                  <Text style={styles.badgeText}>{bell > 9 ? "9+" : bell}</Text>
                 </View>
               ) : null}
             </Glass>
           </PressScale>
           <PressScale onPress={() => router.push("/more/settings")} accessibilityLabel="Your account">
-            <Glass kind="chrome" interactive r={22} style={styles.round}>
+            <Glass kind="chrome" r={22} style={styles.round}>
               <T v="subhead" style={{ fontWeight: "700" }}>
                 {initials || "?"}
               </T>
