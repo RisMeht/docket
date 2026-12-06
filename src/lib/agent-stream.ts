@@ -7,7 +7,7 @@ export type PendingDraft = { kind: "reply" | "comment"; target: string; text: st
 export type AgentPayload = { reply: string; actions?: string[]; clientActions?: unknown[]; suggestions?: unknown[]; pendingDraft?: PendingDraft | null; error?: string };
 
 export async function askAgent(
-  body: { messages: { role: "user" | "assistant"; content: string }[]; page: string; pendingDraft?: PendingDraft | null },
+  body: { messages: { role: "user" | "assistant"; content: string }[]; page: string; pendingDraft?: PendingDraft | null; files?: unknown[]; focusAssignmentId?: string | null },
   handlers: { onStatus?: (text: string) => void; onText?: (text: string) => void; signal?: AbortSignal } = {},
 ): Promise<AgentPayload> {
   const res = await fetch("/api/ai/agent", {

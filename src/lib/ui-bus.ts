@@ -54,23 +54,27 @@ export function onSignal(cb: (s: Signal) => void) {
 }
 
 const ASK_EVENT = "docket:ask";
-let pendingAsk: { text: string; at: number } | null = null;
+/** What the question is about, so the assistant can read that assignment's
+ * files instead of guessing which one is meant. */
+export type AskContext = { assignmentId?: string };
+type Ask = { text: string; context?: AskContext };
+let pendingAsk: (Ask & { at: number }) | null = null;
 
 /** Open the assistant and send it this question (search's "Ask Docket"). */
-export function askDocket(text: string) {
-  pendingAsk = { text, at: Date.now() };
-  window.dispatchEvent(new CustomEvent(ASK_EVENT, { detail: text }));
+export function askDocket(text: string, context?: AskContext) {
+  pendingAsk = { text, context, at: Date.now() };
+  window.dispatchEvent(new CustomEvent<Ask>(ASK_EVENT, { detail: { text, context } }));
 }
 
-export function useAskEvent(handler: (text: string) => void) {
+export function useAskEvent(handler: (text: string, context?: AskContext) => void) {
   const fire = useEffectEvent(handler);
   useEffect(() => {
     if (pendingAsk && Date.now() - pendingAsk.at < 6000) {
-      const { text } = pendingAsk;
+      const { text, context } = pendingAsk;
       pendingAsk = null;
-      setTimeout(() => fire(text), 120);
+      setTimeout(() => fire(text, context), 120);
     }
-    const on = (e: Event) => { pendingAsk = null; fire((e as CustomEvent<string>).detail); };
+    const on = (e: Event) => { pendingAsk = null; const d = (e as CustomEvent<Ask>).detail; fire(d.text, d.context); };
     window.addEventListener(ASK_EVENT, on);
     return () => window.removeEventListener(ASK_EVENT, on);
   }, []);

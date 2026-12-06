@@ -107,6 +107,7 @@ export const TOOL_NAMES = [
   "set_class_color", "get_course_overview", "search", "find_people", "list_inbox", "open_item", "open_link", "list_calendar", "list_events",
   "create_event", "update_event", "hide_event", "reply_to_message", "comment_on_assignment", "mark_inbox_read", "get_grades", "manage_lists",
   "update_settings", "report_bug", "open_page", "offer_actions", "sync_canvas", "set_appearance", "get_weather", "docket_action",
+  "read_assignment_material", "make_notecards",
 ];
 
 const ACTION_VERBS = /\b(mark|marks|check off|uncheck|add|create|make|new|star|unstar|pin|unpin|delete|remove|clear|move|change|switch|set|turn (on|off)|remind|reschedule|push|rename|recolou?r|colou?r|hide|unhide|show again|open|pull up|reply|respond|send|comment|email|sync|refresh|edit|update|prioriti[sz]e|archive|schedule|book|put|save|note down|write down|cancel)\b/i;
