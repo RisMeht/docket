@@ -1,5 +1,58 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Calm Today, Calendar and class pages (website, 2026-12-06, `web/calm-today`, merged into `test`)
+
+**What changed:** the website now follows the iPhone app's calmer layout. Nothing was deleted; things moved one tap away. Three commits: Today, Calendar, class pages.
+
+**Today** (`src/app/(app)/today/page.tsx`, `src/components/today/today-hero.tsx`, `src/components/today/whats-next.tsx`):
+- One centered column, 760px max, no right column.
+- Top bar: search, Ask, New task, bell, avatar. Streak, level and XP moved into the avatar menu (a row that opens Rewards); the Customize palette and the Christmas tree button moved there too (`ChristmasDialog` in `christmas-button.tsx`).
+- Hero (`TodayHero`): date line (seasonal countdown hidden on phones), greeting, one summary line ("3 due today · 2h 30m of work this week · 1 done", each figure tappable), a small streak pill, one "•••" (Plan tonight/tomorrow or Tonight's plan with count and time, Focus timer, Share my week, Customize Today), and a slim red Catch up row when work is missing. No XP bar or level.
+- Up next (`WhatsNext`): label, title, class, due with countdown, Focus (primary) and Turn it in. Its "•••" holds why it was picked, Ask Docket for a plan, Plan tonight and Something else. The tip box, companion and Then line are gone.
+- One segmented filter: This week, Next week, Everything, Missing, Done (short labels on phones). Counts only on the selected tab and Missing. Date/Class sort sits in a small icon menu at the right.
+- List grouped by day, 17px titles, roomier rows (`.calm-list` in `globals.css`). Starred items keep an inline filled star; the Starred and teacher-message panels are gone (the Inbox badge covers messages; the phone Inbox tab now shows an unread badge too). Install/notification/invite prompts moved below the list.
+
+**Calendar** (`src/app/(app)/calendar/page.tsx`, new `src/components/calendar/day-strip.tsx`): opens on a single Day view on today by default. Changing the view is remembered in local prefs and in the account look (`calView` in `saved-look.ts`, no schema change: it rides in the existing look JSON). The 7-day strip from Today now sits on top of the Day view; the single-day board uses roomier cards.
+
+**Class pages** (`src/app/(app)/courses/[courseId]/page.tsx`): one column. Header: class color badge, a short name (`friendlyCourseName`), the full Canvas name, term and teacher in one small line, and a "•••" with People, Syllabus, Grades and workload, Open in Canvas, Class color and Edit badge letters. One summary line ("3 of 6 done · 0 missing · Next: Problem set 7, today 8 PM · Class tomorrow 9:00 AM") and a thin progress bar replace the Right now banner and four stat cards. Tabs: Work, Updates, Materials (if any), Discuss, Groups (if in one), Grades. Work: newest unread teacher post as one slim row on top, Missing, This week / Next week / Later in the Today row style, Your tasks, then Done collapsed. The stat cards and workload chart moved to the top of Grades. `class-panel.tsx` was removed (its contents live in the header, menu and Updates).
+
+### Where every removed element lives now
+| Was | Now |
+|---|---|
+| Top bar streak/level/XP pill | Avatar menu, rewards row (opens Rewards) |
+| Top bar Customize palette | Avatar menu > Customize Docket |
+| Top bar Christmas tree | Avatar menu > Christmas mode (in season) |
+| Hero XP bar and level | Avatar menu and Rewards page |
+| Hero Plan tonight / Focus / Share / Customize buttons | Hero "•••" |
+| Hero stat tiles | One summary line (each figure tappable) |
+| Big Catch up button and side panel | Slim Catch up row + "Catch up on N" in the Missing tab |
+| Up next tip box / companion | Reason in Up next "•••"; companion on Rewards |
+| Up next Ask / Something else / Then line | Up next "•••" |
+| Date/Class sliding control | Sort icon menu at the right of the filter |
+| This week strip | Calendar Day view, on top |
+| Today's plan panel | Hero "•••" (Tonight's plan) and Up next ranks planned items first |
+| Starred panel | Inline filled star in rows, and /starred |
+| From your teachers panel | Inbox (sidebar badge, phone tab badge) |
+| Class cover art and gradient hero | Flat glass header with the color badge |
+| Class Syllabus/People/Canvas buttons, side links | Class "•••" (Syllabus also in Materials) |
+| Class color popover, badge edit | Class "•••" |
+| Right now brief | Summary line |
+| 4 stat cards and workload bars | Grades tab, top |
+| Next class meeting panel | Summary line (now, today, tomorrow) |
+| From your teacher side panel | Updates tab + slim unread row atop Work |
+
+**Checks:** `tsc` clean, eslint clean on changed files, vitest passing. Screenshots at 1440 and 390 of Today, Calendar and a class page (light). **Not checked locally:** dark mode (the local account's Christmas scene pins light) and `data-perf="lite"`; everything new uses the shared tokens and `.glass` classes.
+
+### How to test on test.docketplanner.me
+- [ ] Today at desktop and phone width: no right column; hero, Up next and the list are the only groups above the fold.
+- [ ] Avatar menu: streak/level/XP row opens Rewards; Customize Docket and Christmas mode open.
+- [ ] Hero "•••": Plan tonight, Focus timer, Share my week, Customize Today. Tap each summary figure.
+- [ ] Up next: Focus, Turn it in, and the "•••" (Ask Docket, Plan tonight, Something else).
+- [ ] Filter tabs and the sort menu; Missing shows "Catch up on N".
+- [ ] Calendar opens on Day for today with the week strip; switch to Week, reload: it stays on Week (and on another device after a moment).
+- [ ] A class page: short name, one secondary line, the "•••" items, Work groups, Done collapsed, Grades tab stats.
+- [ ] Dark mode and a Chromebook (lite) look fine.
+
 ## AI reads assignment files and links (website, 2026-12-06, `web/ai-attachments`, merged into `test`)
 
 **What it does:** Summarize, Make notecards and Ask Docket now read an assignment's real material, not just its description: Canvas file attachments (PDF, DOCX, PPTX, TXT/MD/CSV, pictures), Canvas pages, public Google Docs/Slides/Sheets/Drive files (plain-text export) and web pages linked in the description. Students can also attach their own files in Ask Docket (paperclip or drag-and-drop). A quiet line under each answer says what was read: "Read: Lab handout.pdf, 1 link. Skipped: video, private Google Doc".
