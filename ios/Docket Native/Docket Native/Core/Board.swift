@@ -70,6 +70,8 @@ struct Board {
     var agenda: [DayGroup] = []
     /// Open work per class id, for Classes.
     var byCourse: [String: [Item]] = [:]
+    /// Every visible assignment and task, done or not (Calendar).
+    var everything: [Item] = []
     var weekCount = 0
     var nextCount = 0
     var allCount = 0
@@ -118,6 +120,7 @@ struct Board {
         }
 
         let visible = items.filter { !hidden.contains($0.id) }
+        everything = visible
         let open = visible.filter { !$0.done || held.contains($0.id) }
         let upcoming = open.filter { !$0.missing }
         func rank(_ p: String?) -> Int { p == "high" ? 0 : p == "medium" ? 1 : p == "low" ? 2 : 3 }

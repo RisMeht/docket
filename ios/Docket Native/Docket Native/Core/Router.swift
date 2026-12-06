@@ -41,7 +41,7 @@ enum AppSheet: Identifiable, Equatable {
         didSet { UserDefaults.standard.set(filter.rawValue, forKey: "todayFilter") }
     }
     /// A More page to open (Grades, Notes, Rewards, Settings).
-    var morePath: [MorePage] = []
+    var morePath = NavigationPath()
     /// Bumped to scroll Today to a day ("1 due today", the week strip).
     var jumpDay: String?
 
@@ -51,7 +51,7 @@ enum AppSheet: Identifiable, Equatable {
 
     func open(_ page: MorePage) {
         tab = .more
-        morePath = [page]
+        morePath = NavigationPath([page])
     }
 }
 

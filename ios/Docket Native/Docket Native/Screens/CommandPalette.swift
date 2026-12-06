@@ -329,7 +329,7 @@ struct CommandPalette: View {
         case "notes": router.open(.notes)
         case "rewards": router.open(.rewards)
         case "settings", "theme": router.open(.settings)
-        case "more": router.tab = .more; router.morePath = []
+        case "more": router.tab = .more; router.morePath = NavigationPath()
         case "task": router.sheet = .newTask()
         case "sync": Task { await store.syncCanvas() }
         case "focus": if let pick = store.board.picks.first { router.sheet = .focus(pick.item) }

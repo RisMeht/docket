@@ -18,6 +18,10 @@ nonisolated struct Course: Codable, Sendable, Identifiable, Hashable {
     var color: String?
     var isActive: Bool?
     var archived: Bool?
+    var term: String?
+    var currentGrade: String?
+    var currentScore: Double?
+    var hasSyllabus: Bool?
 }
 
 nonisolated struct Assignment: Codable, Sendable, Identifiable {
@@ -38,6 +42,15 @@ nonisolated struct Assignment: Codable, Sendable, Identifiable {
     var starred: Bool?
     var estimateMinutes: Int?
     var excused: Bool?
+    var personalNotes: String?
+    var reminderAt: String?
+    var plannedFor: String?
+    var score: Double?
+    var grade: String?
+    var lockAt: String?
+    var unlockAt: String?
+    var submissionStatus: String?
+    var late: Bool?
 
     var due: Date? { ISO.date(dueAt) }
     var isDone: Bool { status == "completed" || status == "excused" }
@@ -66,8 +79,18 @@ nonisolated struct DocketTask: Codable, Sendable, Identifiable {
     var status: String?
     var createdAt: String?
     var focusMinutes: Int?
+    var reminderAt: String?
+    var `repeat`: String?
+    var links: [TaskLink]?
+    var listId: String?
 
     var due: Date? { ISO.date(dueAt) }
+}
+
+nonisolated struct TaskLink: Codable, Sendable, Identifiable, Hashable {
+    var id: String
+    var url: String
+    var title: String?
 }
 
 nonisolated struct DocketList: Codable, Sendable, Identifiable, Hashable {
@@ -156,6 +179,8 @@ nonisolated struct Snapshot: Codable, Sendable {
     var xmas: RewardsPrefs?
     /// The raw /api/rewards state, fed to the website's engine as-is.
     var rewardsState: String?
+    /// Classes, Canvas, Docket, Google and linked-feed events for Calendar.
+    var events: [CalEvent]?
     var loadedAt: Date = .distantPast
 }
 
@@ -201,4 +226,20 @@ nonisolated struct SearchHits: Codable, Sendable {
     var files: [FileHit]?
     var pages: [PageHit]?
     var events: [EventHit]?
+}
+
+/// One event on Calendar, from any source (calendar-data.tsx).
+nonisolated struct CalEvent: Codable, Sendable, Identifiable, Hashable {
+    enum Kind: String, Codable, Sendable { case event, canvas, docket }
+    let id: String
+    var title: String
+    var start: Date
+    var end: Date
+    var allDay: Bool
+    var color: String?
+    var source: String
+    var location: String?
+    var notes: String?
+    var url: String?
+    var kind: Kind
 }

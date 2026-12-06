@@ -33,6 +33,8 @@ import SwiftUI
     // MARK: Derived (rebuilt once per change, never inside a view body)
 
     private(set) var board = Board()
+    /// Calendar's day buckets, rebuilt with the board.
+    private(set) var calIndex = CalIndex()
     var unread: Int { inbox.count(where: \.unread) }
     var me: Me? { snap.me }
     var courses: [Course] { snap.courses.filter { ($0.isActive ?? true) && !($0.archived ?? false) }.sorted { className($0) < className($1) } }
@@ -52,6 +54,7 @@ import SwiftUI
         let cal = Self.makeCalendar(snap.me?.timezone)
         if cal != calendar { calendar = cal }
         board = Board(snap: snap, calendar: calendar, held: held)
+        calIndex = CalIndex(items: board.everything, events: snap.events ?? [], calendar: calendar)
         progress = computeProgress()
     }
 
@@ -136,6 +139,7 @@ import SwiftUI
             signedIn = true
             error = nil
             await loadInbox()
+            await loadEvents()
         } catch let e as APIError where e.status == 401 {
             reset()
         } catch {
@@ -289,6 +293,105 @@ import SwiftUI
     func syncCanvas() async {
         await attempt(rollback: {}) { try await API.data("/api/canvas/sync?force=1", method: "POST") }
         await load()
+    }
+
+    // MARK: Detail page edits (the same PATCH bodies the web sends)
+
+    func assignment(_ id: String) -> Assignment? { snap.assignments.first { $0.id == id } }
+    func task(_ id: String) -> DocketTask? { snap.tasks.first { $0.id == id } }
+    var lists: [DocketList] { snap.lists }
+
+    /// PATCH /api/assignments/:id with `json`, shown at once, undone if it fails.
+    func updateAssignment(_ id: String, _ json: [String: Any], local: (inout Assignment) -> Void) async {
+        guard let before = assignment(id) else { return }
+        var next = before
+        local(&next)
+        replace(next)
+        await attempt(rollback: { self.replace(before) }) { try await API.data("/api/assignments/\(id)", method: "PATCH", json: json) }
+    }
+
+    /// PATCH /api/tasks/:id with `json`, shown at once, undone if it fails.
+    func updateTask(_ id: String, _ json: [String: Any], local: (inout DocketTask) -> Void) async {
+        guard let before = task(id) else { return }
+        var next = before
+        local(&next)
+        replace(next)
+        await attempt(rollback: { self.replace(before) }) { try await API.data("/api/tasks/\(id)", method: "PATCH", json: json) }
+    }
+
+    func deleteTask(_ id: String) async {
+        guard let before = task(id), let index = snap.tasks.firstIndex(where: { $0.id == id }) else { return }
+        change { $0.tasks.remove(at: index) }
+        await attempt(rollback: { self.change { $0.tasks.insert(before, at: min(index, $0.tasks.count)) } }) { try await API.data("/api/tasks/\(id)", method: "DELETE") }
+    }
+
+    func duplicateTask(_ id: String) async {
+        guard let t = task(id) else { return }
+        var body: [String: Any] = ["title": t.title, "priority": t.priority ?? NSNull(), "courseId": t.courseId ?? NSNull(), "description": t.description ?? NSNull(), "dueAt": t.dueAt ?? NSNull()]
+        body["subtasks"] = (t.subtasks ?? []).map { ["id": $0.id, "title": $0.title, "done": false] as [String: Any] }
+        try? await addTask(body)
+    }
+
+    private var descriptions: [String: String] = [:]
+    /// The Canvas instructions (lists don't carry them): GET /api/assignments/:id.
+    func description(_ id: String) async throws -> String? {
+        if let d = descriptions[id] { return d }
+        #if DEBUG
+        if demo { return Demo.description }
+        #endif
+        nonisolated struct R: Decodable, Sendable { var description: String? }
+        let r = try await API.get("/api/assignments/\(id)", as: R.self)
+        if let d = r.description { descriptions[id] = d }
+        return r.description
+    }
+
+    /// Teacher comments on this assignment.
+    func comments(_ id: String) async -> [SubmissionComment] {
+        #if DEBUG
+        if demo { return [SubmissionComment(id: 1, author: "Ms. Krishnan", mine: false, body: "Please review handouts 10 to 12 before the test.", createdAt: ISO.string(.now.addingTimeInterval(-86_400)))] }
+        #endif
+        guard !demo else { return [] }
+        return (try? await API.get("/api/assignments/\(id)/submissions", as: Submission.self))?.comments ?? []
+    }
+
+    /// The AI summary of the instructions (POST /api/ai/summarize-description).
+    func summarize(_ id: String, description: String?) async throws -> String {
+        #if DEBUG
+        if demo { try? await Task.sleep(for: .seconds(1)); return "A test on unit circle trigonometry and identities. Review handouts 10 to 12 and 14 using the linked review." }
+        #endif
+        struct R: Decodable { var summary: String }
+        var body: [String: Any] = ["assignmentId": id]
+        if let description { body["description"] = description }
+        let data = try await API.data("/api/ai/summarize-description", method: "POST", json: body)
+        return try JSONDecoder().decode(R.self, from: data).summary
+    }
+
+    // MARK: Calendar events (calendar-data.tsx sources)
+
+    var events: [CalEvent] { snap.events ?? [] }
+
+    func loadEvents() async {
+        if demo || Keychain.token == nil { return }
+        let tz = calendar.timeZone
+        async let canvas = try? API.data("/api/canvas/events")
+        async let docket = try? API.data("/api/events")
+        async let ics = try? API.data("/api/ics-calendars/events")
+        async let google = try? API.data("/api/google-calendar/events")
+        let courseColors = Dictionary(snap.courses.map { ($0.id, $0.color) }, uniquingKeysWith: { a, _ in a })
+        var out: [CalEvent] = []
+        out += EventParse.canvas(await canvas, tz: tz, colors: courseColors)
+        out += EventParse.docket(await docket, tz: tz)
+        out += EventParse.feed(await ics, tz: tz, key: "events", start: "start", label: "calendarLabel", prefix: "i", fallback: "#8b5cf6")
+        out += EventParse.feed(await google, tz: tz, key: "events", start: "start", label: "calendar", prefix: "g", fallback: nil)
+        guard !out.isEmpty || snap.events == nil else { return }
+        change { $0.events = out }
+    }
+
+    /// + Event: a Docket event (POST /api/events).
+    func addEvent(title: String, start: Date, end: Date, allDay: Bool, location: String, notes: String) async throws {
+        if demo { return }
+        try await API.data("/api/events", method: "POST", json: ["title": title, "startAt": ISO.string(start), "endAt": ISO.string(end), "allDay": allDay, "location": location.isEmpty ? NSNull() : location, "notes": notes.isEmpty ? NSNull() : notes, "color": NSNull()])
+        await loadEvents()
     }
 
     private func replace(_ a: Assignment) { change { s in if let i = s.assignments.firstIndex(where: { $0.id == a.id }) { s.assignments[i] = a } } }

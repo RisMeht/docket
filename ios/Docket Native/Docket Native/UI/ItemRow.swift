@@ -13,6 +13,7 @@ struct ItemRow: View, Equatable {
     @Environment(CheckOff.self) private var checkOff
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
+    @Environment(\.openItem) private var openItem
     @ScaledMetric(relativeTo: .subheadline) private var metaSize: CGFloat = 14
     @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 17
 
@@ -55,7 +56,7 @@ struct ItemRow: View, Equatable {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, compact ? 12 : 16)
             .contentShape(.rect)
-            .onTapGesture { openURL(item.openURL) }
+            .onTapGesture { openItem(item) }
 
         }
         .frame(minHeight: compact ? 56 : 64)
@@ -64,7 +65,8 @@ struct ItemRow: View, Equatable {
         .contextMenu {
             Button(item.done ? "Mark not done" : "Mark done", systemImage: "checkmark.circle") { checkOff.toggle(item, in: store) }
             Button(item.starred ? "Unstar" : "Star", systemImage: "star") { Task { await store.toggleStar(item) } }
-            Button("Open", systemImage: "arrow.up.right") { openURL(item.openURL) }
+            Button("Open", systemImage: "doc.text") { openItem(item) }
+            if item.kind == .assignment, let url = item.url { Button("Open in Canvas", systemImage: "arrow.up.right") { openURL(url) } }
             ShareLink("Share", item: item.openURL, subject: Text(item.title), message: Text(item.title))
             if item.kind == .assignment { Button("Hide", systemImage: "eye.slash") { Task { await store.hide(item) } } }
         }

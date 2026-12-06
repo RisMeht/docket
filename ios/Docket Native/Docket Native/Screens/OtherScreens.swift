@@ -4,9 +4,10 @@ import SwiftUI
 struct CalendarView: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var theme
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        DocketStack(path: $path) {
             ScrollViewReader { proxy in
                 List {
                     let groups = store.board.agenda
@@ -64,9 +65,10 @@ struct InboxView: View {
 struct ClassesView: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var theme
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        DocketStack(path: $path) {
             List {
                 Section {
                     ForEach(store.courses) { c in
@@ -109,7 +111,7 @@ struct MoreView: View {
 
     var body: some View {
         @Bindable var router = router
-        NavigationStack(path: $router.morePath) {
+        DocketStack(path: $router.morePath) {
             List {
                 Section {
                     NavigationLink(value: MorePage.grades) { tile("Grades", "graduationcap.fill", "#30d158") }

@@ -13,6 +13,7 @@ struct TodayView: View {
     /// The scroll view's top inset (below the top bar), where the filter pins.
     /// Changes only with layout, not while scrolling.
     @State private var topInset: CGFloat = 0
+    @State private var path = NavigationPath()
 
     private var spring: Animation? { reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.15) }
 
@@ -20,7 +21,7 @@ struct TodayView: View {
         let board = store.board
         let filter = router.filter
         let groups = board.groups(filter)
-        NavigationStack {
+        DocketStack(path: $path) {
             ScrollViewReader { proxy in
                 ScrollView {
                     // Every block and every day panel is its own lazy child, so
@@ -69,6 +70,16 @@ struct TodayView: View {
             .docketTopBar()
             .refreshable { await store.load() }
             .onChange(of: router.filter) { store.releaseHeld() }
+            #if DEBUG
+            .task {
+                // Screenshots: -open assignment:a4 pushes that page.
+                let args = ProcessInfo.processInfo.arguments
+                if store.demo, let i = args.firstIndex(of: "-open"), i + 1 < args.count {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    path.append(ItemRoute(id: args[i + 1]))
+                }
+            }
+            #endif
         }
     }
 
@@ -234,6 +245,7 @@ private struct UpNextCard: View {
     @Environment(Router.self) private var router
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
+    @Environment(\.openItem) private var openItem
 
     var body: some View {
         let pick = store.board.picks.first
@@ -258,7 +270,7 @@ private struct UpNextCard: View {
             }
 
             if let pick {
-                Button { openURL(pick.item.openURL) } label: {
+                Button { openItem(pick.item) } label: {
                     Text(pick.item.title)
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(theme.ink)
@@ -274,7 +286,7 @@ private struct UpNextCard: View {
                         Label("Focus", systemImage: "timer").lineLimit(1).frame(maxWidth: .infinity).padding(.vertical, 4)
                     }
                     .buttonStyle(.borderedProminent)
-                    Button { openURL(pick.item.openURL) } label: {
+                    Button { if pick.item.kind == .assignment && pick.item.turnIn { openURL(pick.item.openURL) } else { openItem(pick.item) } } label: {
                         Text(pick.item.kind == .assignment && pick.item.turnIn ? "Turn it in" : "Open").lineLimit(1).frame(maxWidth: .infinity).padding(.vertical, 4)
                     }
                     .buttonStyle(.bordered)
