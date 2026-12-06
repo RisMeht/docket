@@ -7,9 +7,12 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { DateTime } from "luxon";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen, CalendarDays, Zap, GraduationCap } from "@/components/icons";
+import { ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen, CalendarDays, Zap, GraduationCap, Paperclip, X, FileText } from "@/components/icons";
+import { toast } from "sonner";
+import { UPLOAD_ACCEPT, type ChatFile } from "@/lib/material/uploads";
+import { materialLine, mergeReports, type MaterialReport } from "@/lib/material/summary-line";
 import { useAssignments } from "@/lib/hooks";
-import { useAskEvent, useUiEvent } from "@/lib/ui-bus";
+import { useAskEvent, useUiEvent, type AskContext } from "@/lib/ui-bus";
 import { studyTier } from "@/lib/ai-tier";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { ChatMessageText } from "@/components/agent/chat-text";
@@ -33,6 +36,10 @@ interface AgentChatMessage {
   suggestions?: AgentSuggestion[];
   /** Changes waiting for the student's OK. */
   pending?: PendingAction[];
+  /** Files attached with this message (names only; shown under it). */
+  files?: string[];
+  /** The quiet "Read: … Skipped: …" line under an answer. */
+  sourcesLine?: string;
 }
 
 type Starter = { text: string; hint: string; icon: typeof Target; /** What's sent (the full name), when the label is shortened. */ prompt?: string };
@@ -113,8 +120,6 @@ export function AgentLauncher() {
   const starters = useMemo(() => startersFor(assignments), [assignments]);
   const [open, setOpen] = useState(false);
   useUiEvent("assistant", () => setOpen(true));
-  // Search hands questions over here, so there's one assistant in one place.
-  useAskEvent((text) => { setOpen(true); void send(text); });
   const [messages, setMessages] = useState<AgentChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -125,6 +130,15 @@ export function AgentLauncher() {
   // A teacher message waiting on the student's yes (see agent-stream).
   const pendingDraft = useRef<PendingDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Files attached in this chat: their text (or a shrunken picture) stays in
+  // this tab and goes with each question. Never saved anywhere.
+  const [files, setFiles] = useState<ChatFile[]>([]);
+  const [reading, setReading] = useState<string[]>([]);
+  const [dropping, setDropping] = useState(false);
+  const [sentIds, setSentIds] = useState<string[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // The assignment this chat was opened from ("Ask Docket about this").
+  const focusId = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // While a window (an assignment, a dialog) is open, the assistant steps
@@ -199,11 +213,51 @@ export function AgentLauncher() {
   }, [hasChat, shownNow]);
   const [startedAt, setStartedAt] = useState(0);
 
-  async function send(text: string) {
-    const trimmed = text.trim();
-    if (!trimmed || loading) return;
+  async function attach(list: FileList | File[]) {
+    const incoming = [...list];
+    if (!incoming.length) return;
+    const { prepareChatFile } = await import("@/lib/material/upload-client");
+    let current = { count: files.length + reading.length, images: files.filter((f) => f.kind === "image").length };
+    for (const file of incoming) {
+      setReading((r) => [...r, file.name]);
+      try {
+        const ready = await prepareChatFile(file, current);
+        current = { count: current.count + 1, images: current.images + (ready.kind === "image" ? 1 : 0) };
+        setFiles((f) => [...f, ready]);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : `Docket couldn't read ${file.name}.`);
+      } finally {
+        setReading((r) => { const i = r.indexOf(file.name); return i < 0 ? r : [...r.slice(0, i), ...r.slice(i + 1)]; });
+      }
+    }
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  function startOver() {
+    setMessages([]);
     setError(null);
-    const nextHistory = [...messages, { role: "user" as const, content: trimmed }];
+    pendingDraft.current = null;
+    focusId.current = null;
+    setFiles([]);
+    setSentIds([]);
+  }
+
+  async function send(text: string, opts?: { fresh?: boolean; focusId?: string }) {
+    const newFiles = files.filter((f) => !sentIds.includes(f.id));
+    const trimmed = text.trim() || (newFiles.length ? "Help me with what I attached." : "");
+    if (!trimmed || loading || reading.length) return;
+    setError(null);
+    // "Ask Docket about this" from an assignment starts its own chat.
+    const base = opts?.fresh ? [] : messages;
+    if (opts?.fresh) {
+      pendingDraft.current = null;
+      setFiles([]);
+      setSentIds([]);
+    }
+    if (opts?.focusId) focusId.current = opts.focusId;
+    const chatFiles = opts?.fresh ? [] : files;
+    const firstSeen = opts?.fresh ? [] : newFiles;
+    const nextHistory = [...base, { role: "user" as const, content: trimmed, ...(firstSeen.length ? { files: firstSeen.map((f) => f.name) } : {}) }];
     setMessages(nextHistory);
     setInput("");
     setLoading(true);
@@ -214,10 +268,14 @@ export function AgentLauncher() {
       setSteps([]);
       setStartedAt(Date.now());
       const data = await askAgent(
-        { messages: nextHistory.map((m) => ({ role: m.role, content: m.content })), page: window.location.pathname + window.location.search, pendingDraft: pendingDraft.current },
+        { messages: nextHistory.map((m) => ({ role: m.role, content: m.content })), page: window.location.pathname + window.location.search, pendingDraft: pendingDraft.current, files: chatFiles, focusAssignmentId: focusId.current },
         { onStatus: (t) => { setSteps((cur) => cur.at(-1) === t ? cur : [...cur, t]); }, onText: setLiveText },
-      ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[]; pendingActions?: PendingAction[]; pendingDraft?: PendingDraft | null };
+      ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[]; pendingActions?: PendingAction[]; pendingDraft?: PendingDraft | null; sources?: MaterialReport };
       pendingDraft.current = data.pendingDraft ?? null;
+      if (firstSeen.length) setSentIds((cur) => [...cur, ...firstSeen.map((f) => f.id)]);
+      // What it read: files attached with this question, then the
+      // assignment's own files and links.
+      const sourcesLine = materialLine(mergeReports({ read: firstSeen.map((f) => ({ label: f.name, kind: "upload" as const })), skipped: [] }, data.sources));
       // Let the typing finish on the final text before it becomes the
       // message, so the answer never jumps when streaming ends.
       const streamed = !!smooth.length.current;
@@ -240,7 +298,7 @@ export function AgentLauncher() {
       const links = clientActions
         .filter((a): a is { type: "open_url"; url: string; title?: string } => a.type === "open_url")
         .map((a) => ({ url: a.url, title: a.title }));
-      setMessages((cur) => [...cur, { role: "assistant", content: data.reply, streamed, actions: otherActions, opens, links, suggestions: data.suggestions ?? [], pending: data.pendingActions ?? [] }]);
+      setMessages((cur) => [...cur, { role: "assistant", content: data.reply, streamed, actions: otherActions, opens, links, suggestions: data.suggestions ?? [], pending: data.pendingActions ?? [], sourcesLine }]);
       // Did something (checked off, added, opened…): the orb celebrates.
       setOrbState(data.actions?.length ? "done" : "responding");
       responseTimer.current = setTimeout(() => setOrbState("idle"), 1600);
@@ -249,7 +307,7 @@ export function AgentLauncher() {
         globalMutate("/api/tasks");
         globalMutate("/api/notes");
         globalMutate("/api/auth/me");
-        for (const k of ["/api/events", "/api/calendar/hidden", "/api/inbox", "/api/lists", "/api/courses"]) globalMutate(k);
+        for (const k of ["/api/events", "/api/calendar/hidden", "/api/inbox", "/api/lists", "/api/courses", "/api/flashcards"]) globalMutate(k);
       }
       applyActions(clientActions);
       if (opens.length === 1) setTimeout(() => openAssignment(opens[0]), 350);
@@ -265,6 +323,10 @@ export function AgentLauncher() {
     }
   }
 
+  // Search and "Ask Docket about this" hand questions over here, so there's
+  // one assistant in one place.
+  useAskEvent((text, context?: AskContext) => { setOpen(true); void send(text, context?.assignmentId ? { fresh: true, focusId: context.assignmentId } : undefined); });
+
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -274,6 +336,7 @@ export function AgentLauncher() {
 
   const shown = shownNow;
   const empty = messages.length === 0 && !error;
+  const canSend = !loading && !reading.length && (!!input.trim() || files.some((f) => !sentIds.includes(f.id)));
   const lastAsk = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   const deep = !!lastAsk && studyTier(lastAsk) === "deep";
   // At rest the orb perks up while you're about to talk to it.
@@ -316,7 +379,10 @@ export function AgentLauncher() {
             exit={{ "--ask-o": 0, y: -8, scaleX: 0.97, transition: { duration: 0.12, ease: [0.23, 1, 0.32, 1] } } as never}
             transition={{ type: "spring", stiffness: 420, damping: 32, delay: 0.06, "--ask-o": { duration: 0.14, ease: "easeOut", delay: 0.06 } } as never}
             style={{ transformOrigin: "50% 0%" }}
-            className={cn("ask-wrap fixed inset-x-3 top-[calc(env(safe-area-inset-top)+10px)] z-[90] mx-auto flex max-h-[calc(100dvh-var(--tabbar-clear)-90px)] w-auto max-w-[720px] flex-col gap-2.5 md:top-[7vh] md:max-h-[84dvh]", loading && "is-thinking")}
+            onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDropping(true); } }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false); }}
+            onDrop={(e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setDropping(false); void attach(e.dataTransfer.files); }}
+            className={cn("ask-wrap fixed inset-x-3 top-[calc(env(safe-area-inset-top)+10px)] z-[90] mx-auto flex max-h-[calc(100dvh-var(--tabbar-clear)-90px)] w-auto max-w-[720px] flex-col gap-2.5 md:top-[7vh] md:max-h-[84dvh]", loading && "is-thinking", dropping && "is-dropping")}
           >
             {/* The bar: dark glass, the orb inside it, the question in large type. */}
             <div className="ask-bar">
@@ -330,18 +396,23 @@ export function AgentLauncher() {
                 onFocus={() => setInputFocused(true)}
                 onBlur={() => setInputFocused(false)}
                 rows={1}
-                placeholder={empty ? "Ask Docket anything" : "Ask a follow-up"}
+                placeholder={dropping ? "Drop to attach" : files.length && empty ? "Ask about your file" : empty ? "Ask Docket anything" : "Ask a follow-up"}
                 data-gramm="false"
                 data-gramm_editor="false"
                 data-enable-grammarly="false"
                 aria-label="Message Docket"
                 className="ask-bar-input field-sizing-content"
               />
+              {/* Attach a file: PDF, Word, PowerPoint, text or a picture. */}
+              <input ref={fileInput} type="file" multiple accept={UPLOAD_ACCEPT} className="hidden" tabIndex={-1} onChange={(e) => { if (e.target.files) void attach(e.target.files); e.target.value = ""; }} />
+              <button type="button" onClick={() => fileInput.current?.click()} className="ask-bar-btn" aria-label="Attach a file" title="Attach a file (PDF, Word, PowerPoint, text or a picture)">
+                <Paperclip className="size-[18px]" />
+              </button>
               <motion.button
                 type="button"
                 onClick={() => send(input)}
-                disabled={!input.trim() || loading}
-                animate={{ scale: input.trim() ? 1 : 0.85, opacity: input.trim() && !loading ? 1 : 0 }}
+                disabled={!canSend}
+                animate={{ scale: canSend ? 1 : 0.85, opacity: canSend ? 1 : 0 }}
                 transition={{ type: "spring", stiffness: 500, damping: 30 }}
                 className="ask-bar-send"
                 aria-label="Send"
@@ -349,6 +420,24 @@ export function AgentLauncher() {
                 <ArrowUp className="size-4" strokeWidth={2.6} />
               </motion.button>
             </div>
+
+            {/* Files in this chat, and ones still being read. */}
+            {(files.length > 0 || reading.length > 0) && (
+              <div className="ask-files" aria-label="Attached files">
+                {files.map((f) => (
+                  <span key={f.id} className="ask-file">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL, never fetched */}
+                    {f.kind === "image" ? <img src={f.dataUrl} alt="" className="ask-file-thumb" /> : <FileText className="size-4 shrink-0" />}
+                    <span className="min-w-0 truncate">{f.name}</span>
+                    {f.kind === "text" && f.truncated && <span className="shrink-0 text-foreground-subtle" title="Only the first part of a long file is used">· first part</span>}
+                    <button type="button" disabled={loading} onClick={() => { setFiles((cur) => cur.filter((x) => x.id !== f.id)); setSentIds((cur) => cur.filter((x) => x !== f.id)); }} aria-label={`Remove ${f.name}`} className="ask-file-x"><X className="size-3" /></button>
+                  </span>
+                ))}
+                {reading.map((name, i) => (
+                  <span key={`r-${i}-${name}`} className="ask-file is-reading" role="status"><span className="ask-file-dot" aria-hidden /><span className="min-w-0 truncate">Reading {name}…</span></span>
+                ))}
+              </div>
+            )}
 
             {/* Below the bar: starters, or the conversation. Whichever leaves
                 fades out at once on its own glass (its own opacity keeps its
@@ -376,7 +465,7 @@ export function AgentLauncher() {
                       <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-foreground-subtle">
                         {lastAsk ? <span className={cn("ai-tier", deep && "is-deep")} title={deep ? "Study help uses Docket's deeper model" : "Quick answers use Docket's fastest model"}>{deep ? <GraduationCap className="size-3.5" /> : <Zap className="size-3.5" />}{deep ? "Deep" : "Fast"}</span> : <span />}
                         {/* Starting over is a labeled action, not a bare icon in the bar. */}
-                        <button type="button" disabled={loading} onClick={() => { setMessages([]); setError(null); pendingDraft.current = null; requestAnimationFrame(() => inputRef.current?.focus()); }} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground disabled:opacity-40">
+                        <button type="button" disabled={loading} onClick={() => { startOver(); requestAnimationFrame(() => inputRef.current?.focus()); }} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground disabled:opacity-40">
                           <SquarePen className="size-3.5" /> New chat
                         </button>
                       </div>
@@ -391,13 +480,17 @@ export function AgentLauncher() {
                         >
                           {m.role === "assistant" && <LivingOrb state={i === messages.length - 1 && (orbState === "responding" || orbState === "done") ? orbState : "idle"} still={i !== messages.length - 1} className="mt-0.5 size-6" />}
                           {m.role === "user" ? (
-                            <div className="ask-you max-w-[80%]">
-                              <ChatMessageText text={m.content} />
+                            <div className="flex max-w-[80%] flex-col items-end gap-1">
+                              <div className="ask-you">
+                                <ChatMessageText text={m.content} />
+                              </div>
+                              {m.files && m.files.length > 0 && <span className="flex items-center gap-1 text-[12px] text-foreground-subtle"><Paperclip className="size-3" />{m.files.join(", ")}</span>}
                             </div>
                           ) : (
                             // Assistant replies read like a document, not a bubble.
                             <div className={cn("min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground")}>
                               <ChatMessageText text={m.content} />
+                              {m.sourcesLine && <p className="mt-2 text-[12px] leading-snug text-foreground-subtle">{m.sourcesLine}</p>}
                               {m.pending && m.pending.length > 0 && <ApprovalCards items={m.pending} />}
                               {m.suggestions && m.suggestions.length > 0 && <AgentSuggestions items={m.suggestions} />}
                               {m.opens && m.opens.length > 0 && (

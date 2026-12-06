@@ -1,5 +1,43 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## AI reads assignment files and links (website, 2026-12-06, `web/ai-attachments`, merged into `test`)
+
+**What it does:** Summarize, Make notecards and Ask Docket now read an assignment's real material, not just its description: Canvas file attachments (PDF, DOCX, PPTX, TXT/MD/CSV, pictures), Canvas pages, public Google Docs/Slides/Sheets/Drive files (plain-text export) and web pages linked in the description. Students can also attach their own files in Ask Docket (paperclip or drag-and-drop). A quiet line under each answer says what was read: "Read: Lab handout.pdf, 1 link. Skipped: video, private Google Doc".
+
+**Where the code is** (`src/lib/material/`):
+- `sources.ts` finds sources in the description HTML (file links via `data-api-endpoint`, inline Canvas pictures, Canvas pages, Google links, bare URLs; videos are skipped and listed; Canvas navigation links are ignored). `pickSources` caps at 6: Canvas files, then Google files, Canvas pages, inline pictures, other links.
+- `gather.ts` reads them side by side under one 12 s deadline (8 s each), with the student's Canvas token (server only, sent only to the Canvas origin, never after a redirect to another host). Graded discussions also read the topic's attachments (one live Canvas call). A source that fails is reported; the rest continue. Results sit in a 10-minute in-memory cache (40 entries, per user + assignment + description hash). Nothing is written to the database or logged.
+- `safe-fetch.ts`: SSRF guard. http/https only, ports 80/443, no `user:pass@`; host checked before connecting AND every resolved IP checked at connect time through a custom DNS `lookup` (stops DNS rebinding); every redirect re-checked, max 3; 10 MB cap (counted while streaming, gzip/br decoded); timeout covers the whole fetch. `net-guard.ts` now also catches IPv4 hidden in IPv6 (`::ffff:7f00:1`, NAT64, 6to4), Teredo and documentation ranges.
+- `extract.ts`: PDF (unpdf, stops at 30k characters or 150 pages; scans report "no text, may be a scan"), DOCX (mammoth), PPTX (fflate + slide XML, with speaker notes), plain text, HTML (Readability on linkedom). Office files are checked for zip bombs first (60 MB unzipped max). Each source keeps at most 30k characters.
+- `trim.ts` `fitMaterial`: fits everything into a per-feature budget (`BUDGET` in `limits.ts`: notecards 40k, summary 30k, assistant 24k characters). Order: instructions, notes, uploads, assignment files, Canvas pages, links. Every piece gets a fair minimum first, then the rest goes in priority order.
+- `assignment.ts` builds the material for one assignment; `src/lib/notecard-decks.ts` saves AI decks (shared by the button and the assistant).
+- `match.ts`: which assignment a student means in chat ("the lab", "lab 4", "photosynthesis handout"), preferring ones due around now; asks when two are equally likely.
+- `uploads.ts` (limits, checked in the browser and on the server), `upload-client.ts` (browser), `src/app/api/ai/attachments/route.ts` (reads one file, returns text, stores nothing; 60 per hour per student).
+- Images: Gemini reads pictures, so Canvas pictures and attached pictures go to the AI (max 3 per request, Canvas ones 12 KB to 3 MB). `DOCKET_AI_VISION=false` turns this off.
+
+**Ask Docket:** two new tools in `src/app/api/ai/agent/route.ts`: `read_assignment_material` (assignmentId or a few words, read-only, its result gets ~27k characters of room instead of 3.5k) and `make_notecards` (assignmentId or `fromFiles`). Attached files' text goes in the snapshot under ATTACHED FILES; pictures ride on the student's latest message. The assignment window has a new "Ask Docket about this" button that opens a fresh chat focused on that assignment (`askDocket(text, { assignmentId })` in `ui-bus.ts`). Attached files live only in the open chat (React state) and are re-sent with each question; New chat clears them.
+
+**Decided:**
+- `make_notecards` runs without an OK card. It only adds a deck (easy to delete), the student asked for it in so many words, and the existing Make notecards button doesn't confirm either. One deck per assignment still holds (`a-<id>`); decks from attached files use `f-<hash of file names>`.
+- Vercel refuses request bodies over 4.5 MB, so for files between 4 and 10 MB the browser does the heavy part: pictures are shrunk (1568 px JPEG), Word/PowerPoint files lose their pictures (only the XML is re-zipped), and PDFs are read in the browser with pdf.js (already used by the viewer). Nothing over 4 MB is ever uploaded.
+- Privacy Policy: new "Assignment files and links" paragraph under AI features (read only on request, sent to the AI provider for that request, held in memory for minutes at most, never saved or logged; linked sites see Docket's server). **I did not bump `TERMS_VERSION`.** Same provider, same purpose, started by the student, nothing new stored, so it describes the existing AI feature more fully rather than adding a new use. The terms version was also only set today. Bump it if you'd rather everyone re-accepts.
+- Make notecards and Summarize now allow 60 s (`maxDuration`), since reading files can take up to 12 s before the AI call.
+
+**Libraries added (all server-side except fflate, which the browser loads only when a big Office file is attached):** `unpdf` 2.2 (PDF text, pdf.js built for servers), `mammoth` 1.13 (DOCX), `fflate` 0.8 (unzip for PPTX and the zip-bomb check, ~8 KB), `@mozilla/readability` 0.6 (main text of web pages), `linkedom` 0.18 (a light DOM for Readability, instead of jsdom). None of them end up in the page bundles; `pdfjs-dist` was already there.
+
+**Not supported:** videos and audio (YouTube, Vimeo, Loom, Canvas media; listed as "video"); old Office formats (.doc, .ppt, .xls) and Excel; private Google files (listed as "private Google Doc"); Drive files over Google's virus-scan size; pages behind a login (other than Canvas); scanned PDFs with no text layer (a photo of the page works instead); Canvas files for students connected through the browser extension (no token, listed as "connect Canvas with a token"); links inside linked pages (one level only); New Quizzes content. The native iPhone app doesn't have the paperclip yet (no iOS changes allowed); its assistant still gets assignment material through the server tools.
+
+**Checks:** `tsc` clean, eslint clean on changed files, vitest 767 passing (5 new test files, 56 new tests: SSRF/limits, each extractor with fixtures in `src/test/fixtures/material/`, sources and trimming, matching and upload limits, the gatherer with a failing source). Production `next build` passed. Live checks: the real network (Wikipedia page, a 2 MB arXiv PDF in under 0.5 s, `localtest.me` and `169.254.169.254.nip.io` blocked at connect time, slow server timed out) and the local dev server (`/api/ai/attachments` read the PDF, DOCX, PPTX and TXT fixtures, refused a scan and an HTML file, 401 without a session). **Not checked locally:** the Ask Docket UI (paperclip, chips, drop) in a browser, and real AI answers (no Gemini key locally). Check both on the test site.
+
+### How to test on test.docketplanner.me
+- [ ] Pick an assignment whose instructions **link a Canvas file** (a lab handout PDF or slides is ideal; ideally one that also links a Google Doc or a web page). Open it > **Summarize**: the summary mentions what's in the file, with "Read: ..." under it.
+- [ ] Same assignment > **Make notecards**: cards about the file's terms, formulas and concepts (not due dates); the toast says what was read. If it already had a deck from before, delete that deck in Flashcards first.
+- [ ] **Ask Docket about this** (bottom of the assignment window): a fresh chat answers from the file and shows the line under the answer. Then ask "make flashcards from this".
+- [ ] In Ask Docket from anywhere: "what does the [topic] handout say?" or "help me study for the lab". It should find the assignment and read it (or ask which one).
+- [ ] Paperclip: attach a PDF or a photo of notes and ask about it; drag a DOCX onto the bar; try a file over 10 MB (refused) and a 7th file (refused). Then "make flashcards from this".
+- [ ] An assignment with a YouTube link or a private Google Doc: "Skipped: video, private Google Doc".
+- [ ] Read the new paragraph in `/privacy` > AI features.
+
 ## Overnight log (website, 2026-12-06)
 
 **Summary:** all four tasks are done, merged into `test` and pushed (Vercel deploys test.docketplanner.me from `test`). Nothing touched `main`, `ios/`, `ios-native` or PR #130. No schema changes, no emails or messages sent, nothing submitted to any directory.
@@ -47,7 +85,7 @@
 - One deck per assignment (id `a-<assignmentId>`): a second tap opens the same deck with no AI call. To get fresh cards, delete the deck in Flashcards and tap again.
 - Tested locally against a mock AI server (normal, busy, too short, second tap, wrong id).
 
-**Decided:** "attached text" means the student's own notes on the assignment. Canvas file attachments (PDFs, docs) aren't read; that would need downloading and parsing files.
+**Decided:** "attached text" means the student's own notes on the assignment. Canvas file attachments (PDFs, docs) aren't read; that would need downloading and parsing files. (Superseded the same day: `web/ai-attachments` reads Canvas files and links, see the top section.)
 
 ### Task 4: SEO (`web/seo`, merged into `test`)
 **Already in place before tonight (checked, kept):** per-page titles, descriptions, canonicals and Open Graph through `pageMeta` (`src/lib/seo.ts`), `sitemap.ts`, `robots.ts`, the generated share image (`opengraph-image.tsx`), FAQ structured data, and `X-Robots-Tag: noindex` on the test site (`src/proxy.ts`), so test.docketplanner.me stays out of Google.

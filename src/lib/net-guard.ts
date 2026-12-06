@@ -34,11 +34,30 @@ function privateV4(ip: string): boolean {
   );
 }
 
-function privateIp(ip: string): boolean {
+/** The IPv4 address inside an IPv6 one that embeds it (mapped, NAT64,
+ * 6to4), or null. "::ffff:7f00:1" is 127.0.0.1 in disguise. */
+function embeddedV4(v6: string): string | null {
+  const dotted = v6.match(/^(?:::ffff:|64:ff9b::|::)(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (dotted) return dotted[1];
+  const hex = v6.match(/^(?:::ffff:|64:ff9b::|::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  const sixToFour = v6.match(/^2002:([0-9a-f]{1,4}):([0-9a-f]{1,4})(?::|$)/);
+  const pair = hex ?? sixToFour;
+  if (!pair) return null;
+  const hi = parseInt(pair[1], 16);
+  const lo = parseInt(pair[2], 16);
+  return `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+}
+
+/** True for any address a server must never fetch for a student:
+ * loopback, private networks, link-local (cloud metadata at
+ * 169.254.169.254 and fd00:ec2::254), carrier NAT, multicast and reserved. */
+export function privateIp(ip: string): boolean {
   if (isIP(ip) === 4) return privateV4(ip);
-  const v6 = ip.toLowerCase();
-  if (v6.startsWith("::ffff:")) return privateIp(v6.slice(7));
-  return v6 === "::" || v6 === "::1" || v6.startsWith("fc") || v6.startsWith("fd") || v6.startsWith("fe80") || v6.startsWith("ff");
+  if (isIP(ip) !== 6) return true;
+  const v6 = ip.toLowerCase().replace(/%.*$/, "");
+  const v4 = embeddedV4(v6);
+  if (v4) return privateV4(v4);
+  return v6 === "::" || v6 === "::1" || /^f[c-d]/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith("ff") || v6.startsWith("2001:db8") || /^2001:0?:/.test(v6) || v6.startsWith("100::");
 }
 
 /** Cheap checks that need no network: scheme, port and host name. */
