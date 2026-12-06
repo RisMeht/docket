@@ -43,3 +43,25 @@ Web opens it as a large dialog from any row (`?assignment=<id>` / `?task=<id>`);
 - List: agenda by day.
 - + Event: Docket event (POST /api/events `{title, startAt, endAt, allDay, location, notes, color}`), or Google when connected.
 - Tap an event: event detail (time, calendar, location, description, open link). Tap an assignment or task: its detail.
+
+## Phase 3 feature list (Classes, class page, Grades)
+
+### Classes (app/(app)/courses/page.tsx)
+- "Classes" title, "11 this term", Classes | Grades switch.
+- One card per active class: color cover, name, term, "N to do", "X% done" (or the grade when graded), progress bar in the class color. Tap opens the class.
+
+### Class page (app/(app)/courses/[courseId]/page.tsx)
+- Hero: code badge in the class color, term line, class name, teachers (from /api/courses/:id/people, role teacher) and "N people", actions Syllabus, People, Canvas; color and badge label menu.
+- "Right now" brief (lib/class-brief.ts): "One thing is missing, so start there." / "<title> is due <when>, then <title> <when>." / "N more in the next two weeks." / "Nothing due in the next two weeks." / "You're all caught up in this class."
+- Stats: Grade (letter, %) or Done (X%, "33 of 35"); Missing (count, "Catch up"/"None"); Due this week (count, "N after that"/"That's all"); Next two weeks (estimated work, busiest day).
+- Tabs: Work (missing, coming up by week, earlier/done, your tasks for this class), Updates (announcements and teacher comments), Materials (syllabus, modules, pages, files), Discuss (discussions), Grades, Groups.
+- Side: From your teacher (latest announcements, All), Syllabus.
+- Grades tab: current grade ("As Canvas shows it"), letter, Set a goal, Try what-if scores, Graded / Waiting for a grade / Missing counts, a note line ("Full marks on everything graded so far."), graded assignments with scores.
+
+### Grades (app/(app)/grades/page.tsx)
+- This term | Past classes; Classes | Grades switch.
+- Overall: letter, average %, "Average of N classes"; GPA (unweighted 4.0 table, lib/grades.ts gpaPoints); Graded N/M classes; This week: N grades back.
+- Report card: each class with latest graded item and %, "Headed for A", or "N of M complete"; expand for every grade; tap to see them.
+- Recently graded: name, class, date, %, score/points.
+- What if (what-if-dialog.tsx): GET /api/courses/:id/grade-model `{weighted, groups:[{id,name,weight,items:[{id,name,points,score,excused,omit}]}]}`; type scores to see the projected class % and the change; Reset; "Categories are weighted, like Canvas." / "Every point counts the same."; nothing is saved. Maths: lib/grades.ts classPercent.
+- Insights, goals, AI estimate, biggest wins, outlook.

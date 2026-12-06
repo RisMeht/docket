@@ -22,6 +22,7 @@ nonisolated struct Course: Codable, Sendable, Identifiable, Hashable {
     var currentGrade: String?
     var currentScore: Double?
     var hasSyllabus: Bool?
+    var badgeLabel: String?
 }
 
 nonisolated struct Assignment: Codable, Sendable, Identifiable {
@@ -139,6 +140,78 @@ nonisolated struct Topic: Codable, Sendable, Identifiable {
     var authorName: String?
     var isAnnouncement: Bool?
     var postedAt: String?
+    var courseId: String?
+    var message: String?
+    var htmlUrl: String?
+}
+
+// MARK: A class page's extras (/api/courses/:id/...)
+
+nonisolated struct GradeItem: Codable, Sendable, Identifiable, Hashable {
+    let id: String
+    var name: String
+    var points: Double?
+    var score: Double?
+    var excused: Bool?
+    var omit: Bool?
+}
+
+nonisolated struct GradeGroup: Codable, Sendable, Identifiable, Hashable {
+    let id: String
+    var name: String
+    var weight: Double?
+    var items: [GradeItem]
+}
+
+/// GET /api/courses/:id/grade-model.
+nonisolated struct GradeModel: Codable, Sendable, Hashable {
+    var weighted: Bool
+    var groups: [GradeGroup]
+}
+
+nonisolated struct CoursePerson: Codable, Sendable, Identifiable, Hashable {
+    let id: String
+    var name: String
+    var role: String?
+}
+
+nonisolated struct CourseFile: Codable, Sendable, Identifiable, Hashable {
+    let id: String
+    var displayName: String
+    var url: String
+    var contentType: String?
+    var size: Int?
+    var canvasUpdatedAt: String?
+}
+
+nonisolated struct CoursePage: Codable, Sendable, Identifiable, Hashable {
+    let id: String
+    var title: String
+    var htmlUrl: String?
+    var canvasUpdatedAt: String?
+}
+
+nonisolated struct ModuleItem: Codable, Sendable, Hashable {
+    var title: String?
+    var type: String?
+    var htmlUrl: String?
+}
+
+nonisolated struct CourseModule: Codable, Sendable, Identifiable, Hashable {
+    let id: String
+    var name: String
+    var state: String?
+    var items: [ModuleItem]?
+}
+
+/// Everything a class page shows beyond the board, fetched when it opens.
+nonisolated struct ClassExtras: Sendable {
+    var model: GradeModel?
+    var people: [CoursePerson] = []
+    var files: [CourseFile] = []
+    var pages: [CoursePage] = []
+    var modules: [CourseModule] = []
+    var syllabus: String?
 }
 
 nonisolated struct SubmissionComment: Codable, Sendable {

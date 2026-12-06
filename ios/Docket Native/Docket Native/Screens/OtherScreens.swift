@@ -17,48 +17,6 @@ struct InboxView: View {
     }
 }
 
-/// Classes: each class with what's due, and its work.
-struct ClassesView: View {
-    @Environment(Store.self) private var store
-    @Environment(\.theme) private var theme
-    @State private var path = NavigationPath()
-
-    var body: some View {
-        DocketStack(path: $path) {
-            List {
-                Section {
-                    ForEach(store.courses) { c in
-                        let open = store.board.byCourse[c.id] ?? []
-                        NavigationLink(value: c) {
-                            HStack(spacing: 12) {
-                                Circle().fill(Color(hex: c.color, fallback: theme.accent)).frame(width: 10, height: 10)
-                                Text(className(c)).font(.body.weight(.medium))
-                                Spacer()
-                                if !open.isEmpty { Text("\(open.count) to do").font(.subheadline).foregroundStyle(theme.secondaryInk) }
-                            }
-                            .frame(minHeight: 48)
-                        }
-                    }
-                }
-                .panelRow()
-            }
-            .overlay { if store.courses.isEmpty { ContentUnavailableView("No classes yet", systemImage: "books.vertical", description: Text("Connect Canvas on docketplanner.me to see your classes.")) } }
-            .wallpaperList()
-            .docketTopBar("Classes")
-            .navigationDestination(for: Course.self) { c in
-                let items = store.board.byCourse[c.id] ?? []
-                List {
-                    Section { ForEach(items) { ItemRow(item: $0).equatable() } }.panelRow()
-                }
-                .overlay { if items.isEmpty { ContentUnavailableView("Nothing to do", systemImage: "checkmark.circle") } }
-                .wallpaperList()
-                .navigationTitle(className(c))
-            }
-            .refreshable { await store.load() }
-        }
-    }
-}
-
 /// More: Grades, Rewards, Notes, Settings and the rest, as on the web's More page.
 struct MoreView: View {
     @Environment(Store.self) private var store
@@ -85,7 +43,7 @@ struct MoreView: View {
             .docketTopBar("More")
             .navigationDestination(for: MorePage.self) { page in
                 switch page {
-                case .grades: WebPage(title: "Grades", path: "grades", symbol: "graduationcap")
+                case .grades: GradesPage()
                 case .rewards: RewardsView()
                 case .notes: NotesView()
                 case .settings: SettingsView()

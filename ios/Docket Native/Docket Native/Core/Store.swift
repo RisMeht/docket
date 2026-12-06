@@ -5,6 +5,8 @@ import SwiftUI
     /// nil while the first check is running.
     private(set) var signedIn: Bool?
     private(set) var inbox: [InboxItem] = []
+    /// Announcements and discussions, newest first (/api/discussions).
+    private(set) var topics: [Topic] = []
     var error: String?
     let demo: Bool
 
@@ -20,7 +22,7 @@ import SwiftUI
         demo = false
         #endif
         #if DEBUG
-        if demo { snap = Demo.snapshot; inbox = Demo.inbox; notes = Demo.notes; signedIn = true; rebuild(); return }
+        if demo { snap = Demo.snapshot; inbox = Demo.inbox; topics = Demo.topics; notes = Demo.notes; signedIn = true; rebuild(); return }
         #endif
         if Keychain.token == nil { signedIn = false; return }
         if let data = try? Data(contentsOf: Self.cacheURL), let cached = try? JSONDecoder().decode(Snapshot.self, from: data) {
@@ -157,6 +159,7 @@ import SwiftUI
         // Same rules as the website's inbox feed: posts and comments are new for a week.
         let cutoff = Date.now.addingTimeInterval(-7 * 86_400)
         var out: [InboxItem] = []
+        if let t = await topics?.topics { self.topics = t }
         for t in await topics?.topics ?? [] {
             let at = ISO.date(t.postedAt)
             out.append(InboxItem(id: t.id, title: t.title, subtitle: t.authorName ?? (t.isAnnouncement == true ? "Announcement" : "Discussion"), symbol: t.isAnnouncement == true ? "megaphone" : "bubble.left.and.bubble.right", at: at, unread: (at ?? .distantPast) > cutoff && !seen.contains(t.id)))
@@ -364,6 +367,45 @@ import SwiftUI
         if let description { body["description"] = description }
         let data = try await API.data("/api/ai/summarize-description", method: "POST", json: body)
         return try JSONDecoder().decode(R.self, from: data).summary
+    }
+
+    // MARK: Class pages (/api/courses/:id/...)
+
+    private(set) var extras: [String: ClassExtras] = [:]
+
+    /// The grade model, people, materials and syllabus for one class, fetched
+    /// together when its page opens (kept for the session).
+    func loadExtras(_ courseId: String, force: Bool = false) async {
+        if extras[courseId] != nil && !force { return }
+        #if DEBUG
+        if demo { extras[courseId] = Demo.extras(courseId); return }
+        #endif
+        guard !demo, Keychain.token != nil else { return }
+        nonisolated struct People: Decodable, Sendable { var people: [CoursePerson] }
+        nonisolated struct Files: Decodable, Sendable { var files: [CourseFile] }
+        nonisolated struct Pages: Decodable, Sendable { var pages: [CoursePage] }
+        nonisolated struct Modules: Decodable, Sendable { var modules: [CourseModule] }
+        nonisolated struct Syllabus: Decodable, Sendable { var syllabusBody: String? }
+        let base = "/api/courses/\(courseId)"
+        async let model = try? API.get("\(base)/grade-model", as: GradeModel.self)
+        async let people = try? API.get("\(base)/people", as: People.self)
+        async let files = try? API.get("\(base)/files", as: Files.self)
+        async let pages = try? API.get("\(base)/pages", as: Pages.self)
+        async let modules = try? API.get("\(base)/modules", as: Modules.self)
+        async let syllabus = try? API.get(base, as: Syllabus.self)
+        extras[courseId] = ClassExtras(model: await model, people: await people?.people ?? [], files: await files?.files ?? [], pages: await pages?.pages ?? [], modules: await modules?.modules ?? [], syllabus: await syllabus?.syllabusBody)
+    }
+
+    /// Only the grade model (the Grades page needs it for every class).
+    func loadModel(_ courseId: String) async -> GradeModel? {
+        if let m = extras[courseId]?.model { return m }
+        #if DEBUG
+        if demo { return Demo.extras(courseId).model }
+        #endif
+        guard !demo, Keychain.token != nil else { return nil }
+        let m = try? await API.get("/api/courses/\(courseId)/grade-model", as: GradeModel.self)
+        if let m { extras[courseId, default: ClassExtras()].model = m }
+        return m
     }
 
     // MARK: Calendar events (calendar-data.tsx sources)

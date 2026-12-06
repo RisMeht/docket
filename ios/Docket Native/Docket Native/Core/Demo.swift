@@ -20,6 +20,10 @@ enum Demo {
         var s = Snapshot()
         s.me = Me(id: "demo", name: "Alex Rivera", email: "alex@example.com", timezone: TimeZone.current.identifier)
         s.courses = [math, eng, hist, chem]
+        for i in s.courses.indices { s.courses[i].term = "Fall 2026"; s.courses[i].hasSyllabus = true }
+        s.courses[0].currentScore = 91.4; s.courses[0].currentGrade = "A-"
+        s.courses[1].currentScore = 96.2; s.courses[1].currentGrade = "A"
+        s.courses[2].currentScore = 84.7; s.courses[2].currentGrade = "B"
         s.assignments = [
             a("a1", math, "Handout 17: Intro to Functions", 1, 23, "upcoming", star: true),
             a("a2", hist, "Second Province Reading & Questions", 2, 23, "upcoming"),
@@ -35,6 +39,23 @@ enum Demo {
             DocketTask(id: "t2", title: "Get lab images and fill out the experimental design activity", dueAt: at(-1, 23, 59), completed: false),
             DocketTask(id: "t3", title: "Pack gym clothes", dueAt: at(0, 7), completed: true, completedAt: at(0, 7)),
         ]
+        // Graded work from the last few weeks.
+        var graded = [
+            a("g1", math, "Quiz 4: Radians", -3, 9, "completed", types: ["on_paper"]),
+            a("g2", math, "Handout 16: Arc Length", -6, 23, "completed"),
+            a("g3", eng, "Essay: The Odyssey, Book 9", -4, 23, "completed"),
+            a("g4", hist, "Unit 3 Test", -5, 10, "completed", types: ["on_paper"]),
+            a("g5", hist, "Map Quiz: Mesopotamia", -9, 10, "completed", types: ["on_paper"]),
+            a("g6", chem, "Lab 3: Density", -8, 23, "completed"),
+            a("g7", eng, "Vocabulary Quiz 6", -10, 9, "completed", types: ["on_paper"]),
+        ]
+        let marks: [(Double, Double)] = [(18, 20), (20, 20), (47, 50), (41, 50), (17, 20), (23, 25), (10, 10)]
+        for i in graded.indices {
+            graded[i].pointsPossible = marks[i].1
+            graded[i].score = marks[i].0
+            graded[i].submittedAt = graded[i].dueAt
+        }
+        s.assignments += graded
         s.assignments[3].personalNotes = ""
         s.assignments[3].estimateMinutes = 60
         s.assignments[0].score = nil
@@ -62,6 +83,31 @@ enum Demo {
         s.events = events
         s.loadedAt = .now
         return s
+    }
+
+    static let topics = [
+        Topic(id: "d1", title: "Test 3 moved to Thursday", authorName: "Ms. Krishnan", isAnnouncement: true, postedAt: ISO.string(.now.addingTimeInterval(-5 * 3600)), courseId: "c1", message: "<p>Test 3 is now on <strong>Thursday</strong>. Review handouts 10 to 12 and 14.</p>"),
+        Topic(id: "d2", title: "Lab safety reminder", authorName: "Mr. Okafor", isAnnouncement: true, postedAt: ISO.string(.now.addingTimeInterval(-26 * 3600)), courseId: "c4", message: "<p>Goggles on for every lab, no exceptions.</p>"),
+        Topic(id: "d3", title: "Book 10 discussion", authorName: "Mrs. Hale", isAnnouncement: false, postedAt: ISO.string(.now.addingTimeInterval(-50 * 3600)), courseId: "c2", message: "<p>Post one question about Circe by Friday.</p>"),
+        Topic(id: "d4", title: "Welcome to Unit 4", authorName: "Ms. Krishnan", isAnnouncement: true, postedAt: ISO.string(.now.addingTimeInterval(-6 * 86_400)), courseId: "c1", message: "<p>We start functions this week.</p>"),
+    ]
+
+    static func extras(_ courseId: String) -> ClassExtras {
+        let teacher = ["c1": "Priya Krishnan", "c2": "Ellen Hale", "c3": "David Moreno", "c4": "Chidi Okafor"][courseId] ?? "Teacher"
+        var x = ClassExtras()
+        x.people = [CoursePerson(id: "p0", name: teacher, role: "teacher")] + (1...23).map { CoursePerson(id: "p\($0)", name: "Student \($0)", role: "student") }
+        x.syllabus = "<p><strong>Welcome!</strong> Homework is due at 11:59 PM. Late work loses 10% a day.</p><ul><li>Tests 50%</li><li>Quizzes 30%</li><li>Homework 20%</li></ul>"
+        x.files = [CourseFile(id: "f1", displayName: "Unit 4 Review.pdf", url: "https://example.com/f1", contentType: "application/pdf", size: 482_000, canvasUpdatedAt: ISO.string(.now.addingTimeInterval(-2 * 86_400))),
+                   CourseFile(id: "f2", displayName: "Handout 17.pdf", url: "https://example.com/f2", contentType: "application/pdf", size: 210_000, canvasUpdatedAt: ISO.string(.now.addingTimeInterval(-3 * 86_400)))]
+        x.pages = [CoursePage(id: "pg1", title: "Class expectations", htmlUrl: "https://example.com/pg1")]
+        x.modules = [CourseModule(id: "m1", name: "Unit 4: Functions", state: "started", items: [ModuleItem(title: "Handout 17", type: "Assignment"), ModuleItem(title: "Unit 4 Review", type: "File")]),
+                     CourseModule(id: "m2", name: "Unit 3: Trigonometry", state: "completed", items: [ModuleItem(title: "Test 3", type: "Assignment")])]
+        x.model = GradeModel(weighted: true, groups: [
+            GradeGroup(id: "gr1", name: "Tests", weight: 50, items: [GradeItem(id: "x1", name: "Test 1", points: 100, score: 88), GradeItem(id: "x2", name: "Test 2", points: 100, score: 93), GradeItem(id: "a4", name: "Test 3: Unit Circle Trigonometry", points: 100, score: nil)]),
+            GradeGroup(id: "gr2", name: "Quizzes", weight: 30, items: [GradeItem(id: "g1", name: "Quiz 4: Radians", points: 20, score: 18), GradeItem(id: "x3", name: "Quiz 3", points: 20, score: 19)]),
+            GradeGroup(id: "gr3", name: "Homework", weight: 20, items: [GradeItem(id: "g2", name: "Handout 16: Arc Length", points: 20, score: 20), GradeItem(id: "a1", name: "Handout 17: Intro to Functions", points: 20, score: nil)]),
+        ])
+        return x
     }
 
     static let inbox = [InboxItem(id: "i1", title: "Lab safety reminder", subtitle: "Announcement", symbol: "megaphone", at: .now, unread: true)]

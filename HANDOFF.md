@@ -1,3 +1,21 @@
+# Overnight log: Phase 3, Classes and Grades (2026-12-06)
+
+**Done** (local commit on `ios-native`, not pushed):
+- Classes tab: serif title, Classes | Grades switch, one card per class (color badge, name, term, missing and to-do counts, grade letter and %, a native progress bar in the class color, "67% done · 2 of 3"). Long-press for Grades, What-if, Open in Canvas.
+- Class page (from a card, a report card row, or `-class <id>`): term, big serif name, teachers and head count, Syllabus / People / Canvas, the web's "Right now" sentence (same wording as lib/class-brief.ts), a 2x2 of Grade (or Done), Missing, Due this week, Next two weeks (work time, busiest day). Then Work (Missing, This week, Next week, Later, No due date, Done with Show all), Updates (announcements and discussions for the class, open as native text), Materials (syllabus, modules, pages, files), Grades (letter and %, where it came from, Graded / Waiting / Missing, "Full marks" note, What-if button, graded list).
+- Grades (Classes tab switch, and More > Grades, which is now native): overall letter and average, GPA on the web's 4.0 table, graded N/M classes, grades back this week, report card, recently graded. This term / Past classes.
+- What-if sheet: Canvas's categories and weights from /api/courses/:id/grade-model; type any score and the projected % and letter update live with the change from now; Reset; nothing is saved. Same maths as lib/grades.ts classPercent (checked by hand: 90.4% on the demo).
+- Data: class extras (grade model, people, files, pages, modules, syllabus) load together when a class page opens and are kept for the session. Topics now keep their class, message and link.
+
+**Skipped / decided:**
+- Discussions sit under Updates instead of their own Discuss tab; no Groups tab (four segments fit on SE, six don't).
+- Not ported: set a goal, grade insights, AI estimate, biggest wins, outlook, recent trend arrows, expanding a report card row in place (tap opens the class's Grades), teacher comments in Updates (they're in the Inbox), class color and badge editing, "Class meets today at" in Right now.
+- Weeks start Monday on the class page (like the web's class brief) and Sunday on Calendar (like the web calendar).
+
+**Test on a phone:** open each class; Syllabus, People and a file link; Updates on a class with announcements; Grades tab numbers against Canvas; What-if on a weighted class; More > Grades.
+
+---
+
 # Overnight log: system tab bar (2026-12-06)
 
 **Done** (local commit on `ios-native`, not pushed): the custom glass dock is gone. The bottom bar is now Apple's own `TabView` tab bar (Liquid Glass, system animations and haptics, no custom drawing), so it scrolls and switches tabs as smoothly as Apple's apps. Tabs: Today, Calendar, Classes, More, plus the round "+" on the right (the system's separate trailing tab slot), which opens New task. The bar stays full size while scrolling. The undo toast sits above it.
