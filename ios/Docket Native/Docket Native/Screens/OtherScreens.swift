@@ -1,49 +1,5 @@
 import SwiftUI
 
-/// Calendar: the coming weeks day by day (the web's Calendar agenda).
-struct CalendarView: View {
-    @Environment(Store.self) private var store
-    @Environment(\.theme) private var theme
-    @State private var path = NavigationPath()
-
-    var body: some View {
-        DocketStack(path: $path) {
-            ScrollViewReader { proxy in
-                List {
-                    let groups = store.board.agenda
-                    Section {
-                        DayStrip(days: store.board.strip) { d in
-                            withAnimation(.spring(duration: 0.45, bounce: 0.15)) { proxy.scrollTo(d.id, anchor: .top) }
-                        }
-                        .padding(.vertical, 12)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))
-                    }
-                    .bareRow()
-                    if groups.isEmpty { Text("Nothing coming up.").foregroundStyle(theme.secondaryInk).panelRow() }
-                    ForEach(groups) { g in
-                        Section {
-                            ForEach(g.items) { ItemRow(item: $0, timeOnly: g.timeOnly).equatable() }
-                        } header: {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(g.title).foregroundStyle(g.isToday ? theme.accent : theme.ink).lineLimit(1)
-                                if !g.isToday { Text(g.date).font(.subheadline).foregroundStyle(theme.secondaryInk).lineLimit(1) }
-                            }
-                            .font(.title3.weight(.semibold))
-                            .textCase(nil)
-                            .padding(.top, 8)
-                        }
-                        .panelRow()
-                        .id(g.id)
-                    }
-                }
-                .wallpaperList()
-            }
-            .docketTopBar("Calendar")
-            .refreshable { await store.load() }
-        }
-    }
-}
-
 /// Inbox: announcements, discussions, messages and teacher comments.
 struct InboxView: View {
     @Environment(Store.self) private var store

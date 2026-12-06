@@ -1,3 +1,19 @@
+# Overnight log: Phase 2 (2026-12-06)
+
+**Done** (local commit on `ios-native`, not pushed):
+- Assignment and task page, pushed from any row (Today, Calendar, Classes, Up next). Class chip, big serif title, one facts line ("Due in 4 days · 20 points · On paper or in class"), the web's journey (Planned, Working, Turned in, Graded), Focus as the one prominent button beside Mark done (same spring check, haptic), a glass Due/Class card, then Instructions / Notes / Comments (segmented), the turn-in card and a Details card (priority, reminder, repeat, time it'll take, work on it, turn in by, grade). Instructions are Canvas HTML rendered natively with tappable links, a text size toggle and Summarize. Notes save 700ms after typing stops and when you leave. Tasks get an editable title, Due (tap opens a native graphical DatePicker sheet with quick dates), Class menu, Steps and Links. Star in the toolbar; Ask Docket, Share, Open in Canvas, Hide (assignments), Duplicate and Delete (tasks) in the menu. All edits use the web's PATCH bodies.
+- Calendar rebuilt: Day, Week, Month, List (native segmented picker), previous / Today / next, swipe left/right between periods, and a menu with New event, a Show filter (classes and events, assignments and tasks) and Plan tonight. Week is seven columns over an hour grid with colored blocks, overlap lanes, all-day row and the red current-time line; tapping a day header opens Day. Day has the 7-day glass strip and a full-width timeline. Month is a glass grid with colored due dots (gray bar for event-only days) and a glass day panel (Due, Schedule). List is two weeks of day panels. Events come from the same sources as the web (Canvas, Docket, linked calendar feeds, Google) and are cached with the rest. Weeks start on Sunday, like the web calendar.
+- Feature list in docs/WEB_PORT.md. Screenshots in ios/docs/screenshots/.
+
+**Skipped / decided:**
+- Assignment due dates can't be edited: Canvas owns them and the web's PATCH schema has no dueAt. Due is editable for tasks only.
+- Turning work in from the app (file/text upload to Canvas) is not native yet; the card says "Turn it in on Canvas" and opens Canvas. Comments are read-only with "Reply on Canvas" (I didn't want to build anything that posts to a teacher overnight).
+- Not ported: peer reviews, rubric, quiz card, lock/late facts, AI "Suggest steps", task list picker, step reordering and minutes, editing or deleting events, Google event creation (New event makes a Docket event).
+
+**Test on a phone:** open a few assignments from Today and Calendar; check-off, star, priority, reminder and notes (reload on the web to see they saved); a task's due date sheet; links in instructions; Calendar swipes in Week and Month, tap a block, the time line position.
+
+---
+
 # Repo layout (2026-12-06)
 
 - `~/Developer/docket-usability`: the folder to work in (git worktree on `ios-native`: native SwiftUI app in `ios/` and `native/`, plus the website).
