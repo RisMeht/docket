@@ -15,6 +15,27 @@
 
 ---
 
+# iOS roadmap (features to rebuild natively)
+
+From the Expo app in PR #129 (archived, see below). Reuse the website's art; don't redraw it.
+- [ ] **Shop with real item art.** The art is already in `public/shop-art/` (Fluent emoji PNGs, license file included). Today More > Rewards only links to the web Shop.
+- [ ] **Rewards tab with panels and Fluent art** for the box and badges, also from `public/shop-art/`. Today it's a simple Rewards page under More.
+- [ ] **Class page art header, progress, and a checklist that slides into Completed.**
+- [ ] **Real avatar art.** Avatars are DiceBear open-peeps, built by `src/lib/rewards/avatar.ts` (config) and `src/components/rewards/avatar-art.tsx`. Use the same config so avatars match the web.
+- [ ] **Inbox unread badge** on the bell.
+
+# From PR #129 (Expo, archived)
+
+Code is kept under tag `archive/pr-129` (PR #128 under `archive/pr-128`). Reference images are in `docs/design-inspo/`.
+
+- **Branch:** `claude/project-thread-in6dgu`, last app commit `c0e9bf9`. Not merged.
+- **Done:** tabs Today/Calendar/Classes/Rewards/More, with Inbox as a badged top-bar button. Shop with real art and avatar try-on. Title-first New task. Class page with art header and progress. Shared check-off animation and celebration. The Mac's rival version is installed as "Docket" (unpushed, `12d4225`).
+- **Left (at the time):** Rishaan picks a version, then the other screens, Android, What's New. Decided 2026-12-06: the native SwiftUI app on `ios-native`.
+- **Design:** 34/22/17pt type, minimum 13pt, no all-caps. 8pt rhythm, 24pt corners, 44pt targets. Glass behind text, never glass on glass. One accent. Respect Reduce Motion.
+- **Inspo:** journal for calm dark spacing, greeting and week strip; meditation for full-bleed art, elegant headlines and glass buttons; projects for huge titles, textured gradient cards and round checks.
+
+---
+
 # Overnight run summary (2026-12-06), read this first
 
 Everything is in local commits on `ios-native`. Nothing was pushed, merged, deployed or sent, and nothing wrote to your real account (all testing used `-demo` in the simulator).
