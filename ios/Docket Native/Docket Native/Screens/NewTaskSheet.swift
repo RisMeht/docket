@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// New task: title first, date and class chips, grouped options, one Add button.
+/// New task: serif title, date and class chips, a large title field, notes,
+/// and the rest under More options. Add lives in the toolbar.
 struct NewTaskSheet: View {
     private enum When: String, CaseIterable { case today = "Today", tomorrow = "Tomorrow", week = "Next week", none = "No date" }
     private enum Reminder: String, CaseIterable { case none = "None", due = "At due time", hour = "1 hour before", day = "1 day before" }
@@ -10,7 +11,6 @@ struct NewTaskSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
-    @Environment(\.colorScheme) private var scheme
     @FocusState private var focus: Field?
 
     @State private var title = ""
@@ -36,100 +36,70 @@ struct NewTaskSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("What do you need to do?", text: $title, axis: .vertical)
-                        .font(.title2.bold())
-                        .focused($focus, equals: .title)
-                    TextField("Notes", text: $notes, axis: .vertical)
-                        .lineLimit(2...6)
-                        .focused($focus, equals: .notes)
-                }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("New task")
+                        .serif(34)
+                        .foregroundStyle(theme.ink)
+                        .padding(.horizontal, 24)
+                        .accessibilityAddTraits(.isHeader)
 
-                Section("When") {
                     chips {
                         ForEach(When.allCases, id: \.self) { w in
-                            Chip(label: w.rawValue, on: isOn(w)) { due = date(for: w) }
+                            Chip(label: w.rawValue, on: isOn(w)) { withAnimation(.spring(duration: 0.35)) { due = date(for: w) } }
+                        }
+                        if due != nil {
+                            DatePicker("Due", selection: Binding(get: { due ?? .now }, set: { due = $0 }))
+                                .labelsHidden()
+                                .environment(\.timeZone, store.calendar.timeZone)
+                                .transition(.scale(scale: 0.8).combined(with: .opacity))
                         }
                     }
-                    if due != nil {
-                        DatePicker("Due", selection: Binding(get: { due ?? .now }, set: { due = $0 }))
-                            .environment(\.timeZone, store.calendar.timeZone)
-                    }
-                }
 
-                Section("Class") {
-                    chips {
-                        Chip(label: "No class", on: courseId == nil) { courseId = nil }
-                        ForEach(store.courses) { c in
-                            Chip(label: className(c), on: courseId == c.id, color: c.color) { courseId = c.id }
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Class").font(.subheadline.weight(.semibold)).foregroundStyle(theme.secondaryInk).padding(.horizontal, 24)
+                        chips {
+                            Chip(label: "No class", on: courseId == nil) { courseId = nil }
+                            ForEach(store.courses) { c in
+                                Chip(label: className(c), on: courseId == c.id, color: c.color) { courseId = c.id }
+                            }
                         }
                     }
-                }
 
-                Section("Details") {
-                    Picker("Priority", systemImage: "flag", selection: $priority) {
-                        Text("None").tag("none")
-                        Text("High").tag("high")
-                        Text("Medium").tag("medium")
-                        Text("Low").tag("low")
+                    VStack(spacing: 12) {
+                        TextField("What do you need to do?", text: $title, axis: .vertical)
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(theme.ink)
+                            .focused($focus, equals: .title)
+                            .submitLabel(.done)
+                            .field(theme)
+                        TextField("Notes", text: $notes, axis: .vertical)
+                            .lineLimit(2...6)
+                            .foregroundStyle(theme.ink)
+                            .focused($focus, equals: .notes)
+                            .field(theme)
                     }
-                    Toggle("Star", systemImage: "star", isOn: $starred)
-                    Picker("List", systemImage: "list.bullet", selection: $listId) {
-                        Text("None").tag(String?.none)
-                        ForEach(store.snap.lists) { Text($0.name).tag(Optional($0.id)) }
-                    }
-                    Button("New list", systemImage: "plus") { newList = true }
-                    if due != nil {
-                        Picker("Repeat", systemImage: "repeat", selection: $repeats) {
-                            ForEach(Repeats.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                        }
-                    }
-                    Picker("Time it takes", systemImage: "hourglass", selection: $estimate) {
-                        Text("None").tag(0)
-                        ForEach([15, 30, 45, 60, 90, 120, 180], id: \.self) { Text(formatMinutes($0)).tag($0) }
-                    }
-                    if due != nil {
-                        Picker("Reminder", systemImage: "bell", selection: $reminder) {
-                            ForEach(Reminder.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                        }
-                    }
-                }
+                    .padding(.horizontal, 24)
 
-                Section("Steps") {
-                    ForEach(Array(steps.enumerated()), id: \.offset) { Label($0.element, systemImage: "circle") }
-                        .onDelete { steps.remove(atOffsets: $0) }
-                    TextField("Add a step", text: $step)
-                        .focused($focus, equals: .step)
-                        .onSubmit(addStep)
+                    DisclosureGroup("More options") { details.padding(.top, 12) }
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(theme.ink)
+                        .padding(.horizontal, 24)
                 }
-
-                Section("Links") {
-                    ForEach(Array(links.enumerated()), id: \.offset) { Label($0.element, systemImage: "link").lineLimit(1) }
-                        .onDelete { links.remove(atOffsets: $0) }
-                    TextField("Paste a link", text: $link)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($focus, equals: .link)
-                        .onSubmit(addLink)
-                }
+                .padding(.top, 4)
+                .padding(.bottom, 32)
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("New task")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
-            // Sits above the keyboard, and the form scrolls clear of it.
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Button(action: add) {
-                    Text("Add task").font(.headline).foregroundStyle(trimmed.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(theme.onAccent(scheme))).frame(maxWidth: .infinity, minHeight: 32)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
+                // In the toolbar, so the keyboard can never cover it.
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(action: add) { Text("Add").fontWeight(.semibold).foregroundStyle(trimmed.isEmpty ? theme.secondaryInk : theme.onAccent) }
+                        .buttonStyle(.glassProminent)
+                        .disabled(trimmed.isEmpty || busy)
+                        .accessibilityLabel("Add task")
                 }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .disabled(trimmed.isEmpty || busy)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(.bar)
             }
             .alert("New list", isPresented: $newList) {
                 TextField("Name", text: $listName)
@@ -152,17 +122,105 @@ struct NewTaskSheet: View {
                 focus = .title
             }
         }
-        .presentationDetents([.large])
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(!trimmed.isEmpty)
         .sensoryFeedback(.selection, trigger: [courseId ?? "", due?.description ?? ""])
     }
 
+    /// Priority, star, list, repeat, time, reminder, steps and links.
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            option("Priority", "flag") {
+                Picker("Priority", selection: $priority) {
+                    Text("None").tag("none")
+                    Text("High").tag("high")
+                    Text("Medium").tag("medium")
+                    Text("Low").tag("low")
+                }
+            }
+            Toggle(isOn: $starred) { Label("Star", systemImage: "star") }.padding(.vertical, 10)
+            Divider()
+            option("List", "list.bullet") {
+                Picker("List", selection: $listId) {
+                    Text("None").tag(String?.none)
+                    ForEach(store.snap.lists) { Text($0.name).tag(Optional($0.id)) }
+                }
+            }
+            Button("New list", systemImage: "plus") { newList = true }.padding(.vertical, 12)
+            Divider()
+            if due != nil {
+                option("Repeat", "repeat") {
+                    Picker("Repeat", selection: $repeats) { ForEach(Repeats.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                }
+            }
+            option("Time it takes", "hourglass") {
+                Picker("Time it takes", selection: $estimate) {
+                    Text("None").tag(0)
+                    ForEach([15, 30, 45, 60, 90, 120, 180], id: \.self) { Text(formatMinutes($0)).tag($0) }
+                }
+            }
+            if due != nil {
+                option("Reminder", "bell") {
+                    Picker("Reminder", selection: $reminder) { ForEach(Reminder.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                }
+            }
+
+            Text("Steps").font(.subheadline.weight(.semibold)).foregroundStyle(theme.secondaryInk).padding(.top, 16).padding(.bottom, 4)
+            ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
+                removable(s, "circle") { steps.remove(at: i) }
+            }
+            TextField("Add a step", text: $step)
+                .focused($focus, equals: .step)
+                .onSubmit(addStep)
+                .field(theme)
+
+            Text("Links").font(.subheadline.weight(.semibold)).foregroundStyle(theme.secondaryInk).padding(.top, 16).padding(.bottom, 4)
+            ForEach(Array(links.enumerated()), id: \.offset) { i, l in
+                removable(l, "link") { links.remove(at: i) }
+            }
+            TextField("Paste a link", text: $link)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($focus, equals: .link)
+                .onSubmit(addLink)
+                .field(theme)
+        }
+        .font(.body)
+        .fontWeight(.regular)
+    }
+
+    private func option<C: View>(_ title: String, _ symbol: String, @ViewBuilder _ control: () -> C) -> some View {
+        VStack(spacing: 0) {
+            LabeledContent {
+                control().labelsHidden().pickerStyle(.menu)
+            } label: {
+                Label(title, systemImage: symbol)
+            }
+            .padding(.vertical, 6)
+            Divider()
+        }
+    }
+
+    private func removable(_ text: String, _ symbol: String, remove: @escaping () -> Void) -> some View {
+        HStack {
+            Label(text, systemImage: symbol).lineLimit(1)
+            Spacer()
+            Button("Remove", systemImage: "xmark.circle.fill", action: remove).labelStyle(.iconOnly).foregroundStyle(theme.secondaryInk).buttonStyle(.borderless)
+        }
+        .padding(.vertical, 6)
+    }
+
     private func chips<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8, content: content).padding(.horizontal, 16)
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8, content: content)
+            }
         }
+        .contentMargins(.horizontal, 24, for: .scrollContent)
         .scrollIndicators(.hidden)
-        .listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 10, trailing: 0))
+        .scrollClipDisabled()
     }
 
     private func date(for w: When) -> Date? {
@@ -234,14 +292,13 @@ struct NewTaskSheet: View {
     }
 }
 
-/// A system capsule button; the picked one is filled.
+/// A glass capsule; the picked one is prominent in the accent.
 private struct Chip: View {
     let label: String
     let on: Bool
     var color: String?
     let action: () -> Void
     @Environment(\.theme) private var theme
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let button = Button(action: action) {
@@ -250,13 +307,24 @@ private struct Chip: View {
                 Text(label).lineLimit(1)
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(on ? AnyShapeStyle(theme.onAccent(scheme)) : AnyShapeStyle(Color.primary))
+            .foregroundStyle(on ? theme.onAccent : theme.ink)
+            .frame(minHeight: 28)
         }
-        .buttonBorderShape(.capsule)
-        .controlSize(.regular)
-        .frame(minHeight: 36)
         .accessibilityAddTraits(on ? .isSelected : [])
 
-        if on { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered).tint(.gray) }
+        if on { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
+    }
+}
+
+private extension View {
+    /// A roomy rounded field on a soft fill with a hairline.
+    func field(_ theme: Theme) -> some View {
+        padding(.horizontal, 18)
+            .padding(.vertical, 14)
+            .background {
+                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                    .fill(theme.field)
+                    .strokeBorder(theme.secondaryInk.opacity(0.22), lineWidth: 0.5)
+            }
     }
 }

@@ -56,20 +56,22 @@ struct CheckCircle: View {
     let done: Bool
     let tint: Color
     let title: String
+    var tick: Color = .white
+    var ring: Color = .secondary
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle().strokeBorder(done ? tint : Color.secondary.opacity(0.7), lineWidth: 2)
+                Circle().strokeBorder(done ? tint : ring.opacity(0.75), lineWidth: 1.75)
                 Circle().fill(tint).scaleEffect(done ? 1 : 0.01).opacity(done ? 1 : 0)
                 Tick().trim(from: 0, to: done ? 1 : 0)
-                    .stroke(.background, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+                    .stroke(tick, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
                     .opacity(done ? 1 : 0)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.22).delay(done ? 0.16 : 0), value: done)
             }
-            .frame(width: 26, height: 26)
+            .frame(width: 28, height: 28)
             .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.4, bounce: 0.45), value: done)
             .keyframeAnimator(initialValue: 1.0, trigger: done) { [reduceMotion] view, scale in
                 view.scaleEffect(reduceMotion ? 1 : scale)
@@ -91,14 +93,15 @@ struct StrikeText: View {
     let text: String
     let done: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Text(text)
-            .foregroundStyle(done ? .secondary : .primary)
+            .foregroundStyle(done ? theme.secondaryInk : theme.ink)
             .overlay {
                 // A second copy carries the line, revealed from the leading edge.
                 Text(text)
-                    .strikethrough(true, color: .secondary)
+                    .strikethrough(true, color: theme.secondaryInk)
                     .foregroundStyle(.clear)
                     .mask(alignment: .leading) { Rectangle().scaleEffect(x: done ? 1 : 0, anchor: .leading) }
                     .accessibilityHidden(true)

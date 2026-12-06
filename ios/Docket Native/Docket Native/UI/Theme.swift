@@ -1,4 +1,3 @@
-import ImageIO
 import SwiftUI
 
 extension Color {
@@ -8,116 +7,146 @@ extension Color {
     }
 }
 
-/// Docket's themes (src/styles/themes.css): accent and sky, light then dark.
-struct Theme: Equatable {
-    var scene: String
-    var accentLight: String
-    var accentDark: String
-    var skyLight: String
-    var skyDark: String
-    var christmas: Bool
-    var forced: ColorScheme?
+/// One of Docket's four looks. Every screen reads it from the environment.
+/// All text pairs were checked at 4.5:1 or better against the wallpaper,
+/// glass over it, and the tile fills.
+struct Theme: Equatable, Identifiable {
+    enum ID: String, CaseIterable { case bloom, paper, night, christmas }
 
-    private static let scenes: [String: (String, String, String, String)] = [
-        "bloom": ("#5856d6", "#ece8fb", "#aeabff", "#0d0b1d"), "tide": ("#0e7586", "#e3f3f5", "#72d2de", "#04121a"),
-        "daybreak": ("#c04f2b", "#fbeee6", "#ffae8c", "#170a0c"), "meadow": ("#3b7a37", "#eef4e6", "#a3d993", "#08110b"),
-        "prism": ("#7a4bd8", "#f1eef8", "#c6a9ff", "#0b0b16"), "orchid": ("#b0347a", "#f8eaf3", "#f4a6cf", "#170a17"),
-        "silk": ("#6a4cc8", "#ecefff", "#bba5ff", "#0b0b1c"), "sandstone": ("#a15330", "#f7e4d3", "#f1b791", "#140e1e"),
-        "ripple": ("#2f5fc6", "#e6eefc", "#94b4ff", "#060b18"), "horizon": ("#2d6aa3", "#cfe0f3", "#90c2ef", "#060a18"),
-        "alpenglow": ("#ad4268", "#f3dcd8", "#f5a7c3", "#0c0c1e"), "borealis": ("#0d7563", "#e8f2f4", "#72e0c2", "#03060e"),
-        "frost": ("#376aa2", "#e9f1f8", "#accaf0", "#060c18"), "pearl": ("#3a6cd4", "#f6f6f8", "#9fbcff", "#131316"),
-        "graphite": ("#3c3f46", "#e8e9ec", "#d9dbe0", "#0b0b0d"), "village": ("#c0392b", "#e9eef6", "#f87171", "#0b1020"),
-    ]
-    private static let legacy = ["paper": "pearl", "linen": "pearl", "porcelain": "pearl", "dunes": "sandstone", "ridgeline": "alpenglow", "tidal": "tide", "ocean": "horizon", "alpine": "alpenglow", "rain": "ripple", "forest": "meadow", "aurora": "borealis", "sunset": "daybreak", "garden": "meadow", "sakura": "bloom", "reef": "tide", "beach": "daybreak", "dino": "meadow"]
+    let id: ID
+    let name: String
+    let scheme: ColorScheme
+    /// 3x3 mesh, row by row.
+    let mesh: [Color]
+    let accent: Color
+    /// Text on a filled accent.
+    let onAccent: Color
+    let ink: Color
+    let secondaryInk: Color
+    /// Flat pastel fills for content tiles.
+    let tiles: [Color]
+    /// The flat surface long lists sit on.
+    let surface: Color
+    let hairline: Color
 
-    /// Christmas mode: on by default Dec 1 to Jan 4.
+    var christmas: Bool { id == .christmas }
+    /// Missing and overdue text, dark enough (or light enough) for 4.5:1.
+    var danger: Color { scheme == .dark ? Color(hex: "#FF9A90") : Color(hex: "#B3261E") }
+    /// Pill text fields.
+    var field: Color { scheme == .dark ? .white.opacity(0.1) : .white.opacity(0.78) }
+    func tile(_ i: Int) -> Color { tiles[i % tiles.count] }
+
+    static func named(_ raw: String) -> Theme {
+        switch ID(rawValue: raw) ?? .bloom {
+        case .bloom: .bloom
+        case .paper: .paper
+        case .night: .night
+        case .christmas: .christmas
+        }
+    }
+
+    private static func hexes(_ s: String) -> [Color] { s.split(separator: " ").map { Color(hex: String($0)) } }
+
+    static let bloom = Theme(
+        id: .bloom, name: "Bloom", scheme: .light,
+        mesh: hexes("#B4C2FF #D7C7FF #FFD0E0 #C9C2FF #EEE8FF #FFC6DA #A6B6FF #C9B3FF #F5BFD8"),
+        accent: Color(hex: "#4A41C4"), onAccent: .white,
+        ink: Color(hex: "#16142E"), secondaryInk: Color(hex: "#46415E"),
+        tiles: hexes("#D3DBFF #E5D8FF #FFD9E5"),
+        surface: .white.opacity(0.62), hairline: .white.opacity(0.7))
+
+    static let paper = Theme(
+        id: .paper, name: "Paper", scheme: .light,
+        mesh: hexes("#F6EBDA #EFDFC6 #F3E1CC #EAD7BA #FAF3E8 #E8CFB2 #DEC29E #EBD6BB #D9B993"),
+        accent: Color(hex: "#7E4F22"), onAccent: .white,
+        ink: Color(hex: "#2A1D12"), secondaryInk: Color(hex: "#5A4433"),
+        tiles: hexes("#EADBC3 #E2E3C9 #F0D5C6"),
+        surface: Color(hex: "#FFFBF4").opacity(0.7), hairline: .white.opacity(0.8))
+
+    static let night = Theme(
+        id: .night, name: "Night", scheme: .dark,
+        mesh: hexes("#0A0F2E #1A1650 #2B1A5E #10183F #141235 #3A1F5C #0C1233 #3E2148 #6A3220"),
+        accent: Color(hex: "#FFAE6B"), onAccent: Color(hex: "#1A0E06"),
+        ink: Color(hex: "#F5F2FF"), secondaryInk: Color(hex: "#CDC8EA"),
+        tiles: hexes("#26306A #3A2C6B #4E2E2C"),
+        surface: .white.opacity(0.07), hairline: .white.opacity(0.14))
+
+    static let christmas = Theme(
+        id: .christmas, name: "Christmas", scheme: .dark,
+        mesh: hexes("#4A0A14 #6E1220 #3A0A12 #0F3527 #5A0E1A #7D1626 #0B2A1F #134232 #7A4E18"),
+        accent: Color(hex: "#F4CB6E"), onAccent: Color(hex: "#2A1A05"),
+        ink: Color(hex: "#FFF7F0"), secondaryInk: Color(hex: "#F7E2DD"),
+        tiles: hexes("#5E1B26 #1D4A3A #5B4320"),
+        surface: .black.opacity(0.16), hairline: .white.opacity(0.16))
+
+    static func == (a: Theme, b: Theme) -> Bool { a.id == b.id }
+
+    /// Christmas season: Dec 1 to Jan 4 (countdown and greetings).
     static func season(_ date: Date = .now) -> Bool {
         let c = Calendar.current.dateComponents([.month, .day], from: date)
         return c.month == 12 || (c.month == 1 && c.day! <= 4)
     }
-
-    init(look: Look?, prefs: RewardsPrefs?) {
-        christmas = Self.season() && prefs?.xmas != false
-        var id = look?.scene.map { Self.legacy[$0] ?? $0 } ?? "bloom"
-        if Self.scenes[id] == nil { id = "bloom" }
-        if christmas && prefs?.xmasScene != false { id = "village" }
-        let s = Self.scenes[id]!
-        scene = id
-        let custom = look?.accent.flatMap { $0.hasPrefix("#") && $0.count == 7 ? $0 : nil }
-        accentLight = custom ?? s.0
-        accentDark = custom ?? s.2
-        skyLight = s.1
-        skyDark = s.3
-        forced = (look?.auto == true) ? nil : look?.theme == "dark" ? .dark : look?.theme == "light" ? .light : nil
-    }
-
-    func accent(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? accentDark : accentLight) }
-
-    /// Text on a filled accent: white on deep colours, near-black on light ones.
-    func onAccent(_ scheme: ColorScheme) -> Color {
-        let hex = scheme == .dark ? accentDark : accentLight
-        let n = Int(hex.dropFirst(), radix: 16) ?? 0
-        let c = [n >> 16 & 255, n >> 8 & 255, n & 255].map { v -> Double in
-            let s = Double(v) / 255
-            return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
-        }
-        let lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-        return lum > 0.18 ? Color(hex: "#0b0f19") : .white
-    }
 }
 
 extension EnvironmentValues {
-    @Entry var theme = Theme(look: nil, prefs: nil)
+    @Entry var theme = Theme.bloom
 }
 
-/// Downloads each wallpaper once, downsampled to the screen, and keeps it on disk.
-actor WallpaperCache {
-    static let shared = WallpaperCache()
-    private var memory: [String: CGImage] = [:]
+/// The theme's mesh gradient behind every screen. It drifts very slowly,
+/// and holds still with Reduce Motion.
+struct Wallpaper: View {
+    var grain = false
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    func image(_ name: String, maxPixel: Int) async -> CGImage? {
-        if let hit = memory[name] { return hit }
-        let file = URL.cachesDirectory.appending(path: name)
-        if !FileManager.default.fileExists(atPath: file.path) {
-            let url = docketURL.appending(path: "themes/\(name)")
-            guard let (data, response) = try? await URLSession.shared.data(from: url), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-            try? data.write(to: file, options: .atomic)
+    var body: some View {
+        Group {
+            if reduceMotion {
+                mesh(0)
+            } else {
+                // 30fps is plenty for a drift this slow and keeps the GPU free for scrolling.
+                TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                    mesh(context.date.timeIntervalSinceReferenceDate)
+                }
+            }
         }
-        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: maxPixel, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceShouldCacheImmediately: true]
-        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil), let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        memory = memory.filter { $0.key.hasPrefix(name.split(separator: "-")[0]) }
-        memory[name] = image
-        return image
+        .overlay { if grain { FilmGrain() } }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+
+    private func mesh(_ t: Double) -> some View {
+        let a = sin(t / 9) * 0.08, b = cos(t / 11) * 0.08, c = sin(t / 13 + 1) * 0.06
+        let points: [SIMD2<Float>] = [
+            [0, 0], [0.5, 0], [1, 0],
+            [0, Float(0.5 + c)], [Float(0.5 + a), Float(0.5 + b)], [1, Float(0.5 - c)],
+            [0, 1], [Float(0.5 - b), 1], [1, 1],
+        ]
+        return MeshGradient(width: 3, height: 3, points: points, colors: theme.mesh, smoothsColors: true)
     }
 }
 
-/// The student's wallpaper behind a screen, with a soft veil so titles stay readable.
-struct Wallpaper: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.colorScheme) private var scheme
-    @State private var image: CGImage?
-
-    private var name: String { "\(theme.scene)-\(scheme == .dark ? "dark" : "light").webp" }
+/// Fine film grain: one small noise tile, made once and repeated.
+struct FilmGrain: View {
+    private static let tile: Image = {
+        let size = 96
+        var bytes = [UInt8](repeating: 0, count: size * size * 4)
+        var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
+        for i in stride(from: 0, to: bytes.count, by: 4) {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let v = UInt8(truncatingIfNeeded: seed >> 56)
+            bytes[i] = v; bytes[i + 1] = v; bytes[i + 2] = v; bytes[i + 3] = 255
+        }
+        let provider = CGDataProvider(data: Data(bytes) as CFData)!
+        let cg = CGImage(width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
+        return Image(decorative: cg, scale: 2)
+    }()
 
     var body: some View {
-        let veil: Color = scheme == .dark ? .black : .white
-        Color(hex: scheme == .dark ? theme.skyDark : theme.skyLight)
-            .overlay {
-                if let image {
-                    // The village sits right of centre, as on the web (82% across).
-                    Image(decorative: image, scale: 1).resizable().scaledToFill()
-                        .transition(.opacity)
-                }
-            }
-            .overlay {
-                LinearGradient(colors: [veil.opacity(0.55), veil.opacity(0.2), veil.opacity(0.1)], startPoint: .top, endPoint: .center)
-            }
-            .clipped()
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-            .task(id: name) {
-                let loaded = await WallpaperCache.shared.image(name, maxPixel: 2600)
-                withAnimation(.smooth) { image = loaded }
-            }
+        Rectangle()
+            .fill(.image(Self.tile))
+            .blendMode(.overlay)
+            .opacity(0.16)
+            .allowsHitTesting(false)
     }
 }

@@ -3,12 +3,14 @@ import SwiftUI
 struct RootView: View {
     @Environment(Store.self) private var store
     @Environment(\.scenePhase) private var phase
+    /// Bloom by default; More will offer the others. `-theme night` picks one at launch.
+    @AppStorage("theme") private var themeID = Theme.ID.bloom.rawValue
 
     var body: some View {
-        let theme = Theme(look: store.me?.look, prefs: store.snap.xmas)
+        let theme = Theme.named(themeID)
         ThemedRoot()
             .environment(\.theme, theme)
-            .preferredColorScheme(theme.forced)
+            .preferredColorScheme(theme.scheme)
             .task { await store.load() }
             .onChange(of: phase) { _, new in
                 if new == .active { Task { await store.refreshIfStale(); store.rebuild() } }
@@ -19,7 +21,6 @@ struct RootView: View {
 private struct ThemedRoot: View {
     @Environment(Store.self) private var store
     @Environment(\.theme) private var theme
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Group {
@@ -29,7 +30,7 @@ private struct ThemedRoot: View {
             default: MainTabs()
             }
         }
-        .tint(theme.accent(scheme))
+        .tint(theme.accent)
     }
 }
 

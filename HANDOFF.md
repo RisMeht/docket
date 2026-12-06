@@ -1,3 +1,15 @@
+# Handoff: native app visual redesign (2026-12-05)
+
+**Branch:** `ios-native` (local, not pushed). Visual layer only for Login, Today, New task; API, auth, Keychain and data code unchanged.
+
+**Done:** "Elegant Liquid Glass". `Theme` (UI/Theme.swift) in the environment with Bloom (default), Paper, Night, Christmas: slow 3x3 MeshGradient wallpaper (still with Reduce Motion), accent, ink, secondary ink, 3 tile fills; all text pairs checked at 4.5:1 or better. Picked by `@AppStorage("theme")` (launch arg `-theme night`); a More picker is still to do. Serif display type, SF Rounded numerals. Login: grained mesh header, serif wordmark and italic tagline, `LoginHero` 200pt slot (gradient placeholder until an image named LoginHero is added), glass sheet with segmented Log in / Sign up, pill fields, Apple and Google. Today: toolbar (Inbox badge, Search, Ask orb, plus that zooms into New task), two-tone serif headline, class tiles, Up next glass hero with live countdown, week strip (glass capsule, matched geometry; tap a day to filter), tasks with a filter Menu (adds Starred) and a Completed disclosure; checked rows slide into Completed. New task: medium/large detents, serif title, date and class glass chips, DatePicker chip once a date is set, Add in the toolbar; the old extra fields live under More options.
+
+**Stubs:** Sign in with Apple is wired to a stub (no server endpoint, and a free team can't add the capability); it shows "coming soon". Focus shows "coming soon". Streak/level capsule shows only in `-demo` (rewards progress isn't computed natively). Plan, Starred panel and From your teachers were dropped from Today (Starred is a filter now; Inbox is in the toolbar). Swipe actions don't work outside List, so Star and Hide are in the long-press menu.
+
+**Not verified:** real sign-in and data, check-off by touch, Paper and Christmas on device, 120fps on hardware. Screenshots: `docs/screenshots/ios-native/`.
+
+---
+
 # Handoff: native SwiftUI app (2026-12-05)
 
 **Branch:** `ios-native` (local, not pushed). **Project:** `ios/Docket Native/`. Design rules: `docs/DESIGN_BRIEF.md`. `mobile/` untouched.
