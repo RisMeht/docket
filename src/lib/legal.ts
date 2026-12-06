@@ -8,9 +8,9 @@
  */
 
 /** The version of the Terms and Privacy Policy in force. */
-export const TERMS_VERSION = "2026-12-05";
+export const TERMS_VERSION = "2026-12-06";
 /** The same date, written out for the pages. */
-export const TERMS_EFFECTIVE = "December 5, 2026";
+export const TERMS_EFFECTIVE = "December 6, 2026";
 /** Where legal notices, privacy requests and copyright notices go. */
 export const LEGAL_EMAIL = "rishaandesigns@gmail.com";
 /** Cookie the sign-up page sets so a Google sign-up carries its agreement. */
@@ -56,4 +56,10 @@ export function withAcceptance(raw: string | null | undefined, via: LegalVia, no
  * rather than greeting a brand new account. */
 export function isReturning(createdAt: Date, now = Date.now()): boolean {
   return now - createdAt.getTime() > 10 * 60_000;
+}
+
+/** "December 6, 2026" from a version ("2026-12-06") or an ISO time. */
+export function legalDate(value: string): string {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value);
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 }

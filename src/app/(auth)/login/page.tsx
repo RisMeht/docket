@@ -80,6 +80,11 @@ function LoginForm() {
       <p className="mt-2 text-center text-[13px] text-foreground-subtle">
         Made your account with Canvas? <CanvasButton link />
       </p>
+      <p className="mt-6 text-center text-[12px] text-foreground-subtle">
+        <Link href="/terms" className="transition-colors hover:text-foreground">Terms of Service</Link>
+        <span aria-hidden className="mx-2">·</span>
+        <Link href="/privacy" className="transition-colors hover:text-foreground">Privacy Policy</Link>
+      </p>
     </div>
   );
 }

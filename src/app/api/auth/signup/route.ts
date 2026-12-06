@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
         timezone: body.timezone,
         emailVerificationToken,
         emailVerificationSentAt: new Date(),
-        workspaceEmoji: withAcceptance(null, "signup"),
+        ...(body.acceptTerms ? { workspaceEmoji: withAcceptance(null, "signup") } : {}),
       },
     });
 

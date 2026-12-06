@@ -53,9 +53,9 @@ export function TermsGate({ returning }: { returning: boolean }) {
         phone="full"
         onEscapeKeyDown={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
-        className="max-w-[460px] p-0 max-md:flex max-md:flex-col"
+        className="flex max-w-[460px] flex-col overflow-hidden p-0"
       >
-        <div className="flex flex-col px-7 pb-2 pt-8 max-md:flex-1 max-md:overflow-y-auto max-md:pt-10">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-7 pb-2 pt-8 max-md:pt-10">
           <span className="mx-auto flex size-14 items-center justify-center rounded-[18px] bg-[var(--accent-soft)] text-accent">
             <ShieldCheck className="size-7" weight="duotone" />
           </span>
@@ -63,7 +63,7 @@ export function TermsGate({ returning }: { returning: boolean }) {
             {returning ? "Docket's terms got an update" : "One thing before you start"}
           </DialogTitle>
           <DialogDescription className="mx-auto mt-2 max-w-[340px] text-center text-[14px] leading-relaxed">
-            {returning ? "New Terms of Service and Privacy Policy take effect today. Here's the short version." : "Docket's Terms of Service and Privacy Policy, in short."}
+            {returning ? "Docket has new Terms of Service and a new Privacy Policy. Here's the short version." : "Docket's Terms of Service and Privacy Policy, in short."}
           </DialogDescription>
 
           <ul className="mt-6 flex flex-col gap-4">
@@ -84,7 +84,7 @@ export function TermsGate({ returning }: { returning: boolean }) {
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 px-7 pb-7 pt-4 max-md:pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex shrink-0 flex-col gap-3 border-t border-[var(--hairline,transparent)] px-7 pb-7 pt-4 max-md:pb-[max(1.75rem,env(safe-area-inset-bottom))]">
           <AgreeRow id="terms-gate-agree" checked={agreed} onChange={(v) => { setAgreed(v); if (v) setAttention(0); }} attention={attention || undefined} />
           {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
           <Button size="lg" className="h-12 text-[15px]" onClick={accept} disabled={saving} aria-disabled={!agreed}>
