@@ -60,13 +60,14 @@ struct NewTaskSheet: View {
                         .lineLimit(1...4)
                         .focused($focus, equals: .title)
                         .submitLabel(.done)
-                        .onSubmit(add)
+                        .onSubmit { focus = nil }
                         // A vertical field turns Return into a new line; here
-                        // Return adds the task instead (Notes keeps new lines).
+                        // Return only puts the keyboard away, so Due, Class and
+                        // the rest can still be set. Only Add saves (Notes keeps new lines).
                         .onChange(of: text) { _, new in
                             guard new.contains(where: \.isNewline) else { return }
                             text = new.split(whereSeparator: \.isNewline).joined(separator: " ")
-                            add()
+                            focus = nil
                         }
                         .padding(.vertical, 6)
                 } footer: {

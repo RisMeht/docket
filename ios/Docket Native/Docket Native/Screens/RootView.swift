@@ -37,9 +37,10 @@ private struct ThemedRoot: View {
 /// The web's phone tab bar (app-shell/mobile-nav.tsx): Today, Calendar,
 /// Inbox, Classes, More in a floating Liquid Glass capsule that never
 /// minimizes, and the New task plus as a round glass button at its trailing
-/// end. A native TabView holds the tabs with its own bar hidden (iPhone caps it
-/// at five items, so a plus would push More into an overflow menu); the dock
-/// floats over it, and every tab reserves room for it with a bottom inset so
+/// end. A native TabView holds the tabs with its own bar hidden: iPhone caps
+/// the native bar at five items, and a plus as a sixth `Tab(role: .search)`
+/// turns into a "•••" overflow tab (checked again on iOS 26.5). The dock
+/// (GlassTabBar, a copy of the native behavior) floats over it, and every tab reserves room for it with a bottom inset so
 /// the last rows always scroll clear of the bar.
 private struct MainTabs: View {
     @Environment(Store.self) private var store
@@ -59,10 +60,9 @@ private struct MainTabs: View {
                 Tab("Classes", systemImage: "book", value: AppTab.classes) { ClassesView().tabPage(room) }
                 Tab("More", systemImage: "square.grid.2x2", value: AppTab.more) { MoreView().tabPage(room) }
             }
-            .tabBarMinimizeBehavior(.never)
             .overlay(alignment: .bottom) {
                 // Reaches the screen's bottom edge, under the home indicator too.
-                BottomScrim(fade: 44, height: Dock.height + 44 + lift + geo.safeAreaInsets.bottom)
+                BottomScrim(height: Dock.height + 8 + lift + geo.safeAreaInsets.bottom)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .ignoresSafeArea()
             }
@@ -117,7 +117,7 @@ private extension View {
     }
 }
 
-/// The dock: five tabs in the shared GlassSlider, and the accent glass plus
+/// The dock: five tabs in GlassTabBar, and the accent glass plus
 /// beside it at the same height, centered on the same line.
 private struct Dock: View {
     static let height: CGFloat = 64
@@ -125,6 +125,7 @@ private struct Dock: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     @Environment(\.theme) private var theme
+    @Namespace private var glass
 
     private static let tabs: [AppTab] = [.today, .calendar, .inbox, .classes, .more]
     private static let meta: [AppTab: (String, String)] = [
@@ -136,7 +137,7 @@ private struct Dock: View {
         @Bindable var router = router
         GlassEffectContainer(spacing: 10) {
             HStack(alignment: .center, spacing: 10) {
-                GlassSlider(values: Self.tabs, selection: $router.tab, height: Self.height, tint: theme.accent) { tab, on in
+                GlassTabBar(tabs: Self.tabs, selection: $router.tab, height: Self.height, tint: theme.accent, namespace: glass) { tab, on in
                     label(tab, on: on)
                 } accessibilityLabel: { Self.meta[$0]?.0 ?? "" }
                 Button { router.sheet = .newTask() } label: {
@@ -148,6 +149,7 @@ private struct Dock: View {
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.tint(theme.accent).interactive(), in: .circle)
+                .glassEffectID("plus", in: glass)
                 .frame(width: Self.height, height: Self.height)
                 .accessibilityLabel("New task")
             }
@@ -178,24 +180,18 @@ private struct Dock: View {
     }
 }
 
-/// Behind the dock: a soft fade of the page into frosted wallpaper, so rows
-/// never show through or peek between the bar and the plus.
+/// Behind the dock: frosted wallpaper from just above the dock down to the
+/// screen edge, so rows never peek between the bar and the plus or under the
+/// home indicator. One material layer with a short fade at its top edge.
 private struct BottomScrim: View {
-    /// How far above the dock the fade starts; below that it is solid frost.
-    let fade: CGFloat
     let height: CGFloat
-    @Environment(\.theme) private var theme
 
     var body: some View {
-        let solid = min(1, fade / max(height, 1))
-        let mask = LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.85), location: solid * 0.7), .init(color: .black, location: solid), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom)
-        ZStack {
-            Rectangle().fill(.thinMaterial)
-            Rectangle().fill(theme.scheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.45))
-        }
-        .mask(mask)
-        .frame(height: height)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        Rectangle()
+            .fill(.thinMaterial)
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: min(1, 16 / max(height, 1)))], startPoint: .top, endPoint: .bottom))
+            .frame(height: height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

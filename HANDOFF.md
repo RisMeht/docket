@@ -1,3 +1,19 @@
+# Handoff: no scroll blur, native segmented filter, native-style dock, New task Return (2026-12-05)
+
+**Branch:** `ios-native`, committed locally, not pushed. Only `ios/` and this file changed. The screenshots were sent in chat and aren't in the repo.
+
+**Done:**
+- Scroll blur: the top bar uses `.scrollEdgeEffectStyle(.hard, for: .top)` on every tab. That gives one even material that stops at the bar's bottom edge, in place of the tall progressive blur that blurred Up next early. The pinned filter's gradient band, which faded in on scroll, is now a plain `.thinMaterial` exactly the filter's height. The bottom scrim is one material layer from 8pt above the dock to the screen edge, with a 16pt fade, down from a 44pt fade over two layers.
+- Filter: Week / Next / All / Missing / Done is now a native `Picker` with `.pickerStyle(.segmented)` (iOS 26's sliding, draggable glass thumb), with labels only. Each day header already shows its own count. It still pins under the top bar. `UI/GlassSlider.swift` is deleted.
+- Dock: I tried the native `TabView` bar first, with the plus as a 6th `Tab(role: .search)` and no `tabBarMinimizeBehavior`. On iOS 26.5 (17 Pro) it still shows the system "•••" More tab, and the plus doesn't get its own circle. So the system bar stays hidden and `UI/GlassTabBar.swift` copies the native behavior: a glass capsule thumb that lifts to 1.08 on press, follows the finger while dragging, stretches up to 12% with speed and springs into the slot on release (which selects it). It gives a light impact haptic per tab crossed. The bar, thumb and plus have `glassEffectID`s inside the dock's `GlassEffectContainer`. The Inbox badge and `contentMargins(.bottom)` are unchanged, and the last row scrolls clear on 17 Pro and SE.
+- New task: Return in the title field only dismisses the keyboard. It doesn't add the task or close the sheet; only Add saves. Notes still adds a new line. Steps and links still add an item on Return. Ask, search and login are unchanged.
+
+**Verified:** Release build (`SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG` for `-demo`) on 17 Pro and SE: Today top, Today scrolled with the filter pinned, scroll end, and New task Return on 17 Pro.
+
+**Not verified:** press, lift and drag on the dock, and drag on the segmented control. Neither can be held in a simulator screenshot, so both need a real iPhone. 120fps on hardware.
+
+---
+
 # Handoff: calm Today, shared glass slider, Return keys (2026-12-05)
 
 **Branch:** `ios-native`, pushed to origin `ios-native` (no PR). Screenshots: `docs/screenshots/ios-native/calm-*.png` (top, mid, drag and bottom, on 17 Pro and SE).

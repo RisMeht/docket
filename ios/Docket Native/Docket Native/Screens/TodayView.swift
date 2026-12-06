@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Today, kept calm: the greeting, Up next, the glass Week / Next / All /
-/// Missing / Done slider (pinned under the top bar once you scroll past it),
+/// Today, kept calm: the greeting, Up next, the Week / Next / All /
+/// Missing / Done picker (pinned under the top bar once you scroll past it),
 /// then the list by day. Rewards, the day strip and the missing card live
 /// elsewhere (Rewards, Calendar, Catch up and the Missing filter).
 struct TodayView: View {
@@ -9,7 +9,9 @@ struct TodayView: View {
     @Environment(Router.self) private var router
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The scroll view's top inset (below the top bar), where the slider pins.
+
+    /// The scroll view's top inset (below the top bar), where the filter pins.
+    /// Changes only with layout, not while scrolling.
     @State private var topInset: CGFloat = 0
 
     private var spring: Animation? { reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.15) }
@@ -329,63 +331,29 @@ func lateLabel(_ due: Date, cal: Calendar, now: Date = .now) -> String {
     return "\(days / 7) weeks late"
 }
 
-// MARK: The slider (Week, Next, All, Missing, Done)
+// MARK: The filter (Week, Next, All, Missing, Done)
 
-/// The list's glass slider. Pinned under the top bar once scrolled past,
-/// over a frosted band so rows never show through behind it.
+/// The list's native segmented control (iOS 26 draws its sliding, draggable
+/// glass thumb). Labels only; each day header shows its own count. Pinned
+/// under the top bar once scrolled past, on a plain material band exactly its
+/// own height so rows never show through behind it.
 private struct FilterBar: View {
     let topInset: CGFloat
-    @Environment(Store.self) private var store
     @Environment(Router.self) private var router
-    @Environment(\.theme) private var theme
     @State private var pinned = false
 
     var body: some View {
         @Bindable var router = router
-        let b = store.board
-        GlassSlider(values: TaskFilter.allCases, selection: $router.filter, height: 48, tint: theme.accent) { f, on in
-            let n = count(f, b)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(f.short)
-                    .font(.system(size: 15, weight: on ? .semibold : .medium))
-                    .foregroundStyle(on ? theme.accent : theme.ink)
-                if n > 0 {
-                    Text("\(n)")
-                        .font(.system(size: 12, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(f == .missing ? theme.danger : theme.secondaryInk)
-                }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .padding(.horizontal, 2)
-        } accessibilityLabel: { f in
-            let n = count(f, b)
-            return "\(f.short), \(n)"
+        Picker("Show", selection: $router.filter) {
+            ForEach(TaskFilter.allCases) { f in Text(f.short).tag(f) }
         }
+        .pickerStyle(.segmented)
+        .controlSize(.large)
         .padding(.vertical, 8)
         .background {
-            // The frosted band behind the pinned slider, reaching up under the top bar.
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-                .padding(.top, -topInset)
-                .padding(.bottom, -10)
-                .padding(.horizontal, -20)
-                .opacity(pinned ? 1 : 0)
-                .animation(.easeOut(duration: 0.18), value: pinned)
+            if pinned { Rectangle().fill(.thinMaterial).padding(.horizontal, -20) }
         }
         .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY <= topInset + 0.5 } action: { pinned = $0 }
-    }
-
-    private func count(_ f: TaskFilter, _ b: Board) -> Int {
-        switch f {
-        case .week: b.weekCount
-        case .next: b.nextCount
-        case .all: b.allCount
-        case .missing: b.missingCount
-        case .done: b.done.count
-        }
     }
 }
 
