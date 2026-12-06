@@ -507,8 +507,8 @@ private struct ClassUpdates: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(t.title).font(.system(size: 17, weight: .medium)).foregroundStyle(theme.ink).lineLimit(2)
                 Text(topicLine(t)).font(.footnote).foregroundStyle(theme.secondaryInk)
-                if let m = t.message, !CanvasText.plain(m).isEmpty {
-                    Text(CanvasText.plain(m)).font(.subheadline).foregroundStyle(theme.secondaryInk).lineLimit(2)
+                if let preview = t.message.map(CanvasText.plain), !preview.isEmpty {
+                    Text(preview).font(.subheadline).foregroundStyle(theme.secondaryInk).lineLimit(2)
                 }
             }
             .padding(.vertical, 4)

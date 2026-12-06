@@ -1,3 +1,33 @@
+# Overnight run summary (2026-12-06), read this first
+
+Everything is in local commits on `ios-native`. Nothing was pushed, merged, deployed or sent, and nothing wrote to your real account (all testing used `-demo` in the simulator).
+
+**Done tonight:**
+1. Phase 1: translucent top bar (`scrollEdgeEffectStyle(.soft, for: .top)`).
+2. Phase 2: assignment and task page, and Calendar (Day, Week, Month, List).
+3. Your mid-run request: the custom dock is replaced by Apple's own tab bar (TabView). Earlier attempts showed a "•••" More tab because there were 6 items. Now there are 5 (4 tabs plus the "+"), so iOS gives the "+" its own circle and adds no "•••". Inbox moved behind the bell.
+4. Phase 3: Classes, class page, Grades and the what-if calculator. More > Grades is native now.
+5. Performance and SE pass: Release build checked on SE (Today, Calendar List, Classes, More). New screens use flat cards for content and keep glass for the bar, sheets and buttons. No overlaps or bad wraps on SE after the fixes. Class hero buttons are text-only so they fit.
+
+**Known issues:**
+- I can't measure frame rate in the simulator, so smoothness still needs a real-phone check. Today's day panels and Calendar's List panels are still real glass, by an earlier design decision. If scrolling hitches on the phone, switch `RowPanel` (UI/ItemRow.swift) and `DayPanel` (Screens/CalendarView.swift) to `.card()`. That's a one-line change in each.
+- A faint lighter band can show behind the class hero's buttons on some backgrounds. It's cosmetic.
+- Demo data: Canvas's total (91.4%) and the demo grade model (93%) don't match. Real accounts use one source.
+- Calendar and More show a small inline title by the logo. Today and Classes don't, because their serif headers already name the page.
+
+**Real iPhone checklist:**
+- [ ] Tab bar: switch tabs fast; scroll under it; "+" opens New task from every tab; bell opens Inbox.
+- [ ] Today scrolls at 120 Hz with no hitches. Check off a row, then undo.
+- [ ] Open an assignment and a task from Today and Calendar. Edit star, priority, reminder and notes, then check they saved on the web.
+- [ ] Calendar: swipe weeks and months, tap a block, check the red now line.
+- [ ] Classes: every card's grade matches Canvas. Open a class and try Updates, Materials links and the Grades tab.
+- [ ] What-if: type scores on a weighted class; Reset.
+- [ ] iPhone SE size, if you have one: nothing clipped.
+
+Debug launch args: `-demo`, `-tab today|calendar|classes|more`, `-open assignment:<id>|task:<id>`, `-calMode day|week|month|list`, `-grades`, `-class <courseId>`, `-classGrades`, `-newTask`.
+
+---
+
 # Overnight log: Phase 3, Classes and Grades (2026-12-06)
 
 **Done** (local commit on `ios-native`, not pushed):
