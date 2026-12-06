@@ -16,6 +16,7 @@ import { useLastDefined } from "@/lib/use-last-defined";
 import { useMe } from "@/lib/hooks";
 import { openUi } from "@/lib/ui-bus";
 import { RULES } from "@/lib/rewards/engine";
+import { todayCap } from "@/lib/rewards/today-cap";
 import { itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { giftGems, giftPieces } from "@/lib/rewards/gifts";
 import { HOLIDAY } from "@/lib/rewards/holiday";
@@ -99,6 +100,7 @@ function Level({ r, go }: { r: R; go: Go }) {
   const [open, setOpen] = useState<number | null>(null);
   const shown = useLastDefined(open ?? undefined);
   const nextPiece = userId ? giftPieces(userId, p.level + 1, r.state!.unlocked)[0] : null;
+  const cap = todayCap(p);
   return (
     <section className="glass rw-card relative overflow-hidden p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -114,6 +116,11 @@ function Level({ r, go }: { r: R; go: Go }) {
           <p className="mt-1.5 truncate text-[13px] text-foreground-muted">
             Level {p.level + 1} gift: {nextPiece ? `${nextPiece.name} or ${giftGems(p.level + 1)} gems` : `${giftGems(p.level + 1)} gems`}
           </p>
+          <p className="mt-0.5 truncate text-[13px] tabular-nums text-foreground-muted">
+            Today <span className="font-semibold text-foreground">+{cap.xp.toLocaleString()} XP</span>
+            <span aria-hidden className="mx-1.5">·</span>
+            Tasks {Math.min(cap.taskXp, cap.taskXpCap)} of {cap.taskXpCap} XP
+          </p>
         </div>
         {waiting.length > 0 ? (
           <button type="button" onClick={() => setOpen(waiting[0])} className="rw-btn h-11 shrink-0 px-5 text-[15px] max-[520px]:w-full">
@@ -123,6 +130,14 @@ function Level({ r, go }: { r: R; go: Go }) {
           <button type="button" onClick={() => go("history")} className="rw-btn rw-btn-ghost h-11 shrink-0 px-5 text-[15px] max-[520px]:w-full">XP history</button>
         )}
       </div>
+      {(cap.ceilingHit || cap.tasksCapped) && (
+        <p role="status" className="mt-3.5 flex items-start gap-2.5 rounded-[14px] bg-overlay-hover px-3.5 py-2.5 text-[13px] leading-snug text-foreground-muted">
+          <Check className="mt-px size-4 shrink-0 text-[var(--success)]" weight="bold" />
+          {cap.ceilingHit
+            ? "You've earned today's full XP. What you finish still counts for your streak, and XP picks up again tomorrow."
+            : `That's all the XP tasks can earn today. Assignments still count, and tasks pay again tomorrow.`}
+        </p>
+      )}
       <GiftDialog r={r} userId={userId} level={open} shownLevel={shown ?? null} onClose={() => setOpen(null)} go={go} />
     </section>
   );

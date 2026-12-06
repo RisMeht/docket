@@ -15,6 +15,12 @@
 
 **Notes:** the native iPhone app never shows the window (it doesn't use the web layout). If you want the app to ask too, it needs its own screen calling `POST /api/legal/accept` with `{ version, agree: true }`. Not done (no iOS changes allowed tonight).
 
+### Task 2: Daily XP cap visible (`web/xp-cap`, merged into `test`)
+**Done:** Rewards > Progress, in the level card at the top: a small line "Today +80 XP · Tasks 18 of 30 XP". When tasks hit their daily limit, a gentle note under it: "That's all the XP tasks can earn today. Assignments still count, and tasks pay again tomorrow." How XP works also lists "Tasks each day: up to 30 XP from 5 tasks".
+- Helper `src/lib/rewards/today-cap.ts` (tests in `src/test/today-cap.test.ts`) only reads the engine's events. No rule changes.
+
+**Decided:** under Fair XP (since Nov 23) the only cap a student can really reach is tasks (30 XP and 5 tasks a day, `RULES.taskXpPerDay` / `tasksPerDay`). Assignments are bounded by class-week pools, and the 800 XP daily ceiling is only a guard against broken data, so showing "of 800" would be noise. If the 800 ceiling is ever hit, the note says "You've earned today's full XP" instead. I read the cap code and found no bugs.
+
 ## START HERE (updated Nov 24, 2026)
 **Read this section first. It is current; older sections below are history.**
 

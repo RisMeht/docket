@@ -110,6 +110,7 @@ export function HowXp({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
             ["On time or early", `+${Math.round(RULES.fair.onTime * 100)}% on time, up to +${Math.round(RULES.fair.earlyThreeDays * 100)}% three days early`],
             ["Late work", `Still pays ${Math.round(RULES.fair.late * 100)}%`],
             ["Finish a task", `${RULES.taskBase} XP, more for steps and focus`],
+            ["Tasks each day", `Up to ${RULES.taskXpPerDay} XP from ${RULES.tasksPerDay} tasks. Assignments have no daily limit`],
             ["Keep a streak", `Up to +${RULES.fair.streakPer * RULES.fair.streakMaxDays} a day. A day you're caught up on never breaks it`],
             ["Clear a day", `+${RULES.fair.clearTheDay} when everything due is done`],
             ["Clean week", `+${RULES.fair.cleanWeek} for a week with nothing missed`],
