@@ -1,6 +1,6 @@
 # Handoff: no scroll blur, native segmented filter, native-style dock, New task Return (2026-12-05)
 
-**Branch:** `ios-native`, committed locally, not pushed. Only `ios/` and this file changed. The screenshots were sent in chat and aren't in the repo.
+**Branch:** `ios-native`, pushed to origin `ios-native` (no PR). Only `ios/` and this file changed. The screenshots were sent in chat and aren't in the repo.
 
 **Done:**
 - Scroll blur: the top bar uses `.scrollEdgeEffectStyle(.hard, for: .top)` on every tab. That gives one even material that stops at the bar's bottom edge, in place of the tall progressive blur that blurred Up next early. The pinned filter's gradient band, which faded in on scroll, is now a plain `.thinMaterial` exactly the filter's height. The bottom scrim is one material layer from 8pt above the dock to the screen edge, with a 16pt fade, down from a 44pt fade over two layers.
