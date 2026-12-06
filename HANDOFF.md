@@ -1,6 +1,6 @@
 # Handoff: native app polish from real-iPhone testing (2026-12-05)
 
-**Branch:** `ios-native` (local, not pushed). Screenshots: `docs/screenshots/ios-native/polish-*.png` (iPhone 17 Pro and iPhone SE 3rd gen; an SE simulator was created for this).
+**Branch:** `ios-native`, pushed to origin `ios-native` (no PR). Screenshots: `docs/screenshots/ios-native/polish-*.png` (iPhone 17 Pro and iPhone SE 3rd gen; an SE simulator was created for this).
 
 **Done:**
 - Performance: wallpaper is static (no animated mesh). Content cards are a flat fill with a hairline instead of `glassEffect`, and list rows use a solid fill instead of `.thickMaterial`. Glass stays on the top bar, dock, sheets and key buttons (Catch up, Focus, Add). Today is one `LazyVStack` where every block and every day section is its own lazy child. Rows (`ItemRow`, `CatchUpRow`, `DaySection`) are Equatable, read no store state in body, and use due wording built once per rebuild in `Board` (along with counts, the day strip, done-by-day groups, the Calendar agenda and per-class work). `Store.calendar` is cached rather than rebuilt on every read. The only check-off animation is on the tapped row.
