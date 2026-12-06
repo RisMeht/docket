@@ -1838,21 +1838,33 @@ html[data-perf="lite"] .page-in {
 .cal-slide-prev {
   animation: cal-slide-prev var(--motion-content) var(--motion-ease) both;
 }
+/* Date moves start partly visible, never from blank (Dec 2026: a frame of
+   empty card read as a flash). */
 @keyframes cal-slide-next {
   from {
-    opacity: 0;
+    opacity: 0.35;
     transform: translateX(6px);
   }
 }
 @keyframes cal-slide-prev {
   from {
-    opacity: 0;
+    opacity: 0.35;
     transform: translateX(-6px);
   }
 }
 .cal-title,
 .cal-list-in {
-  animation: fade-in-soft 520ms var(--motion-ease) both;
+  animation: cal-title-in 220ms var(--motion-ease) both;
+}
+@keyframes cal-title-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(2px);
+  }
+}
+@keyframes cal-fade-in { from { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .cal-slide-next, .cal-slide-prev, .cal-title, .cal-list-in { animation-name: cal-fade-in; animation-duration: 120ms; }
 }
 /* Assignment tags in the calendar grid: a glass pill pinned to the due
    time, floating over classes. Hovering widens it to show the full title. */
@@ -6169,9 +6181,28 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
   padding-bottom: 13px;
 }
 
-/* The class's own icon on its page: flat class color with a quiet rim, no
-   gradient (class pages, Dec 2026). */
-.class-icon {
-  background: var(--class);
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+/* Class page stat row: one recessed platter in the header holding four
+   small numbers, split by hairlines (Dec 2026). */
+.class-stats {
+  background: color-mix(in srgb, var(--class) 6%, var(--lg-fill-platter, transparent));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--class) 16%, transparent);
+  padding: 3px;
+}
+.class-stats > * + * { position: relative; }
+.class-stats > * + *::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 0.5px;
+  background: var(--lg-hairline-strong, var(--hairline));
+}
+
+/* A nudge at the top of Today (invite a classmate): the same glass with a
+   soft wash of the accent from the left, so it's noticed without shouting. */
+.promo-glass::before {
+  background:
+    radial-gradient(60% 140% at 0% 50%, color-mix(in srgb, var(--accent) 13%, transparent) 0%, transparent 70%),
+    var(--lg-specular);
 }

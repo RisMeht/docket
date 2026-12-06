@@ -1,5 +1,34 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Today and class pages back near production, smooth tab switching (website, 2026-12-06, `web/today-tweaks`, merged into `test`)
+
+Rishaan's feedback on the calm redesign: keep production's layouts, change only small things. This supersedes the "Calm Today" and "Calm class pages" parts of the section below; Calendar's Day-first view stays.
+
+**Today** (`src/app/(app)/today/page.tsx`): production's page (list card, Date/Class switch, right rail with Catch up, Today's plan, Starred and From your teachers) with these changes:
+- The greeting card and Up next card are the redesign's (`today-hero.tsx`, `whats-next.tsx`): date line, greeting, one figure line, streak pill, a Customize Today icon button and one "•••" (Plan tonight, Focus timer, Share my week). The hero's red Catch up row hides at 68rem+ when the rail already shows missing work.
+- The rail's "This week" card (day strip and progress line) is gone. With nothing in the rail, the page is one column.
+- Invite, install and notification nudges sit at the top of the page (one at a time, same rules); the invite card has a soft accent wash (`.promo-glass`).
+- "You're done for the week" is compact (one row on wide screens) so it fits without scrolling.
+- Top bar: the Customize Docket palette button is back beside the bell. Streak/level and Christmas mode stay in the avatar menu.
+
+**Class pages** (`src/app/(app)/courses/[courseId]/page.tsx`, `class-panel.tsx` restored): production's page, with the Right now block folded into one quiet line (two lines max) under the title, and the four stat cards replaced by one slim row of four small stats (`.class-stats`). Teacher post titles and previews no longer show `&amp;`: `src/lib/html-text.ts` decodes entities in `inbox-feed.ts` (rendered as text, never HTML).
+
+**Tab switching** (`src/components/motion/swap-panels.tsx`): Today's tabs, Calendar's Day/Week/Month/List and class tabs use `SwapPanels`. Every view you've opened stays mounted behind React 19.2 `<Activity>` (hidden, not unmounted), so switching back is instant with no refetch. The old view stays on top and fades out (150ms) while the new one fades and slides in (200ms) toward the tab's direction; the container's height glides (240ms). Fades go through `--lg-fade`, so glass keeps its blur. Reduced motion: a 120ms cross-fade only. Calendar's date slide (`cal-slide-*`) only plays after a date move (`dir` is 0 after a view switch) and starts at 0.35 opacity instead of blank; its title fade is 220ms from 0.4.
+
+**Christmas defaults** (`src/lib/use-christmas.ts`): the Christmas Eve background is off unless `xmasScene` is saved `true`. Snow, lights and the Santa hat still follow Christmas mode (on by default). Saved choices win. The first-frame cache key is now `docket-xmas-scene-v2` (`christmas-mode.tsx`, the boot script in `theme-provider.tsx`) so browsers that remembered the old default don't flash the scene once.
+
+**Checks:** tsc, eslint on changed files, vitest (99 files). Screenshots at 1440 and 375 of Today and a class page; stepped through tab switches with paused animations (old view fully visible at 0ms, no blank frame, tab widths unchanged). **Not checked:** dark mode and `data-perf="lite"`.
+
+### How to test on test.docketplanner.me
+- [ ] Today: redesign greeting and Up next cards, production list and rail, no "This week" card in the rail.
+- [ ] Switch This week / Next week / Everything / Missing / Done quickly: no blank flash, the card height glides.
+- [ ] A week with nothing left shows a compact "You're done for the week" without scrolling.
+- [ ] Customize: palette in the top bar, sliders icon on the greeting card.
+- [ ] Invite card at the top of Today (accounts older than a week), dismissible.
+- [ ] Class page: one quiet line plus a slim stat row in the header; tabs switch smoothly; a teacher post with "&" reads correctly.
+- [ ] Calendar: Day/Week/Month/List switch without an empty card.
+- [ ] Christmas: on an account that never touched the settings, no Christmas Eve background, but snow, lights and the Santa hat show.
+
 ## Calm Today, Calendar and class pages (website, 2026-12-06, `web/calm-today`, merged into `test`)
 
 **What changed:** the website now follows the iPhone app's calmer layout. Nothing was deleted; things moved one tap away. Three commits: Today, Calendar, class pages.

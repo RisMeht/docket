@@ -104,7 +104,7 @@ export const THEME_INIT_SCRIPT = `
     // Christmas mode's background, remembered so it's there from the first
     // frame (see ChristmasMode). Only in December and early January.
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
-    if (localStorage.getItem('docket-xmas-scene') === '1' && (md >= 1101 || md <= 104)) {
+    if (localStorage.getItem('docket-xmas-scene-v2') === '1' && (md >= 1101 || md <= 104)) {
       document.documentElement.setAttribute('data-xmas-scene', '');
       xmasScene = true;
       var xl = document.createElement('link'), dk = localStorage.getItem('${STORAGE_KEY}') === 'dark' || (localStorage.getItem('${APPEARANCE_KEY}') === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);

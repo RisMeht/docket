@@ -15,8 +15,8 @@ import { MOTION, CALM_EASE } from "@/lib/motion";
 /*
  * A quiet card on Today after your first full week: send a classmate your
  * invite link, you both get gems. It shares only the link (never your week,
- * classes or grades), sits behind the Canvas, install and push prompts (Today
- * shows one prompt at a time) and stays away for 45 days once closed.
+ * classes or grades), leads Today's nudges above the hero (Today shows one
+ * nudge at a time) and stays away for 45 days once closed.
  */
 const KEY = "docket-invite-prompt-until";
 
@@ -75,10 +75,12 @@ export function InvitePrompt() {
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-              className="glass relative flex items-center gap-3 rounded-[var(--radius-lg)] py-2.5 pl-4 pr-2.5"
+              className="promo-glass glass relative flex items-center gap-3 rounded-[var(--r-lg)] py-2.5 pl-2.5 pr-2.5"
             >
-              <Gift className="size-4 shrink-0 text-accent" />
-              <p className="min-w-0 flex-1 text-[14px] text-foreground">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                <Gift className="size-[18px]" weight="bold" />
+              </span>
+              <p className="min-w-0 flex-1 text-pretty text-[14px] leading-snug text-foreground">
                 <span className="font-semibold">A week in. Know a classmate who&apos;d like this?</span>{" "}
                 <span className="text-foreground-muted max-sm:hidden">Send them your link and you both get {inviteGems} gems.</span>
               </p>

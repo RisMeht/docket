@@ -1,5 +1,5 @@
 "use client";
-import { ContentTransition } from "@/components/motion/content-transition";
+import { SwapPanels } from "@/components/motion/swap-panels";
 import { MOTION, CALM_EASE, SPRING } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
@@ -32,6 +32,7 @@ import { hasLocalLook, saveLookSoon } from "@/lib/look-client";
 import { DayStrip } from "@/components/calendar/day-strip";
 
 type View = CalendarView;
+const VIEWS: readonly View[] = ["day", "week", "month", "list"];
 const NARROW = "(max-width: 639px)";
 const subscribeNarrow = (listener: () => void) => {
   const query = window.matchMedia(NARROW);
@@ -53,6 +54,7 @@ export default function CalendarPage() {
   const [chosenView, setChosenView] = useState<View | null>(linkedDay ? "day" : null);
   const setView = useCallback((v: View) => {
     setChosenView(v);
+    setDir(0);
     setCalendarPrefs({ view: v });
     // Only once this browser has its own look (a new one gets the account's
     // back first), so saving can't overwrite the account's theme.
@@ -67,7 +69,9 @@ export default function CalendarPage() {
   const anchor = anchorKey ? DateTime.fromISO(anchorKey, { zone: tz }) : DateTime.now().setZone(tz).startOf("day");
   const setAnchor = (next: DateTime | ((a: DateTime) => DateTime)) =>
     setAnchorKey((key) => (typeof next === "function" ? next(key ? DateTime.fromISO(key, { zone: tz }) : DateTime.now().setZone(tz).startOf("day")) : next).toISODate()!);
-  const [dir, setDir] = useState<1 | -1>(1);
+  // Which way the last date move went; 0 after a view switch, so a view
+  // that appears never replays a date slide from blank.
+  const [dir, setDir] = useState<1 | -1 | 0>(0);
   // The side panel opens when you pick a day or an item, and closes again —
   // the week gets the full width the rest of the time.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -327,12 +331,21 @@ export default function CalendarPage() {
       {/* On a laptop or desktop the calendar fills the window exactly and
           the page never scrolls (data-fit above). */}
       <div className="mt-5 flex items-start gap-5 fit:min-h-0 fit:flex-1 fit:items-stretch">
-        <ContentTransition key={view} id={view} className="min-w-0 flex-1 fit:flex fit:min-h-0 fit:flex-col">
-          {view === "week" && (
+        {/* Every view you've opened stays mounted, so switching views cross-fades
+            what's already drawn instead of building it again from blank. */}
+        <SwapPanels
+          value={view}
+          order={VIEWS}
+          fill
+          className="min-w-0 flex-1 fit:flex fit:min-h-0 fit:flex-col"
+          panelClassName="fit:flex fit:min-h-0 fit:flex-1 fit:flex-col"
+          render={(v) => (
+            <>
+          {v === "week" && (
             // The glass card stays put; only what's inside slides to the new week
             // (fading the whole card in and out read as a flash).
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)] fit:h-auto! fit:min-h-0 fit:flex-1">
-              <div key={`w-${weekStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+              <div key={`w-${weekStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : dir === -1 ? "cal-slide-prev" : undefined)}>
                 {useHourGrid ? (
                   <TimeGrid
                     days={weekDays}
@@ -354,15 +367,15 @@ export default function CalendarPage() {
               </div>
             </div>
           )}
-          {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={pickDay} onOpenDay={openDay} selectedDay={panelDayKey} />}
-          {view === "list" && (
+          {v === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={pickDay} onOpenDay={openDay} selectedDay={panelDayKey} />}
+          {v === "list" && (
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)] fit:h-auto! fit:min-h-0 fit:flex-1">
-              <div key={`l-${listStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+              <div key={`l-${listStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : dir === -1 ? "cal-slide-prev" : undefined)}>
                 <ListView start={listStart} today={today} itemsOn={itemsOn} onSelect={select} onOpenDay={openDay} />
               </div>
             </div>
           )}
-          {view === "day" && (
+          {v === "day" && (
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)] fit:h-auto! fit:min-h-0 fit:flex-1">
               {/* The week around the day, for jumping a few days at a time. */}
               <DayStrip
@@ -378,7 +391,7 @@ export default function CalendarPage() {
                   showDay(d);
                 }}
               />
-              <div key={`d-${anchor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+              <div key={`d-${anchor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : dir === -1 ? "cal-slide-prev" : undefined)}>
                 {useHourGrid ? (
                   <TimeGrid
                     days={[anchor]}
@@ -396,7 +409,9 @@ export default function CalendarPage() {
               </div>
             </div>
           )}
-        </ContentTransition>
+            </>
+          )}
+        />
 
         {/* Right rail: a mini month to jump anywhere, then whatever you
             picked — a day's agenda, or one event's details. */}
@@ -671,7 +686,7 @@ function MonthView({
   anchor: DateTime;
   today: DateTime;
   itemsOn: (d: DateTime) => TimelineItem[];
-  dir: 1 | -1;
+  dir: 1 | -1 | 0;
   onPick: (d: DateTime) => void;
   onOpenDay: (d: DateTime) => void;
   selectedDay: string;
@@ -705,7 +720,7 @@ function MonthView({
       <div
         ref={gridRef}
         key={`m-${monthStart.toISODate()}`}
-        className={cn("grid min-h-0 flex-1 grid-cols-7", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}
+        className={cn("grid min-h-0 flex-1 grid-cols-7", dir === 1 ? "cal-slide-next" : dir === -1 ? "cal-slide-prev" : undefined)}
         style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}
       >
         {days.map((d, idx) => {

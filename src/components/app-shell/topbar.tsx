@@ -359,9 +359,13 @@ export function TopBar() {
             <span>New task</span>
           </Button>
 
-          {/* The bell. Customize, Christmas mode, the streak and the level
-              live in the account menu, so the bar keeps to the essentials. */}
+          {/* Customize and the bell share one capsule, like a macOS toolbar
+              group. Christmas mode, the streak and the level live in the
+              account menu. */}
           <div className="toolbar-group flex items-center rounded-full p-0.5 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none">
+            <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="size-8 max-sm:hidden">
+              <Palette className="size-[17px]" weight="duotone" />
+            </Button>
             <NotificationCenter timezone={tz} />
           </div>
 

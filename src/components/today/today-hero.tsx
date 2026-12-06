@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { AlertCircle, ChevronRight, Clock, Moon, MoreHorizontal, Share, SlidersHorizontal, Target } from "@/components/icons";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { GlowLight } from "@/components/rewards/glow-light";
 import { Flame } from "@/components/rewards/art";
@@ -19,7 +19,7 @@ export type HeroFigure = { key: string; label: ReactNode; onClick?: () => void; 
 /**
  * The top of Today: the date, the greeting, one quiet line of what this
  * week holds, and the streak. Every tool (plan the night, focus timer,
- * share, customize) waits in one "•••" menu. Missing work earns a single
+ * share) waits in one "•••" menu, with Customize Today beside it. Missing work earns a single
  * slim red row that opens Catch up.
  */
 export function TodayHero({
@@ -32,6 +32,7 @@ export function TodayHero({
   onCatchUp,
   plan,
   hour,
+  catchUpClassName,
 }: {
   dateLine: string;
   /** A seasonal countdown ("19 days to Christmas"), dropped on narrow screens. */
@@ -44,6 +45,8 @@ export function TodayHero({
   /** Today's plan, when there is one: how many things and about how long. */
   plan: { count: number; time: string } | null;
   hour: number;
+  /** Extra classes for the Catch up row (Today hides it where its side rail shows missing work). */
+  catchUpClassName?: string;
 }) {
   const [shareOpen, setShareOpen] = useState(false);
   const late = hour >= 21;
@@ -57,6 +60,15 @@ export function TodayHero({
         </p>
         <div className="-mr-2 flex shrink-0 items-center gap-1">
           <StreakPill />
+          <button
+            type="button"
+            onClick={() => openUi("customize-today")}
+            aria-label="Customize Today"
+            title="Customize Today"
+            className="lg-hit grid size-8 place-items-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+          >
+            <SlidersHorizontal className="size-[17px]" />
+          </button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" aria-label="Today tools" data-tour="plan-menu" className="lg-hit grid size-8 place-items-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
@@ -74,10 +86,6 @@ export function TodayHero({
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setShareOpen(true)}>
                 <Share className="size-3.5" /> Share my week
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => openUi("customize-today")}>
-                <SlidersHorizontal className="size-3.5" /> Customize Today
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -108,7 +116,7 @@ export function TodayHero({
           type="button"
           onClick={onCatchUp}
           aria-label={`Catch up on ${missing} missing`}
-          className="mt-4 flex h-10 w-full items-center gap-2 rounded-full bg-danger/10 px-4 text-left text-[14px] text-danger transition-colors hover:bg-danger/15"
+          className={cn("mt-4 flex h-10 w-full items-center gap-2 rounded-full bg-danger/10 px-4 text-left text-[14px] text-danger transition-colors hover:bg-danger/15", catchUpClassName)}
         >
           <AlertCircle className="size-4 shrink-0" weight="bold" />
           <span className="shrink-0 font-semibold">Catch up</span>
