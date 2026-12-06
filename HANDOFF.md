@@ -1,3 +1,21 @@
+# Handoff: native app polish from real-iPhone testing (2026-12-05)
+
+**Branch:** `ios-native` (local, not pushed). Screenshots: `docs/screenshots/ios-native/polish-*.png` (iPhone 17 Pro and iPhone SE 3rd gen; an SE simulator was created for this).
+
+**Done:**
+- Performance: wallpaper is static (no animated mesh). Content cards are a flat fill with a hairline instead of `glassEffect`, and list rows use a solid fill instead of `.thickMaterial`. Glass stays on the top bar, dock, sheets and key buttons (Catch up, Focus, Add). Today is one `LazyVStack` where every block and every day section is its own lazy child. Rows (`ItemRow`, `CatchUpRow`, `DaySection`) are Equatable, read no store state in body, and use due wording built once per rebuild in `Board` (along with counts, the day strip, done-by-day groups, the Calendar agenda and per-class work). `Store.calendar` is cached rather than rebuilt on every read. The only check-off animation is on the tapped row.
+- Dock: a tinted glass lens slides behind the selected tab with a spring. Drag a finger along the bar and the lens follows it with a selection tick per tab, and the tab under the finger is selected on release. The plus stays a separate glass circle, labels always show, and the dock never collapses. Each tab gets `contentMargins(.bottom)` for the dock: a `safeAreaInset` outside NavigationStack never reached the scroll views, so the last rows sat under the bar. The undo bar now floats above the dock.
+- Type and spacing: rows are at least 64pt tall with a 17pt medium title (2 lines), a 14pt meta line (scaled), a 28pt check, 16pt vertical padding and hairline dividers. Section headers are 20pt semibold with 24pt above, margins are 20pt and the greeting uses Large Title. Share moved to the long-press menu.
+- This week card removed. In its place: a header row ("This week" plus "2 left, 4 done"), a 7-day strip from today with dots (tapping a day switches to Week or Next and scrolls to that day), then the Week/Next/All/Missing/Done control.
+- Login rebuilt: a pastel grained gradient with the mark, serif "Docket" and tagline, and a white sheet (28pt corners) with a lavender Log in / Sign up pill, labeled Email/Password fields, Forgot password?, a black Log in pill, "Or log in with" and Apple plus Google side by side. The sheet keeps its height and the header takes the rest, up to 38%, stepping down to smaller layouts. Checked with no scrolling on SE in both modes, and with the keyboard open on SE in Sign up. Entrance: fade and slide.
+- New task: a native Form with the single field, 4 quick due buttons (Today, Tomorrow, This weekend, Custom; no scrolling, they fit on SE), a Due row that opens a graphical DatePicker with time (0.75 and large detents), a Class menu with color dots, Priority/Reminder/Repeat menus, and Notes, steps and links. Parsing fills Due and Priority live (checked: "essay due friday 5pm high priority" sets Friday, 5:00 PM). Add is disabled until there is text.
+
+**Stubs:** Sign in with Apple uses the real button but shows "coming soon": there's no server endpoint and no Sign in with Apple capability (a free team can't add it). "This weekend" means Sunday when today is Saturday.
+
+**Not verified:** 120fps on hardware (no Instruments run), Pro Max (the layout math is proportional, but there's no screenshot), dark themes, real account data (the screenshots use `-demo`). Debug launch args added: `-tab <name>`, `-scrollList`, `-scrollEnd`. The scheme builds Release by default; use `-configuration Debug` for `-demo`.
+
+---
+
 # Handoff: native app is now the web's mobile layout (2026-12-05)
 
 **Branch:** `ios-native` (local, not pushed). Port map: `docs/WEB_PORT.md`. Screenshots: `docs/screenshots/ios-native/web-port-*.png`.

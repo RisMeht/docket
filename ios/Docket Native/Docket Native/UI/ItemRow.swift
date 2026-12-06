@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// One assignment or task, like the web's row (task/task-row.tsx): round check,
-/// title, class dot and class, due time, share, and star.
-struct ItemRow: View {
+/// title, class dot and class, due time, and star (share lives in the long
+/// press menu). Equatable and free of store reads in body, so a change to one
+/// row redraws only that row.
+struct ItemRow: View, Equatable {
     let item: Item
     /// Inside a day group the day is in the header, so only the time shows.
     var timeOnly = false
@@ -11,62 +13,86 @@ struct ItemRow: View {
     @Environment(CheckOff.self) private var checkOff
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
+    @ScaledMetric(relativeTo: .subheadline) private var metaSize: CGFloat = 14
 
-    private var when: String {
-        let fmt = Formats(store.calendar)
-        guard let due = item.due else { return "No due date" }
-        if item.missing && !item.done { return lateLabel(due, cal: store.calendar) }
-        return timeOnly ? fmt.time(due) : fmt.dueShort(due)
+    nonisolated static func == (a: ItemRow, b: ItemRow) -> Bool {
+        a.item == b.item && a.timeOnly == b.timeOnly && a.compact == b.compact
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 4) {
+        let late = item.missing && !item.done
+        HStack(alignment: .center, spacing: 8) {
             CheckCircle(done: item.done, tint: theme.accent, title: item.title, tick: theme.onAccent, ring: theme.secondaryInk) { checkOff.toggle(item, in: store) }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 StrikeText(text: item.title, done: item.done)
-                    .font(compact ? .subheadline.weight(.medium) : .body.weight(.medium))
+                    .font(compact ? .callout.weight(.medium) : .body.weight(.medium))
                     .lineLimit(2)
                 HStack(spacing: 6) {
                     Circle().fill(Color(hex: item.color, fallback: theme.secondaryInk.opacity(0.6))).frame(width: 7, height: 7)
                     Text(item.course ?? "Your task").lineLimit(1)
                     Text("·").accessibilityHidden(true)
-                    Text(when)
-                        .foregroundStyle(item.missing && !item.done ? theme.danger : theme.secondaryInk)
-                        .fontWeight(item.missing && !item.done ? .semibold : .regular)
+                    Text(timeOnly ? item.whenTime : item.whenFull)
+                        .foregroundStyle(late ? theme.danger : theme.secondaryInk)
+                        .fontWeight(late ? .semibold : .regular)
                         .lineLimit(1)
                         .fixedSize()
+                    if item.priority == "high" {
+                        Image(systemName: "flag.fill").font(.caption).foregroundStyle(theme.danger).accessibilityLabel("High priority")
+                    }
                 }
-                .font(compact ? .caption : .footnote)
+                .font(.system(size: metaSize))
                 .foregroundStyle(theme.secondaryInk)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, compact ? 12 : 16)
             .contentShape(.rect)
             .onTapGesture { openURL(item.openURL) }
 
-            if item.priority == "high" { Image(systemName: "flag.fill").font(.caption).foregroundStyle(theme.danger).accessibilityLabel("High priority") }
-            ShareLink(item: item.openURL, subject: Text(item.title), message: Text(item.title)) {
-                Image(systemName: "square.and.arrow.up").font(.footnote.weight(.medium))
-            }
-            .foregroundStyle(theme.secondaryInk.opacity(0.8))
-            .frame(width: 32, height: 40)
-            .accessibilityLabel("Share \(item.title)")
             Button { Task { await store.toggleStar(item) } } label: {
                 Image(systemName: item.starred ? "star.fill" : "star")
-                    .font(.subheadline)
+                    .font(.body)
                     .foregroundStyle(item.starred ? theme.warning : theme.secondaryInk.opacity(0.55))
                     .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 32, height: 40)
+                    .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(item.starred ? "Unstar" : "Star")
         }
-        .padding(.trailing, 4)
+        .frame(minHeight: compact ? 56 : 64)
+        .padding(.leading, 8)
+        .padding(.trailing, 2)
         .contextMenu {
             Button(item.done ? "Mark not done" : "Mark done", systemImage: "checkmark.circle") { checkOff.toggle(item, in: store) }
             Button(item.starred ? "Unstar" : "Star", systemImage: "star") { Task { await store.toggleStar(item) } }
             Button("Open", systemImage: "arrow.up.right") { openURL(item.openURL) }
+            ShareLink("Share", item: item.openURL, subject: Text(item.title), message: Text(item.title))
             if item.kind == .assignment { Button("Hide", systemImage: "eye.slash") { Task { await store.hide(item) } } }
         }
+    }
+}
+
+/// A hairline between rows, starting at the title.
+struct RowDivider: View {
+    @Environment(\.theme) private var theme
+    var body: some View {
+        Rectangle().fill(theme.ink.opacity(0.09)).frame(height: 0.5).padding(.leading, 60)
+    }
+}
+
+/// Rows in one card with hairlines between them.
+struct RowCard: View {
+    let items: [Item]
+    var timeOnly = false
+    var compact = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                if i > 0 { RowDivider() }
+                ItemRow(item: item, timeOnly: timeOnly, compact: compact).equatable()
+            }
+        }
+        .card(22, padding: 0)
     }
 }
 

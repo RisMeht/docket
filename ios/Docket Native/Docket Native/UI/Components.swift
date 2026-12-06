@@ -58,9 +58,17 @@ extension View {
         }
     }
 
-    /// A row inside a grouped list: system material, so text reads over the wallpaper.
-    func panelRow() -> some View {
-        listRowBackground(Rectangle().fill(.thickMaterial))
+    /// A row inside a grouped list: the theme's solid surface (no blur, so
+    /// scrolling stays cheap), so text reads over the wallpaper.
+    func panelRow() -> some View { modifier(PanelRow()) }
+
+    /// The content card: a flat surface with a hairline. Cheap to composite,
+    /// unlike glass, so long screens scroll smoothly. Glass is kept for the
+    /// bars, sheets and key buttons.
+    func card(_ radius: CGFloat = 22, padding: CGFloat = 16) -> some View {
+        self.padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(CardSurface(radius: radius))
     }
 
     /// A list row that draws its own surface.
@@ -75,8 +83,25 @@ extension View {
         listStyle(.insetGrouped)
             .listSectionSpacing(16)
             .scrollContentBackground(.hidden)
-            .contentMargins(.horizontal, 24, for: .scrollContent)
+            .contentMargins(.horizontal, 20, for: .scrollContent)
             .background { Wallpaper() }
+    }
+}
+
+private struct PanelRow: ViewModifier {
+    @Environment(\.theme) private var theme
+    func body(content: Content) -> some View { content.listRowBackground(theme.surface) }
+}
+
+private struct CardSurface: ViewModifier {
+    let radius: CGFloat
+    @Environment(\.theme) private var theme
+    func body(content: Content) -> some View {
+        content.background {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(theme.surface)
+                .strokeBorder(theme.hairline, lineWidth: 0.5)
+        }
     }
 }
 
@@ -160,7 +185,7 @@ struct AskOrb: View {
     var size: CGFloat = 22
     var body: some View {
         ZStack {
-            Circle().fill(.ultraThinMaterial)
+            Circle().fill(.white.opacity(0.55))
             Image("AskOrb").resizable().interpolation(.high).frame(width: size * 1.08, height: size * 1.08)
         }
         .frame(width: size, height: size)

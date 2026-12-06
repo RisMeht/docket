@@ -109,11 +109,12 @@ struct InboxRow: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: item.symbol).font(.body).foregroundStyle(theme.accent).frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.title).font(.body.weight(item.unread ? .semibold : .regular)).lineLimit(2)
-                Text(item.subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                Text(item.title).font(.body.weight(item.unread ? .semibold : .medium)).lineLimit(2)
+                Text(item.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
             if item.unread { Circle().fill(theme.accent).frame(width: 8, height: 8).padding(.top, 6).accessibilityLabel("New") }
         }
+        .padding(.vertical, 8)
     }
 }

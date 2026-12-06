@@ -124,7 +124,6 @@ struct UndoBar: View {
             .frame(minHeight: 48)
             .glassEffect(.regular.interactive(), in: .capsule)
             .padding(.horizontal, 16)
-            .padding(.bottom, 8)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }

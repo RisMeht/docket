@@ -37,9 +37,10 @@ private struct ThemedRoot: View {
 /// The web's phone tab bar (app-shell/mobile-nav.tsx): Today, Calendar,
 /// Inbox, Classes, More in a floating Liquid Glass capsule that never
 /// minimizes, and the New task plus as a round glass button at its trailing
-/// end. A native TabView holds the tabs; its own bar can't take the plus
-/// (iPhone caps it at five items, so a sixth search-slot tab sends More into
-/// an overflow menu), so the same glass dock the web draws sits in its place.
+/// end. A native TabView holds the tabs with its own bar hidden (iPhone caps it
+/// at five items, so a plus would push More into an overflow menu); the dock
+/// floats over it, and every tab reserves room for it with a bottom inset so
+/// the last rows always scroll clear of the bar.
 private struct MainTabs: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
@@ -47,15 +48,26 @@ private struct MainTabs: View {
 
     var body: some View {
         @Bindable var router = router
-        TabView(selection: $router.tab) {
-            Tab("Today", systemImage: "sun.max", value: AppTab.today) { TodayView().hideSystemTabBar() }
-            Tab("Calendar", systemImage: "calendar", value: AppTab.calendar) { CalendarView().hideSystemTabBar() }
-            Tab("Inbox", systemImage: "envelope", value: AppTab.inbox) { InboxView().hideSystemTabBar() }
-            Tab("Classes", systemImage: "book", value: AppTab.classes) { ClassesView().hideSystemTabBar() }
-            Tab("More", systemImage: "square.grid.2x2", value: AppTab.more) { MoreView().hideSystemTabBar() }
+        GeometryReader { geo in
+            // No home indicator (iPhone SE): lift the dock off the edge.
+            let lift: CGFloat = geo.safeAreaInsets.bottom > 0 ? 0 : 8
+            let room = Dock.height + 10 + lift
+            TabView(selection: $router.tab) {
+                Tab("Today", systemImage: "sun.max", value: AppTab.today) { TodayView().tabPage(room) }
+                Tab("Calendar", systemImage: "calendar", value: AppTab.calendar) { CalendarView().tabPage(room) }
+                Tab("Inbox", systemImage: "envelope", value: AppTab.inbox) { InboxView().tabPage(room) }
+                Tab("Classes", systemImage: "book", value: AppTab.classes) { ClassesView().tabPage(room) }
+                Tab("More", systemImage: "square.grid.2x2", value: AppTab.more) { MoreView().tabPage(room) }
+            }
+            .tabBarMinimizeBehavior(.never)
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 10) {
+                    UndoBar()
+                    Dock()
+                }
+                .padding(.bottom, lift)
+            }
         }
-        .tabBarMinimizeBehavior(.never)
-        .safeAreaInset(edge: .bottom, spacing: 0) { Dock() }
         .overlay { if checkOff.celebrating { Celebration() } }
         .sensoryFeedback(.impact(weight: .light), trigger: checkOff.taps)
         .sheet(item: $router.sheet) { sheet in
@@ -76,80 +88,146 @@ private struct MainTabs: View {
             try? await Task.sleep(for: .milliseconds(600))
             if args.contains("-newTask") { router.sheet = .newTask() }
             if args.contains("-catchUp") { router.sheet = .catchUp }
+            if let i = args.firstIndex(of: "-tab"), i + 1 < args.count {
+                router.tab = ["calendar": .calendar, "inbox": .inbox, "classes": .classes, "more": .more][args[i + 1]] ?? .today
+            }
+            if args.contains("-scrollEnd") { router.jumpDay = "end" }
+            if args.contains("-scrollList") { router.jumpDay = "list" }
         }
         #endif
     }
 }
 
 private extension View {
-    func hideSystemTabBar() -> some View { toolbarVisibility(.hidden, for: .tabBar) }
+    /// A tab's page: the system bar hidden, and room at the bottom of every
+    /// scroll view in it (pushed pages too) so the last rows scroll clear of
+    /// the dock. Content margins flow through NavigationStack; a safe area
+    /// inset applied out here does not.
+    func tabPage(_ room: CGFloat) -> some View {
+        toolbarVisibility(.hidden, for: .tabBar)
+            .contentMargins(.bottom, room, for: .scrollContent)
+    }
 }
 
-/// The dock: a glass capsule with the five tabs and a glass lens behind the
-/// current one, and the accent glass plus beside it.
+/// The dock: five tabs in a glass capsule with a glass lens behind the
+/// current one, and the accent glass plus beside it. The lens springs to a
+/// tapped tab, and follows a finger dragged along the bar, selecting the tab
+/// under it on release with a light tick for each tab it passes.
 private struct Dock: View {
+    static let height: CGFloat = 64
+
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var lens
+    @State private var width: CGFloat = 0
+    /// The finger's x while dragging along the bar.
+    @State private var dragX: CGFloat?
+    /// The tab under the finger.
+    @State private var hover: AppTab?
 
-    private let tabs: [(AppTab, String, String)] = [
+    private static let tabs: [(AppTab, String, String)] = [
         (.today, "Today", "sun.max"), (.calendar, "Calendar", "calendar"), (.inbox, "Inbox", "envelope"),
         (.classes, "Classes", "book"), (.more, "More", "square.grid.2x2"),
     ]
+    private static let inset: CGFloat = 4
+
+    private var spring: Animation { reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.38, bounce: 0.22) }
 
     var body: some View {
-        GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 10) {
-                HStack(spacing: 0) {
-                    ForEach(tabs, id: \.0) { tab, title, symbol in
-                        let on = router.tab == tab
-                        Button {
-                            withAnimation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.18)) { router.tab = tab }
-                        } label: {
-                            VStack(spacing: 3) {
-                                Image(systemName: symbol)
-                                    .font(.system(size: 20, weight: on ? .semibold : .regular))
-                                    .symbolVariant(on ? .fill : .none)
-                                    .scaleEffect(on ? 1 : 0.95)
-                                    .overlay(alignment: .topTrailing) {
-                                        if tab == .inbox, store.unread > 0 {
-                                            Text("\(store.unread)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-                                                .padding(.horizontal, 5).frame(minWidth: 17, minHeight: 17)
-                                                .background(Color.red, in: .capsule).offset(x: 10, y: -6)
-                                        }
-                                    }
-                                Text(title).font(.system(size: 10, weight: .semibold)).tracking(-0.1)
-                            }
-                            .foregroundStyle(on ? theme.accent : theme.ink.opacity(0.72))
-                            .frame(maxWidth: .infinity, minHeight: 54)
-                            .background {
-                                if on { Capsule().fill(theme.ink.opacity(0.07)).matchedGeometryEffect(id: "lens", in: lens) }
-                            }
-                            .contentShape(.capsule)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(title)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                    }
-                }
-                .padding(4)
-                .glassEffect(.regular.interactive(), in: .capsule)
-
-                Button { router.sheet = .newTask() } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(theme.onAccent)
-                        .frame(width: 62, height: 62)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.tint(theme.accent).interactive(), in: .circle)
-                .accessibilityLabel("New task")
+        HStack(spacing: 10) {
+            bar
+            Button { router.sheet = .newTask() } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(theme.onAccent)
+                    .frame(width: Self.height, height: Self.height)
+                    .contentShape(.circle)
             }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.tint(theme.accent).interactive(), in: .circle)
+            .accessibilityLabel("New task")
         }
         .padding(.horizontal, 16)
-        .sensoryFeedback(.selection, trigger: router.tab)
+        .sensoryFeedback(.selection, trigger: hover) { old, new in new != nil && old != new }
+    }
+
+    private var bar: some View {
+        let slot = width / CGFloat(Self.tabs.count)
+        let current = hover ?? router.tab
+        let index = CGFloat(Self.tabs.firstIndex { $0.0 == current } ?? 0)
+        let x = dragX.map { min(max($0 - slot / 2, 0), max(0, width - slot)) } ?? index * slot
+        return ZStack(alignment: .leading) {
+            // The lens: a tinted glass capsule that slides between tabs.
+            if width > 0 {
+                Capsule()
+                    .fill(theme.accent.opacity(0.12))
+                    .glassEffect(.clear.tint(theme.accent.opacity(0.10)), in: .capsule)
+                    .frame(width: slot, height: Self.height - Self.inset * 2)
+                    .offset(x: x)
+                    .allowsHitTesting(false)
+            }
+            HStack(spacing: 0) {
+                ForEach(Self.tabs, id: \.0) { tab, title, symbol in
+                    label(tab, title, symbol, on: current == tab)
+                }
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .contentShape(.capsule)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { v in
+                    let t = tab(at: v.location.x)
+                    if dragX != nil || abs(v.translation.width) > 8 {
+                        withAnimation(.interactiveSpring(duration: 0.22)) { dragX = v.location.x }
+                    }
+                    if hover != t { withAnimation(spring) { hover = t } }
+                }
+                .onEnded { v in
+                    let t = tab(at: v.location.x)
+                    withAnimation(spring) {
+                        dragX = nil
+                        hover = nil
+                        router.tab = t
+                    }
+                }
+        )
+        .padding(Self.inset)
+        .glassEffect(.regular.interactive(), in: .capsule)
+    }
+
+    private func tab(at x: CGFloat) -> AppTab {
+        guard width > 0 else { return router.tab }
+        let i = Int((x / width * CGFloat(Self.tabs.count)).rounded(.down))
+        return Self.tabs[min(max(i, 0), Self.tabs.count - 1)].0
+    }
+
+    private func label(_ tab: AppTab, _ title: String, _ symbol: String, on: Bool) -> some View {
+        VStack(spacing: 3) {
+            Image(systemName: symbol)
+                .font(.system(size: 21, weight: on ? .semibold : .regular))
+                .symbolVariant(on ? .fill : .none)
+                .frame(height: 24)
+                .overlay(alignment: .topTrailing) {
+                    if tab == .inbox, store.unread > 0 {
+                        Text("\(store.unread)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 5).frame(minWidth: 17, minHeight: 17)
+                            .background(Color.red, in: .capsule).offset(x: 10, y: -6)
+                    }
+                }
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(on ? theme.accent : theme.ink.opacity(0.75))
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.height - Self.inset * 2)
+        .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { router.tab = tab }
     }
 }

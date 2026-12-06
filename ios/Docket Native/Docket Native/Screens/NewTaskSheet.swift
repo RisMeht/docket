@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// New task, ported from the web's quick add (app-shell/quick-add-dialog.tsx):
-/// one focused field where "essay due friday 5pm high priority" lifts the date
-/// and priority out into chips as you type (the web's parse-task.ts, run as-is),
-/// then date chips, class chips and the grouped options. Add sits in the top
-/// toolbar so the keyboard never covers it.
+/// one focused field where "essay due friday 5pm high priority" fills the Due
+/// and Priority rows live as you type (the web's parse-task.ts, run as-is),
+/// then native rows: quick due buttons, Due, Class, Priority, Reminder,
+/// Repeat and Notes. Add sits in the top toolbar so the keyboard never covers it.
 struct NewTaskSheet: View {
     var initial = ""
 
@@ -42,6 +42,7 @@ struct NewTaskSheet: View {
     @State private var link = ""
     @State private var busy = false
     @State private var message: String?
+    @State private var picking = false
 
     private var tz: TimeZone { store.calendar.timeZone }
     private var parsed: WebLogic.Parsed { WebLogic.parseTask(text, timeZone: tz) }
@@ -52,52 +53,92 @@ struct NewTaskSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        TextField("Enter task here", text: $text, axis: .vertical)
-                            .font(.title2.weight(.semibold))
-                            .foregroundStyle(theme.ink)
-                            .focused($focus, equals: .title)
-                            .submitLabel(.done)
-                            .onSubmit(add)
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 16)
-                            .glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
-                        lifted
-                    }
-                    .padding(.horizontal, 20)
-
-                    chips {
-                        ForEach(presets, id: \.0) { p in
-                            Chip(label: p.0, symbol: p.1, on: due.map { store.calendar.isDate($0, inSameDayAs: p.2) } ?? false) {
-                                withAnimation(.snappy) { dueOverride = .some(p.2) }
-                            }
-                        }
-                        if let due {
-                            DatePicker("Due", selection: Binding(get: { due }, set: { dueOverride = .some($0) }))
-                                .labelsHidden()
-                                .environment(\.timeZone, tz)
-                                .transition(.scale(scale: 0.8).combined(with: .opacity))
-                        }
-                    }
-
-                    if !store.courses.isEmpty {
-                        chips {
-                            ForEach(store.courses) { c in
-                                Chip(label: className(c), on: courseId == c.id, color: c.color) {
-                                    withAnimation(.snappy) { courseId = courseId == c.id ? nil : c.id }
-                                }
-                            }
-                        }
-                    }
-
-                    options.padding(.horizontal, 20)
+            Form {
+                Section {
+                    TextField("Enter task here", text: $text, axis: .vertical)
+                        .font(.title3.weight(.semibold))
+                        .lineLimit(1...4)
+                        .focused($focus, equals: .title)
+                        .submitLabel(.done)
+                        .onSubmit(add)
+                        .padding(.vertical, 6)
+                } footer: {
+                    if text.isEmpty { Text("Try “essay due friday 5pm high priority”") }
                 }
-                .padding(.top, 8)
-                .padding(.bottom, 32)
+                .listRowBackground(rowFill)
+
+                Section {
+                    Button { picking = true } label: {
+                        LabeledContent {
+                            Text(due.map { Formats(store.calendar).dueShort($0) } ?? "None")
+                                .foregroundStyle(due == nil ? .secondary : theme.accent)
+                                .contentTransition(.numericText())
+                        } label: {
+                            Label { Text("Due").foregroundStyle(Color.primary) } icon: { Image(systemName: "calendar") }
+                        }
+                    }
+                    .accessibilityHint("Opens the date and time picker")
+                    classRow
+                } header: {
+                    // The quick due buttons sit right above the Due row.
+                    QuickDates(presets: presets, due: due, calendar: store.calendar) { date in
+                        if let date { dueOverride = .some(date) } else { picking = true }
+                    }
+                    .textCase(nil)
+                    .padding(.horizontal, -16)
+                    .padding(.bottom, 6)
+                }
+                .listRowBackground(rowFill)
+
+                Section {
+                    Picker(selection: Binding(get: { priority ?? "none" }, set: { priorityOverride = .some($0 == "none" ? nil : $0) })) {
+                        Text("None").tag("none")
+                        Text("High").tag("high")
+                        Text("Medium").tag("medium")
+                        Text("Low").tag("low")
+                    } label: { Label("Priority", systemImage: "flag") }
+                    Picker(selection: $reminderKey) {
+                        Text("None").tag(String?.none)
+                        ForEach(reminders) { Text($0.label).tag(Optional($0.id)) }
+                    } label: { Label("Reminder", systemImage: "bell") }
+                    Picker(selection: $repeats) {
+                        Text("Never").tag(Repeats?.none)
+                        ForEach(Repeats.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+                    } label: { Label("Repeat", systemImage: "repeat") }
+                }
+                .pickerStyle(.menu)
+                .listRowBackground(rowFill)
+
+                Section {
+                    TextField("Notes, instructions, what to bring", text: $notes, axis: .vertical)
+                        .lineLimit(2...6)
+                        .focused($focus, equals: .notes)
+                    ForEach(Array(steps.enumerated()), id: \.offset) { i, s in removable(s, "circle") { steps.remove(at: i) } }
+                    HStack(spacing: 12) {
+                        Image(systemName: "list.bullet").foregroundStyle(.secondary).frame(width: 22)
+                        TextField(steps.isEmpty ? "Break it into steps" : "Add another step", text: $step)
+                            .focused($focus, equals: .step)
+                            .submitLabel(.next)
+                            .onSubmit(addStep)
+                    }
+                    ForEach(Array(links.enumerated()), id: \.offset) { i, l in removable(l, "link") { links.remove(at: i) } }
+                    HStack(spacing: 12) {
+                        Image(systemName: "link").foregroundStyle(.secondary).frame(width: 22)
+                        TextField("Paste a link", text: $link)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($focus, equals: .link)
+                            .onSubmit(addLink)
+                    }
+                } header: {
+                    Text("Notes")
+                }
+                .listRowBackground(rowFill)
             }
+            .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("New task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
@@ -109,6 +150,13 @@ struct NewTaskSheet: View {
                     .disabled(title.isEmpty || busy)
                     .accessibilityLabel("Add task")
                 }
+            }
+            .sheet(isPresented: $picking) {
+                DueSheet(
+                    date: Binding(get: { due ?? presets[0].2 }, set: { dueOverride = .some($0) }),
+                    clear: { dueOverride = .some(nil) },
+                    timeZone: tz
+                )
             }
             .alert("Couldn't add that task", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK") {}
@@ -126,42 +174,50 @@ struct NewTaskSheet: View {
         .sensoryFeedback(.selection, trigger: [courseId ?? "", due?.description ?? "", priority ?? ""])
     }
 
-    /// What lifted out of the title (or what was picked), each with an x.
-    @ViewBuilder private var lifted: some View {
-        let any = due != nil || priority != nil || course != nil || reminderKey != nil || repeats != nil
-        if any {
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) {
-                    if let due { LiftedChip(text: WebLogic.describeDue(due, timeZone: tz), symbol: "calendar", tint: theme.accent) { dueOverride = .some(nil) } }
-                    if let priority { LiftedChip(text: "\(priority.capitalized) priority", symbol: "flag.fill", tint: priority == "high" ? theme.danger : priority == "medium" ? theme.warning : theme.accent) { priorityOverride = .some(nil) } }
-                    if let course { LiftedChip(text: className(course), dot: course.color, tint: Color(hex: course.color, fallback: theme.accent)) { courseId = nil } }
-                    if let r = reminders.first(where: { $0.id == reminderKey }) { LiftedChip(text: r.label, symbol: "bell", tint: theme.secondaryInk) { reminderKey = nil } }
-                    if let repeats { LiftedChip(text: repeats.label, symbol: "repeat", tint: theme.secondaryInk) { self.repeats = nil } }
+    /// Inset grouped rows on the sheet's glass: a soft fill, not a solid card.
+    private var rowFill: Color { theme.scheme == .dark ? .white.opacity(0.08) : .black.opacity(0.045) }
+
+    /// Class: a native menu; the row shows the class with its color dot.
+    private var classRow: some View {
+        Menu {
+            Picker("Class", selection: $courseId) {
+                Text("None").tag(String?.none)
+                ForEach(store.courses) { c in
+                    Label { Text(className(c)) } icon: { Image(uiImage: ColorDot.image(c.color)) }
+                        .tag(Optional(c.id))
                 }
-                .padding(.horizontal, 4)
             }
-            .scrollIndicators(.hidden)
-            .transition(.opacity)
-        } else if text.isEmpty {
-            Text("Try “essay due friday 5pm high priority”")
-                .font(.footnote).foregroundStyle(theme.secondaryInk)
-                .padding(.horizontal, 6)
+        } label: {
+            LabeledContent {
+                HStack(spacing: 6) {
+                    if let course {
+                        Circle().fill(Color(hex: course.color, fallback: theme.accent)).frame(width: 9, height: 9)
+                        Text(className(course)).lineLimit(1)
+                    } else {
+                        Text("None")
+                    }
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.medium))
+                }
+                .foregroundStyle(.secondary)
+            } label: {
+                Label { Text("Class").foregroundStyle(Color.primary) } icon: { Image(systemName: "book") }
+            }
         }
+        .disabled(store.courses.isEmpty)
     }
 
-    /// Today, Tomorrow, Weekend, Next week (presetDates).
+    /// Today, Tomorrow, This weekend (or Custom) at 11:59 PM.
     private var presets: [(String, String, Date)] {
         let cal = store.calendar
         let today = cal.startOfDay(for: .now)
         func eod(_ d: Date) -> Date { cal.date(bySettingHour: 23, minute: 59, second: 0, of: d)! }
         let weekday = cal.component(.weekday, from: today) // 1 Sun ... 7 Sat
-        let toSat = weekday == 7 || weekday == 1 ? 0 : 7 - weekday
-        let nextMonday = cal.date(byAdding: .day, value: 7, to: cal.dateInterval(of: .weekOfYear, for: today)!.start)!
+        // Saturday means Sunday (today is already "Today"); Sunday means today.
+        let toWeekend = weekday == 7 ? 1 : weekday == 1 ? 0 : 7 - weekday
         return [
             ("Today", "sun.max", eod(today)),
             ("Tomorrow", "sunrise", eod(cal.date(byAdding: .day, value: 1, to: today)!)),
-            ("Weekend", "calendar", eod(cal.date(byAdding: .day, value: toSat, to: today)!)),
-            ("Next week", "calendar.badge.clock", cal.date(bySettingHour: 9, minute: 0, second: 0, of: nextMonday)!),
+            ("This weekend", "beach.umbrella", eod(cal.date(byAdding: .day, value: toWeekend, to: today)!)),
         ]
     }
 
@@ -181,102 +237,13 @@ struct NewTaskSheet: View {
         return out.filter { $0.at > now }
     }
 
-    // MARK: Grouped options
-
-    private var options: some View {
-        VStack(spacing: 0) {
-            option("Priority", "flag") {
-                Picker("Priority", selection: Binding(get: { priority ?? "none" }, set: { priorityOverride = .some($0 == "none" ? nil : $0) })) {
-                    Text("No priority").tag("none")
-                    Text("High").tag("high")
-                    Text("Medium").tag("medium")
-                    Text("Low").tag("low")
-                }
-            }
-            divider
-            option("Reminder", "bell") {
-                Picker("Reminder", selection: $reminderKey) {
-                    Text("None").tag(String?.none)
-                    ForEach(reminders) { Text($0.label).tag(Optional($0.id)) }
-                }
-            }
-            divider
-            option("Repeat", "repeat") {
-                Picker("Repeat", selection: $repeats) {
-                    Text("Doesn't repeat").tag(Repeats?.none)
-                    ForEach(Repeats.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
-                }
-            }
-            divider
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "text.alignleft").foregroundStyle(theme.secondaryInk).frame(width: 22)
-                TextField("Notes, instructions, what to bring", text: $notes, axis: .vertical)
-                    .lineLimit(1...6)
-                    .focused($focus, equals: .notes)
-            }
-            .padding(.vertical, 12)
-            divider
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array(steps.enumerated()), id: \.offset) { i, s in removable(s, "circle") { steps.remove(at: i) } }
-                HStack(spacing: 12) {
-                    Image(systemName: "list.bullet").foregroundStyle(theme.secondaryInk).frame(width: 22)
-                    TextField(steps.isEmpty ? "Break it into steps, Return after each" : "Add another step", text: $step)
-                        .focused($focus, equals: .step)
-                        .submitLabel(.next)
-                        .onSubmit(addStep)
-                }
-            }
-            .padding(.vertical, 12)
-            divider
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array(links.enumerated()), id: \.offset) { i, l in removable(l, "link") { links.remove(at: i) } }
-                HStack(spacing: 12) {
-                    Image(systemName: "link").foregroundStyle(theme.secondaryInk).frame(width: 22)
-                    TextField("Paste a link", text: $link)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($focus, equals: .link)
-                        .onSubmit(addLink)
-                }
-            }
-            .padding(.vertical, 12)
-        }
-        .font(.body)
-        .foregroundStyle(theme.ink)
-        .padding(.horizontal, 16)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
-    }
-
-    private var divider: some View { Rectangle().fill(theme.ink.opacity(0.08)).frame(height: 0.5).padding(.leading, 34) }
-
-    private func option<C: View>(_ title: String, _ symbol: String, @ViewBuilder _ control: () -> C) -> some View {
-        LabeledContent {
-            control().labelsHidden().pickerStyle(.menu).tint(theme.secondaryInk)
-        } label: {
-            Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(theme.secondaryInk) }
-        }
-        .padding(.vertical, 4)
-    }
-
     private func removable(_ text: String, _ symbol: String, remove: @escaping () -> Void) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).foregroundStyle(theme.secondaryInk).frame(width: 22)
+            Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 22)
             Text(text).lineLimit(1)
             Spacer()
-            Button("Remove", systemImage: "xmark.circle.fill", action: remove).labelStyle(.iconOnly).foregroundStyle(theme.secondaryInk).buttonStyle(.borderless)
+            Button("Remove", systemImage: "xmark.circle.fill", action: remove).labelStyle(.iconOnly).foregroundStyle(.secondary).buttonStyle(.borderless)
         }
-    }
-
-    private func chips<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        ScrollView(.horizontal) {
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8, content: content)
-            }
-        }
-        .contentMargins(.horizontal, 20, for: .scrollContent)
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
     }
 
     private func addStep() {
@@ -325,48 +292,94 @@ struct NewTaskSheet: View {
     }
 }
 
-/// A glass capsule; the picked one is prominent in the accent.
-private struct Chip: View {
-    let label: String
-    var symbol: String?
-    let on: Bool
-    var color: String?
-    let action: () -> Void
-    @Environment(\.theme) private var theme
+/// Four quick due buttons in one row that never scrolls: Today, Tomorrow,
+/// This weekend, Custom. The one matching the due day is filled.
+private struct QuickDates: View {
+    let presets: [(String, String, Date)]
+    let due: Date?
+    let calendar: Calendar
+    /// A preset's date, or nil for Custom.
+    let pick: (Date?) -> Void
 
     var body: some View {
-        let button = Button(action: action) {
-            HStack(spacing: 6) {
-                if let color { Circle().fill(Color(hex: color)).frame(width: 8, height: 8) }
-                if let symbol { Image(systemName: symbol) }
-                Text(label).lineLimit(1)
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(on ? theme.onAccent : theme.ink)
-            .frame(minHeight: 28)
+        let matched = presets.firstIndex { p in due.map { calendar.isDate($0, inSameDayAs: p.2) } ?? false }
+        ViewThatFits(in: .horizontal) {
+            row(matched, font: .subheadline.weight(.semibold), pad: 12)
+            row(matched, font: .subheadline.weight(.semibold), pad: 8)
+            row(matched, font: .footnote.weight(.semibold), pad: 7)
+            row(matched, font: .caption.weight(.semibold), pad: 5)
         }
+    }
+
+    private func row(_ matched: Int?, font: Font, pad: CGFloat) -> some View {
+        HStack(spacing: 6) {
+            ForEach(Array(presets.enumerated()), id: \.offset) { i, p in
+                button(p.0, on: matched == i, font: font, pad: pad) { pick(p.2) }
+            }
+            button("Custom", on: due != nil && matched == nil, font: font, pad: pad) { pick(nil) }
+        }
+    }
+
+    private func button(_ title: String, on: Bool, font: Font, pad: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(font)
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(on ? Color.white : Color.primary)
+                .padding(.horizontal, pad)
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.fill.tertiary), in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.borderless)
         .accessibilityAddTraits(on ? .isSelected : [])
-        if on { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
+        .animation(.snappy(duration: 0.2), value: on)
     }
 }
 
-/// A chip for what lifted out of the title, tinted, with an x to clear it.
-private struct LiftedChip: View {
-    let text: String
-    var symbol: String?
-    var dot: String?
-    let tint: Color
+/// The custom due date: the native graphical calendar with time.
+private struct DueSheet: View {
+    @Binding var date: Date
     let clear: () -> Void
+    let timeZone: TimeZone
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        HStack(spacing: 5) {
-            if let dot { Circle().fill(Color(hex: dot)).frame(width: 7, height: 7) }
-            if let symbol { Image(systemName: symbol).font(.caption) }
-            Text(text).font(.footnote.weight(.semibold))
-            Button("Remove", systemImage: "xmark", action: clear).labelStyle(.iconOnly).font(.caption2.weight(.bold)).buttonStyle(.plain).opacity(0.7)
+        NavigationStack {
+            ScrollView {
+                DatePicker("Due", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                    .datePickerStyle(.graphical)
+                    .environment(\.timeZone, timeZone)
+                    .padding(.horizontal, 16)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .navigationTitle("Due date")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("No date") { clear(); dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.semibold) }
+            }
         }
-        .foregroundStyle(tint)
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(tint.opacity(0.12), in: .capsule)
+        .presentationDetents([.fraction(0.75), .large])
+        .presentationDragIndicator(.visible)
+    }
+}
+
+/// Class color dots for menus, drawn once per color and cached. Menus keep an
+/// image's own colors only when it is rendered as original.
+enum ColorDot {
+    private static var cache: [String: UIImage] = [:]
+
+    static func image(_ hex: String?) -> UIImage {
+        let key = hex ?? "none"
+        if let hit = cache[key] { return hit }
+        let color = UIColor(Color(hex: hex, fallback: .gray))
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 12, height: 12)).image { ctx in
+            color.setFill()
+            ctx.cgContext.fillEllipse(in: CGRect(x: 1, y: 1, width: 10, height: 10))
+        }.withRenderingMode(.alwaysOriginal)
+        cache[key] = img
+        return img
     }
 }

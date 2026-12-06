@@ -71,7 +71,7 @@ struct Theme: Equatable, Identifiable {
         accent: Color(hex: "#5856D6"), onAccent: .white,
         ink: Color(hex: "#37352F"), secondaryInk: Color(hex: "#5F5E5A"),
         tiles: hexes("#D3DBFF #E5D8FF #FFD9E5"),
-        surface: .white.opacity(0.62), hairline: .white.opacity(0.7), image: "BloomLight")
+        surface: .white.opacity(0.74), hairline: .white.opacity(0.8), image: "BloomLight")
 
     static let paper = Theme(
         id: .paper, name: "Paper", scheme: .light,
@@ -79,7 +79,7 @@ struct Theme: Equatable, Identifiable {
         accent: Color(hex: "#7E4F22"), onAccent: .white,
         ink: Color(hex: "#2A1D12"), secondaryInk: Color(hex: "#5A4433"),
         tiles: hexes("#EADBC3 #E2E3C9 #F0D5C6"),
-        surface: Color(hex: "#FFFBF4").opacity(0.7), hairline: .white.opacity(0.8))
+        surface: Color(hex: "#FFFBF4").opacity(0.8), hairline: .white.opacity(0.8))
 
     static let night = Theme(
         id: .night, name: "Night", scheme: .dark,
@@ -87,7 +87,7 @@ struct Theme: Equatable, Identifiable {
         accent: Color(hex: "#FFAE6B"), onAccent: Color(hex: "#1A0E06"),
         ink: Color(hex: "#F5F2FF"), secondaryInk: Color(hex: "#CDC8EA"),
         tiles: hexes("#26306A #3A2C6B #4E2E2C"),
-        surface: .white.opacity(0.07), hairline: .white.opacity(0.14))
+        surface: .white.opacity(0.09), hairline: .white.opacity(0.14))
 
     static let christmas = Theme(
         id: .christmas, name: "Christmas", scheme: .dark,
@@ -95,7 +95,7 @@ struct Theme: Equatable, Identifiable {
         accent: Color(hex: "#F4CB6E"), onAccent: Color(hex: "#2A1A05"),
         ink: Color(hex: "#FFF7F0"), secondaryInk: Color(hex: "#F7E2DD"),
         tiles: hexes("#5E1B26 #1D4A3A #5B4320"),
-        surface: .black.opacity(0.16), hairline: .white.opacity(0.16))
+        surface: .black.opacity(0.24), hairline: .white.opacity(0.16))
 
     static func == (a: Theme, b: Theme) -> Bool { a.id == b.id }
 
@@ -110,40 +110,30 @@ extension EnvironmentValues {
     @Entry var theme = Theme.bloom
 }
 
-/// The theme's mesh gradient behind every screen. It drifts very slowly,
-/// and holds still with Reduce Motion.
+/// The theme's wallpaper behind every screen. It is static: a moving mesh
+/// redraws the whole screen every frame and costs scrolling smoothness.
 struct Wallpaper: View {
     var grain = false
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
             if let image = theme.image {
                 // The website's own wallpaper, cropped to fill like background-size: cover.
+                // Asset catalog images are decoded once and cached by the system.
                 Color.clear.overlay { Image(image).resizable().scaledToFill() }.clipped()
-            } else if reduceMotion {
-                mesh(0)
             } else {
-                // 30fps is plenty for a drift this slow and keeps the GPU free for scrolling.
-                TimelineView(.animation(minimumInterval: 1 / 30)) { context in
-                    mesh(context.date.timeIntervalSinceReferenceDate)
-                }
+                MeshGradient(width: 3, height: 3, points: [
+                    [0, 0], [0.5, 0], [1, 0],
+                    [0, 0.5], [0.5, 0.5], [1, 0.5],
+                    [0, 1], [0.5, 1], [1, 1],
+                ], colors: theme.mesh, smoothsColors: true)
             }
         }
         .overlay { if grain { FilmGrain() } }
         .ignoresSafeArea()
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-
-    private func mesh(_ t: Double) -> some View {
-        let a = sin(t / 9) * 0.08, b = cos(t / 11) * 0.08, c = sin(t / 13 + 1) * 0.06
-        let points: [SIMD2<Float>] = [
-            [0, 0], [0.5, 0], [1, 0],
-            [0, Float(0.5 + c)], [Float(0.5 + a), Float(0.5 + b)], [1, Float(0.5 - c)],
-            [0, 1], [Float(0.5 - b), 1], [1, 1],
-        ]
-        return MeshGradient(width: 3, height: 3, points: points, colors: theme.mesh, smoothsColors: true)
     }
 }
 

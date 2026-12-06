@@ -20,15 +20,33 @@ nonisolated struct Item: Identifiable, Hashable, Sendable {
     var how: String?
     var url: URL?
     var finishedAt: Date?
+    /// Due wording, made once per rebuild so rows do no date math in body:
+    /// "3:30 PM" inside a day group, "Friday, 8:00 AM" elsewhere, and
+    /// "2 days late" for missing work.
+    var whenTime = ""
+    var whenFull = ""
 }
 
-struct DayGroup: Identifiable {
+nonisolated struct DayGroup: Identifiable, Equatable {
     let id: String
     var title: String
     var date: String
     var items: [Item]
     var color: String?
     var isToday = false
+    /// Rows show only the time (the day is in the header).
+    var timeOnly = false
+}
+
+/// One day in Today's strip (Sat to Fri from today): a dot when anything is due.
+nonisolated struct StripDay: Identifiable, Equatable {
+    let id: String
+    let weekday: String
+    let day: String
+    let count: Int
+    let isToday: Bool
+    /// The list tab that holds this day's section, if any.
+    let filter: TaskFilter?
 }
 
 /// Everything Today shows, with the website's rules (src/app/(app)/today/page.tsx, lib/counts.ts).
@@ -46,11 +64,26 @@ struct Board {
     var leftToday = 0
     var doneThisWeek = 0
     var workMinutes = 0
-
-    var weekCount: Int { week.reduce(0) { $0 + $1.items.count } }
-    var nextCount: Int { next.reduce(0) { $0 + $1.items.count } }
-    var allCount: Int { all.reduce(0) { $0 + $1.items.count } }
+    var doneGroups: [DayGroup] = []
+    var strip: [StripDay] = []
+    /// Calendar's agenda: day by day, then weeks.
+    var agenda: [DayGroup] = []
+    /// Open work per class id, for Classes.
+    var byCourse: [String: [Item]] = [:]
+    var weekCount = 0
+    var nextCount = 0
+    var allCount = 0
     var missingCount: Int { catchUp.count }
+
+    func groups(_ f: TaskFilter) -> [DayGroup] {
+        switch f {
+        case .week: week
+        case .next: next
+        case .all: all
+        case .missing: missing
+        case .done: doneGroups
+        }
+    }
 
     init() {}
 
@@ -73,6 +106,17 @@ struct Board {
             items.append(Item(kind: .task, rawId: t.id, title: t.title, course: course.map(className), courseId: t.courseId, color: course?.color, due: due, done: t.completed, missing: !t.completed && due.map { $0 < today } == true, starred: t.starred ?? false, priority: t.priority, estimate: t.estimateMinutes, how: how, finishedAt: ISO.date(t.completedAt)))
         }
 
+        for i in items.indices {
+            guard let due = items[i].due else { items[i].whenTime = "No due date"; items[i].whenFull = "No due date"; continue }
+            if items[i].missing && !items[i].done {
+                let late = lateLabel(due, cal: cal, now: now)
+                items[i].whenTime = late; items[i].whenFull = late
+            } else {
+                items[i].whenTime = fmt.time(due)
+                items[i].whenFull = fmt.dueShort(due, now: now)
+            }
+        }
+
         let visible = items.filter { !hidden.contains($0.id) }
         let open = visible.filter { !$0.done || held.contains($0.id) }
         let upcoming = open.filter { !$0.missing }
@@ -90,7 +134,7 @@ struct Board {
                 if let list = byDay[d], !list.isEmpty {
                     let isToday = d == today
                     let tomorrow = cal.isDate(d, inSameDayAs: cal.date(byAdding: .day, value: 1, to: today)!)
-                    out.append(DayGroup(id: fmt.key(d), title: isToday ? "Today" : tomorrow ? "Tomorrow" : fmt.weekday(d), date: fmt.monthDay(d), items: sorted(list), isToday: isToday))
+                    out.append(DayGroup(id: fmt.key(d), title: isToday ? "Today" : tomorrow ? "Tomorrow" : fmt.weekday(d), date: fmt.monthDay(d), items: sorted(list), isToday: isToday, timeOnly: true))
                 }
                 d = cal.date(byAdding: .day, value: 1, to: d)!
             }
@@ -116,12 +160,42 @@ struct Board {
 
         catchUp = visible.filter { $0.missing && !$0.done }.sorted { ($0.due ?? .distantPast) > ($1.due ?? .distantPast) }
         done = items.filter(\.done).sorted { ($0.finishedAt ?? .distantPast) > ($1.finishedAt ?? .distantPast) }
+        // Done, most recent first, by the day it was finished.
+        var doneOut: [DayGroup] = []
+        for item in done.prefix(80) {
+            let day = cal.startOfDay(for: item.finishedAt ?? item.due ?? now)
+            let key = "d" + fmt.key(day)
+            if doneOut.last?.id == key { doneOut[doneOut.count - 1].items.append(item); continue }
+            let n = cal.dateComponents([.day], from: day, to: today).day ?? 0
+            let title = n == 0 ? "Today" : n == 1 ? "Yesterday" : n < 7 ? fmt.weekday(day) : fmt.monthDay(day)
+            doneOut.append(DayGroup(id: key, title: title, date: n < 7 && n > 1 ? fmt.monthDay(day) : "", items: [item]))
+        }
+        doneGroups = doneOut
 
         let left = visible.filter { !$0.done && !$0.missing && $0.due.map { cal.isDate($0, inSameDayAs: now) } == true }
         leftToday = left.count
         dueToday = left.count
         let recent = now.addingTimeInterval(-7 * 86_400)
         doneThisWeek = done.count { ($0.due.map { $0 >= weekStart && $0 < nextStart } ?? false) || ($0.finishedAt.map { $0 >= recent } ?? false) }
+
+        weekCount = week.reduce(0) { $0 + $1.items.count }
+        nextCount = next.reduce(0) { $0 + $1.items.count }
+        allCount = all.reduce(0) { $0 + $1.items.count }
+        agenda = week + next + all.filter { $0.id.hasPrefix("w") }
+        byCourse = Dictionary(grouping: catchUp + all.flatMap(\.items)) { $0.courseId ?? "" }
+
+        // The strip: seven days from today, a dot for each day with open work.
+        let weekKeys = Set(week.map(\.id)), nextKeys = Set(next.map(\.id))
+        var weekdayStyle = Date.FormatStyle.dateTime.weekday(.abbreviated); weekdayStyle.timeZone = cal.timeZone
+        var dayStyle = Date.FormatStyle.dateTime.day(); dayStyle.timeZone = cal.timeZone
+        let lateTasks = catchUp.count { $0.kind == .task }
+        strip = (0..<7).map { i in
+            let d = cal.date(byAdding: .day, value: i, to: today)!
+            let key = fmt.key(d)
+            let n = (byDay[d]?.count { !$0.done } ?? 0) + (i == 0 ? lateTasks : 0)
+            let filter: TaskFilter? = weekKeys.contains(key) ? .week : nextKeys.contains(key) ? .next : nil
+            return StripDay(id: key, weekday: d.formatted(weekdayStyle), day: d.formatted(dayStyle), count: n, isToday: i == 0, filter: filter)
+        }
 
         let todayKey = fmt.key(today)
         let byId = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })

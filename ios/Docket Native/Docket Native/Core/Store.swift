@@ -36,15 +36,21 @@ import SwiftUI
     var unread: Int { inbox.count(where: \.unread) }
     var me: Me? { snap.me }
     var courses: [Course] { snap.courses.filter { ($0.isActive ?? true) && !($0.archived ?? false) }.sorted { className($0) < className($1) } }
-    var calendar: Calendar {
+    /// The student's calendar, made once per change (not on every read: rows
+    /// and cards read it a lot).
+    private(set) var calendar = Store.makeCalendar(nil)
+
+    private static func makeCalendar(_ zone: String?) -> Calendar {
         var c = Calendar(identifier: .gregorian)
-        c.timeZone = snap.me?.timezone.flatMap(TimeZone.init(identifier:)) ?? .current
+        c.timeZone = zone.flatMap(TimeZone.init(identifier:)) ?? .current
         c.firstWeekday = 2
         c.minimumDaysInFirstWeek = 4
         return c
     }
 
     func rebuild() {
+        let cal = Self.makeCalendar(snap.me?.timezone)
+        if cal != calendar { calendar = cal }
         board = Board(snap: snap, calendar: calendar, held: held)
         progress = computeProgress()
     }

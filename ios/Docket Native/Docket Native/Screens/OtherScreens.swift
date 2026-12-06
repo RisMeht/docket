@@ -8,18 +8,19 @@ struct CalendarView: View {
     var body: some View {
         NavigationStack {
             List {
-                let groups = store.board.week + store.board.next + store.board.all.filter { $0.id.hasPrefix("w") }
+                let groups = store.board.agenda
                 if groups.isEmpty { Text("Nothing coming up.").foregroundStyle(theme.secondaryInk).panelRow() }
                 ForEach(groups) { g in
                     Section {
-                        ForEach(g.items) { ItemRow(item: $0, timeOnly: !g.id.hasPrefix("w")) }
+                        ForEach(g.items) { ItemRow(item: $0, timeOnly: g.timeOnly).equatable() }
                     } header: {
                         HStack {
                             Text(g.title).foregroundStyle(g.isToday ? theme.accent : theme.ink)
                             if !g.isToday { Text(g.date).foregroundStyle(theme.secondaryInk) }
                         }
-                        .font(.headline)
+                        .font(.title3.weight(.semibold))
                         .textCase(nil)
+                        .padding(.top, 8)
                     }
                     .panelRow()
                 }
@@ -58,14 +59,15 @@ struct ClassesView: View {
             List {
                 Section {
                     ForEach(store.courses) { c in
-                        let open = (store.board.all.flatMap(\.items) + store.board.catchUp).filter { $0.courseId == c.id }
+                        let open = store.board.byCourse[c.id] ?? []
                         NavigationLink(value: c) {
                             HStack(spacing: 12) {
                                 Circle().fill(Color(hex: c.color, fallback: theme.accent)).frame(width: 10, height: 10)
                                 Text(className(c)).font(.body.weight(.medium))
                                 Spacer()
-                                if !open.isEmpty { Text("\(open.count) to do").font(.footnote).foregroundStyle(theme.secondaryInk) }
+                                if !open.isEmpty { Text("\(open.count) to do").font(.subheadline).foregroundStyle(theme.secondaryInk) }
                             }
+                            .frame(minHeight: 48)
                         }
                     }
                 }
@@ -75,9 +77,9 @@ struct ClassesView: View {
             .wallpaperList()
             .docketTopBar("Classes")
             .navigationDestination(for: Course.self) { c in
-                let items = (store.board.catchUp + store.board.all.flatMap(\.items)).filter { $0.courseId == c.id }
+                let items = store.board.byCourse[c.id] ?? []
                 List {
-                    Section { ForEach(items) { ItemRow(item: $0) } }.panelRow()
+                    Section { ForEach(items) { ItemRow(item: $0).equatable() } }.panelRow()
                 }
                 .overlay { if items.isEmpty { ContentUnavailableView("Nothing to do", systemImage: "checkmark.circle") } }
                 .wallpaperList()

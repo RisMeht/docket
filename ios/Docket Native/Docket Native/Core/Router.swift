@@ -4,7 +4,7 @@ import SwiftUI
 enum AppTab: Hashable { case today, calendar, inbox, classes, more, newTask }
 
 /// The Today list's tabs, as on the web: Week, Next, All, Missing, Done.
-enum TaskFilter: String, CaseIterable, Identifiable {
+nonisolated enum TaskFilter: String, CaseIterable, Identifiable {
     case week, next, all, missing, done
     var id: String { rawValue }
     var short: String {
