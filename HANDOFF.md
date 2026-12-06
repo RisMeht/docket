@@ -1,3 +1,14 @@
+# Repo layout (2026-12-06)
+
+- `~/Developer/docket-usability`: the folder to work in (git worktree on `ios-native`: native SwiftUI app in `ios/` and `native/`, plus the website).
+- `~/Developer/docket`: the main checkout that holds the shared `.git`, on `redesign`. Don't develop here.
+- `~/Developer/docket-git-backup`: old copy of `.git`. Don't use. Delete once everything is confirmed safe.
+- `main` = production, `redesign` = test/staging, `ios-native` = native app work. Open PRs: #128 phone app (Expo, `mobile/`), #129 native app, #130 website refresh.
+- New branches: `feat/<name>`, `fix/<name>`, `ios/<name>`. One branch per PR.
+- Unfinished: `claude/project-thread-a434qq` (Terms/Privacy WIP) and local `app-build`. Don't delete.
+- Archived: old QA notes in `docs/archive/`. Deleted remote branches with tip SHAs are in `docs/archive/deleted-branches.txt` (restore with `git push origin <sha>:refs/heads/<branch>`).
+- Skills live in `~/.claude/skills`. Project `.claude/skills` keeps only the Docket-specific and untracked installs.
+
 # Overnight log (2026-12-05/06)
 
 **Phase 1 done** (local commit, not pushed): the top bar and search bar are translucent glass again on every tab. They use `.scrollEdgeEffectStyle(.soft, for: .top)`, the system's short progressive fade, with no custom blur and nothing added to Up next. Checked in a Release build on SE with the list scrolled under the bar.

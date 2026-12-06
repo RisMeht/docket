@@ -15,7 +15,7 @@
 
 # next.js
 /.next/
-/.next-build/
+/.next*/
 /out/
 
 # production
@@ -55,3 +55,9 @@ skills-lock.json
 *.tsbuildinfo
 next-env.d.ts
 /.taste-skill
+
+# other agents (not Claude Code)
+/.codex/
+/.github/agents/
+/.github/hooks/
+/.github/skills/

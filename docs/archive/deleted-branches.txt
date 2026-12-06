@@ -1,0 +1,22 @@
+# Deleted remote branches (2026-12-06). Restore: git push origin <sha>:refs/heads/<branch>
+claude/ship-app-google-signin 6bdd7231614d082d73a2ce0a7eaaa4c7d7daa3bc
+claude/ship-sheets-3-6-3 080a17397c1561535cc281fb5abe9d137af541e8
+claude/ship-mobile-3-6 c7a9880fb91c8766ad1e5668c4dbfb4c903fe962
+claude/ship-priority-colors a13d95a9e290b9fc97d063b63357ab8e011703ab
+claude/invite-changelog-1796441802 d481ea225f373af08e99053fe8623c67b1b86265
+claude/invite-note-365-1796442066 9b2ad964a93a909f444ab7473a81367f3df5af22
+claude/invite-prompt-1796441662 a9592c9c18383004475d7f63bfc246fde9986427
+claude/project-thread-fjp69i 64d023d829c4e15ebb4045d5e15cfbaa3747fbd3
+claude/project-thread-fjp69i-main 984e9221d6b89ea1a265f50d169dcec9ec658e22
+claude/project-thread-f24pd9 7c6dba4101831396e4c8b44f8787e21fc1fdf1f5
+claude/project-thread-2o2e09 293dadb3fec69fe25dfc7067b92a0e077f54d243
+claude/project-thread-al6kii 8d69bf8b41582e9900cdc7799fb3bc5429083d66
+claude/project-thread-al6kii-prod 3e121ed87f808313d710ab5123f5212dbcb90bdc
+claude/project-thread-zrkvnd 4a296d02749cb2286435433c3d119824e47a42d2
+claude/project-thread-zrkvnd-main f4a429abdf414fba93b4d4c521f710c0d6f75bb4
+claude/project-thread-zi4eqo 3ad2ef9ec76e5cc71e71da9ab7d7bd7b4989e5fb
+claude/guide-ideas-main 017fd04783270b2b98064d42c507e5f6f38f2112
+claude/project-thread-j37j49 d8a45223a905f82ddc76ea3e5f1782012466c36b
+claude/project-thread-drisi9 1d8dd8d910cb92b7d8343a814e2c5b9eaf5e6c0d
+claude/project-thread-e461v8 161f8cab9c84d974dba7d74d397bb1c9e2c91c38
+claude/project-thread-r3w4vq 337de16be69f01cb4d192f0fe76d5a7dd73a7e6b
