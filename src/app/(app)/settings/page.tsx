@@ -23,6 +23,7 @@ import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggl
 import { cn } from "@/lib/utils";
 import { GuideDesk } from "@/components/settings/guide-desk";
 import { DeleteAccount } from "@/components/settings/delete-account";
+import { TERMS_VERSION, legalDate, legalFromJson } from "@/lib/legal";
 import { openUi } from "@/lib/ui-bus";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { ChristmasSwitch } from "@/components/settings/christmas-switch";
@@ -375,6 +376,13 @@ function SettingsForm() {
               </Panel>
               <Panel id="set-family" icon={Users} title="Family view" description="A read-only page and weekly email for a parent or guardian.">
                 <FamilyPanel />
+              </Panel>
+
+              <Panel id="set-legal" icon={ShieldCheck} title="Terms and privacy" description="The rules for using Docket, and what it does with your data.">
+                <GroupedList className="-mx-1" footer={(() => { const l = legalFromJson(me?.user?.workspaceEmoji); return l ? (l.v === TERMS_VERSION ? `You accepted these on ${legalDate(l.at)}.` : `You accepted the version from ${legalDate(l.v)} on ${legalDate(l.at)}.`) : undefined; })()}>
+                  <GroupedRow href="/terms" title="Terms of Service" />
+                  <GroupedRow href="/privacy" title="Privacy Policy" />
+                </GroupedList>
               </Panel>
 
               {me?.user && (

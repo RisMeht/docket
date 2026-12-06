@@ -120,8 +120,8 @@ export default async function LandingPage() {
                 <a href="#faq">FAQ</a>
                 <Link href="/signup">Sign up</Link>
                 <Link href="/login">Log in</Link>
-                <Link href="/privacy">Privacy</Link>
-                <Link href="/terms">Terms</Link>
+                <Link href="/privacy">Privacy Policy</Link>
+                <Link href="/terms">Terms of Service</Link>
                 <Link href="/canvas-planner">Canvas planner</Link>
                 <Link href="/canvas-google-calendar">Canvas + Google Calendar</Link>
                 <Link href="/canvas-grade-calculator">Grade calculator</Link>

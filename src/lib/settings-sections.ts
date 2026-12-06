@@ -48,6 +48,7 @@ export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "Email address", section: "account", anchor: "set-profile", keywords: "sign in login verify verification" },
   { label: "Time zone", section: "account", anchor: "set-profile", keywords: "timezone clock due today missing" },
   { label: "Family view", section: "account", anchor: "set-family", keywords: "parent guardian mom dad share read only weekly email" },
+  { label: "Terms and privacy", section: "account", anchor: "set-legal", keywords: "terms of service privacy policy legal data agreement" },
   { label: "Delete account", section: "account", anchor: "set-delete", keywords: "leave remove erase close account" },
   { label: "Canvas connection", section: "canvas", anchor: "settings-canvas", keywords: "lms school connect disconnect" },
   { label: "Canvas token", section: "canvas", anchor: "settings-canvas", keywords: "access token expired renew new key" },

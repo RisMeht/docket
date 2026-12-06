@@ -1,5 +1,20 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Overnight log (website, 2026-12-06)
+
+### Task 1: Terms and Privacy accept flow (`web/terms-accept`, merged into `test`)
+**Done:** brought in `claude/project-thread-a434qq` (d7b25a8) on top of current `test`, reviewed and finished it.
+- New Terms of Service (`/terms`) and Privacy Policy (`/privacy`), rewritten for a student planner: Canvas data and actions, Google sign-in and Calendar (with the Google API Limited Use statement), AI features (Gemini, OpenRouter fallback off), email, under 18 needs a parent or guardian, under 13 not allowed, no ads or selling, deletion and data requests. Each starts with a short plain summary.
+- **THE LEGAL TEXT IS A DRAFT FOR REVIEW.** I'm not a lawyer. Please read both pages, ideally with a parent or someone who knows the law. Choices I made that you should check: California law and courts (section 16), liability cap of US$50 (section 15), "under 18 needs a parent or guardian to agree", the contact email `rishaandesigns@gmail.com` (`LEGAL_EMAIL` in `src/lib/legal.ts`).
+- Accept window (`src/components/legal/terms-gate.tsx`): shows once over the planner and setup for any account without the current version. New accounts see "One thing before you start", older ones "Docket's terms got an update". Can't be closed without agreeing; "Not now, sign out" is the only other way out. It replaces the launch overlays (tours, announcements) until accepted. Buttons stay pinned while the summary scrolls on short screens.
+- Sign-up page: agreement box (13+, parent or guardian if under 18). Email sign-up and Google sign-up from that page record acceptance right away, so new users never see the window.
+- Stored in the existing settings JSON (`User.workspaceEmoji` as `legal: { v, at, via, history }`), no schema change. `TERMS_VERSION` in `src/lib/legal.ts` is `2026-12-06`; bump it when either document changes in a way that matters and everyone is asked again.
+- Links: landing footer and guide pages ("Privacy Policy", "Terms of Service"), login page (small line at the bottom), Settings > Account > "Terms and privacy" (with "You accepted these on ..."), and in settings search.
+
+**Fixed from the WIP:** the sign-up API made `acceptTerms` required, which would have broken sign-up in the iPhone app (`Store.swift` doesn't send it). It's optional now; accounts made without it get the window on the web.
+
+**Notes:** the native iPhone app never shows the window (it doesn't use the web layout). If you want the app to ask too, it needs its own screen calling `POST /api/legal/accept` with `{ version, agree: true }`. Not done (no iOS changes allowed tonight).
+
 ## START HERE (updated Nov 24, 2026)
 **Read this section first. It is current; older sections below are history.**
 
