@@ -122,7 +122,7 @@ export function LandingHeroSection() {
         <PaperPlane aria-hidden className="lp-doodle lp-doodle-plane" />
         <Rise><p className="lp-eyebrow">The free student planner for Canvas</p></Rise>
         <Rise delay={40}><Headline /></Rise>
-        <Rise delay={90}><p className="lp-lede">Assignments, grades and teacher updates from Canvas, sorted into one calm planner. Connect in three clicks.</p></Rise>
+        <Rise delay={90}><p className="lp-lede">Your Canvas assignments, due dates and grades, sorted into one calm planner and homework tracker. Connect in three clicks.</p></Rise>
         <Rise delay={160} className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link href="/signup" data-track="get_docket_clicked" data-track-placement="hero" className="lp-btn lp-btn-blue">Get Docket free <ArrowRight className="size-4" /></Link>
           <button type="button" onClick={openFilm} className="lp-btn lp-btn-ghost"><Play className="size-4" weight="bold" /> Watch the film</button>

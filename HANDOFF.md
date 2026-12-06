@@ -32,6 +32,20 @@
 
 **Decided:** "attached text" means the student's own notes on the assignment. Canvas file attachments (PDFs, docs) aren't read; that would need downloading and parsing files.
 
+### Task 4: SEO (`web/seo`, merged into `test`)
+**Already in place before tonight (checked, kept):** per-page titles, descriptions, canonicals and Open Graph through `pageMeta` (`src/lib/seo.ts`), `sitemap.ts`, `robots.ts`, the generated share image (`opengraph-image.tsx`), FAQ structured data, and `X-Robots-Tag: noindex` on the test site (`src/proxy.ts`), so test.docketplanner.me stays out of Google.
+
+**Done:**
+- Landing title "Docket: free Canvas planner and homework tracker" and a description with "student planner app", "Canvas" and "homework tracker". Its own Open Graph and Twitter tags. Root description and keywords updated.
+- `src/app/twitter-image.tsx`: same card as Open Graph, so X shows the image.
+- Structured data on `/`: Organization (with Chrome Web Store, Instagram, TikTok and Product Hunt as `sameAs`), WebSite, a fuller SoftwareApplication (free offer, feature list, screenshot, student audience) and the existing FAQPage.
+- Sign up page gets its own title and description; Log in, Forgot password and Reset password are `noindex`. `robots.txt` now also blocks `/friends`, `/guide`, `/invite`, `/splash`, `/reset-password`. Sitemap dates for `/`, `/privacy`, `/terms` moved to Dec 6.
+- Faster landing: the hero's first frame was a 340 KB, 2400px JPEG; now a 76 KB, 2000px WebP (`public/landing/docket-film-poster.webp`), preloaded with high priority. Videos were already lazy (`preload="none"`, loaded when in view); other landing images already use `next/image` with lazy loading.
+- Hero line now reads "Your Canvas assignments, due dates and grades, sorted into one calm planner and homework tracker." The eyebrow already says "The free student planner for Canvas".
+- `docs/GROWTH_LISTINGS.md`: tagline, short and long descriptions, keywords, categories and per-site copy for Product Hunt (relaunch only with the native app, per the 6-month rule), AlternativeTo, G2, Capterra, Chrome Web Store (refresh), Common Sense Education, EdSurge, Educational App Store, EdTech Impact and small launch sites, plus the order to submit in. Nothing was submitted.
+
+**Notes:** PR #130 (website refresh) touches `src/app/layout.tsx`; my change there is only the description and keywords, so a conflict should be small. I didn't add review stars to structured data (there are no real ratings to cite).
+
 ## START HERE (updated Nov 24, 2026)
 **Read this section first. It is current; older sections below are history.**
 
