@@ -14,38 +14,34 @@ import {
   CheckCircle2,
   ChevronDown,
   Search,
-  AlertTriangle,
-  CalendarClock,
   Link2,
   MessageSquare,
   HelpCircle,
   ClipboardList,
   Wrench,
-  PartyPopper,
   ScrollText,
   X,
   Pencil,
   UsersRound,
-  Target,
   ChevronRight,
   MoreHorizontal,
   GraduationCap,
-  Clock,
-  ListChecks,
   Plus,
 } from "@/components/icons";
 import { ClassTaskRows, useClassTasks } from "@/components/course/class-tasks";
-import { IconTile } from "@/components/ui/grouped-list";
 import useSWR from "swr";
 import { InboxView } from "@/components/inbox/inbox-view";
 import { AnimatePresence } from "framer-motion";
 import { RowList, Collapse } from "@/components/motion/presence";
 import { AnimatedNumber } from "@/components/motion/animated-number";
-import { CourseCover, courseGlyph } from "@/components/course/course-cover";
+import { courseGlyph } from "@/components/course/course-cover";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { useLinger } from "@/lib/use-linger";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Stat } from "@/components/ui/stat";
+import { DueStyleContext } from "@/components/today/due-style";
+import { friendlyCourseName } from "@/lib/course-name";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { SyllabusView } from "@/components/course/syllabus-view";
@@ -56,7 +52,7 @@ import { CourseGroups, useMyGroups } from "@/components/groups/groups";
 import { ClassTools, useClassTools } from "@/components/course/class-tools";
 import { TakeAlong } from "@/components/course/take-along";
 import { useClassWorkload, WorkloadBars } from "@/components/course/class-workload";
-import { classBrief, groupUpcoming } from "@/lib/class-brief";
+import { groupUpcoming } from "@/lib/class-brief";
 import { formatMinutes } from "@/lib/plan";
 import { openUi } from "@/lib/ui-bus";
 import { fetcher } from "@/lib/types";
@@ -76,7 +72,6 @@ import {
   type CanvasEventDTO,
 } from "@/lib/hooks";
 import { DateTime } from "luxon";
-import { ClassPanel, type NextMeeting } from "@/components/course/class-panel";
 import type { AssignmentDTO, CoursePageDTO, CoursePersonDTO } from "@/lib/types";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -242,6 +237,9 @@ function Section({ title, count, tone, icon, action, children }: { title: string
   );
 }
 
+/** When a class meets next, from the schedule (or "in class now"). */
+type NextMeeting = { start: DateTime; end: DateTime | null; location: string | null; title: string; now: boolean };
+
 /** "today", "tomorrow" or the weekday, in the meeting's own timezone. */
 function meetingDay(start: DateTime) {
   const today = DateTime.now().setZone(start.zone);
@@ -315,7 +313,6 @@ function CourseDetailContent() {
   }, [listAssignments, courseId, now]);
 
   const teachers = people.filter((p) => p.role === "teacher");
-  const latest = feed.slice(0, 2);
   const { events } = useCanvasEvents();
   const { data: me } = useMe();
   // When this class meets next (or "in class now"), from the schedule.
@@ -417,269 +414,183 @@ function CourseDetailContent() {
   };
   const postLabel = (item: (typeof feed)[number]) => (item.kind === "comment" ? `${item.from ?? "Teacher"} commented` : feedKindLabel(item.kind));
   const upcomingGroups = groupUpcoming(upNext, tz);
-  const brief = classBrief({ missing: missing.length, upcoming: upNext.map((a) => ({ id: a.id, title: a.name, dueAt: a.dueAt })), meeting: nextMeeting, zone: tz });
 
   const percentDone = total ? Math.round((done / total) * 100) : 0;
   const dueWeek = upNext.filter((a) => a.dueAt && new Date(a.dueAt).getTime() - now < 7 * 86_400_000).length;
-  type HeroLink = { label: string; icon: typeof BookOpen; onClick?: () => void; href?: string };
-  const actions: HeroLink[] = [];
-  if (course.hasSyllabus) actions.push({ label: "Syllabus", icon: ScrollText, onClick: () => setSyllabusOpen(true) });
-  if (people.length > 0) actions.push({ label: "People", icon: UsersRound, onClick: () => setPeopleOpen(true) });
-  if (canvasHref) actions.push({ label: "Canvas", icon: ExternalLink, href: canvasHref });
   const scrollToMissing = () => {
     setTab("work");
     requestAnimationFrame(() => document.getElementById("class-missing")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
+  // A name a person would say ("Computer Vision"); the full Canvas name,
+  // term and teacher sit under it in one small line.
+  const shortName = friendlyCourseName(null, course.name);
+  const fullName = course.name !== shortName ? course.name : course.courseCode && course.courseCode !== shortName ? course.courseCode : null;
+  const termShown = course.term && !(fullName ?? "").includes(course.term) ? course.term : null;
+  const fullLine = [fullName, termShown, teachers.length ? teachers.map((t) => t.name).join(", ") : null].filter(Boolean).join(" · ");
+  const next = upNext.find((a) => a.dueAt) ?? upNext[0] ?? null;
+  const nextWhen = next?.dueAt
+    ? (() => {
+        const d = DateTime.fromISO(next.dueAt).setZone(tz);
+        const day = d.hasSame(DateTime.now().setZone(tz), "day") ? "today" : d.hasSame(DateTime.now().setZone(tz).plus({ days: 1 }), "day") ? "tomorrow" : d.toFormat("ccc");
+        return d.hour === 23 && d.minute >= 59 ? day : `${day} ${d.toFormat(d.minute === 0 ? "h a" : "h:mm a")}`;
+      })()
+    : null;
+  const meetingLine = nextMeeting
+    ? nextMeeting.now
+      ? `In class until ${nextMeeting.end?.toFormat("h:mm a") ?? "later"}`
+      : ["today", "tomorrow"].includes(meetingDay(nextMeeting.start))
+        ? `Class ${meetingDay(nextMeeting.start)} ${nextMeeting.start.toFormat("h:mm a")}`
+        : null
+    : null;
+  // The newest unread word from the teacher, as one slim row atop Work.
+  const unreadPost = feed.find((i) => i.unread) ?? null;
 
   return (
-    <div className="@container/class mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7" style={{ "--class": course.color } as CSSProperties}>
-      {/* The class at a glance: who teaches it, a plain-words brief of
-          what matters now, and four numbers, all in the class's color. */}
-      <header className="class-hero glass relative shrink-0 overflow-hidden rounded-[var(--radius-xl)]">
-        <div aria-hidden className="class-hero-art pointer-events-none absolute inset-0 -z-[1]">
-          <CourseCover seed={course.id} color={course.color} className="absolute inset-0 size-full" />
-        </div>
-
-        <div className="flex items-start gap-4 px-5 pt-5 sm:gap-5 sm:px-7 sm:pt-7">
-          <button
-            type="button"
-            onClick={() => { setEditedCode(course.badgeLabel ?? course.courseCode ?? ""); setEditCodeOpen(true); }}
-            title="Edit the class badge"
-            aria-label="Edit the class badge"
-            className="class-badge group relative flex size-14 shrink-0 items-center justify-center rounded-[18px] text-[18px] font-semibold tracking-[-0.035em] text-white sm:size-16 sm:rounded-[20px] sm:text-[20px]"
-          >
+    <div className="@container/class mx-auto flex w-full max-w-[760px] flex-col px-4 pb-16 pt-5 md:px-6 md:pt-9" style={{ "--class": course.color } as CSSProperties}>
+      {/* The class at a glance: its name, one quiet line of where things
+          stand, and a thin bar of how much is done. */}
+      <header className="glass relative overflow-hidden rounded-[var(--r-xl)] px-5 pb-5 pt-5 sm:px-7 sm:pb-6 sm:pt-6">
+        <div className="flex items-start gap-3.5">
+          <span aria-hidden className="class-icon mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-[14px] text-[15px] font-semibold tracking-[-0.03em] text-white">
             {courseGlyph(course.badgeLabel ?? course.courseCode, course.name)}
-            <span className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/0 transition-colors group-hover:bg-black/10 group-focus-visible:bg-black/10" />
-            <Pencil className="pointer-events-none absolute bottom-1.5 right-1.5 size-3 opacity-0 transition-opacity group-hover:opacity-90 group-focus-visible:opacity-90" />
-          </button>
-
-          <div className="min-w-0 flex-1 pt-0.5">
-            {((course.courseCode && course.courseCode !== course.name) || course.term) && (
-              <p className="truncate text-[13px] font-semibold text-foreground-muted">
-                {[course.courseCode !== course.name ? course.courseCode : null, course.term].filter(Boolean).join(" · ")}
-              </p>
-            )}
-            <h1 className="mt-0.5 text-balance text-[26px] font-semibold leading-[1.1] tracking-[-0.035em] text-foreground sm:text-[32px]">{course.name}</h1>
-            {/* The roster usually arrives with the page. If not, its line
-                keeps its space and the names fade in. */}
-            <AnimatePresence initial={false}>
-              {(peopleLoading || people.length > 0) && (
-                <Collapse key="roster" className="mt-2">
-                  {peopleLoading ? (
-                    <span aria-hidden className="block h-6" />
-                  ) : (
-                    <button onClick={() => setPeopleOpen(true)} className="fade-in-soft group flex h-6 max-w-full items-center gap-2 text-[14px] text-foreground-muted transition-colors hover:text-foreground">
-                      <span className="flex -space-x-2">
-                        {(teachers.length ? teachers : people).slice(0, 3).map((p) => (
-                          <Avatar key={p.id} person={p} className="size-6 text-[11px] ring-2 ring-[var(--surface)]" />
-                        ))}
-                      </span>
-                      <span className="truncate">
-                        {teachers.length ? teachers.map((t) => t.name).join(", ") : "Class roster"}
-                        <span className="text-foreground-subtle"> · {people.length} people</span>
-                      </span>
-                    </button>
-                  )}
-                </Collapse>
-              )}
-            </AnimatePresence>
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-balance text-[26px] font-semibold leading-[1.15] tracking-[-0.03em] text-foreground [overflow-wrap:anywhere] sm:text-[30px]">{shortName}</h1>
+            {fullLine && <p className="mt-1 truncate text-[13px] text-foreground-muted" title={fullLine}>{fullLine}</p>}
           </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="hidden items-center gap-2 @min-[44rem]/class:flex @min-[64rem]/class:hidden">
-              {actions.map((x) => <HeroAction key={x.label} {...x} />)}
-            </div>
-            <ClassLookMenu color={course.color} onColor={setColor} onLabel={() => { setEditedCode(course.badgeLabel ?? course.courseCode ?? ""); setEditCodeOpen(true); }} />
-          </div>
-        </div>
-
-        {/* The brief: what this class needs from you, in one or two lines. */}
-        <div className="class-brief mx-3 mt-4 flex items-start gap-3 rounded-[18px] px-3.5 py-3 sm:mx-5">
-          <IconTile tile={course.color} className="mt-px">
-            <Target weight="bold" />
-          </IconTile>
-          <p className="min-w-0 flex-1">
-            <span className="block text-[12px] font-semibold text-foreground-muted">Right now</span>
-            <span className="block text-pretty text-[15px] leading-snug text-foreground">{brief}</span>
-          </p>
-        </div>
-
-        <div className="mx-3 mb-3 mt-4 grid grid-cols-2 gap-2 sm:mx-5 sm:mb-5 @min-[40rem]/class:grid-cols-4">
-          <ClassStat
-            i={0}
-            icon={GraduationCap}
-            label={grade ? "Grade" : "Done"}
-            value={grade ?? `${percentDone}%`}
-            detail={grade && course.currentGrade && course.currentScore != null ? `${Math.round(course.currentScore * 10) / 10}%` : grade ? "Current" : `${done} of ${total}`}
-            onClick={() => setTab("grades")}
-            meter={course.currentScore ?? percentDone}
+          <ClassMenu
             color={course.color}
-          />
-          <ClassStat i={1} icon={AlertTriangle} label="Missing" value={String(missing.length)} detail={missing.length ? "Catch up" : "None"} tone={missing.length ? "danger" : undefined} onClick={missing.length ? scrollToMissing : undefined} />
-          <ClassStat i={2} icon={CalendarClock} label="Due this week" value={String(dueWeek)} detail={upNext.length > dueWeek ? `${upNext.length - dueWeek} after that` : dueWeek ? "That's all" : "Nothing yet"} />
-          <ClassStat
-            i={3}
-            icon={Clock}
-            label="Next two weeks"
-            value={work.count ? formatMinutes(work.total) : "Free"}
-            detail={work.count ? `Busiest ${work.busiestName}${work.heavy ? ", heavy" : ""}` : "No planned work"}
-            onClick={() => openUi("planner-workload")}
-            extra={work.count ? <WorkloadBars load={work.load} today={work.today} color={course.color} className="hidden @min-[60rem]/class:flex" /> : undefined}
+            peopleCount={people.length}
+            onPeople={peopleLoading || people.length > 0 ? () => setPeopleOpen(true) : undefined}
+            onSyllabus={course.hasSyllabus ? () => setSyllabusOpen(true) : undefined}
+            canvasHref={canvasHref}
+            onColor={setColor}
+            onLabel={() => { setEditedCode(course.badgeLabel ?? course.courseCode ?? ""); setEditCodeOpen(true); }}
+            onGrades={() => setTab("grades")}
           />
         </div>
 
-        {/* Phones and tablets: when class meets and the quick links, since
-            the side column only shows on wide screens. */}
-        {(nextMeeting || actions.length > 0) && (
-          <div className="flex items-center gap-2 overflow-x-auto border-t border-[var(--hairline)] px-5 py-3 [scrollbar-width:none] sm:px-7 @min-[44rem]/class:hidden">
-            {nextMeeting && (
-              <span className={cn("flex h-9 shrink-0 items-center gap-1.5 pr-2 text-[13px] font-semibold", nextMeeting.now ? "text-success" : "text-foreground-muted")}>
-                <CalendarClock className="size-4" />
-                {nextMeeting.now ? `In class until ${nextMeeting.end?.toFormat("h:mm a") ?? "later"}` : `Class ${meetingDay(nextMeeting.start)}, ${nextMeeting.start.toFormat("h:mm a")}`}
-              </span>
-            )}
-            {actions.map((x) => <HeroAction key={x.label} {...x} />)}
+        <p className="t-num mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] text-foreground-muted">
+          <span className="whitespace-nowrap">{total ? `${done} of ${total} done` : "Nothing assigned yet"}</span>
+          <span aria-hidden className="text-foreground-subtle">·</span>
+          {missing.length > 0 ? (
+            <button type="button" onClick={scrollToMissing} className="-mx-1 whitespace-nowrap rounded-md px-1 font-medium text-danger transition-colors hover:bg-danger/10">{missing.length} missing</button>
+          ) : (
+            <span className="whitespace-nowrap">0 missing</span>
+          )}
+          {next && (
+            <>
+              <span aria-hidden className="text-foreground-subtle">·</span>
+              <span className="min-w-0 max-w-full truncate">Next: {next.name}{nextWhen ? `, ${nextWhen}` : ""}</span>
+            </>
+          )}
+          {meetingLine && (
+            <>
+              <span aria-hidden className="text-foreground-subtle">·</span>
+              <span className={cn("whitespace-nowrap", nextMeeting?.now && "font-medium text-success")}>{meetingLine}</span>
+            </>
+          )}
+        </p>
+        {total > 0 && (
+          <div className="mt-3 h-1 overflow-hidden rounded-full bg-overlay-hover-strong" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentDone} aria-label={`${percentDone}% done`}>
+            <span className="class-meter block h-full rounded-full" style={{ width: `${Math.max(2, percentDone)}%`, background: course.color }} />
           </div>
         )}
       </header>
 
-      {/* Work on the left; "This class" beside it on wide screens. The page
-          scrolls normally; the side column stays in view beside the work,
-          never taller than the window, so its links are always reachable. */}
-      <div className="grid items-start gap-5 @min-[64rem]/class:grid-cols-[minmax(0,1fr)_300px]">
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="min-w-0">
-        {/* Five or six tabs don't fit a phone: the lane scrolls sideways. */}
-        <div className="scroll-fade-x -mx-1 shrink-0 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
-        <TabsList className="w-max min-w-full !bg-[color-mix(in_srgb,var(--lg-base)_84%,transparent)] sm:min-w-0">
-          <TabsTrigger value="work" className="flex-1 sm:flex-none sm:px-5">
-            Work
-          </TabsTrigger>
-          <TabsTrigger value="updates" className="flex-1 sm:flex-none sm:px-5">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mt-6 min-w-0">
+        <TabsList className="max-w-full max-sm:[&_button]:px-2.5">
+          <TabsTrigger value="work">Work</TabsTrigger>
+          <TabsTrigger value="updates">
             Updates
-            {unreadCount > 0 && <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{unreadCount}</span>}
+            {unreadCount > 0 && <span className="t-num ml-1.5 text-[12px] font-semibold text-accent">{unreadCount}</span>}
           </TabsTrigger>
-          {hasMaterials && (
-            <TabsTrigger value="materials" className="flex-1 sm:flex-none sm:px-5">
-              Materials
-            </TabsTrigger>
-          )}
-          <TabsTrigger value="discuss" className="flex-1 sm:flex-none sm:px-5">
-            Discuss
-          </TabsTrigger>
-          {(tab === "groups" || (myGroups.data ?? []).some((g) => String(g.course_id) === course.canvasId)) && (
-            <TabsTrigger value="groups" className="flex-1 sm:flex-none sm:px-5">
-              Groups
-            </TabsTrigger>
-          )}
-          <TabsTrigger value="grades" className="flex-1 sm:flex-none sm:px-5">
-            Grades
-          </TabsTrigger>
+          {hasMaterials && <TabsTrigger value="materials">Materials</TabsTrigger>}
+          <TabsTrigger value="discuss">Discuss</TabsTrigger>
+          {(tab === "groups" || (myGroups.data ?? []).some((g) => String(g.course_id) === course.canvasId)) && <TabsTrigger value="groups">Groups</TabsTrigger>}
+          <TabsTrigger value="grades">Grades</TabsTrigger>
         </TabsList>
-        </div>
 
-        <TabsContent value="work" className="mt-4 flex flex-col gap-4" {...lingerPointer}>
-          {/* The newest teacher post, one tap from here (the side column
-              shows it on wide screens). */}
-          {latest.length > 0 && tab === "work" && (
-            <button
-              onClick={() => openPost(latest[0])}
-              className="glass hover-surface flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3 text-left @min-[64rem]/class:hidden"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center" style={{ color: course.color }}>
-                <MessageSquare className="size-4" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground-subtle">
-                  {postLabel(latest[0])}
-                  {latest[0].unread && <span className="size-1.5 rounded-full bg-accent" />}
+        <TabsContent value="work" className="mt-4">
+          <section className="calm-list glass relative rounded-[var(--r-xl)] p-2 sm:p-3" {...lingerPointer}>
+            {/* The newest unread word from the teacher, one tap from here. */}
+            {unreadPost && (
+              <button type="button" onClick={() => openPost(unreadPost)} className="hover-surface mb-1 flex w-full items-center gap-3 rounded-[var(--r-md)] px-3 py-2.5 text-left">
+                <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent" />
+                <span className="min-w-0 flex-1 truncate text-[14px]">
+                  <span className="text-foreground-muted">{postLabel(unreadPost)}: </span>
+                  <span className="font-medium text-foreground">{unreadPost.title}</span>
                 </span>
-                <span className="block truncate text-[14px] font-semibold text-foreground">{latest[0].title}</span>
-                {latest[0].preview && <span className="block truncate text-[13px] text-foreground-muted">{latest[0].preview}</span>}
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
-            </button>
-          )}
-
-          <AnimatePresence initial={false}>
-            {missing.length > 0 && (
-              <Collapse key="missing" group>
-                <div id="class-missing" className="scroll-mt-4">
-                  <Section title="Missing" count={missing.length} tone="var(--danger)" icon={<IconTile tile="var(--danger)" tone="soft"><AlertTriangle weight="bold" /></IconTile>}>
-                    <RowList className="flex flex-col gap-0.5 p-1 pt-0">{missing.map((a) => row(a, true))}</RowList>
-                  </Section>
-                </div>
-              </Collapse>
+                <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
+              </button>
             )}
-          </AnimatePresence>
 
-          <Section title="Coming up" count={upNext.length} icon={<IconTile tile={course.color} tone="soft"><CalendarClock weight="bold" /></IconTile>}>
-            {upNext.length === 0 ? (
-              <p className="flex items-center gap-2 px-4 pb-4 pt-1 text-[14px] text-foreground-muted">
-                <PartyPopper className="size-4 text-success" /> Nothing coming up in this class right now.
-              </p>
-            ) : (
-              <div className="flex flex-col pb-1">
-                {upcomingGroups.map((g, gi) => (
-                  <div key={g.key} className={cn(gi > 0 && "mt-1 border-t border-[var(--hairline)] pt-1")}>
-                    <p className="flex items-baseline gap-2 px-4 pb-0.5 pt-2 text-[12px] font-semibold text-foreground-subtle">
-                      {g.label}
-                      <span className="tabular-nums font-medium">{g.items.length}</span>
-                    </p>
-                    <RowList className="flex flex-col gap-0.5 px-1">{g.items.map((a) => row(a, true))}</RowList>
+            <AnimatePresence initial={false}>
+              {missing.length > 0 && (
+                <Collapse key="missing" group>
+                  <div id="class-missing" className="scroll-mt-24 pb-2">
+                    <ListHeader title="Missing" count={missing.length} tone="danger" />
+                    <RowList className="flex flex-col">{missing.map((a) => row(a, true))}</RowList>
                   </div>
-                ))}
-              </div>
-            )}
-          </Section>
+                </Collapse>
+              )}
+            </AnimatePresence>
 
-          {/* Your own tasks for this class, kept apart from the teacher's work. */}
-          <AnimatePresence initial={false}>
-            {myTasks.length > 0 && (
-              <Collapse key="my-tasks" group>
-                <Section
-                  title="Your tasks"
-                  count={myTasks.length}
-                  icon={<IconTile tile={course.color} tone="soft"><ListChecks weight="bold" /></IconTile>}
-                  action={
-                    <button
-                      onClick={() => openUi("new-task")}
-                      className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
-                    >
-                      <Plus className="size-3.5" /> Add
-                    </button>
-                  }
-                >
-                  <ClassTaskRows tasks={myTasks} timezone={tz} />
-                </Section>
-              </Collapse>
+            {upNext.length === 0 ? (
+              <p className="px-4 pb-6 pt-6 text-[16px] text-foreground-muted">Nothing coming up in this class right now.</p>
+            ) : (
+              upcomingGroups.map((g) => (
+                <div key={g.key} className="pb-2">
+                  <ListHeader title={g.label} count={g.items.length} tone={g.key === "week" ? "accent" : undefined} />
+                  <DueStyleContext.Provider value="full">
+                    <RowList className="flex flex-col">{g.items.map((a) => row(a, true))}</RowList>
+                  </DueStyleContext.Provider>
+                </div>
+              ))
             )}
-          </AnimatePresence>
 
-          {earlier.length > 0 && (
-            <Section
-              title="Done and past"
-              count={earlier.length}
-              icon={<IconTile tile="var(--success)" tone="soft"><CheckCircle2 weight="bold" /></IconTile>}
-              action={
+            {/* Your own tasks for this class, kept apart from the teacher's work. */}
+            <AnimatePresence initial={false}>
+              {myTasks.length > 0 && (
+                <Collapse key="my-tasks" group>
+                  <div className="pb-2">
+                    <ListHeader
+                      title="Your tasks"
+                      count={myTasks.length}
+                      action={
+                        <button type="button" onClick={() => openUi("new-task")} className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+                          <Plus className="size-3.5" /> Add
+                        </button>
+                      }
+                    />
+                    <ClassTaskRows tasks={myTasks} timezone={tz} />
+                  </div>
+                </Collapse>
+              )}
+            </AnimatePresence>
+
+            {earlier.length > 0 && (
+              <div className="border-t border-[var(--lg-separator)] pt-1">
                 <button
+                  type="button"
                   onClick={() => setShowEarlier((v) => !v)}
                   aria-expanded={showEarlier}
-                  className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                  className="hover-surface flex w-full items-center gap-2 rounded-[var(--r-md)] px-3 py-3 text-left"
                 >
-                  {showEarlier ? "Hide" : "Show"}
-                  <ChevronDown className={cn("size-3.5 transition-transform duration-300", showEarlier && "rotate-180")} />
+                  <span className="text-[16px] font-semibold text-foreground">Done</span>
+                  <span className="t-num text-[14px] text-foreground-subtle">{earlier.length}</span>
+                  <ChevronDown className={cn("ml-auto size-4 text-foreground-subtle transition-transform duration-300", showEarlier && "rotate-180")} />
                 </button>
-              }
-            >
-              <AnimatePresence initial={false}>
-                {showEarlier && (
-                  <Collapse key="earlier">
-                    <RowList className="flex flex-col gap-0.5 p-1 pt-0">{earlier.map((a) => row(a, false))}</RowList>
-                  </Collapse>
-                )}
-              </AnimatePresence>
-            </Section>
-          )}
+                <AnimatePresence initial={false}>
+                  {showEarlier && (
+                    <Collapse key="earlier">
+                      <RowList className="flex flex-col pb-1">{earlier.map((a) => row(a, false))}</RowList>
+                    </Collapse>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
+          </section>
         </TabsContent>
 
         <TabsContent value="updates" className="mt-4">
@@ -695,11 +606,9 @@ function CourseDetailContent() {
             {course.hasSyllabus && !q && (
               <button
                 onClick={() => setSyllabusOpen(true)}
-                className="glass group flex items-center gap-4 rounded-[var(--radius-xl)] p-4 text-left transition-[filter] hover:brightness-[1.03]"
+                className="glass group flex items-center gap-3.5 rounded-[var(--r-xl)] px-5 py-4 text-left transition-[filter] hover:brightness-[1.03]"
               >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-white shadow-md" style={{ background: course.color }}>
-                  <ScrollText className="size-5" />
-                </span>
+                <ScrollText className="size-5 shrink-0" style={{ color: course.color }} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-semibold text-foreground">Syllabus</span>
                   <span className="block truncate text-[13px] text-foreground-muted">
@@ -789,21 +698,25 @@ function CourseDetailContent() {
         </TabsContent>
 
         <TabsContent value="grades" className="mt-4">
-          {tab === "grades" && <CourseGrades course={course} assignments={assignments} />}
+          {tab === "grades" && (
+            <div className="flex flex-col gap-4">
+              {/* Where the class stands: the numbers and the next two weeks of work. */}
+              <section className="glass relative rounded-[var(--r-xl)] px-5 py-4 sm:px-6">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
+                  <Stat value={grade ?? `${percentDone}%`} label={grade ? "Grade" : `Done, ${done} of ${total}`} />
+                  <Stat value={missing.length} label="Missing" tone={missing.length ? "danger" : undefined} />
+                  <Stat value={dueWeek} label={upNext.length > dueWeek ? `Due this week, ${upNext.length - dueWeek} after` : "Due this week"} />
+                  <button type="button" onClick={() => openUi("planner-workload")} className="-m-2 flex min-w-0 flex-col rounded-[var(--r-md)] p-2 text-left transition-colors hover:bg-overlay-hover">
+                    <Stat value={work.count ? formatMinutes(work.total) : "Free"} label={work.count ? `Next two weeks, busiest ${work.busiestName}${work.heavy ? ", heavy" : ""}` : "Next two weeks"} />
+                  </button>
+                </div>
+                {work.count > 0 && <WorkloadBars load={work.load} today={work.today} color={course.color} className="mt-4 h-10 w-full justify-between" />}
+              </section>
+              <CourseGrades course={course} assignments={assignments} />
+            </div>
+          )}
         </TabsContent>
       </Tabs>
-      <ClassPanel
-        className="sticky top-6 hidden max-h-[calc(100dvh-7.25rem)] @min-[64rem]/class:flex"
-        color={course.color}
-        next={nextMeeting}
-        posts={latest.map((item) => ({ id: item.id, title: item.title, label: postLabel(item), preview: item.preview ?? null, unread: !!item.unread, onOpen: () => openPost(item) }))}
-        onAllUpdates={() => setTab("updates")}
-        onSyllabus={course.hasSyllabus ? () => setSyllabusOpen(true) : undefined}
-        onPeople={peopleLoading || people.length > 0 ? () => setPeopleOpen(true) : undefined}
-        peopleCount={people.length}
-        canvasHref={canvasHref}
-      />
-      </div>
 
       <PageDetailDialog courseId={courseId} page={openPage} onOpenChange={(v) => !v && setOpenPage(null)} />
       <PeopleDialog open={peopleOpen} onOpenChange={setPeopleOpen} people={people} />
@@ -839,104 +752,102 @@ function CourseDetailContent() {
   );
 }
 
-/** A quick link in the class header (Syllabus, People, Canvas). */
-function HeroAction({ label, icon: Icon, onClick, href }: { label: string; icon: typeof BookOpen; onClick?: () => void; href?: string }) {
-  const cls = "glass-control flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground";
-  const inner = (
-    <>
-      <Icon className="size-4" style={{ color: "var(--class)" }} />
-      {label}
-    </>
-  );
-  return href ? (
-    <a href={href} target="_blank" rel="noreferrer" className={cls}>{inner}</a>
-  ) : (
-    <button type="button" onClick={onClick} className={cls}>{inner}</button>
-  );
-}
-
-/** One number in the class header. Tappable ones go where the number leads. */
-function ClassStat({
-  i,
-  icon: Glyph,
-  label,
-  value,
-  detail,
-  tone,
-  meter,
-  color,
-  extra,
-  onClick,
-}: {
-  i: number;
-  icon: typeof BookOpen;
-  label: string;
-  value: string;
-  detail?: string;
-  tone?: "danger";
-  meter?: number | null;
-  color?: string;
-  extra?: ReactNode;
-  onClick?: () => void;
-}) {
-  const body = (
-    <>
-      <span className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-foreground-muted">
-          <Glyph className={cn("size-3.5 shrink-0", tone === "danger" ? "text-danger" : "")} weight="bold" style={tone === "danger" ? undefined : { color: "var(--class)" }} />
-          <span className="truncate">{label}</span>
-        </span>
-        {onClick && <ChevronRight className="size-3.5 shrink-0 text-foreground-subtle opacity-0 transition-opacity group-hover:opacity-100" />}
-      </span>
-      <span className="mt-1 flex items-end justify-between gap-2">
-        <span className={cn("t-num whitespace-nowrap text-[24px] font-semibold leading-none tracking-[-0.03em]", tone === "danger" ? "text-danger" : "text-foreground")}>{value}</span>
-        {extra}
-      </span>
-      {meter != null && (
-        <span className="mt-2 block h-1 overflow-hidden rounded-full bg-overlay-hover-strong">
-          <span className="class-meter block h-full rounded-full" style={{ width: `${Math.max(3, Math.min(100, meter))}%`, background: color }} />
-        </span>
-      )}
-      {detail && <span className={cn("block truncate text-[12px] text-foreground-subtle", meter != null ? "mt-1.5" : "mt-2")}>{detail}</span>}
-    </>
-  );
-  const cls = "class-stat glass-control group flex min-w-0 flex-col rounded-[18px] px-3.5 py-3 text-left";
-  const style = { animationDelay: `${60 + i * 45}ms` };
-  return onClick ? (
-    <button type="button" onClick={onClick} className={cls} style={style}>{body}</button>
-  ) : (
-    <div className={cls} style={style}>{body}</div>
-  );
-}
-
-/** The class's color and badge, tucked behind one button. */
-function ClassLookMenu({ color, onColor, onLabel }: { color: string; onColor: (c: string) => void; onLabel: () => void }) {
+/** A section heading in the Work list, in the same voice as Today's days. */
+function ListHeader({ title, count, tone, action }: { title: string; count: number; tone?: "danger" | "accent"; action?: ReactNode }) {
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button type="button" aria-label="Class color and badge" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground">
-          <MoreHorizontal className="size-4" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[244px]" align="end">
-        <p className="mb-2.5 text-[12px] font-semibold text-foreground-muted">Class color</p>
-        <div className="grid grid-cols-5 gap-2">
-          {SWATCHES.map((c) => (
-            <button
-              key={c}
-              onClick={() => onColor(c)}
-              aria-label={`Use ${c}`}
-              aria-pressed={color === c}
-              className="size-8 rounded-full transition-transform duration-200 hover:scale-110 active:scale-95"
-              style={{ background: c, outline: color === c ? "2px solid var(--foreground)" : "none", outlineOffset: 2 }}
-            />
-          ))}
-        </div>
-        <button type="button" onClick={onLabel} className="hover-surface mt-3 flex h-9 w-full items-center gap-2 rounded-[10px] px-2 text-[13px] font-semibold text-foreground">
-          <Pencil className="size-4 text-foreground-subtle" /> Edit badge letters
-        </button>
-      </PopoverContent>
-    </Popover>
+    <div className="flex items-center gap-2 px-3 pb-1.5 pt-4">
+      <h3 className={cn("text-[20px] font-semibold leading-tight tracking-[-0.02em]", tone === "danger" ? "text-danger" : tone === "accent" ? "text-accent" : "text-foreground")}>{title}</h3>
+      <span className="t-num text-[14px] font-medium text-foreground-subtle">
+        <AnimatedNumber value={count} />
+      </span>
+      <span className="flex-1" />
+      {action}
+    </div>
+  );
+}
+
+/** Everything about the class that isn't the work: people, the syllabus,
+ * Canvas, the grade, and its color and badge, behind one "•••". */
+function ClassMenu({
+  color,
+  peopleCount,
+  onPeople,
+  onSyllabus,
+  canvasHref,
+  onColor,
+  onLabel,
+  onGrades,
+}: {
+  color: string;
+  peopleCount: number;
+  onPeople?: () => void;
+  onSyllabus?: () => void;
+  canvasHref: string | null;
+  onColor: (c: string) => void;
+  onLabel: () => void;
+  onGrades: () => void;
+}) {
+  const [colorOpen, setColorOpen] = useState(false);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label="More for this class" className="lg-hit -mr-2 -mt-0.5 grid size-9 shrink-0 place-items-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+            <MoreHorizontal className="size-[18px]" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          {onPeople && (
+            <DropdownMenuItem onClick={onPeople}>
+              <UsersRound className="size-3.5" /> People
+              {peopleCount > 0 && <span className="t-num ml-auto pl-3 text-[12px] text-foreground-subtle">{peopleCount}</span>}
+            </DropdownMenuItem>
+          )}
+          {onSyllabus && (
+            <DropdownMenuItem onClick={onSyllabus}>
+              <ScrollText className="size-3.5" /> Syllabus
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onClick={onGrades}>
+            <GraduationCap className="size-3.5" /> Grades and workload
+          </DropdownMenuItem>
+          {canvasHref && (
+            <DropdownMenuItem asChild>
+              <a href={canvasHref} target="_blank" rel="noreferrer">
+                <ExternalLink className="size-3.5" /> Open in Canvas
+              </a>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => setColorOpen(true)}>
+            <span aria-hidden className="size-3.5 rounded-full" style={{ background: color }} /> Class color
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onLabel}>
+            <Pencil className="size-3.5" /> Edit badge letters
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={colorOpen} onOpenChange={setColorOpen}>
+        <DialogContent className="max-w-[320px]">
+          <DialogHeader>
+            <DialogTitle>Class color</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-5 gap-2.5">
+            {SWATCHES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => onColor(c)}
+                aria-label={`Use ${c}`}
+                aria-pressed={color === c}
+                className="mx-auto size-9 rounded-full transition-transform duration-200 hover:scale-110 active:scale-95"
+                style={{ background: c, outline: color === c ? "2px solid var(--foreground)" : "none", outlineOffset: 2 }}
+              />
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -957,15 +868,13 @@ function MaterialRow({
 }) {
   const inner = (
     <>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px]" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}>
-        <Icon className="size-4" />
-      </span>
+      <Icon className="size-[18px] shrink-0" style={{ color }} />
       <span className="min-w-0 flex-1 truncate text-[14px] text-foreground">{title}</span>
       {meta && <span className="shrink-0 text-[12px] text-foreground-subtle">{meta}</span>}
       {href && <ExternalLink className="size-3.5 shrink-0 text-foreground-subtle opacity-0 transition-opacity group-hover:opacity-100" />}
     </>
   );
-  const cls = "group flex w-full items-center gap-3 rounded-[var(--radius-md)] px-2 py-2 text-left transition-colors hover:bg-overlay-hover";
+  const cls = "group flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-left transition-colors hover:bg-overlay-hover";
   if (onClick) {
     return (
       <button type="button" onClick={onClick} className={cls}>
