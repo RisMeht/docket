@@ -24,7 +24,7 @@ const inter = Inter({
 
 const SITE_URL = "https://docketplanner.me";
 const DESCRIPTION =
-  "Docket is a free planner for Canvas. It pulls in your assignments, due dates and grades, so you can see what's due and what's missing in one place.";
+  "Docket is a free student planner for Canvas. It pulls in your assignments, due dates and grades, so you can see what's due and what's missing in one place.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -36,6 +36,9 @@ export const metadata: Metadata = {
   applicationName: "Docket",
   keywords: [
     "Canvas planner",
+    "Canvas planner app",
+    "student planner app",
+    "homework tracker",
     "Canvas LMS planner",
     "Canvas assignment tracker",
     "Canvas to-do list",
