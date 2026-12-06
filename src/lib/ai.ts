@@ -194,14 +194,14 @@ export async function suggestTaskSteps(input: { title: string; notes?: string | 
 }
 
 /** Flashcards from a student's notes or a class page: "front | back" lines. */
-export async function makeFlashcards(text: string, title: string): Promise<{ front: string; back: string }[]> {
+export async function makeFlashcards(text: string, title: string, maxChars = 7000): Promise<{ front: string; back: string }[]> {
   const system = [
     "You turn a student's study material into flashcards.",
     "Reply with 8 to 25 lines, one card per line, formatted exactly: <front> | <back>",
     "Front: a term or a short question. Back: the answer in under 25 words. Use only facts in the material; never invent.",
     "No numbering, no bullets, no intro or outro, no markdown.",
   ].join("\n");
-  const raw = await chat(system, `Topic: ${title}\n\nMaterial:\n${text.slice(0, 7000)}`, 1200);
+  const raw = await chat(system, `Topic: ${title}\n\nMaterial:\n${text.slice(0, maxChars)}`, 1200);
   return raw
     .split("\n")
     .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())

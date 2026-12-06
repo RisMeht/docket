@@ -4,7 +4,8 @@ import { afterDialogExitMs, CALM_EASE, MOTION } from "@/lib/motion";
 import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
 import { mutate as globalMutate } from "swr";
-import { X, ExternalLink, Eye, EyeOff, Star, CloudCheck, Flag, NotebookPen, Clock, CalendarClock, AlignLeft } from "@/components/icons";
+import { X, ExternalLink, Eye, EyeOff, Star, CloudCheck, Flag, NotebookPen, Clock, CalendarClock, AlignLeft, Layers } from "@/components/icons";
+import { useRouter } from "next/navigation";
 import { AskMark } from "@/components/ui/ask-mark";
 import { CompleteButton, DialogClose, IconButton, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { AnimatePresence, motion } from "framer-motion";
@@ -67,6 +68,8 @@ export function AssignmentDetail({
   const [pane, setPane] = useState<"instructions" | "notes" | "activity">("instructions");
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [summarizing, setSummarizing] = useState(false);
+  const [makingCards, setMakingCards] = useState(false);
+  const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [completing, setCompleting] = useState(false);
   const completeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -221,6 +224,30 @@ export function AssignmentDetail({
       toast.error(err instanceof Error ? err.message : "Couldn't summarize this");
     } finally {
       setSummarizing(false);
+    }
+  }
+
+  /** One tap: AI writes notecards from the instructions and notes, saves
+   * them as a Flashcards deck, and opens it. A second tap opens the same deck. */
+  async function makeNotecards() {
+    if (makingCards) return;
+    setMakingCards(true);
+    try {
+      const res = await fetch("/api/flashcards/from-assignment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assignmentId: assignment.id, description: description ?? undefined, notes: notes || undefined }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; deckId?: string; cards?: number; existing?: boolean; trimmed?: boolean };
+      if (!res.ok || !data.deckId) throw new Error(data.error ?? "Couldn't make notecards. Try again in a moment.");
+      await globalMutate("/api/flashcards");
+      if (!data.existing) toast.success(`${data.cards} notecards ready${data.trimmed ? ", from the first part of a long assignment" : ""}`);
+      onOpenChange(false);
+      router.push(`/flashcards?deck=${encodeURIComponent(data.deckId)}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't make notecards. Try again in a moment.");
+    } finally {
+      setMakingCards(false);
     }
   }
 
@@ -395,8 +422,9 @@ export function AssignmentDetail({
                   Instructions
                   {description && <span className="ml-2 font-normal normal-case tracking-normal text-foreground-subtle">· {readMins} min read</span>}
                 </SectionLabel>
-                {description && (
-                  <div className="flex items-center gap-1">
+                {(description || notes.trim()) && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {description && <>
                     {/* One tap cycles the reading size: regular → large → larger. */}
                     <button
                       type="button"
@@ -416,6 +444,17 @@ export function AssignmentDetail({
                     >
                       <AlignLeft className="size-3.5" />
                       {aiSummary ? "Summarize again" : "Summarize"}
+                    </button>
+                    </>}
+                    <button
+                      type="button"
+                      onClick={makeNotecards}
+                      disabled={makingCards}
+                      aria-busy={makingCards}
+                      className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
+                    >
+                      <Layers className={cn("size-3.5", makingCards && "animate-pulse")} />
+                      {makingCards ? "Making cards…" : "Make notecards"}
                     </button>
                   </div>
                 )}
