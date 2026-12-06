@@ -1,5 +1,7 @@
 # Docket cleanup plan (read-only audit, 2026-12-06)
 
+> **Done 2026-12-06.** This is a snapshot from before the cleanup, so its folder and branch names are as they were then. Since then `docket-usability` has been removed and `redesign` renamed to `test`. The current setup is under "Repo layout" in HANDOFF.md.
+
 Nothing was deleted, moved, pushed or merged to produce this. Every command in section 5 is a proposal only.
 
 Remote: `origin = https://github.com/RisMeht/docket.git`. Default branch: `main`. Staging line: `redesign`.

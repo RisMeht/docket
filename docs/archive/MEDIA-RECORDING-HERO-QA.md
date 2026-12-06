@@ -1,6 +1,6 @@
 # Native recording submissions and hero scroll
 
-October 27, 2026 · v1.20.0 · redesign/test only
+October 27, 2026 · v1.20.0 · test only
 
 The reported media-recording Canvas exit now has a native Record panel. Audio is the default; camera is optional. Nothing requests device access on mount. A student explicitly records or chooses a file, reviews it, and separately turns it in. The browser captures up to 20 minutes; saved files can be up to 500 MB. Recordings are stored in the existing local IndexedDB draft store. This is device-local recovery, subject to browser storage availability, not cloud backup. Save a copy is available.
 

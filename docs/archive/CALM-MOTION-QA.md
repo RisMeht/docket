@@ -57,4 +57,4 @@ Local isolated SQLite QA account, mocked Canvas submit/upload responses. No real
 
 Scratch evidence is ignored under `.taste-skill/slow-motion`, `.taste-skill/submission-motion` and the `slow-*.log` files. The recorded submission preview is approximately 3.35 seconds. These are Chrome browser checks, not a physical iPhone/Safari performance certification.
 
-Deployment goes to the `redesign` test branch only. Production promotion still requires the user's explicit instruction.
+Deployment goes to the `test` branch only. Production promotion still requires the user's explicit instruction.

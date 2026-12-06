@@ -4,7 +4,7 @@ December 1-30, 2026. Goal: more students who **connect Canvas and come back**, n
 
 ## Week 0 (now): turn on measurement
 
-- [ ] Review and merge this PR into `redesign`, check the test site, then ship to production when ready.
+- [ ] Review and merge this PR into `test`, check the test site, then ship to production when ready.
 - [ ] Enable Vercel Web Analytics and set `NEXT_PUBLIC_MARKETING_ANALYTICS=vercel` (see `analytics-measurement-plan.md`).
 - [ ] Resubmit the sitemap in Google Search Console.
 - [ ] Write down today's baseline from the admin dashboard: total accounts, connected accounts, weekly active, referrals claimed. Without a baseline nothing later can be judged.

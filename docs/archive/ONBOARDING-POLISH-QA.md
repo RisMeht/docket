@@ -27,7 +27,7 @@ Existing Docket glass, typography, scenes and page layouts were kept. This was a
 
 Real Canvas approval and real token renewal require the school's administrator-issued developer key. No school credentials have been provisioned and no administrator message was sent. Phone-sized desktop Chrome checks do not replace a physical iPhone/Safari check, particularly for standalone app safe areas, keyboard behavior and native fullscreen video.
 
-The preview belongs on the existing `redesign` test branch. Production and database schema changes are outside this batch.
+The preview belongs on the existing `test` branch. Production and database schema changes are outside this batch.
 
 
 ## Focused setup follow-up, v1.10.1

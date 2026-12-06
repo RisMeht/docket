@@ -5,13 +5,13 @@ Updated Dec 5 2026. Only verified facts go here. Update it when something meanin
 ## Branches and releases
 
 - `main` is production (docketplanner.me). Head `cfc803b` "Production: Google sign-in for the Docket phone app".
-- `redesign` is the test site (test.docketplanner.me) and shares the production database. Head `8f5df98`.
+- `test` is the test site (test.docketplanner.me) and shares the production database. Head `8f5df98`.
 - Test only, not in production: invite-classmates card (What's New 3.6.5) and phone app v1 in `mobile/`.
 - PRs #118 to #127 are merged. Nothing ships to `main` without Rishaan's go-ahead.
 
 ## 1. Native app (iOS first, Android too)
 
-Expo SDK 58 app in `mobile/`. Branch `claude/project-thread-in6dgu` builds on PR #128 (kept as the base by Rishaan's choice) plus the extras from the Mac redesign. Its PR into `redesign` replaces #128. Not merged, not in production.
+Expo SDK 58 app in `mobile/`. Branch `claude/project-thread-in6dgu` builds on PR #128 (kept as the base by Rishaan's choice) plus the extras from the Mac redesign. Its PR into `test` replaces #128. Not merged, not in production.
 
 Done and checked (simulator against a local copy of the backend, Dec 5):
 - Design foundation: semantic light and dark colour tokens (`lib/theme.ts`) with the account's theme accent, nudged for contrast. Real Liquid Glass (`expo-glass-effect`) on iOS 26+ for cards, bars, buttons and sheets, a system blur on older iOS and a tonal surface on Android (`components/ui.tsx`). Native date pickers from Expo UI (SwiftUI on iOS, Compose on Android).
@@ -45,7 +45,7 @@ Outstanding:
 
 - Terms and Privacy acceptance: work in progress on `claude/project-thread-a434qq`, untested, no PR. Still needs the full text, page styling, What's New and tests. Recommend a lawyer review before production.
 - QA still needed on the test site: invite classmates, phone app v1.
-- Visual refresh (`src/styles/refresh.css`: rounder glass, bigger page headings with an accent eyebrow, class-colour glow on What's Next, press feedback, 44px touch targets) on `claude/project-thread-in6dgu-web`, its own PR into `redesign`. Checked locally at 1440 and 390.
+- Visual refresh (`src/styles/refresh.css`: rounder glass, bigger page headings with an accent eyebrow, class-colour glow on What's Next, press feedback, 44px touch targets) on `claude/project-thread-in6dgu-web`, its own PR into `test`. Checked locally at 1440 and 390.
 
 ## 4. Product Hunt and social
 

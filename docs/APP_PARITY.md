@@ -1,6 +1,6 @@
 # Phone app vs website parity checklist
 
-Spec: the website at phone width (`redesign`). App: `mobile/` (Expo). Status per item:
+Spec: the website at phone width (`test`). App: `mobile/` (Expo). Status per item:
 WORKING (native, real API), PARTIAL (differs), MISSING. Updated as items are fixed; "FIXED" marks
 items done in this pass and checked on the simulator.
 

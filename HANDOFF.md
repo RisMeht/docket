@@ -1,3 +1,20 @@
+# Repo layout (updated 2026-12-06), read this first
+
+- One folder: `~/Developer/docket`. The old `docket-usability` worktree was removed on 2026-12-06.
+- `main` = production (docketplanner.me). Only when you say "ship".
+- `test` = test site (test.docketplanner.me) and where everything comes together. Renamed from `redesign` on 2026-12-06.
+- `ios-native` = iPhone app (`ios/Docket Native/Docket Native.xcodeproj`, plus `native/`) until it merges into `test`.
+- Every task: commit first, check out the right base (`test` for web, `ios-native` for iPhone), create a short branch `web/<task>` or `ios/<task>`, merge it into the base when done, then delete it.
+- Push to `test` after web work. Ship to `main` only when you say "ship".
+- One chat at a time. Never create `claude/project-thread-*` branches for real work.
+- Open PRs, all into `test`: #128 phone app (Expo, `mobile/`), #129 native app, #130 website refresh.
+- `~/Developer/docket-git-backup`: old copy of `.git`. Don't use. Delete once everything is confirmed safe.
+- Unfinished: `claude/project-thread-a434qq` (Terms/Privacy WIP) and local `app-build`. Don't delete.
+- Archived: old QA notes in `docs/archive/`. Deleted remote branches with tip SHAs are in `docs/archive/deleted-branches.txt` (restore with `git push origin <sha>:refs/heads/<branch>`).
+- Skills live in `~/.claude/skills`. Project `.claude/skills` keeps only the Docket-specific and untracked installs.
+
+---
+
 # Overnight run summary (2026-12-06), read this first
 
 Everything is in local commits on `ios-native`. Nothing was pushed, merged, deployed or sent, and nothing wrote to your real account (all testing used `-demo` in the simulator).
@@ -71,17 +88,6 @@ Debug launch args: `-demo`, `-tab today|calendar|classes|more`, `-open assignmen
 **Test on a phone:** open a few assignments from Today and Calendar; check-off, star, priority, reminder and notes (reload on the web to see they saved); a task's due date sheet; links in instructions; Calendar swipes in Week and Month, tap a block, the time line position.
 
 ---
-
-# Repo layout (2026-12-06)
-
-- `~/Developer/docket-usability`: the folder to work in (git worktree on `ios-native`: native SwiftUI app in `ios/` and `native/`, plus the website).
-- `~/Developer/docket`: the main checkout that holds the shared `.git`, on `redesign`. Don't develop here.
-- `~/Developer/docket-git-backup`: old copy of `.git`. Don't use. Delete once everything is confirmed safe.
-- `main` = production, `redesign` = test/staging, `ios-native` = native app work. Open PRs: #128 phone app (Expo, `mobile/`), #129 native app, #130 website refresh.
-- New branches: `feat/<name>`, `fix/<name>`, `ios/<name>`. One branch per PR.
-- Unfinished: `claude/project-thread-a434qq` (Terms/Privacy WIP) and local `app-build`. Don't delete.
-- Archived: old QA notes in `docs/archive/`. Deleted remote branches with tip SHAs are in `docs/archive/deleted-branches.txt` (restore with `git push origin <sha>:refs/heads/<branch>`).
-- Skills live in `~/.claude/skills`. Project `.claude/skills` keeps only the Docket-specific and untracked installs.
 
 # Overnight log (2026-12-05/06)
 

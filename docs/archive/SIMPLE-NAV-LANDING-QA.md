@@ -1,6 +1,6 @@
 # Navigation, unified Rewards and landing motion QA
 
-Date: October 26, 2026. Release: 1.14.0. Target: `redesign` / `test.docketplanner.me`.
+Date: October 26, 2026. Release: 1.14.0. Target: `test` / `test.docketplanner.me`.
 
 ## User corrections implemented
 

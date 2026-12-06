@@ -1,6 +1,6 @@
 # Docket marketing website audit
 
-December 1, 2026. Covers the `redesign` branch, which carries the same landing page as production (`src/app/page.tsx`, `src/components/landing/`). Checked in a browser at 1440×900 and 390×844 (phone).
+December 1, 2026. Covers the `test` branch, which carries the same landing page as production (`src/app/page.tsx`, `src/components/landing/`). Checked in a browser at 1440×900 and 390×844 (phone).
 
 ## The five-second test
 

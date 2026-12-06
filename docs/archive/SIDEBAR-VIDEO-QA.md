@@ -1,6 +1,6 @@
 # Sidebar customization and landing video
 
-October 26, 2026, v1.17.0. Test branch: redesign.
+October 26, 2026, v1.17.0. Test branch: test.
 
 - Editor: pencil beside Docket or More → Customize sidebar. Search/add/remove page shortcuts; drag handles or arrow buttons reorder pages and classes. Classes can sit above shortcuts. Width 236–340px, reset to defaults. Today always available; More/Settings remain fixed below. Full class list stays intact.
 - Preferences: browser-local, cross-tab storage synchronization, defensive known-route allowlist, width clamp and before-paint width restoration. New classes appended in original order, stale class IDs ignored. No new server polling, database writes or dependency.

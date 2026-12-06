@@ -1,6 +1,6 @@
 # Glass, Rewards discovery and search QA
 
-October 26, 2026. Release 1.15.0. Target: redesign / test.docketplanner.me.
+October 26, 2026. Release 1.15.0. Target: test / test.docketplanner.me.
 
 ## Changes
 

@@ -1,6 +1,6 @@
 # Docket SEO audit
 
-December 1, 2026. Repository: `redesign` branch. No search volume or ranking data was available (no Search Console access in this session), so priorities are by search intent and fit, not by invented numbers.
+December 1, 2026. Repository: `test` branch. No search volume or ranking data was available (no Search Console access in this session), so priorities are by search intent and fit, not by invented numbers.
 
 ## Technical audit
 

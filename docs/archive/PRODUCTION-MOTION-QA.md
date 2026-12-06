@@ -32,4 +32,4 @@ The previous structural improvements remain: retargetable window/menu transition
 - Optimized production build passes; local SQLite Prisma client restored afterwards.
 - The extensive v1.11.2 reversal, submission and responsive checks remain documented separately. They were not all rerun for this timing-only adjustment; no network/data/submission logic changed.
 
-This release is published to `redesign` / `test.docketplanner.me` only. Production remains the user's comparison reference and is not promoted without an explicit instruction.
+This release is published to `test` / `test.docketplanner.me` only. Production remains the user's comparison reference and is not promoted without an explicit instruction.

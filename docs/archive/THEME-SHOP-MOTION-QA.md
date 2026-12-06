@@ -51,4 +51,4 @@ Reduced motion removes receipt travel/sparks, uses a static check and shorter ho
 
 ## Limits and next review
 
-The production build passed. Publish only to `redesign` / `test.docketplanner.me`; production needs a fresh explicit instruction. Existing Canvas readiness limits still apply (`CANVAS-READINESS.md`), including school OAuth activation. This work does not certify million-user capacity or complete Canvas parity. School-device and real touch-hardware review remain useful; headless Chrome does not establish an actual device frame rate.
+The production build passed. Publish only to `test` / `test.docketplanner.me`; production needs a fresh explicit instruction. Existing Canvas readiness limits still apply (`CANVAS-READINESS.md`), including school OAuth activation. This work does not certify million-user capacity or complete Canvas parity. School-device and real touch-hardware review remain useful; headless Chrome does not establish an actual device frame rate.

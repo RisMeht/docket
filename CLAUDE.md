@@ -1,3 +1,13 @@
+## Repo rules
+
+- One folder: `~/Developer/docket`. No extra worktrees or copies.
+- `main` = production (docketplanner.me). Changes only when I say "ship".
+- `test` = test site (test.docketplanner.me) and where everything comes together.
+- `ios-native` = iPhone app until it merges into `test`.
+- Every task: commit first, check out the right base (`test` for web, `ios-native` for iPhone), create a short branch `web/<task>` or `ios/<task>`, merge it into the base when done, then delete it.
+- Push to `test` after web work. Ship to `main` only when I say "ship".
+- One chat at a time. Never create `claude/project-thread-*` branches for real work.
+
 @AGENTS.md
 
 ## Working rules
