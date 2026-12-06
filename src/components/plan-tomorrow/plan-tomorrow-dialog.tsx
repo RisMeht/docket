@@ -24,8 +24,10 @@ type Step = (typeof STEPS)[number]["key"] | "done";
 const EASE = CALM_EASE;
 
 /** "Plan tonight" until 9 PM, then "Plan tomorrow". The window switches
- * between the two either way. */
-export function PlanTomorrowTrigger() {
+ * between the two either way, and also opens through the UI bus
+ * ("plan-tonight", "plan-tomorrow"). `headless` mounts only the window, for
+ * pages that open it from a menu instead of this button. */
+export function PlanTomorrowTrigger({ headless = false }: { headless?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState<{ mode: Mode; key: number } | null>(null);
   function show(mode: Mode) {
@@ -38,12 +40,12 @@ export function PlanTomorrowTrigger() {
   const mode: Mode = late ? "tomorrow" : "tonight";
   return (
     <>
-      <button
+      {!headless && <button
         onClick={() => show(mode)}
         className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-foreground transition-colors hover:text-accent"
       >
         {mode === "tonight" ? <Clock className="size-3.5" /> : <Moon className="size-3.5" />} {mode === "tonight" ? "Plan tonight" : "Plan tomorrow"}
-      </button>
+      </button>}
       {session && <PlanTomorrowDialog key={session.key} initialMode={session.mode} open={open} onOpenChange={setOpen} />}
     </>
   );
