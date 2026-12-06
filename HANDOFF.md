@@ -2,6 +2,23 @@
 
 ## Overnight log (website, 2026-12-06)
 
+**Summary:** all four tasks are done, merged into `test` and pushed (Vercel deploys test.docketplanner.me from `test`). Nothing touched `main`, `ios/`, `ios-native` or PR #130. No schema changes, no emails or messages sent, nothing submitted to any directory.
+- Done: 1) Terms and Privacy accept flow, 2) daily XP cap line in Rewards, 3) "Make notecards" on assignments, 4) SEO and `docs/GROWTH_LISTINGS.md`.
+- Skipped: nothing. Not done inside the tasks: reading Canvas file attachments for notecards, and an accept screen in the iPhone app (both explained below).
+- Setup note: the tree had only untracked files (skills, `.codex`, `.github/*`, `ios/`), which I left alone. Locally I had to run `npm install`, `npx prisma generate` and `npx next typegen` before `tsc` passed; those were stale local installs, not code problems.
+- Checks before every push: `tsc` clean, eslint clean on changed files, vitest 711 passing (14 new tests). A production build also passed before the SEO push.
+
+### Check on test.docketplanner.me
+- [ ] **Read `/terms` and `/privacy` properly. They're drafts for review**, not legal advice (see Task 1 for the choices to check).
+- [ ] Open the planner with your account: the "Docket's terms got an update" window shows once. Try Agree without ticking (the box nudges), then tick and agree. Reload: it shouldn't come back.
+- [ ] Settings > Account > Terms and privacy: both links work and it says "You accepted these on ...".
+- [ ] Sign up page: the agreement box, and Create account doesn't go through until it's ticked. (Use a throwaway email; the test site shares the production database.)
+- [ ] Login page and landing footer: Terms of Service and Privacy Policy links.
+- [ ] Rewards > Progress: "Today +N XP · Tasks N of 30 XP" under the level bar. Check off tasks to see the note at 30 XP (tasks must be 15+ minutes old to count).
+- [ ] Open an assignment with real instructions > Make notecards: cards appear and the deck opens to study. Tap again from the same assignment: it opens the same deck. Try one with an empty description.
+- [ ] Share `https://test.docketplanner.me` in iMessage or Slack to see the card (the real check is after "ship", on docketplanner.me). Paste the landing URL into Google's Rich Results Test after shipping.
+- [ ] Landing page loads fast and the hero image looks sharp.
+
 ### Task 1: Terms and Privacy accept flow (`web/terms-accept`, merged into `test`)
 **Done:** brought in `claude/project-thread-a434qq` (d7b25a8) on top of current `test`, reviewed and finished it.
 - New Terms of Service (`/terms`) and Privacy Policy (`/privacy`), rewritten for a student planner: Canvas data and actions, Google sign-in and Calendar (with the Google API Limited Use statement), AI features (Gemini, OpenRouter fallback off), email, under 18 needs a parent or guardian, under 13 not allowed, no ads or selling, deletion and data requests. Each starts with a short plain summary.
