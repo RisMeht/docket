@@ -1,3 +1,13 @@
+# Overnight log (2026-12-05/06)
+
+**Phase 1 done** (local commit, not pushed): the top bar and search bar are translucent glass again on every tab. They use `.scrollEdgeEffectStyle(.soft, for: .top)`, the system's short progressive fade, with no custom blur and nothing added to Up next. Checked in a Release build on SE with the list scrolled under the bar.
+
+**Not started (usage limit reached):** Phase 2 (feature list in docs/WEB_PORT.md, assignment detail page, Calendar Week/Month), Phase 3 (Classes, class page, Grades with what-if), the perf pass and the SE sweep. The web screenshots you attached are the reference for those phases.
+
+**Test on a phone:** scroll Today, Calendar and Inbox. Check that rows blur softly under the bar, the fade is short, and nothing lags.
+
+---
+
 # Handoff: no scroll blur, native segmented filter, native-style dock, New task Return (2026-12-05)
 
 **Branch:** `ios-native`, pushed to origin `ios-native` (no PR). Only `ios/` and this file changed. The screenshots were sent in chat and aren't in the repo.

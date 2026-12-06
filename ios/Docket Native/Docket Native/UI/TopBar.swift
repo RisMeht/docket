@@ -24,9 +24,9 @@ private struct TopBar: ViewModifier {
             .onSubmit(of: .search) { submits += 1 }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            // A plain, even material behind the bar, ending at its bottom edge,
-            // instead of the tall progressive blur that reaches into the page.
-            .scrollEdgeEffectStyle(.hard, for: .top)
+            // Translucent glass bar: content scrolls up underneath and blurs
+            // progressively toward the top edge (the system's short soft fade).
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { DocketLogo(size: 28) }
                     .sharedBackgroundVisibility(.hidden)
