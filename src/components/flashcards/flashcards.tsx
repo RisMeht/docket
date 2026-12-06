@@ -47,7 +47,7 @@ function plainText(body: string) {
 }
 
 /** The flashcards page: decks, a way to make one, and studying. */
-export function FlashcardsHome({ fromNote, fromDraft = false }: { fromNote?: string | null; fromDraft?: boolean }) {
+export function FlashcardsHome({ fromNote, fromDraft = false, openDeck }: { fromNote?: string | null; fromDraft?: boolean; openDeck?: string | null }) {
   const { decks, loading, save, remove, review } = useDecks();
   const { courses } = useCourses();
   const [editing, setEditing] = useState<Deck | "new" | null>(fromNote || fromDraft ? "new" : null);
@@ -62,6 +62,17 @@ export function FlashcardsHome({ fromNote, fromDraft = false }: { fromNote?: str
   });
   const [studying, setStudying] = useState<{ deck: Deck; cards: Card[] } | null>(null);
   const shownStudy = useLastDefined(studying);
+  // ?deck=<id> (from "Make notecards" on an assignment): open that deck to
+  // study once it has loaded, then drop the param so a reload doesn't reopen it.
+  const [openedDeck, setOpenedDeck] = useState<string | null>(null);
+  if (openDeck && openedDeck !== openDeck && !loading) {
+    const d = decks.find((x) => x.id === openDeck);
+    setOpenedDeck(openDeck);
+    if (d?.cards.length) setStudying({ deck: d, cards: d.cards });
+  }
+  useEffect(() => {
+    if (openedDeck) window.history.replaceState(null, "", "/flashcards");
+  }, [openedDeck]);
   const day = today();
   const color = (id: string | null) => courses.find((c) => c.id === id)?.color ?? "var(--accent)";
   const due = decks.reduce((n, d) => n + dueCards(d, day).length, 0);

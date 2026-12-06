@@ -21,6 +21,17 @@
 
 **Decided:** under Fair XP (since Nov 23) the only cap a student can really reach is tasks (30 XP and 5 tasks a day, `RULES.taskXpPerDay` / `tasksPerDay`). Assignments are bounded by class-week pools, and the 800 XP daily ceiling is only a guard against broken data, so showing "of 800" would be noise. If the 800 ceiling is ever hit, the note says "You've earned today's full XP" instead. I read the cap code and found no bugs.
 
+### Task 3: AI notecards from assignments (`web/ai-notecards`, merged into `test`)
+**Done:** a "Make notecards" pill next to Summarize in an assignment's Instructions. One tap: AI (existing `makeFlashcards` in `src/lib/ai.ts`, through `src/lib/ai-provider.ts`) writes cards from the instructions plus the student's notes on that assignment, saves them as a normal Flashcards deck (title = assignment name, class set), and opens Flashcards with the deck already in study mode (`/flashcards?deck=<id>`).
+- Route: `POST /api/flashcards/from-assignment`. Pure helpers in `src/lib/notecards.ts` (tests in `src/test/notecards.test.ts`).
+- Empty or tiny description (under 60 characters with notes): friendly "There isn't enough here to make cards from yet. Add a few notes, then try again." The pill also shows when there are no instructions but there are notes.
+- AI busy: the provider's own "AI is temporarily busy" message as a toast (503). Daily AI limits use the existing `small` bucket.
+- Long text: up to 12,000 characters go to the AI (instructions keep their start, notes keep up to 4,000), cut at a sentence. The toast says when only the first part was used.
+- One deck per assignment (id `a-<assignmentId>`): a second tap opens the same deck with no AI call. To get fresh cards, delete the deck in Flashcards and tap again.
+- Tested locally against a mock AI server (normal, busy, too short, second tap, wrong id).
+
+**Decided:** "attached text" means the student's own notes on the assignment. Canvas file attachments (PDFs, docs) aren't read; that would need downloading and parsing files.
+
 ## START HERE (updated Nov 24, 2026)
 **Read this section first. It is current; older sections below are history.**
 
