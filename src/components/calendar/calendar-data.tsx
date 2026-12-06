@@ -1,4 +1,5 @@
 "use client";
+import { friendlyCourseName } from "@/lib/course-name";
 import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { AnimatePresence, motion } from "framer-motion";
@@ -181,7 +182,7 @@ export function useCalendarItems({
         end: due,
         allDay: false,
         color: !done && (a.status === "missing" || a.status === "overdue") ? "var(--danger)" : a.course.color,
-        source: a.course.courseCode ?? a.course.name,
+        source: friendlyCourseName(a.course.courseCode, a.course.name),
         description: a.description,
         kind: "assignment",
         due: { done, onOpen: () => onOpenAssignment(a.id), onToggle: () => onToggleAssignment(a.id, !done) },

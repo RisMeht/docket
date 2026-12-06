@@ -29,6 +29,9 @@ export function WeekBoard({
   onAdd?: (at: DateTime) => void;
   selectedId?: string | null;
 }) {
+  // One day (the Day view): the strip above already names the day, so no
+  // header, and the cards get the room to read at full size.
+  const single = days.length === 1;
   return (
     // Seven columns when there's room; on a phone, the days stack.
     <div className="@container/board flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -39,15 +42,15 @@ export function WeekBoard({
         const items = [...itemsOn(d)].sort((a, b) => Number(b.allDay) - Number(a.allDay) || (a.due ? a.end : a.start).toMillis() - (b.due ? b.end : b.start).toMillis());
         return (
           <section key={d.toISODate()} data-plan-day={d.toISODate()} className={cn("group/day flex min-h-full min-w-0 flex-col", past && "opacity-70")}>
-            <button type="button" onClick={() => onPickDay?.(d)} className="flex items-baseline gap-1.5 px-3 pb-2 pt-3.5 text-left">
+            {!single && <button type="button" onClick={() => onPickDay?.(d)} className="flex items-baseline gap-1.5 px-3 pb-2 pt-3.5 text-left">
               <span className={cn("text-[12px] font-semibold", isToday ? "text-accent" : "text-foreground-muted")}>{d.toFormat("ccc")}</span>
               <span className={cn("flex size-7 items-center justify-center rounded-full text-[15px] font-semibold tabular-nums", isToday ? "bg-accent text-accent-foreground" : "text-foreground")}>{d.toFormat("d")}</span>
-            </button>
-            {items.length === 0 && days.length === 1 && <p className="px-3 py-6 text-[14px] text-foreground-muted">Nothing due this day.</p>}
-            <ul className="flex flex-col gap-1 px-1.5 pb-2">
+            </button>}
+            {items.length === 0 && single && <p className="px-4 py-8 text-[15px] text-foreground-muted">Nothing due this day.</p>}
+            <ul className={cn("flex flex-col gap-1 px-1.5 pb-2", single && "gap-0.5 px-2 pt-2")}>
               {items.map((item) => (
                 <li key={item.id}>
-                  <BoardCard item={item} selected={selectedId === item.id} onOpenEvent={onOpenEvent} />
+                  <BoardCard item={item} roomy={single} selected={selectedId === item.id} onOpenEvent={onOpenEvent} />
                 </li>
               ))}
             </ul>
@@ -67,14 +70,14 @@ export function WeekBoard({
   );
 }
 
-function BoardCard({ item, selected, onOpenEvent }: { item: TimelineItem; selected?: boolean; onOpenEvent?: (item: TimelineItem) => void }) {
+function BoardCard({ item, selected, roomy, onOpenEvent }: { item: TimelineItem; selected?: boolean; roomy?: boolean; onOpenEvent?: (item: TimelineItem) => void }) {
   const due = item.due;
   if (!due) {
     return (
       <button
         type="button"
         onClick={() => onOpenEvent?.(item)}
-        className={cn("lane-chip grid-event flex w-full min-w-0 flex-col rounded-[8px] px-2 py-1.5 text-left", selected && "is-selected")}
+        className={cn("lane-chip grid-event flex w-full min-w-0 flex-col rounded-[8px] px-2 py-1.5 text-left", roomy && "rounded-[12px] px-3 py-2.5 [&>span:first-child]:text-[15px]", selected && "is-selected")}
         style={{ ["--tag" as string]: item.color }}
       >
         <span className="line-clamp-2 break-words text-[12px] font-semibold leading-snug">{item.title}</span>
@@ -89,7 +92,7 @@ function BoardCard({ item, selected, onOpenEvent }: { item: TimelineItem; select
       onClick={due.onOpen}
       onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
       title={`${item.title} · due ${item.end.toFormat("h:mm a")} · ${item.source}`}
-      className={cn("flex cursor-pointer items-start gap-2 rounded-[8px] px-1.5 py-1.5 transition-[opacity,background-color] duration-300 hover:bg-overlay-hover", due.done && "opacity-50")}
+      className={cn("flex cursor-pointer items-start gap-2 rounded-[8px] px-1.5 py-1.5 transition-[opacity,background-color] duration-300 hover:bg-overlay-hover", roomy && "gap-3 rounded-[var(--r-md)] px-3 py-2.5", due.done && "opacity-50")}
     >
       <button
         type="button"
@@ -98,16 +101,17 @@ function BoardCard({ item, selected, onOpenEvent }: { item: TimelineItem; select
           due.onToggle?.();
         }}
         aria-label={due.done ? "Mark not done" : "Mark done"}
-        className={cn("mt-[2px] flex size-[15px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform,scale] duration-300 active:scale-90", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
+        className={cn(roomy ? "mt-[3px] size-[18px]" : "mt-[2px] size-[15px]", "flex shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform,scale] duration-300 active:scale-90", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
         style={due.done ? undefined : { borderColor: item.color }}
       >
         {due.done && <Check className="size-2.5" strokeWidth={4} />}
       </button>
       <span className="min-w-0 flex-1">
-        <span className={cn("line-clamp-4 break-words text-[13px] font-medium leading-snug text-foreground", due.done && "line-through decoration-foreground-subtle")}>{item.title}</span>
-        <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-foreground-subtle">
+        <span className={cn("line-clamp-4 break-words font-medium leading-snug text-foreground", roomy ? "text-[16px]" : "text-[13px]", due.done && "line-through decoration-foreground-subtle")}>{item.title}</span>
+        <span className={cn("mt-0.5 flex min-w-0 items-center gap-1 text-foreground-subtle", roomy ? "text-[13px]" : "text-[11px]")}>
           <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: item.color }} />
           {!item.allDay && <span className="shrink-0 tabular-nums">{item.end.toFormat("h:mm a")}</span>}
+          {roomy && <span className="min-w-0 truncate">· {item.source}</span>}
         </span>
       </span>
     </div>

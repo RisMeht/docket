@@ -23,6 +23,9 @@ export const savedLookSchema = z
     accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
     still: z.boolean().optional(),
     display: z.string().max(2000).optional(),
+    /** The Calendar view the student last picked, so it follows them to a
+     * new browser (Day until they pick another). */
+    calView: z.enum(["day", "week", "month", "list"]).optional(),
   })
   .strict();
 export type SavedLook = z.infer<typeof savedLookSchema>;
