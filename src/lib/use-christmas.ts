@@ -10,7 +10,9 @@ import { holidayPreviewHost } from "@/lib/holiday-preview-client";
 /**
  * Christmas mode: on by default while the holidays are on (Dec 1 to Jan 4,
  * earlier for previews), for everyone, Rewards or not. One switch turns it
- * off (rewards prefs `xmas: false`).
+ * off (rewards prefs `xmas: false`). Snow, the string lights and the Santa
+ * hat come with it; the Christmas Eve background is off unless the student
+ * turned it on (`xmasScene: true`). A saved choice always wins.
  */
 export function useChristmas() {
   const r = useRewards();
@@ -26,7 +28,7 @@ export function useChristmas() {
   // student's own theme on every reload until the server answered.
   const cached = useSyncExternalStore(noop, readCache, () => "");
   const on = season && (r.loaded ? r.prefs.xmas !== false : cached[0] === "1");
-  const scene = r.loaded ? on && r.prefs.xmasScene !== false : on && cached[1] === "1";
+  const scene = r.loaded ? on && r.prefs.xmasScene === true : on && cached[1] === "1";
   return {
     season,
     on,
@@ -47,12 +49,16 @@ export function useChristmas() {
 }
 
 const noop = () => () => {};
+/** The background as last shown, for the first frame (theme-provider's boot
+ * script reads it too). "-v2" since the background became opt-in, so a
+ * browser that remembered the old default doesn't flash it once. */
+export const XMAS_SCENE_KEY = "docket-xmas-scene-v2";
 /** "on" + "scene" flags as last saved by ChristmasMode, e.g. "10". */
 function readCache() {
   try {
-    const scene = localStorage.getItem("docket-xmas-scene") ?? "0";
-    // Browsers from before "docket-xmas" was kept: the background implies it.
-    return (localStorage.getItem("docket-xmas") ?? scene) + scene;
+    const scene = localStorage.getItem(XMAS_SCENE_KEY) ?? "0";
+    // Browsers from before "docket-xmas" was kept: the old background flag implies it.
+    return (localStorage.getItem("docket-xmas") ?? localStorage.getItem("docket-xmas-scene") ?? "0") + scene;
   } catch {
     return "00";
   }
