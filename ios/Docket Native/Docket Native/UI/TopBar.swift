@@ -98,12 +98,11 @@ private struct NotificationsSheet: View {
             List(store.inbox.sorted { $0.unread && !$1.unread }) { item in
                 InboxRow(item: item)
             }
-            .overlay { if store.inbox.isEmpty { ContentUnavailableView("You're all caught up", systemImage: "bell") } }
-            .navigationTitle("Notifications")
+            .overlay { if store.inbox.isEmpty { ContentUnavailableView("Nothing new", systemImage: "tray", description: Text("Announcements and comments from your teachers show up here.")) } }
+            .navigationTitle("Inbox")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
-                ToolbarItem(placement: .primaryAction) { Button("Inbox") { dismiss(); router.tab = .inbox } }
             }
         }
         .presentationDetents([.medium, .large])

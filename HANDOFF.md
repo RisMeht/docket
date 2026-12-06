@@ -1,3 +1,13 @@
+# Overnight log: system tab bar (2026-12-06)
+
+**Done** (local commit on `ios-native`, not pushed): the custom glass dock is gone. The bottom bar is now Apple's own `TabView` tab bar (Liquid Glass, system animations and haptics, no custom drawing), so it scrolls and switches tabs as smoothly as Apple's apps. Tabs: Today, Calendar, Classes, More, plus the round "+" on the right (the system's separate trailing tab slot), which opens New task. The bar stays full size while scrolling. The undo toast sits above it.
+
+**Decided:** iPhone's tab bar holds five items, so Inbox is no longer a tab. It lives behind the bell at the top (the sheet is now titled "Inbox", empty state "Nothing new"). Chosen over dropping More or the "+" because the bell already showed the same updates.
+
+**Test on a phone:** switch tabs fast, scroll Today and Calendar under the bar, tap "+" from every tab, the bell opens Inbox, undo after checking something off.
+
+---
+
 # Overnight log: Phase 2 (2026-12-06)
 
 **Done** (local commit on `ios-native`, not pushed):

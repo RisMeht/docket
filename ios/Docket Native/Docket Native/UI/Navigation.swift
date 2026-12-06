@@ -11,8 +11,6 @@ struct OpenItemAction {
 
 extension EnvironmentValues {
     @Entry var openItem = OpenItemAction()
-    /// Room the dock takes at the bottom of each tab (scroll views add it).
-    @Entry var dockRoom: CGFloat = 0
 }
 
 /// A tab's NavigationStack that can push assignment and task pages from any
