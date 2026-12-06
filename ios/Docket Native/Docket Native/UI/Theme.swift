@@ -18,9 +18,9 @@ struct Theme: Equatable, Identifiable {
     let scheme: ColorScheme
     /// 3x3 mesh, row by row.
     let mesh: [Color]
-    let accent: Color
+    var accent: Color
     /// Text on a filled accent.
-    let onAccent: Color
+    var onAccent: Color
     let ink: Color
     let secondaryInk: Color
     /// Flat pastel fills for content tiles.
@@ -28,10 +28,26 @@ struct Theme: Equatable, Identifiable {
     /// The flat surface long lists sit on.
     let surface: Color
     let hairline: Color
+    /// A photo wallpaper from the website (public/themes), drawn instead of the mesh.
+    var image: String? = nil
 
     var christmas: Bool { id == .christmas }
     /// Missing and overdue text, dark enough (or light enough) for 4.5:1.
-    var danger: Color { scheme == .dark ? Color(hex: "#FF9A90") : Color(hex: "#B3261E") }
+    var danger: Color { scheme == .dark ? Color(hex: "#FF9A90") : Color(hex: "#C9302C") }
+    /// The web's --warning (stars, "in 2 days" when close).
+    var warning: Color { scheme == .dark ? Color(hex: "#FBBF24") : Color(hex: "#B45309") }
+    var success: Color { scheme == .dark ? Color(hex: "#4ADE80") : Color(hex: "#1F7A45") }
+    /// The streak number's orange (#c2410c, orange-300 in the dark).
+    var flame: Color { scheme == .dark ? Color(hex: "#FDBA74") : Color(hex: "#C2410C") }
+
+    /// The account's own accent from the website's Theme settings.
+    func withAccent(_ hex: String?) -> Theme {
+        guard let hex, hex.hasPrefix("#"), hex.count == 7 else { return self }
+        var t = self
+        t.accent = Color(hex: hex)
+        t.onAccent = .white
+        return t
+    }
     /// Pill text fields.
     var field: Color { scheme == .dark ? .white.opacity(0.1) : .white.opacity(0.78) }
     func tile(_ i: Int) -> Color { tiles[i % tiles.count] }
@@ -47,13 +63,15 @@ struct Theme: Equatable, Identifiable {
 
     private static func hexes(_ s: String) -> [Color] { s.split(separator: " ").map { Color(hex: String($0)) } }
 
+    /// The website's Bloom (themes.css): its wallpaper photo, accent #5856d6 and
+    /// the web's ink (#37352f) and muted ink (#5f5e5a).
     static let bloom = Theme(
         id: .bloom, name: "Bloom", scheme: .light,
-        mesh: hexes("#B4C2FF #D7C7FF #FFD0E0 #C9C2FF #EEE8FF #FFC6DA #A6B6FF #C9B3FF #F5BFD8"),
-        accent: Color(hex: "#4A41C4"), onAccent: .white,
-        ink: Color(hex: "#16142E"), secondaryInk: Color(hex: "#46415E"),
+        mesh: hexes("#D5D9FB #ECE6FA #F5E2F2 #DCD8F8 #F1EAFA #EBD8F4 #F3DCE0 #EDE0F4 #D9CCF8"),
+        accent: Color(hex: "#5856D6"), onAccent: .white,
+        ink: Color(hex: "#37352F"), secondaryInk: Color(hex: "#5F5E5A"),
         tiles: hexes("#D3DBFF #E5D8FF #FFD9E5"),
-        surface: .white.opacity(0.62), hairline: .white.opacity(0.7))
+        surface: .white.opacity(0.62), hairline: .white.opacity(0.7), image: "BloomLight")
 
     static let paper = Theme(
         id: .paper, name: "Paper", scheme: .light,
@@ -101,7 +119,10 @@ struct Wallpaper: View {
 
     var body: some View {
         Group {
-            if reduceMotion {
+            if let image = theme.image {
+                // The website's own wallpaper, cropped to fill like background-size: cover.
+                Color.clear.overlay { Image(image).resizable().scaledToFill() }.clipped()
+            } else if reduceMotion {
                 mesh(0)
             } else {
                 // 30fps is plenty for a drift this slow and keeps the GPU free for scrolling.

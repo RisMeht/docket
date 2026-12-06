@@ -37,6 +37,7 @@ nonisolated struct Assignment: Codable, Sendable, Identifiable {
     var status: String
     var starred: Bool?
     var estimateMinutes: Int?
+    var excused: Bool?
 
     var due: Date? { ISO.date(dueAt) }
     var isDone: Bool { status == "completed" || status == "excused" }
@@ -63,6 +64,8 @@ nonisolated struct DocketTask: Codable, Sendable, Identifiable {
     var subtasks: [Subtask]?
     var estimateMinutes: Int?
     var status: String?
+    var createdAt: String?
+    var focusMinutes: Int?
 
     var due: Date? { ISO.date(dueAt) }
 }
@@ -151,6 +154,8 @@ nonisolated struct Snapshot: Codable, Sendable {
     var lists: [DocketList] = []
     var plan: [PlanEntry] = []
     var xmas: RewardsPrefs?
+    /// The raw /api/rewards state, fed to the website's engine as-is.
+    var rewardsState: String?
     var loadedAt: Date = .distantPast
 }
 
@@ -161,4 +166,39 @@ nonisolated struct InboxItem: Identifiable, Sendable {
     var symbol: String
     var at: Date?
     var unread: Bool
+}
+
+/// Streak, level and XP, from the website's rewards engine (WebLogic).
+nonisolated struct RewardsProgress: Codable, Sendable, Equatable {
+    var streak: Int
+    var streakAtRisk: Bool
+    var level: Int
+    var levelTitle: String
+    var earned: Int
+    var levelFrom: Int
+    var levelTo: Int
+    var todayDone: Int
+}
+
+nonisolated struct Note: Codable, Sendable, Identifiable {
+    let id: String
+    var title: String
+    var body: String
+    var courseId: String?
+    var pinned: Bool?
+    var updatedAt: String?
+}
+nonisolated struct NotesResponse: Codable, Sendable { var notes: [Note] }
+
+nonisolated struct CourseRef: Codable, Sendable, Hashable { var name: String?; var courseCode: String?; var color: String? }
+/// People, class files, class pages and calendar events (/api/search?q=).
+nonisolated struct SearchHits: Codable, Sendable {
+    struct Person: Codable, Sendable { var id: String; var name: String; var role: String?; var courseId: String; var course: CourseRef?; var score: Double }
+    struct FileHit: Codable, Sendable { var id: String; var displayName: String; var course: CourseRef?; var score: Double }
+    struct PageHit: Codable, Sendable { var id: String; var title: String; var courseId: String; var course: CourseRef?; var score: Double }
+    struct EventHit: Codable, Sendable { var id: String; var title: String; var startAt: String?; var course: CourseRef?; var score: Double }
+    var people: [Person]
+    var files: [FileHit]?
+    var pages: [PageHit]?
+    var events: [EventHit]?
 }

@@ -73,6 +73,39 @@ nonisolated enum API {
         return result.0
     }
 
+    /// Lines of an NDJSON stream (Ask Docket's answers, word by word).
+    static func lines(_ path: String, json: [String: Any]) -> AsyncThrowingStream<[String: Any], Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    var req = URLRequest(url: URL(string: path, relativeTo: docketURL)!)
+                    req.httpMethod = "POST"
+                    req.timeoutInterval = 120
+                    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                    req.setValue("app-ios", forHTTPHeaderField: "X-Docket-Client")
+                    if let token = Keychain.token { req.setValue("docket_session=\(token)", forHTTPHeaderField: "Cookie") }
+                    req.httpBody = try JSONSerialization.data(withJSONObject: json)
+                    let (bytes, response) = try await session.bytes(for: req)
+                    let http = response as? HTTPURLResponse
+                    if !(200..<300).contains(http?.statusCode ?? 0) || !(http?.value(forHTTPHeaderField: "Content-Type") ?? "").contains("ndjson") {
+                        var data = Data()
+                        for try await b in bytes { data.append(b) }
+                        let obj = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+                        if (200..<300).contains(http?.statusCode ?? 0) { continuation.yield(obj.merging(["type": "done"]) { a, _ in a }) }
+                        else { throw APIError(message: obj["error"] as? String ?? "Couldn't get an answer", status: http?.statusCode ?? 0) }
+                        continuation.finish()
+                        return
+                    }
+                    for try await line in bytes.lines where !line.isEmpty {
+                        if let obj = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any] { continuation.yield(obj) }
+                    }
+                    continuation.finish()
+                } catch { continuation.finish(throwing: error) }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     /// Decodes off the main thread so large lists never hitch a scroll.
     @concurrent static func get<T: Decodable & Sendable>(_ path: String, as type: T.Type = T.self) async throws -> T {
         try JSONDecoder().decode(T.self, from: await data(path))

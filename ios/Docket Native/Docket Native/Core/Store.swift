@@ -13,12 +13,14 @@ import SwiftUI
 
     init() {
         #if DEBUG
-        demo = ProcessInfo.processInfo.arguments.contains("-demo")
+        // Sample data only for screenshots when no one is signed in: a signed-in
+        // account always shows its own data.
+        demo = ProcessInfo.processInfo.arguments.contains("-demo") && Keychain.token == nil
         #else
         demo = false
         #endif
         #if DEBUG
-        if demo { snap = Demo.snapshot; inbox = Demo.inbox; signedIn = true; rebuild(); return }
+        if demo { snap = Demo.snapshot; inbox = Demo.inbox; notes = Demo.notes; signedIn = true; rebuild(); return }
         #endif
         if Keychain.token == nil { signedIn = false; return }
         if let data = try? Data(contentsOf: Self.cacheURL), let cached = try? JSONDecoder().decode(Snapshot.self, from: data) {
@@ -42,7 +44,28 @@ import SwiftUI
         return c
     }
 
-    func rebuild() { board = Board(snap: snap, calendar: calendar, held: held) }
+    func rebuild() {
+        board = Board(snap: snap, calendar: calendar, held: held)
+        progress = computeProgress()
+    }
+
+    /// Streak, level and XP, by the website's own engine.
+    private(set) var progress: RewardsProgress?
+    private(set) var notes: [Note] = []
+
+    private func computeProgress() -> RewardsProgress? {
+        #if DEBUG
+        if demo { return RewardsProgress(streak: 43, streakAtRisk: false, level: 15, levelTitle: "Overachiever", earned: 4815, levelFrom: 4500, levelTo: 4978, todayDone: 2) }
+        #endif
+        guard let raw = snap.rewardsState, let state = try? JSONSerialization.jsonObject(with: Data(raw.utf8)),
+              let a = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(snap.assignments)),
+              let t = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(snap.tasks)),
+              let input = try? JSONSerialization.data(withJSONObject: ["state": state, "assignments": a, "tasks": t, "timezone": calendar.timeZone.identifier, "now": ISO.string(.now)]) else { return nil }
+        return WebLogic.progress(input)
+    }
+
+    /// The account's own accent (Settings, Theme), as on the web.
+    var accentHex: String? { snap.me?.look?.accent }
 
     /// Checked-off rows stay where they are until the student moves on.
     private(set) var held: Set<String> = []
@@ -96,7 +119,11 @@ import SwiftUI
             next.courses = try await c.courses
             next.lists = (try? await API.get("/api/lists", as: ListsResponse.self))?.lists ?? next.lists
             next.plan = (try? await API.get("/api/plan", as: PlanResponse.self))?.items ?? next.plan
-            if let r = try? await API.get("/api/rewards", as: RewardsResponse.self) { next.xmas = r.state?.prefs }
+            if let raw = try? await API.data("/api/rewards") {
+                next.xmas = (try? JSONDecoder().decode(RewardsResponse.self, from: raw))?.state?.prefs
+                if let obj = try? JSONSerialization.jsonObject(with: raw) as? [String: Any], let state = obj["state"], !(state is NSNull),
+                   let data = try? JSONSerialization.data(withJSONObject: state) { next.rewardsState = String(data: data, encoding: .utf8) }
+            }
             next.loadedAt = .now
             held = []
             change { $0 = next }
@@ -225,6 +252,17 @@ import SwiftUI
         guard item.kind == .assignment, let before = snap.assignments.first(where: { $0.id == item.rawId }) else { return }
         var next = before; next.hidden = true; replace(next)
         await attempt(rollback: { self.replace(before) }) { try await API.data("/api/assignments/\(before.id)", method: "PATCH", json: ["hidden": true]) }
+    }
+
+    func loadNotes() async {
+        if demo || Keychain.token == nil { return }
+        if let r = try? await API.get("/api/notes", as: NotesResponse.self) { notes = r.notes }
+    }
+
+    /// People, class files, pages and events, as the web's search sheet.
+    func search(_ q: String) async -> SearchHits? {
+        guard !demo, q.count >= 2, let enc = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else { return nil }
+        return try? await API.get("/api/search?q=\(enc)", as: SearchHits.self)
     }
 
     func addTask(_ body: [String: Any]) async throws {

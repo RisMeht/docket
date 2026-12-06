@@ -8,6 +8,13 @@ struct Pick: Identifiable {
     let why: Why
     let reason: String
     let when: String
+    /// The web's tone: late or under 3 hours is red, under a day amber.
+    enum Tone { case danger, warning, calm }
+    var tone: Tone {
+        guard let due = item.due else { return .calm }
+        let left = due.timeIntervalSinceNow
+        return why == .late || left < 3 * 3600 ? .danger : left < 86_400 ? .warning : .calm
+    }
 }
 
 private func about(_ m: Int) -> String {

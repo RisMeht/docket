@@ -153,21 +153,53 @@ extension SectionTitle where Trailing == EmptyView {
     init(_ title: String) { self.init(title: title) { EmptyView() } }
 }
 
-/// Ask Docket's small iridescent orb.
+/// Docket's assistant orb: the exact frame the website's shader draws
+/// (orb-engine.ts, rendered once into AskOrb.png) over the soft glass blur
+/// the web puts under it (.orb-glass).
 struct AskOrb: View {
     var size: CGFloat = 22
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var spin = false
-
     var body: some View {
-        Circle()
-            .fill(AngularGradient(colors: [Color(hex: "#7DE3FF"), Color(hex: "#B69CFF"), Color(hex: "#FF9ECF"), Color(hex: "#9DF0D0"), Color(hex: "#7DE3FF")], center: .center, angle: .degrees(spin ? 360 : 0)))
-            .overlay { Circle().fill(RadialGradient(colors: [.white.opacity(0.85), .clear], center: UnitPoint(x: 0.32, y: 0.28), startRadius: 0, endRadius: size * 0.55)) }
-            .overlay { Circle().strokeBorder(.white.opacity(0.6), lineWidth: 0.5) }
+        ZStack {
+            Circle().fill(.ultraThinMaterial)
+            Image("AskOrb").resizable().interpolation(.high).frame(width: size * 1.08, height: size * 1.08)
+        }
+        .frame(width: size, height: size)
+        .shadow(color: .black.opacity(0.12), radius: size * 0.12, y: size * 0.06)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The official Docket mark (src/app/icon.svg).
+struct DocketLogo: View {
+    var size: CGFloat = 28
+    var body: some View {
+        Image("DocketLogo").resizable().frame(width: size, height: size).accessibilityLabel("Docket")
+    }
+}
+
+/// The web's account avatar: initials on the accent.
+struct Avatar: View {
+    let name: String?
+    var size: CGFloat = 34
+    @Environment(\.theme) private var theme
+    var body: some View {
+        let initials = (name ?? "").split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
+        Text(initials.isEmpty ? "?" : initials)
+            .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .animation(reduceMotion ? nil : .linear(duration: 14).repeatForever(autoreverses: false), value: spin)
-            // Start after layout settles, so the endless spin never catches a position change.
-            .task { try? await Task.sleep(for: .milliseconds(800)); spin = true }
+            .background(LinearGradient(colors: [theme.accent.opacity(0.85), theme.accent], startPoint: .top, endPoint: .bottom), in: .circle)
+            .overlay { Circle().strokeBorder(.white.opacity(0.6), lineWidth: 1) }
+    }
+}
+
+/// The streak flame (Fluent "fire", public/shop-art), gray when the streak is out.
+struct FlameArt: View {
+    var lit = true
+    var size: CGFloat = 30
+    var body: some View {
+        Image("Fire").resizable().scaledToFit().frame(width: size * 0.8, height: size)
+            .saturation(lit ? 1 : 0).opacity(lit ? 1 : 0.6)
             .accessibilityHidden(true)
     }
 }

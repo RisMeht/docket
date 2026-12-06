@@ -1,3 +1,17 @@
+# Handoff: native app is now the web's mobile layout (2026-12-05)
+
+**Branch:** `ios-native` (local, not pushed). Port map: `docs/WEB_PORT.md`. Screenshots: `docs/screenshots/ios-native/web-port-*.png`.
+
+**Done:** Reused web assets (icon.svg logo, the orb rendered from orb-engine.ts, Bloom wallpaper, Fire/Owl/Gem art), and the web's exact logic runs in JavaScriptCore (`Resources/docket.js`, built with esbuild from the rewards engine, `parseTask`/`describeDue` and `searchScore`). Five tabs (Today, Calendar, Inbox, Classes, More holding Grades, Rewards, Notes, Settings). The top bar on every tab has always-on `.searchable` that opens the web command palette (Jump to, Ask Docket, Up next, Recent, Actions, live search over items, classes, notes and /api/search), plus the orb, a bell with a badge and the avatar menu. Today: header card (date, Christmas countdown, greeting, due today, missing, work, Catch up, Plan tonight, streak, level and XP), Up next with an AI tip and Then, the red Catch up card, This week, Starred, and one day-grouped list with a segmented Week/Next/All/Missing/Done picker. Catch up sheet matches the web modal. New task has one "Enter task here" field with live parsing, date and class chips, the web's options, and Add in the toolbar. Ask streams NDJSON from /api/ai/agent. Bloom uses the web tokens and the account's accent. Demo data is generic and never shows when a token exists.
+
+**Dock fallback:** `Tab(role: .search)` as a plus made iPhone add a "•••" More tab (it caps the bar at 5), so the system bar is hidden and a custom glass dock (5 tabs plus a glass plus circle) is used instead. It never minimizes.
+
+**Stubs:** Plan tonight and Grades open the website. Focus is a simple timer. Calendar is an agenda list, not a month grid.
+
+**Not verified:** real sign-in and account data (simulator had no token, so `-demo` was used), Ask streaming against the server, Paper, Night and Christmas themes, 120fps on hardware.
+
+---
+
 # Handoff: native app visual redesign (2026-12-05)
 
 **Branch:** `ios-native` (local, not pushed). Visual layer only for Login, Today, New task; API, auth, Keychain and data code unchanged.
