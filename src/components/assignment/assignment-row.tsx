@@ -141,7 +141,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         <AnimatedCheckToggle done={isDone} onClick={handleToggle} className="relative z-10" />
 
         <div className="relative z-10 min-w-0 flex-1">
-          <p className={cn("truncate text-[15px] font-medium text-foreground transition-colors duration-300", isDone && "text-foreground-subtle")}>
+          <p className={cn("row-title truncate text-[15px] font-medium text-foreground transition-colors duration-300", isDone && "text-foreground-subtle")}>
             <span className={cn("strike-draw", isDone && "is-struck")}>{assignment.name}</span>
           </p>
           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground-muted">

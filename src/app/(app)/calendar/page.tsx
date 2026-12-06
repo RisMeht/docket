@@ -28,6 +28,8 @@ import { setCalendarPrefs, useCalendarPrefs, type CalendarView } from "@/lib/cal
 import { monthCapacity } from "@/lib/calendar-layout";
 import { useAssignmentActions, useDocketEvents, useIcsCalendars, useMe } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { hasLocalLook, saveLookSoon } from "@/lib/look-client";
+import { DayStrip } from "@/components/calendar/day-strip";
 
 type View = CalendarView;
 const NARROW = "(max-width: 639px)";
@@ -40,20 +42,24 @@ const subscribeNarrow = (listener: () => void) => {
 export default function CalendarPage() {
   const { assignments, timezone, isLoading, toggleComplete } = useAssignmentActions();
   const tz = timezone ?? "America/New_York";
-  // Seven columns don't fit a phone, so until the student picks a view,
-  // phones start on the List and wider screens on the week. The pick is
-  // remembered on this device.
-  // Search opens a date here with ?date=YYYY-MM-DD (read once, on arrival).
+  // Calendar opens on Day, on today: the roomiest view. Once the student
+  // picks another view it's remembered in this browser and on their account
+  // (so it follows them to a new one). Search opens a date here with
+  // ?date=YYYY-MM-DD (read once, on arrival).
   const [linked] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("date")));
   const linkedDay = linked && /^\d{4}-\d{2}-\d{2}$/.test(linked) ? linked : null;
   const prefs = useCalendarPrefs();
+  const { data: meData } = useMe();
   const [chosenView, setChosenView] = useState<View | null>(linkedDay ? "day" : null);
   const setView = useCallback((v: View) => {
     setChosenView(v);
     setCalendarPrefs({ view: v });
+    // Only once this browser has its own look (a new one gets the account's
+    // back first), so saving can't overwrite the account's theme.
+    if (hasLocalLook()) saveLookSoon();
   }, []);
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
-  const view: View = chosenView ?? prefs.view ?? (narrow ? "list" : "week");
+  const view: View = chosenView ?? prefs.view ?? meData?.user?.look?.calView ?? "day";
   // The chosen date is kept as a plain date and rebuilt in the student's
   // timezone every render — building it before the timezone had loaded left
   // the grid on New York time, three hours off the events.
@@ -82,7 +88,6 @@ export default function CalendarPage() {
   const openAssignment = useCallback((id: string) => openAssignmentWindow(id), []);
   // Any calendar connected (Google or an iCal link)? If not, assignments
   // are the schedule and go right into the grid.
-  const { data: meData } = useMe();
   const { connections: icsConnections } = useIcsCalendars();
   const hasCalendars = Boolean(meData?.googleCalendarConnection) || icsConnections.length > 0;
   // New / edit event window (Docket's own events).
@@ -359,6 +364,20 @@ export default function CalendarPage() {
           )}
           {view === "day" && (
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)] fit:h-auto! fit:min-h-0 fit:flex-1">
+              {/* The week around the day, for jumping a few days at a time. */}
+              <DayStrip
+                days={weekDays}
+                selected={anchor}
+                today={today}
+                dueOn={(d) => itemsOn(d).filter((i) => i.due && !i.due.done).length}
+                hasItems={(d) => itemsOn(d).length > 0}
+                onPick={(d) => {
+                  if (d.hasSame(anchor, "day")) return;
+                  setDir(d > anchor ? 1 : -1);
+                  setAnchor(d);
+                  showDay(d);
+                }}
+              />
               <div key={`d-${anchor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
                 {useHourGrid ? (
                   <TimeGrid
