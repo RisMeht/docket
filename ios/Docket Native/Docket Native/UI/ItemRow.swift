@@ -14,6 +14,7 @@ struct ItemRow: View, Equatable {
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
     @ScaledMetric(relativeTo: .subheadline) private var metaSize: CGFloat = 14
+    @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 17
 
     nonisolated static func == (a: ItemRow, b: ItemRow) -> Bool {
         a.item == b.item && a.timeOnly == b.timeOnly && a.compact == b.compact
@@ -24,9 +25,17 @@ struct ItemRow: View, Equatable {
         HStack(alignment: .center, spacing: 8) {
             CheckCircle(done: item.done, tint: theme.accent, title: item.title, tick: theme.onAccent, ring: theme.secondaryInk) { checkOff.toggle(item, in: store) }
             VStack(alignment: .leading, spacing: 4) {
-                StrikeText(text: item.title, done: item.done)
-                    .font(compact ? .callout.weight(.medium) : .body.weight(.medium))
-                    .lineLimit(2)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    StrikeText(text: item.title, done: item.done)
+                        .font(compact ? .callout.weight(.medium) : .system(size: titleSize, weight: .medium))
+                        .lineLimit(2)
+                    if item.starred {
+                        Image(systemName: "star.fill")
+                            .font(.footnote)
+                            .foregroundStyle(theme.warning)
+                            .accessibilityLabel("Starred")
+                    }
+                }
                 HStack(spacing: 6) {
                     Circle().fill(Color(hex: item.color, fallback: theme.secondaryInk.opacity(0.6))).frame(width: 7, height: 7)
                     Text(item.course ?? "Your task").lineLimit(1)
@@ -48,19 +57,10 @@ struct ItemRow: View, Equatable {
             .contentShape(.rect)
             .onTapGesture { openURL(item.openURL) }
 
-            Button { Task { await store.toggleStar(item) } } label: {
-                Image(systemName: item.starred ? "star.fill" : "star")
-                    .font(.body)
-                    .foregroundStyle(item.starred ? theme.warning : theme.secondaryInk.opacity(0.55))
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(item.starred ? "Unstar" : "Star")
         }
         .frame(minHeight: compact ? 56 : 64)
         .padding(.leading, 8)
-        .padding(.trailing, 2)
+        .padding(.trailing, 16)
         .contextMenu {
             Button(item.done ? "Mark not done" : "Mark done", systemImage: "checkmark.circle") { checkOff.toggle(item, in: store) }
             Button(item.starred ? "Unstar" : "Star", systemImage: "star") { Task { await store.toggleStar(item) } }
@@ -76,6 +76,23 @@ struct RowDivider: View {
     @Environment(\.theme) private var theme
     var body: some View {
         Rectangle().fill(theme.ink.opacity(0.09)).frame(height: 0.5).padding(.leading, 60)
+    }
+}
+
+/// Rows in one Liquid Glass panel with hairlines between them (one glass
+/// layer for the whole group, not one per row).
+struct RowPanel: View {
+    let items: [Item]
+    var timeOnly = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                if i > 0 { RowDivider() }
+                ItemRow(item: item, timeOnly: timeOnly).equatable()
+            }
+        }
+        .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))
     }
 }
 

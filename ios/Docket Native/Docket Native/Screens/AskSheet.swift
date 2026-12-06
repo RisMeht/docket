@@ -30,7 +30,7 @@ struct AskSheet: View {
                             }
                             .frame(maxWidth: .infinity).padding(.top, 40)
                         }
-                        ForEach(messages) { bubble($0) }
+                        ForEach(messages) { bubble($0).id($0.id) }
                         if loading {
                             HStack(alignment: .top, spacing: 10) {
                                 AskOrb(size: 24)
@@ -48,6 +48,11 @@ struct AskSheet: View {
                     .padding(20)
                 }
                 .onChange(of: live) { proxy.scrollTo("live", anchor: .bottom) }
+                .onChange(of: messages.count) {
+                    withAnimation(.snappy) {
+                        if loading { proxy.scrollTo("live", anchor: .bottom) } else if let last = messages.last { proxy.scrollTo(last.id, anchor: .bottom) }
+                    }
+                }
             }
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 10) {
@@ -56,6 +61,13 @@ struct AskSheet: View {
                         .focused($focused)
                         .submitLabel(.send)
                         .onSubmit { send(input) }
+                        // Return sends rather than adding a line.
+                        .onChange(of: input) { _, new in
+                            guard new.contains(where: \.isNewline) else { return }
+                            let t = new.split(whereSeparator: \.isNewline).joined(separator: " ")
+                            input = t
+                            if !t.trimmingCharacters(in: .whitespaces).isEmpty { send(t) }
+                        }
                     Button("Send", systemImage: "arrow.up") { send(input) }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.glassProminent)
@@ -70,7 +82,11 @@ struct AskSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
             .task {
-                if !question.isEmpty && messages.isEmpty { send(question) } else { focused = true }
+                if !question.isEmpty && messages.isEmpty { send(question) } else {
+                    // Wait for the sheet to land, or the focus is dropped.
+                    try? await Task.sleep(for: .milliseconds(350))
+                    focused = true
+                }
             }
         }
         .presentationDetents([.medium, .large])
@@ -101,6 +117,12 @@ struct AskSheet: View {
         error = nil
         messages.append(Message(role: "user", content: t))
         input = ""
+        // Return resigns the field on its way out; take focus back right after
+        // so the keyboard stays up for the next question.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(80))
+            focused = true
+        }
         loading = true
         live = ""
         status = nil

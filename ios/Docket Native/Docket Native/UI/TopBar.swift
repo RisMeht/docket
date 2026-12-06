@@ -11,13 +11,17 @@ private struct TopBar: ViewModifier {
     @State private var query = ""
     @State private var hint = 0
     @State private var bell = false
+    /// Bumped when Return is pressed in the search field; the palette runs its top row.
+    @State private var submits = 0
 
     /// SHORT_HINTS (app-shell/rotating-hint.tsx).
     private static let hints = ["Search or ask", "Try “lab”", "Try “grades”", "Ask “due?”", "Try “dark”"]
 
     func body(content: Content) -> some View {
-        PaletteSwitch(query: $query) { content }
+        PaletteSwitch(query: $query, submits: submits) { content }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(Self.hints[hint]))
+            // Must sit outside .searchable to receive the field's Return.
+            .onSubmit(of: .search) { submits += 1 }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -50,11 +54,12 @@ extension View {
 /// The page, or the command palette while the search field is active.
 private struct PaletteSwitch<Page: View>: View {
     @Binding var query: String
+    let submits: Int
     @ViewBuilder let page: Page
     @Environment(\.isSearching) private var isSearching
 
     var body: some View {
-        if isSearching { CommandPalette(query: $query) } else { page }
+        if isSearching { CommandPalette(query: $query, submits: submits) } else { page }
     }
 }
 

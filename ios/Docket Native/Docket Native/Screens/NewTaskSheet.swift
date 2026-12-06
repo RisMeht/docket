@@ -61,6 +61,13 @@ struct NewTaskSheet: View {
                         .focused($focus, equals: .title)
                         .submitLabel(.done)
                         .onSubmit(add)
+                        // A vertical field turns Return into a new line; here
+                        // Return adds the task instead (Notes keeps new lines).
+                        .onChange(of: text) { _, new in
+                            guard new.contains(where: \.isNewline) else { return }
+                            text = new.split(whereSeparator: \.isNewline).joined(separator: " ")
+                            add()
+                        }
                         .padding(.vertical, 6)
                 } footer: {
                     if text.isEmpty { Text("Try “essay due friday 5pm high priority”") }
@@ -86,7 +93,7 @@ struct NewTaskSheet: View {
                     }
                     .textCase(nil)
                     .padding(.horizontal, -16)
-                    .padding(.bottom, 6)
+                    .padding(.bottom, 12)
                 }
                 .listRowBackground(rowFill)
 
@@ -137,6 +144,8 @@ struct NewTaskSheet: View {
                 .listRowBackground(rowFill)
             }
             .scrollContentBackground(.hidden)
+            // One rhythm: 16pt between every group, hint and chips included.
+            .listSectionSpacing(16)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("New task")
             .navigationBarTitleDisplayMode(.inline)
@@ -198,7 +207,7 @@ struct NewTaskSheet: View {
                     }
                     Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.medium))
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.accent)
             } label: {
                 Label { Text("Class").foregroundStyle(Color.primary) } icon: { Image(systemName: "book") }
             }
@@ -284,6 +293,7 @@ struct NewTaskSheet: View {
             defer { busy = false }
             do {
                 try await store.addTask(body)
+                focus = nil
                 dismiss()
             } catch {
                 message = error.localizedDescription

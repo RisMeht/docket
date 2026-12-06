@@ -7,6 +7,8 @@ import SwiftUI
 /// /api/search), Ask Docket, and Create task.
 struct CommandPalette: View {
     @Binding var query: String
+    /// Bumped by the top bar when Return is pressed in the search field.
+    var submits = 0
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     @Environment(\.theme) private var theme
@@ -26,7 +28,7 @@ struct CommandPalette: View {
         .scrollContentBackground(.hidden)
         .background { Wallpaper() }
         .scrollDismissesKeyboard(.immediately)
-        .onSubmit(of: .search) { if looksLikeQuestion { ask(q) } else if let first = matches.first { remember(); activate(first) } }
+        .onChange(of: submits) { runTop() }
         .task(id: q) {
             guard q.count >= 2 else { server = nil; return }
             try? await Task.sleep(for: .milliseconds(220))
@@ -243,6 +245,19 @@ struct CommandPalette: View {
         case .event(let e):
             row(title: e.title, meta: ISO.date(e.startAt).map { Formats(store.calendar).due($0) } ?? "Event") { tile("calendar") } action: { close(); router.tab = .calendar }
         }
+    }
+
+    /// Return runs the top row, as Enter does on the web (cmdk picks the
+    /// first item): pages, then actions, then Ask when it reads like a
+    /// question, then the best match, and otherwise Ask Docket.
+    private func runTop() {
+        guard !q.isEmpty else { return }
+        remember()
+        if let p = matchingPages.first(where: { !$0.action }) { jump(p.id); return }
+        if let p = matchingPages.first(where: \.action) { jump(p.id); return }
+        if looksLikeQuestion { ask(q); return }
+        if let first = matches.first { activate(first); return }
+        ask(q)
     }
 
     private func activate(_ hit: Hit) {

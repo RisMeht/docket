@@ -120,7 +120,7 @@ struct SignInView: View {
                         TextField("Your name", text: $name)
                             .textContentType(.name)
                             .submitLabel(.next)
-                            .onSubmit { focus = .email }
+                            .onSubmit { moveFocus(to: .email) }
                     }
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
@@ -131,12 +131,14 @@ struct SignInView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .submitLabel(.next)
-                        .onSubmit { focus = .password }
+                        .onSubmit { moveFocus(to: .password) }
                 }
-                field("Password", symbol: "lock", key: .password, height: fieldHeight) {
+                field("Password", symbol: "lock", key: .password, height: fieldHeight, bindsFocus: false) {
                     Group {
                         if reveal { TextField("Your password", text: $password) } else { SecureField("Your password", text: $password) }
                     }
+                    // Only the field takes focus, not the eye button beside it.
+                    .focused($focus, equals: .password)
                     .textContentType(creating ? .newPassword : .password)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -241,7 +243,7 @@ struct SignInView: View {
         .sensoryFeedback(.selection, trigger: mode)
     }
 
-    private func field<C: View>(_ label: String, symbol: String, key: Field, height: CGFloat, @ViewBuilder content: () -> C) -> some View {
+    private func field<C: View>(_ label: String, symbol: String, key: Field, height: CGFloat, bindsFocus: Bool = true, @ViewBuilder content: () -> C) -> some View {
         let on = focus == key
         return VStack(alignment: .leading, spacing: 6) {
             Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(P.ink)
@@ -251,11 +253,12 @@ struct SignInView: View {
                     .foregroundStyle(on ? P.accent : P.muted)
                     .frame(width: 22)
                     .accessibilityHidden(true)
-                content()
-                    .font(.body)
-                    .foregroundStyle(P.ink)
-                    .focused($focus, equals: key)
-                    .accessibilityLabel(label)
+                Group {
+                    if bindsFocus { content().focused($focus, equals: key) } else { content() }
+                }
+                .font(.body)
+                .foregroundStyle(P.ink)
+                .accessibilityLabel(label)
             }
             .padding(.leading, 14)
             .padding(.trailing, 8)
@@ -273,6 +276,15 @@ struct SignInView: View {
     }
 
     // MARK: Actions
+
+    /// Return resigns the field on its way out, so the next one takes focus
+    /// a beat later or the change is lost.
+    private func moveFocus(to field: Field) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50))
+            focus = field
+        }
+    }
 
     private func submit() {
         focus = nil

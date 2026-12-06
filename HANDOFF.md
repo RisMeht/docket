@@ -1,3 +1,25 @@
+# Handoff: calm Today, shared glass slider, Return keys (2026-12-05)
+
+**Branch:** `ios-native`, committed locally and not pushed. Screenshots: `docs/screenshots/ios-native/calm-*.png` (top, mid, drag and bottom, on 17 Pro and SE).
+
+**Done:**
+- Today: top bar unchanged. Hero glass card has the date line, a one-line serif greeting (`minimumScaleFactor` 0.6), a single summary line ("1 due today · 1 missing · 3h 30m of work", which drops the work part when it can't fit), the streak pill and a red Catch up pill row when anything is missing. XP bar, level, Plan tonight and Overachiever are gone. Up next shows the label, title (2 lines), due and countdown, and Focus/Open. Refresh, AI tip and Then are gone; Ask Docket and Plan tonight live in its "•••" menu. Then one glass slider (Week/Next/All/Missing/Done, with small counts) pinned under the top bar on a frosted band, and the list grouped by day, with one glass panel per day and hairline dividers. Starred items show a filled star inline (Star is still in the long-press menu). The Starred section, missing card, This week and the day strip are gone from Today.
+- `UI/GlassSlider.swift`: shared by the dock and the filter. It has a tinted glass thumb that springs. Drag along it and the thumb follows the finger with a selection haptic per segment; the segment is chosen on release. `UI/DayStrip.swift`: the 7-day strip now sits at the top of Calendar and scrolls the agenda to the tapped day.
+- Glass: real `glassEffect` (28pt) is back on the hero, Up next, slider, day panels, dock and plus, with `GlassEffectContainer` around related glass. The wallpaper stays static. This replaces the flat-fill cards from the previous section.
+- Dock: a frosted scrim under the dock and home indicator stops rows showing through. The bar and the plus are both 64pt and centered, and the last row scrolls clear.
+- New task: even spacing between the quick dates, Due and Class, with no clipping on SE. Calendar, Inbox, Classes and More headers each stay on one line on SE.
+- Return keys (hardware keyboard, simulator):
+  - New task: Return adds the task and dismisses the sheet, and Notes is the only multi-line field. In demo mode the task isn't saved, which is by design.
+  - Ask: Return sends, an empty Return does nothing, and the field clears and keeps focus. The thread scrolls to the latest message.
+  - Search: Return runs the top result, or Ask for a question, like the web. "grades" opens Grades and "what should I do first?" opens Ask. This fixes an existing bug where `onSubmit(of: .search)` sat inside the palette and never fired.
+  - Login: Email Return moves to Password.
+
+**Perf:** Release build (`SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG` so `-demo` works), flinging Today: the app process peaks at about 22–26% of one core and drops to 0% at rest. Instruments' Animation Hitches template isn't supported on the simulator, so frame pacing wasn't measured.
+
+**Not verified:** Password Return logging in (I didn't send credentials to production; the code is `onSubmit { if ready { submit() } }`). 120fps and glass cost on a real iPhone. Dark themes. On the 17 Pro the first screen shows the hero, Up next, the slider and about one row, not two or three. Debug launch args: `-todayFilter <week|next|all|missing|done>`, plus the existing `-tab`, `-newTask`, `-scrollList`, `-scrollEnd`.
+
+---
+
 # Handoff: native app polish from real-iPhone testing (2026-12-05)
 
 **Branch:** `ios-native`, pushed to origin `ios-native` (no PR). Screenshots: `docs/screenshots/ios-native/polish-*.png` (iPhone 17 Pro and iPhone SE 3rd gen; an SE simulator was created for this).

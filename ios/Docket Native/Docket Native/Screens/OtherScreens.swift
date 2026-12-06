@@ -7,25 +7,36 @@ struct CalendarView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                let groups = store.board.agenda
-                if groups.isEmpty { Text("Nothing coming up.").foregroundStyle(theme.secondaryInk).panelRow() }
-                ForEach(groups) { g in
+            ScrollViewReader { proxy in
+                List {
+                    let groups = store.board.agenda
                     Section {
-                        ForEach(g.items) { ItemRow(item: $0, timeOnly: g.timeOnly).equatable() }
-                    } header: {
-                        HStack {
-                            Text(g.title).foregroundStyle(g.isToday ? theme.accent : theme.ink)
-                            if !g.isToday { Text(g.date).foregroundStyle(theme.secondaryInk) }
+                        DayStrip(days: store.board.strip) { d in
+                            withAnimation(.spring(duration: 0.45, bounce: 0.15)) { proxy.scrollTo(d.id, anchor: .top) }
                         }
-                        .font(.title3.weight(.semibold))
-                        .textCase(nil)
-                        .padding(.top, 8)
+                        .padding(.vertical, 12)
+                        .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))
                     }
-                    .panelRow()
+                    .bareRow()
+                    if groups.isEmpty { Text("Nothing coming up.").foregroundStyle(theme.secondaryInk).panelRow() }
+                    ForEach(groups) { g in
+                        Section {
+                            ForEach(g.items) { ItemRow(item: $0, timeOnly: g.timeOnly).equatable() }
+                        } header: {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(g.title).foregroundStyle(g.isToday ? theme.accent : theme.ink).lineLimit(1)
+                                if !g.isToday { Text(g.date).font(.subheadline).foregroundStyle(theme.secondaryInk).lineLimit(1) }
+                            }
+                            .font(.title3.weight(.semibold))
+                            .textCase(nil)
+                            .padding(.top, 8)
+                        }
+                        .panelRow()
+                        .id(g.id)
+                    }
                 }
+                .wallpaperList()
             }
-            .wallpaperList()
             .docketTopBar("Calendar")
             .refreshable { await store.load() }
         }

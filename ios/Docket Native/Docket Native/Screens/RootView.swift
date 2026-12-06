@@ -51,7 +51,7 @@ private struct MainTabs: View {
         GeometryReader { geo in
             // No home indicator (iPhone SE): lift the dock off the edge.
             let lift: CGFloat = geo.safeAreaInsets.bottom > 0 ? 0 : 8
-            let room = Dock.height + 10 + lift
+            let room = Dock.height + 24 + lift
             TabView(selection: $router.tab) {
                 Tab("Today", systemImage: "sun.max", value: AppTab.today) { TodayView().tabPage(room) }
                 Tab("Calendar", systemImage: "calendar", value: AppTab.calendar) { CalendarView().tabPage(room) }
@@ -61,11 +61,19 @@ private struct MainTabs: View {
             }
             .tabBarMinimizeBehavior(.never)
             .overlay(alignment: .bottom) {
+                // Reaches the screen's bottom edge, under the home indicator too.
+                BottomScrim(fade: 44, height: Dock.height + 44 + lift + geo.safeAreaInsets.bottom)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .ignoresSafeArea()
+            }
+            .overlay(alignment: .bottom) {
                 VStack(spacing: 10) {
                     UndoBar()
                     Dock()
                 }
                 .padding(.bottom, lift)
+                // The keyboard covers the dock rather than pushing it up.
+                .ignoresSafeArea(.keyboard, edges: .bottom)
             }
         }
         .overlay { if checkOff.celebrating { Celebration() } }
@@ -109,102 +117,47 @@ private extension View {
     }
 }
 
-/// The dock: five tabs in a glass capsule with a glass lens behind the
-/// current one, and the accent glass plus beside it. The lens springs to a
-/// tapped tab, and follows a finger dragged along the bar, selecting the tab
-/// under it on release with a light tick for each tab it passes.
+/// The dock: five tabs in the shared GlassSlider, and the accent glass plus
+/// beside it at the same height, centered on the same line.
 private struct Dock: View {
     static let height: CGFloat = 64
 
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var width: CGFloat = 0
-    /// The finger's x while dragging along the bar.
-    @State private var dragX: CGFloat?
-    /// The tab under the finger.
-    @State private var hover: AppTab?
 
-    private static let tabs: [(AppTab, String, String)] = [
-        (.today, "Today", "sun.max"), (.calendar, "Calendar", "calendar"), (.inbox, "Inbox", "envelope"),
-        (.classes, "Classes", "book"), (.more, "More", "square.grid.2x2"),
+    private static let tabs: [AppTab] = [.today, .calendar, .inbox, .classes, .more]
+    private static let meta: [AppTab: (String, String)] = [
+        .today: ("Today", "sun.max"), .calendar: ("Calendar", "calendar"), .inbox: ("Inbox", "envelope"),
+        .classes: ("Classes", "book"), .more: ("More", "square.grid.2x2"),
     ]
-    private static let inset: CGFloat = 4
-
-    private var spring: Animation { reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.38, bounce: 0.22) }
 
     var body: some View {
-        HStack(spacing: 10) {
-            bar
-            Button { router.sheet = .newTask() } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(theme.onAccent)
-                    .frame(width: Self.height, height: Self.height)
-                    .contentShape(.circle)
+        @Bindable var router = router
+        GlassEffectContainer(spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
+                GlassSlider(values: Self.tabs, selection: $router.tab, height: Self.height, tint: theme.accent) { tab, on in
+                    label(tab, on: on)
+                } accessibilityLabel: { Self.meta[$0]?.0 ?? "" }
+                Button { router.sheet = .newTask() } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(theme.onAccent)
+                        .frame(width: Self.height, height: Self.height)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.tint(theme.accent).interactive(), in: .circle)
+                .frame(width: Self.height, height: Self.height)
+                .accessibilityLabel("New task")
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.tint(theme.accent).interactive(), in: .circle)
-            .accessibilityLabel("New task")
         }
         .padding(.horizontal, 16)
-        .sensoryFeedback(.selection, trigger: hover) { old, new in new != nil && old != new }
     }
 
-    private var bar: some View {
-        let slot = width / CGFloat(Self.tabs.count)
-        let current = hover ?? router.tab
-        let index = CGFloat(Self.tabs.firstIndex { $0.0 == current } ?? 0)
-        let x = dragX.map { min(max($0 - slot / 2, 0), max(0, width - slot)) } ?? index * slot
-        return ZStack(alignment: .leading) {
-            // The lens: a tinted glass capsule that slides between tabs.
-            if width > 0 {
-                Capsule()
-                    .fill(theme.accent.opacity(0.12))
-                    .glassEffect(.clear.tint(theme.accent.opacity(0.10)), in: .capsule)
-                    .frame(width: slot, height: Self.height - Self.inset * 2)
-                    .offset(x: x)
-                    .allowsHitTesting(false)
-            }
-            HStack(spacing: 0) {
-                ForEach(Self.tabs, id: \.0) { tab, title, symbol in
-                    label(tab, title, symbol, on: current == tab)
-                }
-            }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .contentShape(.capsule)
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { v in
-                    let t = tab(at: v.location.x)
-                    if dragX != nil || abs(v.translation.width) > 8 {
-                        withAnimation(.interactiveSpring(duration: 0.22)) { dragX = v.location.x }
-                    }
-                    if hover != t { withAnimation(spring) { hover = t } }
-                }
-                .onEnded { v in
-                    let t = tab(at: v.location.x)
-                    withAnimation(spring) {
-                        dragX = nil
-                        hover = nil
-                        router.tab = t
-                    }
-                }
-        )
-        .padding(Self.inset)
-        .glassEffect(.regular.interactive(), in: .capsule)
-    }
-
-    private func tab(at x: CGFloat) -> AppTab {
-        guard width > 0 else { return router.tab }
-        let i = Int((x / width * CGFloat(Self.tabs.count)).rounded(.down))
-        return Self.tabs[min(max(i, 0), Self.tabs.count - 1)].0
-    }
-
-    private func label(_ tab: AppTab, _ title: String, _ symbol: String, on: Bool) -> some View {
-        VStack(spacing: 3) {
+    private func label(_ tab: AppTab, on: Bool) -> some View {
+        let (title, symbol) = Self.meta[tab] ?? ("", "circle")
+        return VStack(spacing: 3) {
             Image(systemName: symbol)
                 .font(.system(size: 21, weight: on ? .semibold : .regular))
                 .symbolVariant(on ? .fill : .none)
@@ -222,12 +175,27 @@ private struct Dock: View {
                 .minimumScaleFactor(0.8)
         }
         .foregroundStyle(on ? theme.accent : theme.ink.opacity(0.75))
-        .frame(maxWidth: .infinity)
-        .frame(height: Self.height - Self.inset * 2)
-        .contentShape(.rect)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { router.tab = tab }
+    }
+}
+
+/// Behind the dock: a soft fade of the page into frosted wallpaper, so rows
+/// never show through or peek between the bar and the plus.
+private struct BottomScrim: View {
+    /// How far above the dock the fade starts; below that it is solid frost.
+    let fade: CGFloat
+    let height: CGFloat
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let solid = min(1, fade / max(height, 1))
+        let mask = LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.85), location: solid * 0.7), .init(color: .black, location: solid), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom)
+        ZStack {
+            Rectangle().fill(.thinMaterial)
+            Rectangle().fill(theme.scheme == .dark ? Color.black.opacity(0.3) : Color.white.opacity(0.45))
+        }
+        .mask(mask)
+        .frame(height: height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
