@@ -366,7 +366,8 @@ async function giveGlobalPrize(p: GlobalPrize, week: string) {
   }
   await recordGlobalWin(p.userId, week, p.rank);
   const title = itemById(p.title)?.name ?? "a new title";
-  const extra = cosmetic ? ` and the ${itemById(cosmetic)?.name ?? "new"} ${itemById(cosmetic)?.kind === "frame" ? "frame" : "look"}` : "";
+  const piece = cosmetic ? itemById(cosmetic) : null;
+  const extra = piece ? ` and the ${piece.name}${piece.kind === "frame" ? " frame" : ""}` : "";
   await prisma.adminNotification.create({
     data: { userId: p.userId, batchId: `global:${week}:${p.userId}`, title: `You were #${p.rank} on all of Docket last week`, body: `You got the ${title} title${extra}. Wear it from Style.` },
   });
