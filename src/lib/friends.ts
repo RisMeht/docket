@@ -18,7 +18,7 @@ import { hasPush, sendPush } from "@/lib/push";
 import { displayName } from "@/lib/rewards/league-rules";
 import { grantGems, readState, serverProgress, spendGems } from "@/lib/rewards/server";
 import { leagueXpForWeek, type Progress } from "@/lib/rewards/engine";
-import { BUDDY_MILESTONES, FRIEND_LIMIT, GEM_GIFT, PENDING_LIMIT, RACE, buddyStreak, giftProblem, giftRoom, ledgerFor, nudgeById, type GiftLedger, type NudgeId, friendQuest, nextMilestone, pairKey, racePayout, raceStatus, unpaidMilestones, workDoneSince, type Race } from "@/lib/friends-rules";
+import { BUDDY_MILESTONES, FRIEND_LIMIT, GEM_GIFT, PENDING_LIMIT, RACE, buddyStreak, giftProblem, giftRoom, ledgerFor, nudgeById, overDailyCap, type GiftLedger, type NudgeId, friendQuest, nextMilestone, pairKey, racePayout, raceStatus, unpaidMilestones, workDoneSince, type Race } from "@/lib/friends-rules";
 import { collectionScore, itemById } from "@/lib/rewards/catalog";
 import { blocked } from "@/lib/chat";
 import { LEAGUES } from "@/lib/rewards/engine";
@@ -158,29 +158,59 @@ async function ledgerOf(id: string, week: string): Promise<GiftLedger> {
   }
 }
 const saveLedger = (id: string, l: GiftLedger) => prisma.siteFlag.upsert({ where: { key: ledgerKey(id) }, create: { key: ledgerKey(id), value: JSON.stringify(l) }, update: { value: JSON.stringify(l) } });
-const pairSent = (p: Pair, me: string, week: string) => (p.gems?.week === week ? (p.gems.sent[me] ?? 0) : 0);
 
-/** Sends a friend some of your own gems, inside the weekly caps. */
+/* Every transfer is one SiteFlag row, `gemlog:<sender>:<their day>:<stamp>`,
+   holding { from, to, amount, at, ok }. Those rows are also what the daily
+   cap counts: a gift is written first, then today's total is counted again,
+   and if two sends at once went over, the later one is taken back out. */
+export type GemTransfer = { from: string; to: string; amount: number; at: string; day: string; ok: boolean };
+const logPrefix = (id: string, day: string) => `gemlog:${id}:${day}:`;
+async function sentOn(id: string, day: string): Promise<number> {
+  const rows = await prisma.siteFlag.findMany({ where: { key: { startsWith: logPrefix(id, day) } }, select: { value: true } }).catch(() => []);
+  let n = 0;
+  for (const r of rows) {
+    try {
+      n += Math.max(0, Number((JSON.parse(r.value) as GemTransfer).amount) || 0);
+    } catch {}
+  }
+  return n;
+}
+
+/** Sends a friend some of your own gems, inside the daily cap. Every check
+ * is here on the server; the sheet only shows them. */
 export async function sendGems(me: string, them: string, amount: number): Promise<string | null> {
+  if (me === them) return "You can only send gems to friends";
   const p = await pairOf(me, them);
   if (p?.status !== "friends") return "You can only send gems to friends";
   const tz = (await prisma.user.findUnique({ where: { id: me }, select: { timezone: true } }))?.timezone ?? "America/New_York";
   const week = giftWeek();
-  const [stored, mine, theirs] = await Promise.all([readState(me), ledgerOf(me, week), ledgerOf(them, week)]);
+  const day = todayIn(tz);
+  const [stored, theirs, sentToday] = await Promise.all([readState(me), ledgerOf(them, week), sentOn(me, day)]);
   if (!stored) return "Open Rewards first";
   const prog = await serverProgress(me, tz, stored);
-  const room = giftRoom({ level: prog.level, since: p.since, today: todayIn(tz), pairSent: pairSent(p, me, week), mySent: mine.sent, balance: prog.earned + prog.bonus - stored.spent });
+  const room = giftRoom({ level: prog.level, since: p.since, today: day, sentToday, balance: prog.earned + prog.bonus - stored.spent });
   const problem = giftProblem(amount, room, theirs.got);
   if (problem) return problem;
+
+  // Log first, then count again: the log is the cap.
+  const at = new Date().toISOString();
+  const key = `${logPrefix(me, day)}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const entry: GemTransfer = { from: me, to: them, amount, at, day, ok: false };
+  await prisma.siteFlag.create({ data: { key, value: JSON.stringify(entry) } });
+  const over = overDailyCap(await sentOn(me, day), amount);
+  if (over) {
+    await prisma.siteFlag.delete({ where: { key } }).catch(() => {});
+    return over;
+  }
+  // Spending checks the balance again and never lets it go below zero.
   const spent = await spendGems(me, tz, amount);
-  if (spent) return spent;
-  // Record first, then pay, so the caps hold even if a payout fails.
-  const fresh = (await pairOf(p.a, p.b)) ?? p;
-  const sent = fresh.gems?.week === week ? fresh.gems.sent : {};
-  await save({ ...fresh, gems: { week, sent: { ...sent, [me]: (sent[me] ?? 0) + amount } } });
-  await saveLedger(me, { ...mine, sent: mine.sent + amount });
+  if (spent) {
+    await prisma.siteFlag.delete({ where: { key } }).catch(() => {});
+    return spent;
+  }
   await saveLedger(them, { ...theirs, got: theirs.got + amount });
   await grantGems(them, amount);
+  await prisma.siteFlag.update({ where: { key }, data: { value: JSON.stringify({ ...entry, ok: true }) } }).catch(() => {});
   await notify(them, `${await nameOf(me)} sent you ${amount} gems`, "A gift between friends. They're in your balance now.", `gems:${me}:${them}:${Date.now()}`);
   return null;
 }
@@ -259,8 +289,8 @@ export type FriendCard = {
   cheeredYou: boolean;
   /** The nudge they sent you today, if any. */
   nudgedYou: string | null;
-  /** Gems you can still send them this week, and why not when it's 0. */
-  gift: { left: number; why: string | null };
+  /** Gems you can still send them today, why not when it's 0, and today's room before your balance. */
+  gift: { left: number; why: string | null; today: number };
   /** This week's shared goal with this friend. */
   quest: ReturnType<typeof friendQuest>;
   /** The race with this friend, if any (counts are mine / theirs). */
@@ -278,8 +308,8 @@ export type FriendsOverview = {
   me: { weekXp: number; streak: number; collection: { score: number; items: number } };
   limit: number;
   milestones: typeof BUDDY_MILESTONES;
-  /** Gem gifts: the amounts on offer and what you've sent this week. */
-  gems: { amounts: readonly number[]; sent: number; cap: number };
+  /** Gem gifts: quick picks, what you've sent today and the daily cap. */
+  gems: { amounts: readonly number[]; sentToday: number; cap: number };
   /** Buddy milestones paid on this visit, for a celebration. */
   paidNow: { name: string; days: number; gems: number; quest?: boolean; race?: boolean }[];
 };
@@ -299,8 +329,7 @@ export async function overview(userId: string): Promise<FriendsOverview> {
   const mine = await progressOf(userId, tz);
   const myDays = { active: new Set(mine?.activeDays ?? []), held: new Set(mine?.heldDays ?? []) };
   const myWork = mine ? workDoneSince(mine.events, monday) : 0;
-  const week = giftWeek();
-  const [myState, myLedger] = await Promise.all([readState(userId).catch(() => null), ledgerOf(userId, week)]);
+  const [myState, sentToday] = await Promise.all([readState(userId).catch(() => null), sentOn(userId, today)]);
   const balance = mine && myState ? mine.earned + mine.bonus - myState.spent : 0;
 
   const incoming = pairs.filter((p) => p.status === "pending" && p.from !== userId && byId.has(p.from)).map((p) => ({ userId: p.from, name: displayName(byId.get(p.from)!.name), at: p.at }));
@@ -393,7 +422,7 @@ export async function overview(userId: string): Promise<FriendsOverview> {
       cheered: p.cheers?.[userId] === today,
       cheeredYou: p.cheers?.[id] === today,
       nudgedYou: p.cheers?.[id] === today ? nudgeById(p.nudges?.[id]).label : null,
-      gift: giftRoom({ level: mine?.level ?? 1, since: p.since, today, pairSent: pairSent(p, userId, week), mySent: myLedger.sent, balance }),
+      gift: giftRoom({ level: mine?.level ?? 1, since: p.since, today, sentToday, balance }),
     });
   }
   friends.sort((x, y) => y.buddy.streak - x.buddy.streak || y.weekXp - x.weekXp || x.name.localeCompare(y.name));
@@ -402,7 +431,7 @@ export async function overview(userId: string): Promise<FriendsOverview> {
     incoming,
     outgoing,
     me: { weekXp: mine ? leagueXpForWeek(mine.events, monday) : 0, streak: mine?.streak ?? 0, collection: { score: collectionScore(myState?.unlocked ?? []), items: new Set(myState?.unlocked ?? []).size } },
-    gems: { amounts: GEM_GIFT.amounts, sent: myLedger.sent, cap: GEM_GIFT.send },
+    gems: { amounts: GEM_GIFT.amounts, sentToday, cap: GEM_GIFT.perDay },
     limit: FRIEND_LIMIT,
     milestones: BUDDY_MILESTONES,
     paidNow,

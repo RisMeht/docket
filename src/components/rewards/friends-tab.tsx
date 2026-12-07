@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-import { Check, ChevronDown, Flame as FlameIcon, Heart, MessageSquare, Search, UserPlus, X } from "@/components/icons";
+import { Check, ChevronDown, Flame as FlameIcon, Heart, MessageSquare, Minus, Plus, Search, UserPlus, X } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PersonSheet } from "@/components/rewards/person-sheet";
@@ -229,7 +229,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
       )}
 
       <p className="glass-note text-[13px] leading-snug text-foreground-muted">
-        Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it. Friends can message each other, send a nudge a day and up to {GEM_GIFT.send} gems a week. Messages are private between you two; Docket only sees a chat if someone reports it.
+        Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it. Friends can message each other, send a nudge a day and up to {GEM_GIFT.perDay} gems a day. Messages are private between you two; Docket only sees a chat if someone reports it.
         {(chat.data?.blocked.length ?? 0) > 0 && <> <button type="button" onClick={() => setBlockedOpen(true)} className="font-semibold text-accent">Blocked ({chat.data!.blocked.length})</button></>}
       </p>
       <ChatSheet friend={chatWith} onClose={() => { setChatWith(null); void chat.mutate(); dropChatParam(); }} onProfile={setPerson} />
@@ -429,65 +429,106 @@ function AddFriend({ onAdded, goInvite, known }: { onAdded: () => void; goInvite
   );
 }
 
-/** Send a friend some of your own gems: three amounts, one tap to send. */
+/** Send a friend some of your own gems: pick how many (1 up to what's left
+ * today), then confirm who gets them. The server checks it all again. */
 function SendGems({ friend, onClose, onSent }: { friend: FriendCard | null; onClose: () => void; onSent: () => void }) {
-  const [amount, setAmount] = useState<number>(GEM_GIFT.amounts[1]);
+  const [amount, setAmount] = useState<number>(10);
+  const [step, setStep] = useState<"pick" | "confirm">("pick");
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<FriendCard | null>(null);
-  if (friend && friend !== last) setLast(friend);
+  if (friend && friend !== last) {
+    // A new sheet starts at the first step with an amount that fits.
+    setLast(friend);
+    setStep("pick");
+    setAmount(Math.max(GEM_GIFT.min, Math.min(10, friend.gift.left)));
+  }
   const f = friend ?? last;
   const left = f?.gift.left ?? 0;
-  const pick = left >= amount ? amount : [...GEM_GIFT.amounts].reverse().find((a) => a <= left) ?? GEM_GIFT.amounts[0];
+  const today = f?.gift.today ?? 0;
+  const n = Math.max(GEM_GIFT.min, Math.min(left, Math.floor(amount) || GEM_GIFT.min));
   const first = f?.name.split(" ")[0] ?? "";
 
   async function send() {
     if (!f) return;
     setBusy(true);
     try {
-      await act({ action: "gems", userId: f.userId, amount: pick });
-      toast.success(`${first} got ${pick} gems from you`);
+      await act({ action: "gems", userId: f.userId, amount: n });
+      toast.success(`${first} got ${n} gem${n === 1 ? "" : "s"} from you`);
       onSent();
       onClose();
     } catch (e) {
       toast.error((e as Error).message);
+      setStep("pick");
+      onSent();
     } finally {
       setBusy(false);
     }
   }
 
+  const step1 = (v: number) => setAmount(Math.max(GEM_GIFT.min, Math.min(left, v)));
   return (
     <Dialog open={!!friend} onOpenChange={(o) => !o && onClose()}>
       <DialogContent phone="sheet" className="max-w-[400px]">
-        <DialogTitle>Send {first} gems</DialogTitle>
-        <DialogDescription>{f?.gift.why ? `${f.gift.why}.` : `They come from your own gems. You can send ${first} up to ${left} more this week.`}</DialogDescription>
         {f?.gift.why ? (
           <>
-            <p className="mt-5 rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-4 py-3 text-[13px] leading-snug text-foreground-muted">Friends can send each other up to {GEM_GIFT.perFriend} gems a week, and {GEM_GIFT.send} in all. It keeps gifts special and fair for everyone.</p>
+            <DialogTitle>Send {first} gems</DialogTitle>
+            <DialogDescription>{f.gift.why}.</DialogDescription>
+            <p className="mt-5 rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-4 py-3 text-[13px] leading-snug text-foreground-muted">Everyone can send up to {GEM_GIFT.perDay} gems a day, to all their friends together. It keeps gifts fair.</p>
             <DialogFooter className="mt-6">
               <button type="button" onClick={onClose} className="glass-control h-11 rounded-full px-6 text-[15px] font-semibold text-foreground">OK</button>
             </DialogFooter>
           </>
+        ) : step === "pick" ? (
+          <>
+            <DialogTitle>Send {first} gems</DialogTitle>
+            <DialogDescription>They come from your own gems. <span className="t-num">{today}</span> left to send today.</DialogDescription>
+            <div className="mt-6 flex items-center justify-center gap-4">
+              <button type="button" onClick={() => step1(n - 1)} disabled={n <= GEM_GIFT.min} aria-label="One less" className="glass-control grid size-11 place-items-center rounded-full text-foreground disabled:opacity-40"><Minus className="size-5" /></button>
+              <label className="flex items-center gap-2">
+                <Gem className="size-7" />
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={GEM_GIFT.min}
+                  max={left}
+                  value={amount}
+                  onChange={(e) => setAmount(Number(e.target.value))}
+                  onBlur={() => step1(n)}
+                  aria-label="How many gems"
+                  className="glass-field t-title1 t-num t-rounded h-14 w-[4.5ch] rounded-[var(--r-md)] text-center text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+              </label>
+              <button type="button" onClick={() => step1(n + 1)} disabled={n >= left} aria-label="One more" className="glass-control grid size-11 place-items-center rounded-full text-foreground disabled:opacity-40"><Plus className="size-5" /></button>
+            </div>
+            <div className="mt-4 flex justify-center gap-2">
+              {GEM_GIFT.amounts.map((a) => (
+                <button key={a} type="button" disabled={a > left} onClick={() => setAmount(a)} aria-pressed={n === a} className={cn("t-num h-9 min-w-12 rounded-full px-3 text-[14px] font-semibold transition-[background-color,box-shadow,scale] disabled:opacity-40", n === a ? "bg-accent-soft text-accent shadow-[inset_0_0_0_1.5px_var(--accent)]" : "glass-control text-foreground")}>{a}</button>
+              ))}
+            </div>
+            <DialogFooter className="mt-6">
+              <button type="button" onClick={onClose} className="glass-control h-11 rounded-full px-5 text-[15px] font-semibold text-foreground">Cancel</button>
+              <button type="button" disabled={left <= 0} onClick={() => setStep("confirm")} className="glass-tint flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-accent-foreground disabled:opacity-60">Continue</button>
+            </DialogFooter>
+          </>
         ) : (
-        <>
-        <div role="radiogroup" aria-label="How many gems" className="mt-5 grid grid-cols-3 gap-2">
-          {GEM_GIFT.amounts.map((a) => {
-            const on = pick === a;
-            const off = a > left;
-            return (
-              <button key={a} type="button" role="radio" aria-checked={on} disabled={off} onClick={() => setAmount(a)} className={cn("flex flex-col items-center gap-1 rounded-[var(--r-md)] py-4 transition-[background-color,box-shadow,scale] active:scale-[0.96] disabled:opacity-40", on ? "bg-accent-soft shadow-[inset_0_0_0_2px_var(--accent)]" : "bg-[var(--lg-fill-platter)]")}>
-                <Gem className="size-6" />
-                <span className="t-title2 t-num t-rounded text-foreground">{a}</span>
+          <>
+            <DialogTitle>Send {n} gem{n === 1 ? "" : "s"} to {first}?</DialogTitle>
+            <DialogDescription>Gifts can&apos;t be taken back. You&apos;ll have <span className="t-num">{Math.max(0, today - n)}</span> left to send today.</DialogDescription>
+            <div className="mt-5 flex items-center gap-3 rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-4 py-3">
+              {f && <RewardAvatar initials={initialsOf(f.name)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold text-foreground">{f?.name}</span>
+                <span className="block text-[13px] text-foreground-muted">Level {f?.level}</span>
+              </span>
+              <span className="t-title2 t-num t-rounded flex items-center gap-1.5 text-foreground"><Gem className="size-5" />{n}</span>
+            </div>
+            <DialogFooter className="mt-6">
+              <button type="button" disabled={busy} onClick={() => setStep("pick")} className="glass-control h-11 rounded-full px-5 text-[15px] font-semibold text-foreground">Back</button>
+              <button type="button" disabled={busy} onClick={() => void send()} className="glass-tint flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-accent-foreground disabled:opacity-60">
+                <Gem className="size-4" /> {busy ? "Sending" : `Send ${n}`}
               </button>
-            );
-          })}
-        </div>
-        <DialogFooter className="mt-6">
-          <button type="button" onClick={onClose} className="glass-control h-11 rounded-full px-5 text-[15px] font-semibold text-foreground">Cancel</button>
-          <button type="button" disabled={busy || left <= 0} onClick={() => void send()} className="glass-tint flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-accent-foreground disabled:opacity-60">
-            <Gem className="size-4" /> Send {pick} gems
-          </button>
-        </DialogFooter>
-        </>
+            </DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>
