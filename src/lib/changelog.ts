@@ -46,6 +46,16 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.7.1",
+    date: "2026-12-07",
+    title: "Eight new student guides",
+    summary: "New free guides in Resources, from Canvas notification settings to a finals study schedule.",
+    items: [
+      "Resources has eight new guides: the best Canvas notification settings, what to do when Canvas says something is missing but you turned it in, how to ask a teacher for an extension, a finals study schedule, how weighted grades work, what homework to do first, Pomodoro for homework, and a 20-minute semester setup checklist.",
+      "New pages explain what Docket does for anyone looking for a Canvas planner, an assignment tracker or one place for every Canvas due date. They're linked at the bottom of the home page.",
+    ],
+  },
+  {
     version: "3.7.0",
     date: "2026-12-06",
     title: "Initials, Top of Docket and gems for friends",

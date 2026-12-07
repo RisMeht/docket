@@ -55,3 +55,6 @@ skills-lock.json
 *.tsbuildinfo
 next-env.d.ts
 /.taste-skill
+
+# rendered marketing videos (large; kept local, see docs/marketing/START-HERE.md)
+/marketing/videos/*.mp4
