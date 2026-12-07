@@ -1,32 +1,61 @@
-import Image from "next/image";
-import { Check, Star } from "@/components/icons";
+import { DocketMark } from "@/components/logo";
+
+const TASKS = [
+  { title: "Read chapter 6 for AP Bio", meta: "Due tonight" },
+  { title: "Outline the Reconstruction DBQ", meta: "Due Thursday" },
+  { title: "Turn in Lab 3 on Canvas", meta: "Due Friday" },
+];
+
+// Which cells of the 4×4 glass floor have a tile (the rest stay open, so the
+// floor steps away like a staircase). The logo sits on cell 6.
+const CELLS = [0, 1, 2, 4, 5, 6, 8, 9, 12];
 
 /**
- * The right half of sign-up and log-in: Docket itself, floating on a dark
- * field with a soft glow, and a few of the moments it's for. Pure CSS
- * motion, so it's there from first paint.
+ * The right half of log in and sign up: a headline, Docket's logo as a
+ * raised tile on a floor of glass, and three tasks quietly getting done.
+ * Pure CSS (no JS), so it's there from first paint.
  */
 export function AuthShowcase() {
   return (
-    <aside className="auth-showcase" aria-hidden>
-      <div className="auth-showcase-grid" />
-      <div className="auth-showcase-glow" />
-      <div className="auth-showcase-stage">
-        <div className="auth-shot">
-          <Image src="/landing/today-glass.jpg" alt="" width={1520} height={1330} priority sizes="40vw" />
+    <aside className="auth-panel" aria-hidden>
+      <div className="auth-panel-copy">
+        <p className="auth-panel-title">All your Canvas work. One calm place.</p>
+        <p className="auth-panel-sub">Every class, every due date, sorted into one list for you.</p>
+      </div>
+
+      <div className="auth-iso">
+        <div className="auth-iso-plane">
+          {Array.from({ length: 16 }, (_, i) => (
+            <span key={i} className={CELLS.includes(i) ? "auth-tile" : "auth-tile is-empty"}>
+              {i === 6 && (
+                <span className="auth-logo-tile">
+                  <DocketMark size={112} />
+                </span>
+              )}
+            </span>
+          ))}
         </div>
-        <div className="auth-float auth-float-a"><span className="auth-dot bg-[#22a35a]"><Check className="size-3.5" weight="bold" /></span><span><b>Turned in on Canvas</b><small>Cell Respiration Lab · +20 XP</small></span></div>
-        <div className="auth-float auth-float-b"><span className="auth-dot bg-[#f5a400]"><Star className="size-3.5" weight="bold" /></span><span><b>Starred</b><small>Reconstruction DBQ · Thursday</small></span></div>
-        <div className="auth-float auth-float-c"><span className="auth-grade">94%</span><span><b>Grade posted</b><small>AP Biology · Lab 3</small></span></div>
       </div>
-      <div className="auth-showcase-copy">
-        <p className="auth-showcase-title">Your whole week, sorted.</p>
-        <ul>
-          <li><Check className="size-4" weight="bold" /> Every class from Canvas in one list</li>
-          <li><Check className="size-4" weight="bold" /> Connects in three clicks</li>
-          <li><Check className="size-4" weight="bold" /> Free, and made by a student</li>
-        </ul>
-      </div>
+
+      <ul className="auth-tasks">
+        {TASKS.map((t) => (
+          <li key={t.title} className="auth-task">
+            <span className="auth-task-dot">
+              <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3.5 8.4 6.6 11.4 12.5 4.8" />
+              </svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <b>{t.title}</b>
+              <small>{t.meta}</small>
+            </span>
+            <span className="auth-task-state">
+              <span className="auth-task-work">Working<i /></span>
+              <span className="auth-task-done">Done ✓</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </aside>
   );
 }

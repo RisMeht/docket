@@ -2,13 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { track } from "@/lib/marketing-analytics";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { DETECTED_TIMEZONE } from "@/lib/format";
 import { GoogleButton } from "@/components/auth/google-button";
-import { OrDivider } from "@/components/auth/or-divider";
+import { AuthBadge, AuthOr, UserPlusGlyph } from "@/components/auth/auth-chrome";
 import { InviteBanner } from "@/components/auth/invite-banner";
 import { savedInviteCode } from "@/lib/invite-code";
 import { AgreeRow } from "@/components/legal/agree-row";
@@ -66,30 +64,29 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="auth-card glass rounded-[28px] p-7">
+    <div className="auth-form">
       <InviteBanner />
-      <h1 className="text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] text-foreground">Make your planner</h1>
-      <p className="mt-2.5 text-[16px] leading-relaxed text-foreground-muted">Free for students. You&apos;ll be looking at your week in about a minute.</p>
+      <AuthBadge><UserPlusGlyph /></AuthBadge>
+      <h1 className="auth-title">Create your account</h1>
+      <p className="auth-sub">Free for students. Your week, sorted in about a minute.</p>
 
-      <div className="mt-8 flex flex-col gap-2.5">
+      <div className="mt-7">
         <GoogleButton guard={needAgreement} terms={TERMS_VERSION} />
       </div>
 
-      <div className="mt-5">
-        <OrDivider />
-      </div>
+      <AuthOr />
 
-      <form onSubmit={submit} className="mt-1 flex flex-col gap-4">
+      <form onSubmit={submit} className="flex flex-col gap-3.5">
         <div>
-          <Label htmlFor="account-name" className="mb-1.5 block">Name</Label>
+          <Label htmlFor="account-name" className="auth-label">Name</Label>
           <Input id="account-name" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
         <div>
-          <Label htmlFor="account-email" className="mb-1.5 block">Email</Label>
+          <Label htmlFor="account-email" className="auth-label">Email</Label>
           <Input id="account-email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div>
-          <Label htmlFor="account-password" className="mb-1.5 block">Password</Label>
+          <Label htmlFor="account-password" className="auth-label">Password</Label>
           <div className="relative">
             <Input id="account-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} className="pr-16" />
             <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[12px] font-semibold text-foreground-muted hover:text-foreground" aria-pressed={showPassword}>{showPassword ? "Hide" : "Show"}</button>
@@ -100,18 +97,11 @@ export default function SignupPage() {
           </div>
         </div>
         <AgreeRow id="signup-agree" checked={agreed} onChange={(v) => { setAgreed(v); if (v) setAttention(0); }} attention={attention || undefined} />
-        {error && <p className="text-[13px] text-danger">{error}</p>}
-        <Button type="submit" size="lg" disabled={loading} className="h-12 text-[15px]">
-          {loading ? "Creating account…" : "Create account"}
-        </Button>
+        {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
+        <button type="submit" disabled={loading} className="auth-primary">
+          {loading ? "Creating account…" : "Sign up"}
+        </button>
       </form>
-
-      <p className="mt-6 text-center text-[13px] text-foreground-subtle">
-        Already have an account?{" "}
-        <Link href="/login" className="text-accent hover:text-accent-hover">
-          Log in
-        </Link>
-      </p>
     </div>
   );
 }
