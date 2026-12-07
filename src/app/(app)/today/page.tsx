@@ -1,6 +1,6 @@
 "use client";
 import { friendlyCourseName } from "@/lib/course-name";
-import { CALM_EASE, MOTION } from "@/lib/motion";
+import { CALM_EASE } from "@/lib/motion";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { TodayHero, type HeroFigure } from "@/components/today/today-hero";
@@ -613,7 +613,7 @@ export default function TodayPage() {
           (What's next, then the list), and a rail on the right with your
           week at a glance and what needs you (Catch up, plan, starred,
           teachers). The rail is sticky and never runs off the screen. */}
-      <div className={cn("mt-4 grid grid-cols-1 gap-5 @min-[68rem]/today:items-start", hasSide && "@min-[68rem]/today:grid-cols-[minmax(0,1fr)_340px]")}>
+      <TodayCols hasSide={hasSide}>
         <div className="order-1 min-w-0">
         <WhatsNextCard />
         <div className="mt-4 flex flex-col gap-3 empty:hidden [&>*~*]:hidden">
@@ -665,7 +665,29 @@ export default function TodayPage() {
           newFromTeachers={newFromTeachers}
           actions={railActions}
         />
-      </div>
+      </TodayCols>
+    </div>
+  );
+}
+
+/** The list and the rail. While the rail slides in or out (280ms), the grid
+ * clips sideways so the half-open rail never pokes past the page; settled,
+ * nothing is clipped, so the glass keeps its shadow. */
+function TodayCols({ hasSide, children }: { hasSide: boolean; children: React.ReactNode }) {
+  const [moving, setMoving] = useState(false);
+  const [prevHasSide, setPrevHasSide] = useState(hasSide);
+  if (prevHasSide !== hasSide) {
+    setPrevHasSide(hasSide);
+    setMoving(true);
+  }
+  useEffect(() => {
+    if (!moving) return;
+    const t = window.setTimeout(() => setMoving(false), 340);
+    return () => window.clearTimeout(t);
+  }, [moving]);
+  return (
+    <div data-moving={moving || undefined} className={cn("today-cols mt-4 grid grid-cols-1 gap-5 @min-[68rem]/today:items-start", hasSide && "has-rail")}>
+      {children}
     </div>
   );
 }
@@ -709,10 +731,10 @@ const TodayRail = memo(function TodayRail({
 }) {
   const starredCount = starredAssignments.length + starredTasks.length;
   return (
-    <aside className={cn("side-enter order-2 flex min-h-0 flex-col gap-4 @min-[68rem]/today:sticky @min-[68rem]/today:top-6 @min-[68rem]/today:max-h-[calc(100dvh-3rem)]", !sideOthers && "@max-[68rem]/today:hidden", !hasSide && "hidden")}>
+    <aside className={cn("today-rail side-enter order-2 flex min-h-0 flex-col gap-4 @max-[68rem]/today:empty:hidden @min-[68rem]/today:sticky @min-[68rem]/today:top-6 @min-[68rem]/today:max-h-[calc(100dvh-3rem)]", !sideOthers && "@max-[68rem]/today:hidden")}>
       <AnimatePresence initial={false}>
       {hasSide && (
-      <motion.div key="side" className="lg-fade flex min-h-0 flex-col" initial={{ "--lg-fade": 0, transform: "translateY(6px)" }} animate={{ "--lg-fade": 1, transform: "translateY(0)" }} exit={{ "--lg-fade": 0, transition: { duration: 0.16, ease: CALM_EASE } }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}>
+      <motion.div key="side" className="lg-fade flex min-h-0 flex-col" initial={{ "--lg-fade": 0 }} animate={{ "--lg-fade": 1 }} exit={{ "--lg-fade": 0 }} transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}>
       <div className="glass flex min-h-0 flex-col overflow-hidden rounded-[var(--radius-xl)] [&>*+*]:border-t [&>*+*]:border-[var(--hairline)]">
       <AnimatePresence initial={false}>
         {showMissing && (
