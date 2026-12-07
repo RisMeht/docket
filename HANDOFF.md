@@ -1,5 +1,35 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Performance and smoothness pass (website, 2026-12-06, `web/perf-pass`, merged into `test`)
+
+Measured on a seeded account (45 open, 320 done, 12 missing, 10 classes), production build, 4x CPU throttle, headless Chrome.
+
+| | Before | After |
+|---|---|---|
+| Tab switch, list shown (warm, ms) | This week ~800, Next 119, Everything 240, Missing 253, Done 849 | 99 / 98 / 100 / 165 / 114 |
+| Tab switch, INP (warm, ms) | 136 to 1232 | 64 to 136 |
+| Re-renders per warm switch (dev) | 4k to 19k | ~550 |
+| Scroll fps, Done / This week | 21 / 48 | 54 / 56 |
+| Sidebar collapse / expand fps | n/a (no collapse) | 54 / 54 |
+| Page nav worst frame, Calendar / Rewards (ms) | 408 / 314 | 98 / 87 |
+| Load: LCP, CLS, early JS | 812ms, 0.021, 686KB | 708ms, 0.019, 629KB |
+| Class page CLS | 0.15 | 0.00 to 0.01 |
+
+**Tab bar** (`today/page.tsx`, `ui/tabs.tsx`, `lib/slide-pill.ts`, `motion/swap-panels.tsx`): the thumb moves on mousedown with a transform-only FLIP Web Animation (240ms, calm ease-out), outside React state, so it keeps gliding while the list renders. The highlight lives in `TodayTabsCard`, so a click re-renders only the bar; the list follows in `startTransition` and swaps instantly (`SwapPanels instant`: no cross-fade, no height glide). Arrow keys move it with no glide. Panels and rows are memoized, lists precomputed (`buildTodayLists`), Done shows 50 plus "Show more", rows use `content-visibility: auto`, no framer `layout` on rows (rows close their own gap like class pages), `RowList` keeps a stable presence context, the "needs a submission" dialog mounts on first use, the star lost its per-row `will-change`.
+
+**Also:** sidebar hide/show (button in the sidebar header and top bar, ⌘\ instant, remembered, reduced motion respected; `lib/sidebar-collapse.ts`), Ask Docket loads after idle (`lazy-agent-launcher.tsx`), zod out of the student bundle (`broadcast-tones.ts`), seasonal effects pause in a hidden tab, Rewards nav row and class page skeleton no longer shift the layout, row meta line clips instead of running under the star on 320px screens.
+
+**Checks:** tsc, eslint on changed files, vitest. Not done (scope cut): a full review-animations/break-ui pass, dark mode and `data-perf="lite"` screenshots. Headless frame counts are main-thread frames; the thumb's compositor glide can't be measured there.
+
+**Still slow:** a tab switch still drops 3 to 7 main-thread frames at 4x (target was 0) and Missing warm is 165ms; next step is virtualizing Everything/Missing or splitting their first paint. Calendar nav still drops ~18 frames at 4x. Sidebar slide animates one column's width (content is pinned, not reflowed); a transform-only version would need main's scroll box to stop clipping.
+
+### How to test on test.docketplanner.me
+- [ ] Today: click through This week, Next week, Everything, Missing, Done quickly. The thumb glides right away, the list appears instantly, no lag on Missing or Done.
+- [ ] Done shows 50 rows and "Show more".
+- [ ] Check something off: it holds, then folds away smoothly.
+- [ ] Sidebar: hide/show button slides in 250ms; ⌘\ toggles instantly; state survives a reload.
+- [ ] Open a class page: no jump when it loads.
+
 ## Today and class pages back near production, smooth tab switching (website, 2026-12-06, `web/today-tweaks`, merged into `test`)
 
 Rishaan's feedback on the calm redesign: keep production's layouts, change only small things. This supersedes the "Calm Today" and "Calm class pages" parts of the section below; Calendar's Day-first view stays.

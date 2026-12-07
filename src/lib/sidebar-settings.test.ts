@@ -17,9 +17,15 @@ describe("sidebar preferences", () => {
     expect(parseSidebar('{"v":2,"shortcuts":["today","calendar"]}').shortcuts).toEqual(["today", "calendar"]);
   });
   it("preserves a deliberate page and class order through save and reload", () => {
-    const settings = { shortcuts: SIDEBAR_PAGES.map(page => page.id).reverse(), classOrder: ["class-c", "class-a"], classesFirst: true, classesOpen: false, width: 314, v: 2 as const };
+    const settings = { shortcuts: SIDEBAR_PAGES.map(page => page.id).reverse(), classOrder: ["class-c", "class-a"], classesFirst: true, classesOpen: false, width: 314, collapsed: true, v: 2 as const };
     expect(parseSidebar(JSON.stringify(settings))).toEqual(settings);
   });
+  it("remembers a hidden sidebar only when it was saved as true", () => {
+    expect(parseSidebar('{"collapsed":true}').collapsed).toBe(true);
+    for (const collapsed of ["true", 1, null]) expect(parseSidebar(JSON.stringify({ collapsed })).collapsed).toBe(false);
+    expect(DEFAULT_SIDEBAR.collapsed).toBe(false);
+  });
+
   it("rejects malformed fields and bounds sidebar width", () => {
     expect(parseSidebar('{"width":9999,"classOrder":["a","a",null,{},""],"classesFirst":"yes","classesOpen":"no"}')).toMatchObject({ width: 340, classOrder: ["a"], classesFirst: false, classesOpen: true });
     expect(parseSidebar('{"width":-90}').width).toBe(236);

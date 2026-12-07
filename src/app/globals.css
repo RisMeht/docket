@@ -1416,12 +1416,6 @@ html[data-landing] {
    which it shares a material with, so absolute wins over relative. */
 .tab-indicator {
   position: absolute;
-  transition:
-    transform var(--motion-content) var(--motion-ease),
-    width var(--motion-content) var(--motion-ease);
-}
-.today-tabs .tab-indicator {
-  transition-duration: var(--motion-content);
 }
 .today-tabs [role="tab"] {
   transition-duration: var(--motion-feedback);
@@ -4027,6 +4021,16 @@ html[data-app] body {
 [data-scene="garden"] { --land-rim: #fff3c4; --land-fg: rgba(30, 60, 30, 0.9); --scene-ray: #fff7d6; --scene-bird: rgba(40, 50, 40, 0.5); --grade-top: rgba(255, 220, 140, 0.25); --grade-bottom: rgba(120, 200, 120, 0.25); }
 :root[data-theme="dark"][data-scene="garden"], :root[data-theme="dark"] [data-scene="garden"]:not([data-scene-theme="light"]), [data-scene-theme="dark"][data-scene="garden"] { --land-rim: #c8b4ff; --land-fg: rgba(6, 4, 14, 0.95); --scene-ray: #6a4a9a; --scene-bird: rgba(220, 210, 255, 0.3); --grade-top: rgba(80, 50, 150, 0.4); --grade-bottom: rgba(10, 20, 30, 0.5); }
 
+/* Today's lists can run to hundreds of rows: rows scrolled out of view skip
+   layout and paint until they come near the screen (content-visibility),
+   and keep their last real height so the scrollbar doesn't jump. The clip
+   margin keeps a focused row's ring (drawn just outside it) visible. */
+.today-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 66px;
+  overflow-clip-margin: 6px;
+}
+
 /* Today: a row you just checked off stays put (see `linger` on the Today
    page), softly tinted, until the list lets finished rows go together. */
 .today-row[data-lingering] > [data-row],
@@ -5139,10 +5143,16 @@ html:not([data-perf="lite"]) :is(.tab-indicator, .segment-pill) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-/* Not !important: use-drag-select sets an inline transition without
-   transform while dragging, so the pill follows the pointer 1:1. */
+/* The glide between options is a transform-only Web Animation (FLIP in
+   src/lib/slide-pill.ts): it runs on the compositor, so it stays smooth
+   while a tab switch renders. A CSS transition on transform would outrank
+   it in the cascade, and one on width ran on the main thread, so only the
+   drag swell transitions here. Scale from the left edge, where slidePill
+   anchors the pill. Not !important: use-drag-select sets an inline
+   transition while dragging. */
 .tab-indicator, .segment-pill {
-  transition: transform var(--motion-content) var(--motion-ease), width var(--motion-content) var(--motion-ease), scale var(--motion-feedback) ease;
+  transform-origin: 0 50%;
+  transition: scale var(--motion-feedback) ease;
 }
 html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, .tab-indicator, .segment-pill) {
   -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -5675,6 +5685,7 @@ html[data-calm] .snow-layer { display:none; }
    they're doing instead of re-blurring every glass card behind it. It picks
    up again a moment after they stop. See AmbientPause in viewport-sync. */
 :is(.scene-backdrop, .xmas-garland)[data-busy] :is(*, *::before, *::after) { animation-play-state: paused !important; }
+html[data-tab-hidden] :is(.scene-backdrop, .xmas-garland, .snow-layer) :is(*, *::before, *::after) { animation-play-state: paused !important; }
 
 /* ------------------------------------------------------ Christmas mode */
 .xmas-garland { position: fixed; inset-inline: 0; top: 0; height: 30px; z-index: 40; pointer-events: none; }
@@ -6206,3 +6217,45 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
     radial-gradient(60% 140% at 0% 50%, color-mix(in srgb, var(--accent) 13%, transparent) 0%, transparent 70%),
     var(--lg-specular);
 }
+
+/* Desktop sidebar: hide and show (lib/sidebar-collapse.ts). One 250ms
+   ease-out slide: the column narrows while the panel, held at full width,
+   slides out with it and its labels fade (nothing in it reflows). While it
+   slides, the page is held at the width it ends at and centred in its
+   moving column (`--main-pin`), so it lays out once instead of every frame. */
+.app-sidebar {
+  --sidebar-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  width: var(--sidebar-width, 268px);
+  transition: width 250ms var(--sidebar-ease), padding-left 250ms var(--sidebar-ease);
+}
+.app-sidebar > .sidebar-panel {
+  flex: none;
+  width: calc(var(--sidebar-width, 268px) - 0.75rem);
+  transition: transform 250ms var(--sidebar-ease), visibility 0s;
+}
+.app-sidebar > .sidebar-panel > * { transition: opacity 200ms ease-out 50ms; }
+html[data-sidebar="collapsed"] .app-sidebar { width: 0; padding-left: 0; }
+html[data-sidebar="collapsed"] .app-sidebar > .sidebar-panel {
+  transform: translateX(calc(-1 * var(--sidebar-width, 268px)));
+  visibility: hidden;
+  transition: transform 250ms var(--sidebar-ease), visibility 0s 250ms;
+}
+html[data-sidebar="collapsed"] .app-sidebar > .sidebar-panel > * { opacity: 0; transition: opacity 120ms ease-out; }
+/* ⌘\ hides or shows it at once: a shortcut shouldn't animate. */
+html[data-sidebar-instant] :is(.app-sidebar, .app-sidebar > .sidebar-panel, .app-sidebar > .sidebar-panel > *, .sidebar-show) { transition: none !important; animation: none !important; }
+html[data-sidebar-anim] .app-sidebar > .sidebar-panel { will-change: transform; }
+html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width: var(--main-pin); max-width: none; translate: -50% 0; }
+.sidebar-show { display: none; }
+@media (min-width: 64rem) { html[data-sidebar="collapsed"] .sidebar-show { display: flex; animation: sidebar-show-in 200ms ease-out 120ms both; } }
+@keyframes sidebar-show-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar, .app-sidebar > .sidebar-panel, .app-sidebar > .sidebar-panel > * { transition: none !important; }
+  html[data-sidebar="collapsed"] .sidebar-show { animation: none; }
+}
+
+/* Ask Docket's corner orb loads a moment after the page (lazy-agent-launcher):
+   it fades in rather than popping. Backwards fill only, so framer's own
+   hide/show of the orb takes over once this ends. */
+.agent-launcher { animation: agent-launcher-in 280ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+@keyframes agent-launcher-in { from { opacity: 0; scale: 0.95; } }
+@media (prefers-reduced-motion: reduce) { .agent-launcher { animation-duration: 1ms; } }

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { DocketWordmark } from "@/components/logo";
-import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Lightbulb, Palette, Sun, Moon, ShieldCheck, Keyboard } from "@/components/icons";
+import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Lightbulb, Palette, Sun, Moon, ShieldCheck, Keyboard, SidebarIcon } from "@/components/icons";
 import { GuideMark, GuideTag, TIER_LOOK } from "@/components/rewards/guide-mark";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/reward-avatar";
@@ -23,7 +23,8 @@ import {
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { useUiEvent } from "@/lib/ui-bus";
-import { KeyboardShortcutsDialog, SearchKey } from "@/components/app-shell/keyboard-shortcuts";
+import { KeyboardShortcutsDialog, SearchKey, useModKey } from "@/components/app-shell/keyboard-shortcuts";
+import { useSidebarPreferences } from "@/lib/sidebar-prefs";
 import { GO_TO, isTyping } from "@/lib/shortcuts";
 import { LivingOrb } from "@/components/agent/living-orb";
 import { openUi } from "@/lib/ui-bus";
@@ -104,6 +105,8 @@ function useScrolledPastHeading() {
 
 export function TopBar() {
   const { title } = usePage();
+  const [, updateSidebar] = useSidebarPreferences();
+  const mod = useModKey();
   const scrolledPast = useScrolledPastHeading();
   const router = useRouter();
   const { data: me, mutate: mutateMe } = useMe();
@@ -333,7 +336,13 @@ export function TopBar() {
 
         {/* Wide screens. Left: the page's name, once its own heading has
             scrolled away (the macOS toolbar title). */}
-        <span aria-hidden className={cn("hidden min-w-0 truncate pl-1 text-[14px] font-semibold tracking-[-0.01em] text-foreground transition-[opacity,translate] duration-300 ease-out lg:block", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
+        <div className="hidden min-w-0 items-center gap-1 lg:flex">
+          {/* Only while the sidebar is hidden (globals.css, .sidebar-show). */}
+          <button type="button" data-sidebar-toggle aria-label="Show sidebar" title={`Show sidebar (${mod === "⌘" ? "⌘\\" : "Ctrl \\"})`} onClick={() => updateSidebar({ collapsed: false })} className="sidebar-show size-9 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground">
+            <SidebarIcon className="size-[18px]" />
+          </button>
+          <span aria-hidden className={cn("min-w-0 truncate pl-1 text-[14px] font-semibold tracking-[-0.01em] text-foreground transition-[opacity,translate] duration-300 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
+        </div>
 
         {/* Centre: one bar to find anything or ask. Type to search; the Ask
             button (or a question and Enter) hands it to the assistant. */}

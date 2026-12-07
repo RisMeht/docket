@@ -6,8 +6,10 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 import { usePathname } from "next/navigation";
-import { Sun, LayoutGrid, Settings, ChevronDown, Pencil } from "@/components/icons";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Sun, LayoutGrid, Settings, ChevronDown, Pencil, SidebarIcon } from "@/components/icons";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { applySidebarCollapsed, isSidebarCollapsed, skipNextSidebarSlide } from "@/lib/sidebar-collapse";
+import { useModKey } from "@/components/app-shell/keyboard-shortcuts";
 import { cn } from "@/lib/utils";
 import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
 import { useInboxFeed } from "@/lib/inbox-feed";
@@ -94,6 +96,30 @@ export function Sidebar() {
   const coursesOpen = prefs.classesOpen;
   const activeCourses = orderSidebarClasses(courses.filter(course => course.isActive && !course.archived), prefs.classOrder);
   useLayoutEffect(() => { document.documentElement.style.setProperty("--sidebar-width", `${prefs.width}px`); }, [prefs.width]);
+  // Hidden or shown (the button, ⌘\ or another tab). The first pass is the
+  // server's default during hydration; the boot script already set the
+  // saved state before paint, so that pass must not undo it.
+  const hydrated = useRef(false);
+  useLayoutEffect(() => {
+    if (!hydrated.current) {
+      hydrated.current = true;
+      return;
+    }
+    applySidebarCollapsed(prefs.collapsed);
+  }, [prefs.collapsed]);
+  const toggleCollapsed = useEffectEvent(() => updatePrefs({ collapsed: !isSidebarCollapsed() }));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key !== "\\") return;
+      e.preventDefault();
+      // From the keyboard: no slide (see sidebar-collapse.ts).
+      skipNextSidebarSlide();
+      toggleCollapsed();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const mod = useModKey();
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
   // Highlight the clicked item immediately; the real route catches up.
@@ -109,8 +135,11 @@ export function Sidebar() {
   const { unreadCount } = useInboxFeed();
   const unseenUpdate = useUnseenUpdate();
   const { data: rewards } = useSWR<{ state: { prefs?: { enabled?: boolean } } | null; shared: boolean }>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
-  const showRewards = !!rewards && !rewards.shared && rewards.state?.prefs?.enabled !== false;
-  const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>(showRewards ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
+  // Shown while the rewards state loads (it's on for almost everyone):
+  // adding the row once it arrived pushed the whole class list down (the
+  // page's one layout shift on load).
+  const showRewards = !rewards || (!rewards.shared && rewards.state?.prefs?.enabled !== false);
+  const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>(rewards && showRewards ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
   const counts: Record<string, number> = {
     "/today": countDueToday(assignments.filter((assignment) => !assignment.hidden), tasks, tz),
     "/inbox": unreadCount,
@@ -166,9 +195,9 @@ export function Sidebar() {
 
   return (
     <>
-    <aside aria-label="Sidebar" onClickCapture={onNav} style={{ width: "var(--sidebar-width,268px)" }} className="app-sidebar relative z-10 hidden shrink-0 py-3 pl-3 lg:flex">
-      <div className="glass material-chrome flex w-full flex-col rounded-[var(--r-xl)] py-4">
-      <div className="flex items-center justify-between gap-2 px-5 pb-3"><IntentLink href="/today"><DocketWordmark size={26} /></IntentLink><button type="button" aria-label="Customize sidebar" title="Customize sidebar" onClick={() => openUi("sidebar")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"><Pencil className="size-3.5" /></button></div>
+    <aside aria-label="Sidebar" onClickCapture={onNav} className="app-sidebar relative z-10 hidden shrink-0 py-3 pl-3 lg:flex">
+      <div className="sidebar-panel glass material-chrome flex flex-col rounded-[var(--r-xl)] py-4">
+      <div className="flex items-center justify-between gap-2 pb-3 pl-5 pr-3"><IntentLink href="/today"><DocketWordmark size={26} /></IntentLink><div className="flex items-center"><button type="button" aria-label="Customize sidebar" title="Customize sidebar" onClick={() => openUi("sidebar")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"><Pencil className="size-3.5" /></button><button type="button" data-sidebar-toggle aria-label="Hide sidebar" title={`Hide sidebar (${mod === "⌘" ? "⌘\\" : "Ctrl \\"})`} onClick={() => updatePrefs({ collapsed: true })} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"><SidebarIcon className="size-4" /></button></div></div>
       <WorkspaceSwitcher />
 
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2 pt-2">

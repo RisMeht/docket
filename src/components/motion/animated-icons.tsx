@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { motion, useAnimate, useReducedMotion } from "framer-motion";
+import { useAnimate, useReducedMotion } from "framer-motion";
 import { Star } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { playFx } from "@/lib/rewards/fx";
@@ -86,19 +86,23 @@ export function AnimatedStarToggle({
       : animate(scope.current, { scale: [0.82, 1] }, { duration: 0.22, ease: [0.23, 1, 0.32, 1] }));
   }, [starred, animate, scope, reduce]);
   return (
-    <motion.button
+    // A plain button with a CSS press (it's in every row of every list): a
+    // motion component and a permanent will-change here meant one framer
+    // node and one GPU layer per row. The star's own pop still runs through
+    // useAnimate, which promotes it only while it plays.
+    <button
+      type="button"
       onClick={(e) => {
         // A light tap on phones that support it (Android).
         navigator.vibrate?.(10);
         onClick(e);
       }}
-      whileTap={{ scale: 0.9 }}
-      className={cn("star-toggle relative shrink-0 text-foreground-subtle transition-[color,opacity] duration-200 hover:text-warning", className)}
+      className={cn("star-toggle relative shrink-0 text-foreground-subtle transition-[color,opacity,scale] duration-200 hover:text-warning active:scale-90 active:duration-100", className)}
       aria-label={starred ? "Unstar" : "Star"}
     >
-      <span ref={scope} className="block will-change-transform">
+      <span ref={scope} className="block">
         <Star className={cn("size-4 transition-[fill,color] duration-150", starred && "fill-warning text-warning")} />
       </span>
-    </motion.button>
+    </button>
   );
 }

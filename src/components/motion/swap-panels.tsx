@@ -17,6 +17,9 @@ import { cn } from "@/lib/utils";
  * - Fades go through --lg-fade (liquid-glass.css, section 12), so glass
  *   inside a view keeps its blur on every frame.
  * - Reduced motion: a short cross-fade only, no slide and no height glide.
+ * - `instant`: no motion at all. For a list switched many times a day
+ *   (Today's tabs), where the tab bar's thumb carries the motion and the
+ *   list just appears, in the same frame, with nothing animating over it.
  */
 
 const SWAP_MS = 200;
@@ -36,6 +39,7 @@ export function SwapPanels<T extends string>({
   className,
   panelClassName,
   fill = false,
+  instant = false,
 }: {
   value: T;
   /** Every view in tab order (decides which way a switch slides). */
@@ -48,6 +52,8 @@ export function SwapPanels<T extends string>({
   panelClassName?: string;
   /** The views fill a fixed height: the old view leaves at full size. */
   fill?: boolean;
+  /** Swap with no animation (see above). */
+  instant?: boolean;
 }) {
   const [visited, setVisited] = useState<T[]>(() => [value]);
   const [shown, setShown] = useState(value);
@@ -56,7 +62,7 @@ export function SwapPanels<T extends string>({
   // A new value: the old view starts leaving, the new one joins the set.
   if (value !== shown) {
     setShown(value);
-    setLeaving(shown);
+    setLeaving(instant ? null : shown);
     setDir(Math.sign(order.indexOf(value) - order.indexOf(shown)) || 1);
     if (!visited.includes(value)) setVisited([...visited, value]);
   }
@@ -85,6 +91,8 @@ export function SwapPanels<T extends string>({
     }
     const box = outer.current;
     const next = panels.current.get(value);
+    // Nothing to animate, and no reason to force a layout mid-commit.
+    if (instant) return;
     const prev = leaving ? panels.current.get(leaving) : undefined;
     if (!box || !next) return;
     const reduce = reducedMotion();

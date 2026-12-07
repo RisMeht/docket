@@ -29,6 +29,9 @@ import {
   AltArrowDownBoldIcon,
   AltArrowDownBoldDuotoneIcon,
   AltArrowLeftLinearIcon,
+  SidebarMinimalisticLinearIcon,
+  SidebarMinimalisticBoldIcon,
+  SidebarMinimalisticBoldDuotoneIcon,
   AltArrowLeftBoldIcon,
   AltArrowLeftBoldDuotoneIcon,
   AltArrowRightLinearIcon,
@@ -464,6 +467,7 @@ export const CheckCheck = /* @__PURE__ */ icon(CheckReadLinearIcon, CheckReadBol
 export const CheckCircle2 = /* @__PURE__ */ icon(CheckCircleLinearIcon, CheckCircleBoldIcon, CheckCircleBoldDuotoneIcon, "CheckCircle2");
 export const ChevronDown = /* @__PURE__ */ icon(AltArrowDownLinearIcon, AltArrowDownBoldIcon, AltArrowDownBoldDuotoneIcon, "ChevronDown");
 export const ChevronLeft = /* @__PURE__ */ icon(AltArrowLeftLinearIcon, AltArrowLeftBoldIcon, AltArrowLeftBoldDuotoneIcon, "ChevronLeft");
+export const SidebarIcon = /* @__PURE__ */ icon(SidebarMinimalisticLinearIcon, SidebarMinimalisticBoldIcon, SidebarMinimalisticBoldDuotoneIcon, "SidebarIcon");
 export const ChevronRight = /* @__PURE__ */ icon(AltArrowRightLinearIcon, AltArrowRightBoldIcon, AltArrowRightBoldDuotoneIcon, "ChevronRight");
 export const ChevronsUpDown = /* @__PURE__ */ icon(SortVerticalLinearIcon, SortVerticalBoldIcon, SortVerticalBoldDuotoneIcon, "ChevronsUpDown");
 export const CircleCheckBig = /* @__PURE__ */ icon(CheckCircleLinearIcon, CheckCircleBoldIcon, CheckCircleBoldDuotoneIcon, "CircleCheckBig");

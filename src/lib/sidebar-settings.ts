@@ -28,12 +28,14 @@ export interface SidebarPreferences {
   classesFirst: boolean;
   classesOpen: boolean;
   width: number;
+  /** Hidden on desktop (⌘\ or the sidebar button); remembered. */
+  collapsed: boolean;
   /** 2 = saved after Grades came back to the default sidebar (Nov 11). */
   v: 2;
 }
 export const DEFAULT_SIDEBAR: SidebarPreferences = {
   shortcuts: ["today", "calendar", "inbox", "grades", "rewards"],
-  classOrder: [], classesFirst: false, classesOpen: true, width: 268, v: 2,
+  classOrder: [], classesFirst: false, classesOpen: true, width: 268, collapsed: false, v: 2,
 };
 
 export function parseSidebar(raw: string | null): SidebarPreferences {
@@ -58,6 +60,7 @@ export function parseSidebar(raw: string | null): SidebarPreferences {
       classesFirst: value.classesFirst === true,
       classesOpen: typeof value.classesOpen === "boolean" ? value.classesOpen : true,
       width: typeof value.width === "number" && Number.isFinite(value.width) ? Math.min(340, Math.max(236, Math.round(value.width))) : 268,
+      collapsed: value.collapsed === true,
       v: 2,
     };
   } catch { return DEFAULT_SIDEBAR; }
@@ -77,5 +80,5 @@ export function moveSidebarItem<T>(items: T[], from: number, to: number): T[] {
 }
 
 
-/** Width is restored before the app paints; link content hydrates normally. */
-export const SIDEBAR_INIT_SCRIPT = `(function(){try{var p=JSON.parse(localStorage.getItem('docket-sidebar')||'null');var w=p&&p.width;if(typeof w==='number'&&Number.isFinite(w))document.documentElement.style.setProperty('--sidebar-width',Math.min(340,Math.max(236,Math.round(w)))+'px');}catch(e){}})();`;
+/** Width and the hidden state are restored before the app paints; link content hydrates normally. */
+export const SIDEBAR_INIT_SCRIPT = `(function(){try{var p=JSON.parse(localStorage.getItem('docket-sidebar')||'null');var w=p&&p.width;if(typeof w==='number'&&Number.isFinite(w))document.documentElement.style.setProperty('--sidebar-width',Math.min(340,Math.max(236,Math.round(w)))+'px');if(p&&p.collapsed===true)document.documentElement.setAttribute('data-sidebar','collapsed');}catch(e){}})();`;

@@ -384,9 +384,17 @@ function CourseDetailContent() {
 
   if (isLoading || !course) {
     return (
-      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
-        <div className="h-44 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
-        <div className="h-72 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+      // Same frame as the page (width, header height, tab row), so the class
+      // arrives in place instead of pushing everything down by a header.
+      <div key="class-loading" className="@container/class mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
+        <div className="h-[218px] shrink-0 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+        <div className="grid items-start gap-5 @min-[64rem]/class:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="h-11 w-72 max-w-full animate-pulse rounded-full bg-overlay-hover" />
+            <div className="h-72 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+          </div>
+          <div className="hidden h-14 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover @min-[64rem]/class:block" />
+        </div>
       </div>
     );
   }
@@ -432,7 +440,7 @@ function CourseDetailContent() {
   };
 
   return (
-    <div className="@container/class mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7" style={{ "--class": course.color } as CSSProperties}>
+    <div key="class" className="@container/class mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7" style={{ "--class": course.color } as CSSProperties}>
       {/* The class at a glance: who teaches it, a plain-words brief of
           what matters now, and four numbers, all in the class's color. */}
       <header className="class-hero glass relative shrink-0 overflow-hidden rounded-[var(--radius-xl)]">

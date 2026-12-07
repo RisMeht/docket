@@ -6,14 +6,19 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
 import { useDragSelect } from "@/lib/use-drag-select";
 import { revealBlocks } from "@/components/motion/reveal";
+import { slidePill } from "@/lib/slide-pill";
 
 export const Tabs = TabsPrimitive.Root;
 
 export function TabsList({ className, children, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
   const ref = React.useRef<HTMLDivElement>(null);
   const viewport = React.useRef<HTMLDivElement>(null);
-  const [box, setBox] = React.useState<{ x: number; w: number } | null>(null);
   const pill = React.useRef<HTMLSpanElement>(null);
+  const settle = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const measureRef = React.useRef<(() => void) | null>(null);
+  // Arrow keys move the selection many times in a row: the pill jumps
+  // straight there instead of gliding (a keyboard action doesn't animate).
+  const keyed = React.useRef(false);
   // Drag the glass pill across tabs; release selects the nearest one
   // (Radix tabs activate on mousedown).
   const drag = useDragSelect({
@@ -26,13 +31,21 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
     },
   });
 
+  // The pill is placed straight on the DOM (slidePill), never through React
+  // state: it moves the moment the selected tab changes, and its glide is a
+  // compositor animation that keeps going while the new panel renders.
   React.useLayoutEffect(() => {
     const list = ref.current;
-    if (!list) return;
+    const p = pill.current;
+    if (!list || !p) return;
+    let placed = false;
     const measure = () => {
+      // Mid-drag the drag owns the pill.
+      if (p.classList.contains("is-dragging")) return;
       const active = list.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
       if (active) {
-        setBox({ x: active.offsetLeft, w: active.offsetWidth });
+        slidePill(p, active.offsetLeft, active.offsetWidth, placed && !keyed.current);
+        p.style.visibility = "";
         const scroller = viewport.current;
         if (scroller) {
           const left = active.offsetLeft;
@@ -43,10 +56,12 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
           if (left < scroller.scrollLeft) scroller.scrollTo({ left: Math.max(0, left - 4), behavior });
           else if (right > scroller.scrollLeft + scroller.clientWidth) scroller.scrollTo({ left: right - scroller.clientWidth + 4, behavior });
         }
+      } else {
+        p.style.visibility = "hidden";
       }
       placed = true;
     };
-    let placed = false;
+    measureRef.current = measure;
     measure();
     const mo = new MutationObserver(measure);
     mo.observe(list, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
@@ -56,6 +71,8 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
     return () => {
       mo.disconnect();
       ro.disconnect();
+      measureRef.current = null;
+      if (settle.current) clearTimeout(settle.current);
     };
   }, []);
 
@@ -68,20 +85,27 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
       onPointerDown={(event) => {
         // A horizontal swipe scrolls an overflowing tab bar on touch.
         // Mouse users can still drag the selected glass pill.
+        keyed.current = false;
         const scroller = viewport.current;
         if (event.pointerType === "touch" && scroller && scroller.scrollWidth > scroller.clientWidth) return;
+        // A click on another tab: start the glide now, in the same frame as
+        // the press, rather than after React has rendered the new tab.
+        const tab = (event.target as Element).closest<HTMLElement>('[role="tab"]');
+        const p = pill.current;
+        if (event.pointerType === "mouse" && event.button === 0 && !event.ctrlKey && !event.metaKey && tab && p && tab.dataset.state !== "active" && !tab.hasAttribute("data-disabled")) {
+          slidePill(p, tab.offsetLeft, tab.offsetWidth);
+          // If the tab doesn't actually change, settle back on the real one.
+          if (settle.current) clearTimeout(settle.current);
+          settle.current = setTimeout(() => measureRef.current?.(), 1000);
+        }
         drag.onPointerDown(event);
+      }}
+      onKeyDownCapture={() => {
+        keyed.current = true;
       }}
       {...props}
     >
-      {box && (
-        <span
-          ref={pill}
-          aria-hidden="true"
-          className="tab-indicator pointer-events-none absolute bottom-1 left-0 top-1 rounded-full"
-          style={{ width: box.w, transform: `translateX(${box.x}px)` }}
-        />
-      )}
+      <span ref={pill} aria-hidden="true" className="tab-indicator pointer-events-none absolute bottom-1 left-0 top-1 rounded-full" style={{ visibility: "hidden" }} />
       {children}
     </TabsPrimitive.List>
     </div>

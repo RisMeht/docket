@@ -66,6 +66,11 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaving]);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // The "needs a submission" window mounts the first time it's needed and
+  // then stays (so it can animate shut). A closed Radix dialog in every row
+  // was hundreds of idle components on long lists.
+  const [confirmMounted, setConfirmMounted] = useState(false);
+  if (confirmOpen && !confirmMounted) setConfirmMounted(true);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Finishing plays out in the row first (tick + strike-through), and only
   // then commits — committing removes the row from most lists, which used
@@ -144,7 +149,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
           <p className={cn("row-title truncate text-[15px] font-medium text-foreground transition-colors duration-300", isDone && "text-foreground-subtle")}>
             <span className={cn("strike-draw", isDone && "is-struck")}>{assignment.name}</span>
           </p>
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground-muted">
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[13px] text-foreground-muted">
             {!hideCourse && (
               <>
                 <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }} />
@@ -233,13 +238,15 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         />
       </div>
 
-      <SubmissionRequiredDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        htmlUrl={assignment.htmlUrl}
-        onMarkDoneAnyway={playSweepAndComplete}
-        onOpenAssignment={() => openAssignment(assignment.id)}
-      />
+      {confirmMounted && (
+        <SubmissionRequiredDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          htmlUrl={assignment.htmlUrl}
+          onMarkDoneAnyway={playSweepAndComplete}
+          onOpenAssignment={() => openAssignment(assignment.id)}
+        />
+      )}
     </>
   );
 });

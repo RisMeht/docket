@@ -12,7 +12,7 @@ import { useEffect, useEffectEvent } from "react";
  */
 export type UiTarget = "customize-today" | "sidebar" | "new-task" | "search" | "themes" | "effects" | "plan-tomorrow" | "plan-tonight" | "assistant" | "tour" | "messages" | "bug-report" | "feature-request" | "rewards-tour" | "shortcuts" | "sync" | "planner-workload" | "planner-time" | "planner-study" | "planner-break" | "focus" | "week-recap";
 
-const UI_EVENT = "docket:ui";
+export const UI_EVENT = "docket:ui";
 const SIGNAL_EVENT = "docket:signal";
 let pending: { target: UiTarget; at: number } | null = null;
 
@@ -53,7 +53,7 @@ export function onSignal(cb: (s: Signal) => void) {
   return () => window.removeEventListener(SIGNAL_EVENT, on);
 }
 
-const ASK_EVENT = "docket:ask";
+export const ASK_EVENT = "docket:ask";
 /** What the question is about, so the assistant can read that assignment's
  * files instead of guessing which one is meant. */
 export type AskContext = { assignmentId?: string };

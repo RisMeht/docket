@@ -264,7 +264,10 @@ export function Collapse({ children, group, noEnter, ...rest }: HTMLAttributes<H
 export function RowList({ children, className, layout = false, mode = "sync" }: { children: ReactNode; className?: string; layout?: boolean; mode?: "sync" | "wait" | "popLayout" }) {
   return (
     <motion.div layout={layout || undefined} className={className}>
-      <AnimatePresence initial={false} mode={mode}>{children}</AnimatePresence>
+      {/* Rows close their own gap (useCollapseOnExit), so unless this list
+          glides with framer layout, an exit needn't re-render every row:
+          a stable presence context keeps memoized rows still. */}
+      <AnimatePresence initial={false} mode={mode} presenceAffectsLayout={layout}>{children}</AnimatePresence>
     </motion.div>
   );
 }
