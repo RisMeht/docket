@@ -240,6 +240,248 @@ export const ARTICLES: Article[] = [
       </>
     ),
   },
+  {
+    slug: "canvas-notification-settings",
+    title: "The best Canvas notification settings for students",
+    description: "How to set Canvas notifications so you hear about new assignments, due dates and grades without drowning in email: which to turn on, which to turn off, and where to find them.",
+    eyebrow: "Canvas how-to",
+    published: "2026-12-07",
+    minutes: 5,
+    related: [{ href: "/canvas-reminders", label: "Canvas reminders" }, { href: "/canvas-due-dates", label: "Canvas due dates" }],
+    body: (
+      <>
+        <p>Out of the box, Canvas sends a lot of email about some things and nothing about others. Ten minutes in your notification settings fixes that. Exact names vary a little by school and Canvas version, but the layout is the same everywhere.</p>
+        <h2>Where to find them</h2>
+        <p>On a computer, click <b>Account</b> in the left menu, then <b>Notifications</b>. You&apos;ll see a list of categories (Due Date, Grading, Announcement and so on) and, for each way Canvas can reach you (email, the Canvas app, text), a choice: right away, a daily summary, a weekly summary, or off.</p>
+        <h2>Turn these on, right away</h2>
+        <ul>
+          <li><b>Due Date:</b> tells you when a teacher changes a due date. This is the one most students miss.</li>
+          <li><b>Announcement:</b> teachers often post homework or test changes as announcements.</li>
+          <li><b>Conversation Message:</b> messages from teachers.</li>
+          <li><b>Submission Comment:</b> feedback on your work, which often asks you to fix something.</li>
+        </ul>
+        <h2>Daily summary is enough for these</h2>
+        <ul>
+          <li><b>New assignments and Course Content:</b> useful, but noisy if a class posts a lot.</li>
+          <li><b>Grading:</b> a daily summary of new grades stops you refreshing the Grades page.</li>
+        </ul>
+        <h2>Usually safe to turn off</h2>
+        <ul>
+          <li>Discussion posts you didn&apos;t write (unless your class grades them).</li>
+          <li>Account and calendar notifications you never act on.</li>
+        </ul>
+        <h2>Use one channel per thing</h2>
+        <p>If the Canvas app sends push notifications, turn the same categories off in email, or you&apos;ll get everything twice and start ignoring both. Then make an email filter that puts the rest of Canvas mail in its own folder.</p>
+        <Tip>Notifications tell you something changed, but not what to do about it. Docket turns the same Canvas updates into one list of what&apos;s due and can remind you before things are due, on your phone or computer. <Link href="/signup">Try Docket free</Link>.</Tip>
+      </>
+    ),
+  },
+  {
+    slug: "canvas-says-missing-but-i-submitted",
+    title: "Canvas says an assignment is missing, but you turned it in. What now?",
+    description: "Why Canvas marks work as missing when you submitted it, how to check what actually happened, and a short message to send your teacher to get it fixed.",
+    eyebrow: "Canvas how-to",
+    published: "2026-12-07",
+    minutes: 4,
+    related: [{ href: "/resources/avoid-missing-canvas-assignments", label: "How to stop missing Canvas assignments" }, { href: "/assignment-tracker", label: "Assignment tracker" }],
+    body: (
+      <>
+        <p>Few things are more stressful than a red Missing label on work you know you did. Most of the time it has a simple cause and an easy fix. Work through these in order.</p>
+        <h2>1. Check the submission itself</h2>
+        <p>Open the assignment. On the right you should see <b>Submission details</b> or a submitted file with a date. If you see nothing there, Canvas didn&apos;t receive it. Common reasons: the upload didn&apos;t finish, you closed the page before clicking Submit, or a quiz was started but never submitted.</p>
+        <h2>2. Check where you turned it in</h2>
+        <p>Did you hand it in on paper, by email, or through another site (Google Classroom, Turnitin, a textbook site)? Canvas only knows about work turned in through Canvas. Teachers usually clear the Missing label once they grade the paper copy, which can take days.</p>
+        <h2>3. Check the time</h2>
+        <p>Canvas marks work missing right after the due time passes with no submission. If you submitted at 11:59 and it was due at 11:59, it may count as late. A Late label isn&apos;t the same as Missing, and many teachers don&apos;t mind a minute.</p>
+        <h2>4. If it&apos;s really not there, resubmit</h2>
+        <p>If the assignment still accepts submissions, turn it in again now. A late submission is almost always better than a zero.</p>
+        <h2>5. Message your teacher, briefly</h2>
+        <p>Keep it short and specific. For example:</p>
+        <p><i>&quot;Hi Ms. Lee, the Chapter 4 worksheet shows as missing on Canvas. I handed in a paper copy on Tuesday in class. Could you check when you get a chance? Thank you!&quot;</i></p>
+        <p>If you submitted on Canvas and it shows the file, include a screenshot of the submission details with the date.</p>
+        <Tip>Docket shows missing work at the top of your list as soon as Canvas marks it, so you catch it in a day, not at the end of the quarter. <Link href="/signup">Get Docket free</Link>.</Tip>
+      </>
+    ),
+  },
+  {
+    slug: "email-teacher-for-extension",
+    title: "How to ask a teacher for an extension (with examples)",
+    description: "When to ask for more time on an assignment, what to say, and three short example emails or Canvas messages students can adapt.",
+    eyebrow: "School skills",
+    published: "2026-12-07",
+    minutes: 4,
+    related: [{ href: "/resources/organize-your-school-week", label: "How to organize your school week" }, { href: "/canvas-due-dates", label: "Canvas due dates" }],
+    body: (
+      <>
+        <p>Asking for an extension feels awkward, but teachers get these requests all the time. A clear, early, honest message gets a yes far more often than a late, vague one.</p>
+        <h2>Ask before the due date</h2>
+        <p>The single biggest factor is timing. Asking two days early shows you&apos;re planning. Asking an hour after the deadline sounds like an excuse, even when it isn&apos;t.</p>
+        <h2>What to include</h2>
+        <ul>
+          <li>Which assignment, by its exact name.</li>
+          <li>A short, honest reason. You don&apos;t need to share private details.</li>
+          <li>A specific new date you can actually meet.</li>
+          <li>What you&apos;ve already done, if anything.</li>
+        </ul>
+        <h2>Example: a busy week</h2>
+        <p><i>&quot;Hi Mr. Patel, I have three tests on Thursday and I&apos;m worried I won&apos;t do my best on the lab report due Friday. Would it be possible to turn it in Monday instead? I&apos;ve finished the data section already. Thanks for considering it.&quot;</i></p>
+        <h2>Example: you were sick</h2>
+        <p><i>&quot;Hi Ms. Rivera, I was out sick Tuesday and Wednesday and missed the instructions for the essay outline. Could I have until Friday to turn it in? Thank you.&quot;</i></p>
+        <h2>Example: something came up at home</h2>
+        <p><i>&quot;Hi Dr. Kim, something came up with my family this week and I&apos;m behind. Could I have two extra days on problem set 6? I can also come to office hours if that&apos;s easier.&quot;</i></p>
+        <h2>Send it where your teacher reads</h2>
+        <p>Many teachers prefer Canvas Inbox messages to email because they&apos;re tied to the class. Check the syllabus for the teacher&apos;s preference and late-work policy first.</p>
+        <Tip>Most extension requests come from not seeing a crunch coming. Docket shows every Canvas due date for the week in one list, so you can spot a heavy Thursday on Sunday. <Link href="/signup">Try Docket free</Link>.</Tip>
+      </>
+    ),
+  },
+  {
+    slug: "finals-study-schedule",
+    title: "How to make a finals study schedule that actually works",
+    description: "A step-by-step way to plan finals week: list every exam, work backward from each date, split topics into small sessions and leave room for the unexpected.",
+    eyebrow: "Study skills",
+    published: "2026-12-07",
+    minutes: 6,
+    related: [{ href: "/resources/final-grade-calculator", label: "What do I need on my final?" }, { href: "/canvas-calendar", label: "Canvas calendar" }],
+    body: (
+      <>
+        <p>Finals feel impossible when you think of them all at once. A schedule turns them into a list of small, doable study sessions. This takes about 30 minutes to set up and saves hours of panic.</p>
+        <h2>Step 1: List every exam and big deadline</h2>
+        <p>Write down each final with its date, time and what it covers. Add any projects or papers due the same weeks. Check Canvas and each syllabus, because some finals are posted only as announcements.</p>
+        <h2>Step 2: Decide how much each one matters</h2>
+        <p>Work out what each final is worth and what score you need. A final worth 40% of a grade on the edge of a letter deserves more time than one worth 10%. Our <Link href="/resources/final-grade-calculator">final grade guide</Link> shows how to do the math.</p>
+        <h2>Step 3: Break each exam into topics</h2>
+        <p>Use the review sheet, unit titles or textbook chapters. Each topic becomes a 30 to 60 minute study session.</p>
+        <h2>Step 4: Work backward from each exam</h2>
+        <p>Put the last review session the day before the exam, then spread the topic sessions over the days before that. Start with the exam that&apos;s first or matters most. Mix subjects within a day so you don&apos;t study one thing for five hours straight.</p>
+        <h2>Step 5: Use active studying</h2>
+        <p>Practice tests, flashcards and explaining a topic out loud work far better than rereading notes. Put the practice test in the schedule, not just &quot;review chapter 5&quot;.</p>
+        <h2>Step 6: Leave empty space</h2>
+        <p>Keep one or two blocks free every day. Something always takes longer than planned. If nothing does, you get a break.</p>
+        <h2>Step 7: Sleep is part of the plan</h2>
+        <p>Memory forms during sleep. An all-nighter before an exam usually costs more than it gains.</p>
+        <Tip>Docket can hold the whole plan: Canvas exams and assignments come in on their own, you add study sessions as tasks with dates and time estimates, flashcards live next to them, and the Focus timer keeps sessions honest. <Link href="/signup">Get Docket free</Link>.</Tip>
+      </>
+    ),
+  },
+  {
+    slug: "canvas-weighted-grades",
+    title: "How Canvas weighted grades work (and why your grade looks wrong)",
+    description: "What assignment groups and weights mean in Canvas, how your total is calculated, and the common reasons a Canvas grade looks lower or higher than you expect.",
+    eyebrow: "Grades",
+    published: "2026-12-07",
+    minutes: 5,
+    related: [{ href: "/canvas-grade-calculator", label: "Canvas grade calculator" }, { href: "/resources/final-grade-calculator", label: "What do I need on my final?" }],
+    body: (
+      <>
+        <p>If your Canvas grade doesn&apos;t match what you calculated, the answer is almost always weights. Here&apos;s how they work.</p>
+        <h2>Assignment groups and weights</h2>
+        <p>Teachers sort work into groups like Homework, Quizzes and Tests. With weighting turned on, each group counts for a set share of your grade, say Homework 20%, Quizzes 30%, Tests 50%. On your Grades page you can often see this in a small table of groups and percentages.</p>
+        <h2>How the total is worked out</h2>
+        <p>Canvas finds your percentage inside each group (points earned divided by points possible), multiplies it by that group&apos;s weight, and adds them up. So one test can move your grade much more than ten homework assignments.</p>
+        <p>Example: Homework 95% at 20% weight, Quizzes 80% at 30%, Tests 70% at 50% gives 19 + 24 + 35 = 78%.</p>
+        <h2>Why your grade looks wrong</h2>
+        <ul>
+          <li><b>Ungraded work counted as zero.</b> Some classes count missing work as zero right away; others leave it out until it&apos;s graded.</li>
+          <li><b>A group with nothing graded yet.</b> If no tests are graded, Canvas may leave that group out, so your grade swings when the first test comes back.</li>
+          <li><b>Dropped scores.</b> Some teachers drop your lowest quiz, which Canvas applies automatically.</li>
+          <li><b>Hidden grades.</b> Teachers can hide totals or hold grades until everyone is graded.</li>
+          <li><b>Extra credit</b> entered as its own assignment or group.</li>
+        </ul>
+        <h2>Try what-if scores</h2>
+        <p>On the Grades page, many schools let you click a score and type a different one to see what would happen. It doesn&apos;t change your real grade.</p>
+        <Tip>Docket shows every class&apos;s grade in one place, uses each class&apos;s real weights, and lets you try what-if scores to see what you need on the next test. <Link href="/signup">Try Docket free</Link>.</Tip>
+      </>
+    ),
+  },
+  {
+    slug: "what-homework-to-do-first",
+    title: "What homework should you do first? A simple way to decide",
+    description: "A quick method for choosing the order of tonight's homework: due date, weight, effort and energy, plus the mistakes that make evenings drag.",
+    eyebrow: "Productivity",
+    published: "2026-12-07",
+    minutes: 4,
+    related: [{ href: "/homework-planner", label: "Homework planner" }, { href: "/resources/organize-your-school-week", label: "How to organize your school week" }],
+    body: (
+      <>
+        <p>Deciding what to do first often takes longer than it should, and it&apos;s easy to start with whatever is easiest. This four-question check takes a minute.</p>
+        <h2>1. What&apos;s due soonest?</h2>
+        <p>Anything due tomorrow morning goes first. Anything due in a week can wait unless it&apos;s big.</p>
+        <h2>2. What counts the most?</h2>
+        <p>Between two things due the same day, do the one worth more of your grade. A test tomorrow beats a 5-point worksheet.</p>
+        <h2>3. What&apos;s big and due soon-ish?</h2>
+        <p>A project due Friday needs a small piece done tonight, even if nothing else about it is urgent. Big work left to the last day is the main cause of all-nighters.</p>
+        <h2>4. When do you have the most energy?</h2>
+        <p>Put the hardest thing where your energy is highest. For most people that&apos;s right after a short break, not at 11 pm.</p>
+        <h2>Then write the order down</h2>
+        <p>List tonight&apos;s two to four things in order with a rough time for each. Seeing &quot;about 2 hours total&quot; makes starting easier.</p>
+        <h2>Common mistakes</h2>
+        <ul>
+          <li>Doing all the quick things first and leaving the hard one for last.</li>
+          <li>Switching between assignments every few minutes.</li>
+          <li>Planning more than you can finish, then feeling behind.</li>
+        </ul>
+        <Tip>Docket&apos;s Plan tonight does this with you: pick tonight&apos;s work from every Canvas class, put it in order, and see when you&apos;ll finish. <Link href="/signup">Get Docket free</Link>.</Tip>
+      </>
+    ),
+  },
+  {
+    slug: "pomodoro-for-homework",
+    title: "How to use the Pomodoro technique for homework",
+    description: "How to use focused work blocks and short breaks for homework, which block lengths suit which tasks, and how to keep your phone from wrecking it.",
+    eyebrow: "Study skills",
+    published: "2026-12-07",
+    minutes: 4,
+    related: [{ href: "/resources/student-productivity-system", label: "Build a student productivity system" }, { href: "/homework-planner", label: "Homework planner" }],
+    body: (
+      <>
+        <p>The Pomodoro technique is simple: work on one thing for a set time, take a short break, repeat. It works for homework because it turns &quot;do my homework&quot; into small, finishable chunks.</p>
+        <h2>The basic version</h2>
+        <ol>
+          <li>Pick one assignment.</li>
+          <li>Set a timer for 25 minutes and work only on that.</li>
+          <li>Take a 5 minute break. Stand up, get water, don&apos;t open a feed.</li>
+          <li>After four rounds, take a longer break of 15 to 30 minutes.</li>
+        </ol>
+        <h2>Adjust the length to the work</h2>
+        <ul>
+          <li><b>Reading and writing:</b> longer blocks (40 to 50 minutes) help you keep your train of thought.</li>
+          <li><b>Problem sets and flashcards:</b> 25 minutes works well.</li>
+          <li><b>Something you&apos;re dreading:</b> start with 10 minutes. Starting is the hard part.</li>
+        </ul>
+        <h2>Deal with your phone first</h2>
+        <p>Put it in another room or turn on Focus or Do Not Disturb. One notification can cost several minutes of focus.</p>
+        <h2>Track what you finish</h2>
+        <p>Write down how many blocks each assignment took. After a couple of weeks you&apos;ll know that a lab report is three blocks, not one, and your plans get realistic.</p>
+        <Tip>Docket has a Focus timer built in, right next to your Canvas assignments, and it keeps track of how long your work really takes. <Link href="/signup">Try Docket free</Link>.</Tip>
+      </>
+    ),
+  },
+  {
+    slug: "set-up-semester",
+    title: "Set up your semester in 20 minutes: a checklist for students",
+    description: "A short start-of-semester checklist: collect every syllabus date, set up Canvas notifications, choose one planner, and plan the first two weeks.",
+    eyebrow: "School skills",
+    published: "2026-12-07",
+    minutes: 5,
+    related: [{ href: "/student-planner-for-canvas", label: "Student planner for Canvas" }, { href: "/resources/canvas-notification-settings", label: "Canvas notification settings" }],
+    body: (
+      <>
+        <p>The first week of a semester decides a lot. Twenty minutes of setup now saves you from finding out about a project in week six. Work through this list once.</p>
+        <h2>1. Collect the big dates (5 minutes)</h2>
+        <p>Open each class&apos;s syllabus on Canvas. Write down every test, project, paper and final date, even rough ones. These are the dates that sneak up on you, because teachers often don&apos;t post them as assignments until much later.</p>
+        <h2>2. Fix your Canvas notifications (5 minutes)</h2>
+        <p>Turn on Due Date and Announcement notifications and cut the noise. Our <Link href="/resources/canvas-notification-settings">notification settings guide</Link> lists what to choose.</p>
+        <h2>3. Choose one planner (5 minutes)</h2>
+        <p>Paper, an app or a calendar: it doesn&apos;t matter which, as long as it&apos;s one. Put the big dates from step 1 in it. If it can fill itself in from Canvas, even better.</p>
+        <h2>4. Note how each class works (3 minutes)</h2>
+        <p>For each class, note where homework is posted, the late-work policy, and how the grade is weighted. See <Link href="/resources/canvas-weighted-grades">how Canvas weighted grades work</Link>.</p>
+        <h2>5. Plan the first two weeks (2 minutes)</h2>
+        <p>Look at the next 14 days and pick a regular homework time each day. Habits started in week one tend to stick.</p>
+        <Tip>Docket handles most of this checklist for you: it pulls every class, assignment and grade from Canvas, puts them in one planner and calendar, and reminds you before things are due. Add the syllabus dates that aren&apos;t on Canvas yet as your own tasks. <Link href="/signup">Get Docket free</Link>.</Tip>
+      </>
+    ),
+  },
 ];
 
 export const articleBySlug = (slug: string) => ARTICLES.find((a) => a.slug === slug);
