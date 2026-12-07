@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Input, Label } from "@/components/ui/input";
 import { GoogleButton } from "@/components/auth/google-button";
 import { CanvasButton } from "@/components/auth/canvas-button";
-import { AuthBadge, AuthOr, UserGlyph } from "@/components/auth/auth-chrome";
+import { AuthLegal, AuthOr } from "@/components/auth/auth-chrome";
+import { TERMS_VERSION } from "@/lib/legal";
 
 function LoginForm() {
   const router = useRouter();
@@ -39,12 +40,12 @@ function LoginForm() {
 
   return (
     <div className="auth-form">
-      <AuthBadge><UserGlyph /></AuthBadge>
-      <h1 className="auth-title">Welcome back!</h1>
-      <p className="auth-sub">Log in to see what&apos;s due.</p>
+      <h1 className="auth-title">Welcome back</h1>
 
-      <div className="mt-7">
-        <GoogleButton />
+      {/* A Google sign-in here can still make a new account, so it carries
+          the Terms version the line below agrees to. */}
+      <div className="auth-google">
+        <GoogleButton terms={TERMS_VERSION} />
       </div>
       <p className="auth-canvas">
         Made your account with Canvas? <CanvasButton link />
@@ -52,13 +53,13 @@ function LoginForm() {
 
       <AuthOr />
 
-      <form onSubmit={submit} className="flex flex-col gap-3.5">
+      <form onSubmit={submit} className="auth-fields">
         <div>
           <Label htmlFor="account-email" className="auth-label">Email</Label>
           <Input id="account-email" name="email" type="email" autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div>
-          <div className="flex items-baseline justify-between">
+          <div className="auth-label-row">
             <Label htmlFor="account-password" className="auth-label">Password</Label>
             <Link href="/forgot-password" className="auth-link-quiet">
               Forgot password?
@@ -66,15 +67,13 @@ function LoginForm() {
           </div>
           <Input id="account-password" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
-        {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
-        <button type="submit" disabled={loading} className="auth-primary mt-1">
+        {error && <p role="alert" className="auth-error">{error}</p>}
+        <button type="submit" disabled={loading} className="auth-primary">
           {loading ? "Logging in…" : "Log in"}
         </button>
       </form>
 
-      <p className="auth-legal">
-        By continuing, you agree to Docket&apos;s <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
-      </p>
+      <AuthLegal />
     </div>
   );
 }

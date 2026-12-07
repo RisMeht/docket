@@ -1,5 +1,23 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Log in and sign up polish (website, 2026-12-06, `web/auth-polish`, merged into `test`)
+
+**Done** (auth pages only: `app/(auth)/layout.tsx`, `login/page.tsx`, `signup/page.tsx`, `components/auth/auth-chrome.tsx`, new `components/auth/auth-preview.tsx` and `lib/auth-preview.ts`, the auth block at the end of `globals.css`; `auth-showcase.tsx` deleted):
+- **No scrolling.** `.auth-v2` is `height: 100dvh; overflow: hidden`; frame, column and main are flex with `min-height: 0`; type, field height (`--a-field-h`), gaps and padding use `clamp(..vh..)`. The icon square above the heading is gone and the heading is smaller. Checked with headless Chrome (`scrollHeight <= innerHeight`, no inner overflow) at 1280x640, 1440x800 and 390x700, both pages, with a name and a short password typed.
+- **Terms checkbox removed.** One line under the main button on both pages (`AuthLegal`): "By continuing, you agree to the Terms and Privacy Policy. You must be 13 or older." Google is one click. Acceptance still goes through the existing flow: email sign-up sends `acceptTerms: true` (`withAcceptance(null, "signup")`), and the Google button on **both** pages passes `terms=TERMS_VERSION`, so a Google account created from either page gets `withAcceptance(null, "google-signup")` in the callback. Existing accounts logging in are unchanged (the Terms window still covers them). No schema change. `AgreeRow` is still used by the Terms window.
+- **Sign up | Log in switch** (`AuthModeSwitch`) at the top of the form, in the layout so the white glass pill glides (300ms, transform only) instead of re-mounting; it moves on pointer-down. Only on `/signup` and `/login`. The column is anchored near the top (padding grows with height) so the switch and heading don't move between the two forms. The old top-right "Have an account?" chip is gone.
+- Login: "Welcome back", Google, the Canvas line, Email, Password with "Forgot password?". Sign up: Name autofocused, Enter submits, the password rule ("At least 8 characters", then strength bars) appears in the label row only once typing, so nothing shifts.
+- **Right panel = a preview of their week** (`AuthPreview`): today's real date and a time-of-day greeting from the visitor's own clock (read with `useSyncExternalStore`, so the server's time zone never shows), "Good evening, <first name>" as they type (settles after 280ms), an avatar seeded by the first name, and three sample assignments in the row style (ring, title, class dot, class, due label computed from today: "Due tonight", "Due tomorrow", then the weekday). Soft fade on change; none with reduced motion. `/login` shows "Welcome back", no name or avatar.
+
+**Decided:** the brief asked for a DiceBear Adventurer avatar via the existing helper, but avatars moved from Adventurer to **Open Peeps** on Nov 30 and `@dicebear/adventurer` is no longer installed. I reused the existing helper (`AvatarArt` + `shuffleAvatar` with a seeded random, free pieces only, no head coverings or gray hair) instead of adding the old package back. Credit line under the panel: "Avatar art: Open Peeps by Pablo Stanley (CC0), via DiceBear". If you really want Adventurer here, it means adding `@dicebear/adventurer` back for this one spot.
+
+**Notes:** there is no `docket-verify` entry in `.claude/launch.json`; I verified on the running `docket-dev-3007` server plus headless Chrome. With an invite banner (`?ref=`) or an error message showing, the sign up form at 1280x640 gets close to the edge; not measured with a real invite code.
+
+### Check on test.docketplanner.me
+- [ ] `/signup` and `/login` on a laptop and a phone: no scrolling, switch glides, heading stays put.
+- [ ] Type a name on sign up: the greeting and avatar change after a short pause.
+- [ ] Continue with Google on sign up with a throwaway Google account: no box to tick, and the new account never sees the Terms window.
+
 ## Performance and smoothness pass (website, 2026-12-06, `web/perf-pass`, merged into `test`)
 
 Measured on a seeded account (45 open, 320 done, 12 missing, 10 classes), production build, 4x CPU throttle, headless Chrome.
@@ -174,7 +192,7 @@ Rishaan's feedback on the calm redesign: keep production's layouts, change only 
 - New Terms of Service (`/terms`) and Privacy Policy (`/privacy`), rewritten for a student planner: Canvas data and actions, Google sign-in and Calendar (with the Google API Limited Use statement), AI features (Gemini, OpenRouter fallback off), email, under 18 needs a parent or guardian, under 13 not allowed, no ads or selling, deletion and data requests. Each starts with a short plain summary.
 - **THE LEGAL TEXT IS A DRAFT FOR REVIEW.** I'm not a lawyer. Please read both pages, ideally with a parent or someone who knows the law. Choices I made that you should check: California law and courts (section 16), liability cap of US$50 (section 15), "under 18 needs a parent or guardian to agree", the contact email `rishaandesigns@gmail.com` (`LEGAL_EMAIL` in `src/lib/legal.ts`).
 - Accept window (`src/components/legal/terms-gate.tsx`): shows once over the planner and setup for any account without the current version. New accounts see "One thing before you start", older ones "Docket's terms got an update". Can't be closed without agreeing; "Not now, sign out" is the only other way out. It replaces the launch overlays (tours, announcements) until accepted. Buttons stay pinned while the summary scrolls on short screens.
-- Sign-up page: agreement box (13+, parent or guardian if under 18). Email sign-up and Google sign-up from that page record acceptance right away, so new users never see the window.
+- Sign-up page: agreement box (13+, parent or guardian if under 18). Email sign-up and Google sign-up from that page record acceptance right away, so new users never see the window. (Superseded by `web/auth-polish`: the box is now a "By continuing" line, see the top section.)
 - Stored in the existing settings JSON (`User.workspaceEmoji` as `legal: { v, at, via, history }`), no schema change. `TERMS_VERSION` in `src/lib/legal.ts` is `2026-12-06`; bump it when either document changes in a way that matters and everyone is asked again.
 - Links: landing footer and guide pages ("Privacy Policy", "Terms of Service"), login page (small line at the bottom), Settings > Account > "Terms and privacy" (with "You accepted these on ..."), and in settings search.
 
