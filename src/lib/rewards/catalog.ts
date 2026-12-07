@@ -442,6 +442,10 @@ const BASE_SHOP: ShopItem[] = [
   { id: "title-champion", kind: "title", name: "League champion", desc: "Given by Docket", price: 0, giftOnly: true },
   { id: "title-diamond", kind: "title", name: "Diamond champion", desc: "First place in the Diamond league", price: 0, giftOnly: true },
   { id: "title-founding", kind: "title", name: "Founding member", desc: "Given by Docket", price: 0, giftOnly: true },
+  // Weekly global board (global-board.ts): top three by XP across every league.
+  { id: "title-weekly-champion", kind: "title", name: "Weekly Champion", desc: "First on all of Docket for a week", price: 0, giftOnly: true },
+  { id: "title-weekly-second", kind: "title", name: "Weekly runner-up", desc: "Second on all of Docket for a week", price: 0, giftOnly: true },
+  { id: "title-weekly-third", kind: "title", name: "Weekly top three", desc: "Third on all of Docket for a week", price: 0, giftOnly: true },
   // ---- Referral rewards (invite friends who stick around)
   { id: "icon-plusone", kind: "icon", name: "Plus one", desc: "Joined with a friend's invite", price: 0, giftOnly: true },
   { id: "title-recruiter", kind: "title", name: "Recruiter", desc: "Invite 1 friend", price: 0, giftOnly: true, referral: 1 },
@@ -1083,6 +1087,8 @@ export interface RewardPrefs {
   avatarPic?: boolean;
   /** Initials as your picture instead of the character: a MONO_COLORS id, or null. */
   mono?: string | null;
+  /** Weeks they finished in the global top three (newest last, up to 12). */
+  globalWins?: { week: string; rank: number }[];
   /** Retired avatar pieces whose gems were already given back. */
   refunded?: string[];
   /** When each Shop piece was bought, for its sell-back price (lib/rewards/sell.ts). */

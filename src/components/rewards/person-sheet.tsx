@@ -54,7 +54,7 @@ export function PersonSheet({ userId, onClose, onMessage }: { userId: string | n
           </div>
         ) : (
           <>
-            <ProfileHero name={p.name} initials={initialsOf(p.name)} avatar={p.look.avatar} look={p.look} title={p.shown ? (p.look.title ?? p.levelTitle) : null} level={p.level} streak={p.streak}>
+            <ProfileHero name={p.name} initials={initialsOf(p.name)} avatar={p.look.avatar} look={p.look} title={p.shown ? (p.look.title ?? p.levelTitle) : null} level={p.level} streak={p.streak} wins={p.wins}>
               <DialogTitle className="sr-only">{p.name}</DialogTitle>
               <DialogDescription className="sr-only">Their level, streak, league and collection</DialogDescription>
               {p.look.pet && <Pet id={p.look.pet} stage="grown" className="absolute right-4 top-[70px] size-14" />}

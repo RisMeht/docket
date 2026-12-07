@@ -5,7 +5,8 @@ import { itemById } from "@/lib/rewards/catalog";
 import { prisma } from "@/lib/prisma";
 import { LEAGUES, leagueMoves, leagueXpForWeek } from "@/lib/rewards/engine";
 import { chooseGroup, displayName, prizeFor, settleWeek, snapTier, stepDown, stepUp, type LastWeek, type Prize } from "@/lib/rewards/league-rules";
-import { grantFreezes, grantGems, grantItem, leagueOptOuts, readState, serverProgress } from "@/lib/rewards/server";
+import { grantFreezes, grantGems, grantItem, leagueOptOuts, readState, recordGlobalWin, serverProgress } from "@/lib/rewards/server";
+import { CHAMPION_COSMETICS, globalPrizes, rankGlobal, topThree, weekIsOver, type GlobalPrize } from "@/lib/rewards/global-board";
 import { readLeagueConfig } from "@/lib/rewards/league-config";
 
 /* Weekly leagues, in the spirit of Duolingo's: students in the same tier are
@@ -337,6 +338,100 @@ async function eligibleStudents(now: number) {
   return users.filter((u) => !out.has(u.id));
 }
 
+/* ------------------------------------------------------------ global board
+   The week's top three across every league (rules in global-board.ts).
+   Settled once per week: the SiteFlag `global-week:<week>` is claimed before
+   anything is given, so a second run (another server, a retry) gives
+   nothing. Winners get one in-app notice (the bell), never a push or email. */
+export type GlobalWinner = { userId: string; name: string; xp: number; rank: number; title: string };
+const globalKey = (week: string) => `global-week:${week}`;
+
+async function readGlobalWeek(week: string): Promise<GlobalWinner[] | null> {
+  const row = await prisma.siteFlag.findUnique({ where: { key: globalKey(week) } }).catch(() => null);
+  if (!row) return null;
+  try {
+    return JSON.parse(row.value) as GlobalWinner[];
+  } catch {
+    return [];
+  }
+}
+
+async function giveGlobalPrize(p: GlobalPrize, week: string) {
+  await grantItem(p.userId, p.title);
+  let cosmetic: string | null = null;
+  if (p.cosmetic) {
+    const owned = (await readState(p.userId))?.unlocked ?? [];
+    cosmetic = CHAMPION_COSMETICS.find((id) => !owned.includes(id)) ?? null;
+    if (cosmetic) await grantItem(p.userId, cosmetic);
+  }
+  await recordGlobalWin(p.userId, week, p.rank);
+  const title = itemById(p.title)?.name ?? "a new title";
+  const extra = cosmetic ? ` and the ${itemById(cosmetic)?.name ?? "new"} ${itemById(cosmetic)?.kind === "frame" ? "frame" : "look"}` : "";
+  await prisma.adminNotification.create({
+    data: { userId: p.userId, batchId: `global:${week}:${p.userId}`, title: `You were #${p.rank} on all of Docket last week`, body: `You got the ${title} title${extra}. Wear it from Style.` },
+  });
+}
+
+/** Gives last week's global prizes, once. Returns the winners (from the
+ * record if they were already given), or null while the week is still
+ * running somewhere. Safe to call often. */
+export async function settleGlobalWeek(week: string): Promise<GlobalWinner[] | null> {
+  if (!weekIsOver(week)) return null;
+  const done = await readGlobalWeek(week);
+  if (done) return done;
+  await ensure();
+  const all = await prisma.$queryRawUnsafe<Row[]>(`SELECT * FROM "RewardBoard" WHERE "week" = ${ph(1)} AND "xp" > 0`, week);
+  const prizes = globalPrizes(rankGlobal(all.map((r) => ({ userId: r.userId, name: r.name, xp: num(r.xp), updatedAt: r.updatedAt }))));
+  const winners: GlobalWinner[] = prizes.map((p) => ({ userId: p.userId, name: p.name, xp: p.xp, rank: p.rank, title: itemById(p.title)?.name ?? "" }));
+  // Claim the week first so two runs can't both give.
+  try {
+    await prisma.siteFlag.create({ data: { key: globalKey(week), value: JSON.stringify(winners) } });
+  } catch {
+    return (await readGlobalWeek(week)) ?? winners;
+  }
+  for (const p of prizes) await giveGlobalPrize(p, week).catch(() => {});
+  return winners;
+}
+
+export interface GlobalView {
+  week: string;
+  /** This week's top three across every league (more on a tie). */
+  top: Standing[];
+  /** Your place on it this week (null with no XP yet). */
+  you: { rank: number; xp: number } | null;
+  /** Students on any board this week. */
+  size: number;
+  /** Last week's winners, once it's settled. */
+  last: (Omit<GlobalWinner, "userId"> & { you: boolean })[] | null;
+}
+
+export async function globalView(userId: string, tz: string): Promise<GlobalView> {
+  await ensure();
+  const monday = weekOf(tz);
+  const week = monday.toISODate()!;
+  const lastWeek = monday.minus({ weeks: 1 }).toISODate()!;
+  const [top, count, mineRow, last] = await Promise.all([
+    prisma.$queryRawUnsafe<Row[]>(`SELECT * FROM "RewardBoard" WHERE "week" = ${ph(1)} AND "xp" > 0 ORDER BY "xp" DESC, "updatedAt" ASC LIMIT 12`, week),
+    prisma.$queryRawUnsafe<{ n: number | bigint }[]>(`SELECT COUNT(*) AS "n" FROM "RewardBoard" WHERE "week" = ${ph(1)}`, week),
+    mine(userId, week),
+    settleGlobalWeek(lastWeek).catch(() => null),
+  ]);
+  const ranked = topThree(rankGlobal(top.map((r) => ({ userId: r.userId, name: r.name, xp: num(r.xp), updatedAt: r.updatedAt }))));
+  const looks = await looksFor(ranked.map((r) => r.userId)).catch(() => new Map<string, NonNullable<Standing["look"]>>());
+  let you: GlobalView["you"] = null;
+  if (mineRow && num(mineRow.xp) > 0) {
+    const ahead = await prisma.$queryRawUnsafe<{ n: number | bigint }[]>(`SELECT COUNT(*) AS "n" FROM "RewardBoard" WHERE "week" = ${ph(1)} AND "xp" > ${ph(2)}`, week, num(mineRow.xp));
+    you = { rank: num(ahead[0]?.n ?? 0) + 1, xp: num(mineRow.xp) };
+  }
+  return {
+    week,
+    top: ranked.map((r) => ({ userId: r.userId, name: r.name, xp: r.xp, rank: r.rank, you: r.userId === userId, look: looks.get(r.userId) })),
+    you,
+    size: num(count[0]?.n ?? 0),
+    last: last ? last.map(({ userId: id, ...w }) => ({ ...w, you: id === userId })) : null,
+  };
+}
+
 let lastRun = 0;
 
 /** Puts every eligible student on this week's board (rolling last week over
@@ -349,6 +444,8 @@ export async function syncLeagueMembers(opts: { force?: boolean } = {}): Promise
   if (!opts.force && now - lastRun < 5 * 60_000) return 0;
   lastRun = now;
   await ensure();
+  // The weekly rollover also settles last week's global top three (once).
+  await settleGlobalWeek(DateTime.utc().startOf("week").minus({ weeks: 1 }).toISODate()!).catch(() => null);
   const students = await eligibleStudents(now);
   if (!students.length) return 0;
 

@@ -199,6 +199,8 @@ export type PublicProfile = {
   streak: number;
   league: { tier: number; name: string; xp: number } | null;
   items: number;
+  /** Weeks they finished in the global top three. */
+  wins: { week: string; rank: number }[];
   look: { icon: string | null; frame: string | null; banner: string | null; namestyle: string | null; pet: string | null; title: string | null; avatar?: AvatarConfig | null };
 };
 
@@ -224,6 +226,7 @@ export async function publicProfile(viewer: string, id: string): Promise<PublicP
     streak: p?.streak ?? 0,
     league: shown && board ? { tier: board.tier, name: LEAGUES[board.tier]?.name ?? "", xp: board.xp } : null,
     items: shown ? new Set(state?.unlocked ?? []).size : 0,
+    wins: shown ? (state?.prefs.globalWins ?? []) : [],
     look: shown && eq ? { icon: eq.icon, frame: eq.frame, banner: eq.banner, namestyle: eq.namestyle, pet: eq.pet, title: eq.title ? (itemById(eq.title)?.name ?? null) : null, avatar: shownAvatar(state?.prefs) } : { icon: null, frame: null, banner: null, namestyle: null, pet: null, title: null },
   };
 }

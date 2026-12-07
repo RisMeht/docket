@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { ArrowUp, Check, ChevronRight, Lock, Megaphone, Star, Users } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { PersonSheet } from "@/components/rewards/person-sheet";
-import type { LeaguePeek, Standing } from "@/lib/rewards/league";
+import type { GlobalView, LeaguePeek, Standing } from "@/lib/rewards/league";
 import { GuideMark } from "@/components/rewards/guide-mark";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
@@ -151,6 +151,8 @@ export function LeagueTab() {
       </section>
 
 
+      <GlobalBoard onPerson={setPerson} />
+
       <GuideShouts />
 
       {/* Podium */}
@@ -276,6 +278,35 @@ function PeekSheet({ tier, mine, ladder, onTier, onClose, onPerson }: { tier: nu
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** This week's top three across every league, and how last week ended. */
+function GlobalBoard({ onPerson }: { onPerson: (id: string) => void }) {
+  const { data } = useSWR<{ global: GlobalView }>("/api/rewards/league?global=1", fetcher, { revalidateOnFocus: false, dedupingInterval: 120_000 });
+  const g = data?.global;
+  if (!g) return null;
+  const wonLast = g.last?.find((w) => w.you);
+  const champ = g.last?.find((w) => w.rank === 1);
+  const footer = [
+    g.you && !g.top.some((s) => s.you) ? `You're #${g.you.rank} of ${g.size} this week.` : null,
+    wonLast ? `Last week you were #${wonLast.rank}. ${wonLast.title} is yours in Style.` : champ ? `Last week's Weekly Champion: ${champ.name}.` : null,
+  ].filter(Boolean);
+  return (
+    <section className="reward-glass flex flex-col gap-3 rounded-[26px] p-4 sm:p-5">
+      <div className="px-1">
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-foreground">Top of Docket</h2>
+        <p className="mt-0.5 text-[13px] text-foreground-muted">This week across every league. First wins the Weekly Champion title and a frame, second and third get titles.</p>
+      </div>
+      {g.top.length ? (
+        <ol className="-mx-1 flex flex-col">
+          {g.top.map((s) => <PeekRow key={s.userId} s={s} onOpen={() => onPerson(s.userId)} />)}
+        </ol>
+      ) : (
+        <p className="px-1 text-[14px] text-foreground-muted">No one has XP yet this week. Turn something in to be first.</p>
+      )}
+      {footer.length > 0 && <p className="t-num px-1 text-[13px] text-foreground-muted">{footer.join(" ")}</p>}
+    </section>
   );
 }
 
