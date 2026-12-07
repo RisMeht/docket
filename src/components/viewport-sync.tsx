@@ -40,9 +40,18 @@ function useAmbientPause() {
     const opts: AddEventListenerOptions = { passive: true, capture: true };
     const events = ["scroll", "wheel", "pointerdown", "touchstart", "keydown", "popstate"] as const;
     for (const e of events) window.addEventListener(e, poke, opts);
+    // A hidden tab stops every seasonal and scene animation outright
+    // (html[data-tab-hidden] in globals.css), instead of relying on the
+    // browser to throttle it.
+    const root = document.documentElement;
+    const onVisibility = () => root.toggleAttribute("data-tab-hidden", document.hidden);
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       clearTimeout(timer);
       for (const e of events) window.removeEventListener(e, poke, opts);
+      document.removeEventListener("visibilitychange", onVisibility);
+      root.removeAttribute("data-tab-hidden");
       calm();
     };
   }, []);

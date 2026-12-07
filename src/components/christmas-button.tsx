@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { useChristmas } from "@/lib/use-christmas";
 import { playRewardSound } from "@/lib/rewards/sounds";
@@ -35,15 +34,19 @@ function TreeIcon({ lit }: { lit: boolean }) {
   );
 }
 
+/** The tree, lit when Christmas mode is on (the account menu's row). */
+export function ChristmasTree() {
+  const x = useChristmas();
+  return <TreeIcon lit={x.on} />;
+}
+
 /**
- * Christmas mode in one tap, from the top bar (only during the holidays).
+ * Christmas mode, opened from the account menu (only during the holidays).
  * The big switch turns everything on; the rows below pick the background,
  * the jingle and the snow on their own.
  */
-export function ChristmasButton() {
+export function ChristmasDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const x = useChristmas();
-  const [open, setOpen] = useState(false);
-  if (!x.season) return null;
   const turn = (v: boolean, el?: Element | null) => {
     void x.set(v);
     if (v) {
@@ -54,19 +57,10 @@ export function ChristmasButton() {
   };
   const row = "flex items-center justify-between gap-3 rounded-[14px] px-3 py-2.5";
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={x.on ? "Christmas mode is on" : "Turn on Christmas mode"}
-          title="Christmas mode"
-          className={cn("relative grid size-9 place-items-center rounded-full transition-[background-color,scale] active:scale-95", x.on ? "bg-[#16a34a]/12 text-[#15803d] hover:bg-[#16a34a]/20" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}
-        >
-          <TreeIcon lit={x.on} />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-[300px] p-2">
-        <div className={cn("rounded-[16px] p-3", x.on ? "xmas-card" : "bg-overlay-hover")}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-[360px] p-3 pt-3">
+        <DialogTitle className="sr-only">Christmas mode</DialogTitle>
+        <div className={cn("rounded-[18px] p-3.5 pr-12", x.on ? "xmas-card" : "bg-overlay-hover")}>
           <div className="flex items-center justify-between gap-3">
             <span>
               <span className="block text-[16px] font-semibold text-foreground">Christmas mode</span>
@@ -98,7 +92,7 @@ export function ChristmasButton() {
             <Switch checked={x.snow || x.scene} disabled={x.scene} onCheckedChange={(v) => void x.setSnow(v)} aria-label="Snow" />
           </label>
         </div>
-      </PopoverContent>
-    </Popover>
+      </DialogContent>
+    </Dialog>
   );
 }

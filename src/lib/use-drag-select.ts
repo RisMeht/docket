@@ -1,5 +1,6 @@
 "use client";
 
+import { slidePill } from "@/lib/slide-pill";
 import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 
 /**
@@ -79,6 +80,8 @@ export function useDragSelect({
       if (!dragging) {
         if (Math.abs(ev.clientX - x0) < 8) return;
         dragging = true;
+        // A glide still running would override the drag's inline transform.
+        for (const a of p.getAnimations()) if (a.id === "pill-slide") a.cancel();
         p.classList.add("is-dragging");
         p.style.setProperty("transition", "scale 220ms cubic-bezier(0.32,0.72,0,1), width 160ms cubic-bezier(0.32,0.72,0,1)");
       }
@@ -102,12 +105,10 @@ export function useDragSelect({
       p.classList.remove("is-dragging");
       for (const { node } of metrics) node.removeAttribute("data-drag-over");
       p.style.setProperty("transition", "");
-      // Snap to the option under the pill — always, wherever the pointer is.
+      // Snap to the option under the pill — always, wherever the pointer
+      // is — gliding there from where it was let go.
       const target = metrics.find((m) => m.node === over);
-      if (target) {
-        p.style.setProperty("transform", `translateX(${target.left}px)`);
-        p.style.setProperty("width", `${target.width}px`);
-      }
+      if (target) slidePill(p, target.left, target.width);
       onSelectRef.current(over);
     };
 

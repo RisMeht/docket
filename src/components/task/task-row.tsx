@@ -142,7 +142,7 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
       <AnimatedCheckToggle done={done} onClick={(e) => { e.stopPropagation(); handleToggle(); }} className={cn("relative z-10", compact && "mt-px")} />
 
       <span className="min-w-0 flex-1">
-        <span className={cn("block text-sm text-foreground transition-colors duration-300", compact ? "line-clamp-2 break-words font-medium leading-snug" : "truncate", done && "text-foreground-subtle")}>
+        <span className={cn("row-title block text-sm text-foreground transition-colors duration-300", compact ? "line-clamp-2 break-words font-medium leading-snug" : "truncate", done && "text-foreground-subtle")}>
           <span className={cn("strike-draw", done && "is-struck")}>{task.title}</span>
         </span>
         <TaskMeta task={task} due={compact ? due : null} />

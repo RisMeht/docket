@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { TERMS_COOKIE, TERMS_VERSION, withAcceptance } from "@/lib/legal";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { setSessionCookie } from "@/lib/auth";
@@ -28,6 +29,8 @@ export async function GET(request: NextRequest) {
   const store = await cookies();
   const expectedNonce = store.get(STATE_COOKIE)?.value;
   store.delete(STATE_COOKIE);
+  const agreed = store.get(TERMS_COOKIE)?.value === TERMS_VERSION;
+  store.delete(TERMS_COOKIE);
 
   if (!expectedNonce || expectedNonce !== nonce) {
     return failApp("That sign-in link expired. Try again.");
@@ -58,6 +61,7 @@ export async function GET(request: NextRequest) {
           name: profile.name || profile.email.split("@")[0],
           passwordHash: unusablePasswordHash,
           timezone,
+          ...(agreed ? { workspaceEmoji: withAcceptance(null, "google-signup") } : {}),
         },
       });
     }

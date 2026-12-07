@@ -1416,12 +1416,6 @@ html[data-landing] {
    which it shares a material with, so absolute wins over relative. */
 .tab-indicator {
   position: absolute;
-  transition:
-    transform var(--motion-content) var(--motion-ease),
-    width var(--motion-content) var(--motion-ease);
-}
-.today-tabs .tab-indicator {
-  transition-duration: var(--motion-content);
 }
 .today-tabs [role="tab"] {
   transition-duration: var(--motion-feedback);
@@ -1838,21 +1832,33 @@ html[data-perf="lite"] .page-in {
 .cal-slide-prev {
   animation: cal-slide-prev var(--motion-content) var(--motion-ease) both;
 }
+/* Date moves start partly visible, never from blank (Dec 2026: a frame of
+   empty card read as a flash). */
 @keyframes cal-slide-next {
   from {
-    opacity: 0;
+    opacity: 0.35;
     transform: translateX(6px);
   }
 }
 @keyframes cal-slide-prev {
   from {
-    opacity: 0;
+    opacity: 0.35;
     transform: translateX(-6px);
   }
 }
 .cal-title,
 .cal-list-in {
-  animation: fade-in-soft 520ms var(--motion-ease) both;
+  animation: cal-title-in 220ms var(--motion-ease) both;
+}
+@keyframes cal-title-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(2px);
+  }
+}
+@keyframes cal-fade-in { from { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .cal-slide-next, .cal-slide-prev, .cal-title, .cal-list-in { animation-name: cal-fade-in; animation-duration: 120ms; }
 }
 /* Assignment tags in the calendar grid: a glass pill pinned to the due
    time, floating over classes. Hovering widens it to show the full title. */
@@ -4015,6 +4021,16 @@ html[data-app] body {
 [data-scene="garden"] { --land-rim: #fff3c4; --land-fg: rgba(30, 60, 30, 0.9); --scene-ray: #fff7d6; --scene-bird: rgba(40, 50, 40, 0.5); --grade-top: rgba(255, 220, 140, 0.25); --grade-bottom: rgba(120, 200, 120, 0.25); }
 :root[data-theme="dark"][data-scene="garden"], :root[data-theme="dark"] [data-scene="garden"]:not([data-scene-theme="light"]), [data-scene-theme="dark"][data-scene="garden"] { --land-rim: #c8b4ff; --land-fg: rgba(6, 4, 14, 0.95); --scene-ray: #6a4a9a; --scene-bird: rgba(220, 210, 255, 0.3); --grade-top: rgba(80, 50, 150, 0.4); --grade-bottom: rgba(10, 20, 30, 0.5); }
 
+/* Today's lists can run to hundreds of rows: rows scrolled out of view skip
+   layout and paint until they come near the screen (content-visibility),
+   and keep their last real height so the scrollbar doesn't jump. The clip
+   margin keeps a focused row's ring (drawn just outside it) visible. */
+.today-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 66px;
+  overflow-clip-margin: 6px;
+}
+
 /* Today: a row you just checked off stays put (see `linger` on the Today
    page), softly tinted, until the list lets finished rows go together. */
 .today-row[data-lingering] > [data-row],
@@ -5127,10 +5143,16 @@ html:not([data-perf="lite"]) :is(.tab-indicator, .segment-pill) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-/* Not !important: use-drag-select sets an inline transition without
-   transform while dragging, so the pill follows the pointer 1:1. */
+/* The glide between options is a transform-only Web Animation (FLIP in
+   src/lib/slide-pill.ts): it runs on the compositor, so it stays smooth
+   while a tab switch renders. A CSS transition on transform would outrank
+   it in the cascade, and one on width ran on the main thread, so only the
+   drag swell transitions here. Scale from the left edge, where slidePill
+   anchors the pill. Not !important: use-drag-select sets an inline
+   transition while dragging. */
 .tab-indicator, .segment-pill {
-  transition: transform var(--motion-content) var(--motion-ease), width var(--motion-content) var(--motion-ease), scale var(--motion-feedback) ease;
+  transform-origin: 0 50%;
+  transition: scale var(--motion-feedback) ease;
 }
 html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, .tab-indicator, .segment-pill) {
   -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -5244,31 +5266,6 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
 @media (prefers-reduced-motion: reduce) { .qc-drop, .qc-drop-arrow { animation: none; } }
 .qc-emoji { font-size: 16px; line-height: 1; }
 
-/* Sign-up and log-in, split (components/auth/auth-showcase.tsx). */
-.auth-split .auth-card { background: transparent; box-shadow: none; padding: 0; }
-.auth-showcase { position: relative; display: none; overflow: hidden; margin: 12px; border-radius: 28px; background: #07080a; color: #fff; isolation: isolate; }
-@media (min-width: 1024px) { .auth-showcase { display: flex; flex-direction: column; justify-content: space-between; } }
-.auth-showcase-grid { position: absolute; inset: 0; opacity: .55; background-image: linear-gradient(rgb(255 255 255 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .05) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, #000, transparent); mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, #000, transparent); }
-.auth-showcase-glow { position: absolute; left: 50%; top: 8%; width: 760px; height: 520px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(27 118 208 / .42), rgb(108 77 255 / .14) 55%, transparent); filter: blur(24px); animation: auth-glow 9s ease-in-out infinite; }
-@keyframes auth-glow { 50% { scale: 1.08; translate: -46% 3%; } }
-.auth-showcase-stage { position: relative; flex: 1; display: grid; place-items: center; padding: 64px 56px 24px; }
-.auth-shot { width: min(520px, 88%); overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 40px 90px -30px rgb(0 0 0 / .8); rotate: -2deg; animation: auth-shot-in 1100ms cubic-bezier(0.22, 1, 0.36, 1) both, auth-bob 8s ease-in-out 1.1s infinite; }
-.auth-shot img { display: block; width: 100%; height: auto; }
-@keyframes auth-shot-in { from { opacity: 0; translate: 0 28px; rotate: 2deg; scale: .96; } }
-@keyframes auth-bob { 50% { translate: 0 -8px; } }
-.auth-float { position: absolute; display: flex; align-items: center; gap: 11px; border-radius: 16px; padding: 11px 15px 11px 11px; background: rgb(22 24 28 / .78); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), 0 20px 40px -20px rgb(0 0 0 / .7); animation: auth-float-in 800ms cubic-bezier(0.34, 1.4, 0.64, 1) both, auth-bob 7s ease-in-out infinite; }
-.auth-float b { display: block; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; } .auth-float small { display: block; font-size: 12.5px; color: rgb(255 255 255 / .68); }
-.auth-float-a { left: 4%; top: 11%; animation-delay: 500ms, 1.3s; }
-.auth-float-b { right: 5%; top: 46%; animation-delay: 750ms, 2.1s; }
-.auth-float-c { left: 12%; bottom: 10%; animation-delay: 1000ms, 2.8s; }
-@keyframes auth-float-in { from { opacity: 0; translate: 0 16px; scale: .9; } }
-.auth-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 99px; color: #fff; }
-.auth-grade { display: grid; place-items: center; width: 40px; height: 30px; border-radius: 10px; background: rgb(34 163 90 / .2); color: #7ee2a8; font-size: 13px; font-weight: 700; }
-.auth-showcase-copy { position: relative; padding: 0 56px 52px; }
-.auth-showcase-title { font-size: clamp(28px, 2.6vw, 38px); font-weight: 650; letter-spacing: -0.035em; line-height: 1.05; }
-.auth-showcase-copy ul { margin-top: 18px; display: flex; flex-direction: column; gap: 9px; font-size: 15px; color: rgb(255 255 255 / .78); }
-.auth-showcase-copy li { display: flex; align-items: center; gap: 10px; } .auth-showcase-copy li svg { color: #7db8ec; }
-@media (prefers-reduced-motion: reduce) { .auth-showcase-glow, .auth-shot, .auth-float { animation: none; } }
 /* Which model is answering: Fast (Flash-Lite) or Deep (study help). */
 .ai-tier { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--overlay-hover); color: var(--foreground-muted); font-size: 12px; font-weight: 650; animation: toast-badge-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .ai-tier.is-deep { background: color-mix(in srgb, #8e4ec6 16%, transparent); color: #7a3fb3; }
@@ -5306,6 +5303,20 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
 .ask-chip:hover { background: color-mix(in srgb, var(--surface) 80%, transparent); }
 :root[data-theme="dark"] .ask-chip { box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 0 0 1px rgb(0 0 0 / .3), 0 10px 30px -16px rgb(0 0 0 / .6); }
 .ask-chip:active { scale: .97; }
+/* Files attached in Ask Docket: small glass capsules under the bar. */
+.ask-files { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
+.ask-file { display: inline-flex; align-items: center; gap: 7px; max-width: min(100%, 280px); min-height: 34px; border-radius: 999px; padding: 0 6px 0 12px; font-size: 13px; font-weight: 600; color: var(--foreground); background: color-mix(in srgb, var(--surface) 62%, transparent); backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8); box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), inset 0 0 0 1px rgb(255 255 255 / .35), 0 0 0 1px rgb(0 0 0 / .05), 0 8px 24px -14px rgb(20 30 60 / .4); animation: ask-file-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+.ask-file > svg { color: var(--accent); }
+.ask-file.is-reading { padding-right: 12px; color: var(--foreground-muted); }
+:root[data-theme="dark"] .ask-file { box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 0 0 1px rgb(0 0 0 / .3), 0 8px 24px -14px rgb(0 0 0 / .6); }
+.ask-file-thumb { width: 22px; height: 22px; flex-shrink: 0; border-radius: 6px; object-fit: cover; margin-left: -4px; }
+.ask-file-x { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 99px; color: var(--foreground-subtle); transition: background-color 150ms ease, color 150ms ease; }
+.ask-file-x:hover { background: var(--overlay-hover-strong); color: var(--foreground); }
+.ask-file-dot { width: 7px; height: 7px; flex-shrink: 0; border-radius: 99px; background: var(--accent); animation: ask-file-pulse 1s ease-in-out infinite alternate; }
+.ask-wrap.is-dropping .ask-bar-light { opacity: 1; }
+@keyframes ask-file-in { from { opacity: 0; transform: translateY(-3px) scale(.97); } }
+@keyframes ask-file-pulse { from { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .ask-file, .ask-file-dot { animation: none; } }
 .ask-sheet { position: relative; overflow: hidden; border-radius: 30px; background: color-mix(in srgb, var(--surface) 72%, transparent); backdrop-filter: blur(34px) saturate(1.9); -webkit-backdrop-filter: blur(34px) saturate(1.9); box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), inset 0 0 0 1px rgb(255 255 255 / .3), 0 0 0 1px rgb(0 0 0 / .05), 0 30px 80px -30px rgb(20 30 60 / .45); min-height: 0; display: flex; }
 .ask-sheet-scroll { flex: 1; min-height: 0; max-height: min(62dvh, 620px); overflow-y: auto; padding: 18px 22px 22px; overscroll-behavior: contain; }
 .ask-hints { display: none; gap: 16px; padding: 0 18px; font-size: 11.5px; font-weight: 500; color: var(--foreground-muted); }
@@ -5649,6 +5660,7 @@ html[data-calm] .snow-layer { display:none; }
    they're doing instead of re-blurring every glass card behind it. It picks
    up again a moment after they stop. See AmbientPause in viewport-sync. */
 :is(.scene-backdrop, .xmas-garland)[data-busy] :is(*, *::before, *::after) { animation-play-state: paused !important; }
+html[data-tab-hidden] :is(.scene-backdrop, .xmas-garland, .snow-layer) :is(*, *::before, *::after) { animation-play-state: paused !important; }
 
 /* ------------------------------------------------------ Christmas mode */
 .xmas-garland { position: fixed; inset-inline: 0; top: 0; height: 30px; z-index: 40; pointer-events: none; }
@@ -6100,20 +6112,6 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
   .class-stat, .workload-bar, .class-meter { animation: none; }
 }
 
-/* What's next on Today (components/today/whats-next.tsx). The class color
-   (--next-tint) is one bar beside the pick, the way Calendar marks an
-   event, and a faint tint in the why line. */
-.whats-next .next-bar {
-  background: var(--next-tint);
-  transition: background-color 400ms var(--motion-ease, ease);
-}
-.whats-next .next-why {
-  background: color-mix(in srgb, var(--next-tint) 6%, var(--lg-fill-platter, transparent));
-}
-.whats-next .next-voice {
-  background: var(--lg-fill-control, var(--overlay-hover));
-  box-shadow: inset 0 0 0 1px var(--lg-hairline, transparent);
-}
 /* Settings section switch: new words and cards settle in from partly
    visible (never from empty), quickly, with no travel. */
 .settings-swap { animation: settings-swap 200ms var(--motion-ease, ease-out) both; }
@@ -6144,4 +6142,214 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
   background:
     radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, var(--bc, var(--accent)) 26%, transparent), transparent 70%),
     color-mix(in srgb, var(--bc, var(--accent)) 9%, var(--lg-fill-platter, transparent));
+}
+
+/* Agreement box: a short sideways nudge when someone tries to continue
+   without ticking it. */
+.legal-nudge { animation: legal-nudge 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes legal-nudge { 0%, 100% { translate: 0 0; } 20% { translate: -6px 0; } 40% { translate: 5px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
+@media (prefers-reduced-motion: reduce) { .legal-nudge { animation: none; } }
+
+/* Calm lists (Today and class pages, Dec 2026): titles at 17px with room
+   to breathe, the details line a step quieter. Rows keep their own hover
+   and press; only size and spacing change here. */
+.calm-list [data-row] .row-title {
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+}
+.calm-list [data-row] .row-title + :is(p, div) {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.calm-list [data-row]:not(.items-start) {
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+
+/* Class page stat row: one recessed platter in the header holding four
+   small numbers, split by hairlines (Dec 2026). */
+.class-stats {
+  background: color-mix(in srgb, var(--class) 6%, var(--lg-fill-platter, transparent));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--class) 16%, transparent);
+  padding: 3px;
+}
+.class-stats > * + * { position: relative; }
+.class-stats > * + *::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 0.5px;
+  background: var(--lg-hairline-strong, var(--hairline));
+}
+
+/* A nudge at the top of Today (invite a classmate): the same glass with a
+   soft wash of the accent from the left, so it's noticed without shouting. */
+.promo-glass::before {
+  background:
+    radial-gradient(60% 140% at 0% 50%, color-mix(in srgb, var(--accent) 13%, transparent) 0%, transparent 70%),
+    var(--lg-specular);
+}
+
+/* Desktop sidebar: hide and show (lib/sidebar-collapse.ts). One 250ms
+   ease-out slide: the column narrows while the panel, held at full width,
+   slides out with it and its labels fade (nothing in it reflows). While it
+   slides, the page is held at the width it ends at and centred in its
+   moving column (`--main-pin`), so it lays out once instead of every frame. */
+.app-sidebar {
+  --sidebar-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  width: var(--sidebar-width, 268px);
+  transition: width 250ms var(--sidebar-ease), padding-left 250ms var(--sidebar-ease);
+}
+.app-sidebar > .sidebar-panel {
+  flex: none;
+  width: calc(var(--sidebar-width, 268px) - 0.75rem);
+  transition: transform 250ms var(--sidebar-ease), visibility 0s;
+}
+.app-sidebar > .sidebar-panel > * { transition: opacity 200ms ease-out 50ms; }
+html[data-sidebar="collapsed"] .app-sidebar { width: 0; padding-left: 0; }
+html[data-sidebar="collapsed"] .app-sidebar > .sidebar-panel {
+  transform: translateX(calc(-1 * var(--sidebar-width, 268px)));
+  visibility: hidden;
+  transition: transform 250ms var(--sidebar-ease), visibility 0s 250ms;
+}
+html[data-sidebar="collapsed"] .app-sidebar > .sidebar-panel > * { opacity: 0; transition: opacity 120ms ease-out; }
+/* ⌘\ hides or shows it at once: a shortcut shouldn't animate. */
+html[data-sidebar-instant] :is(.app-sidebar, .app-sidebar > .sidebar-panel, .app-sidebar > .sidebar-panel > *, .sidebar-show) { transition: none !important; animation: none !important; }
+html[data-sidebar-anim] .app-sidebar > .sidebar-panel { will-change: transform; }
+html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width: var(--main-pin); max-width: none; translate: -50% 0; }
+.sidebar-show { display: none; }
+@media (min-width: 64rem) { html[data-sidebar="collapsed"] .sidebar-show { display: flex; animation: sidebar-show-in 200ms ease-out 120ms both; } }
+@keyframes sidebar-show-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar, .app-sidebar > .sidebar-panel, .app-sidebar > .sidebar-panel > * { transition: none !important; }
+  html[data-sidebar="collapsed"] .sidebar-show { animation: none; }
+}
+
+/* Ask Docket's corner orb loads a moment after the page (lazy-agent-launcher):
+   it fades in rather than popping. Backwards fill only, so framer's own
+   hide/show of the orb takes over once this ends. */
+.agent-launcher { animation: agent-launcher-in 280ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+@keyframes agent-launcher-in { from { opacity: 0; scale: 0.95; } }
+@media (prefers-reduced-motion: reduce) { .agent-launcher { animation-duration: 1ms; } }
+
+/* Today's right rail: slides in from the right while the list's column
+   glides narrower (one grid-template-columns transition on the grid, not a
+   width on every row). The rail keeps a fixed width so nothing inside it
+   reflows mid-slide; the glass fades through --lg-fade (Motion, page.tsx). */
+@container today (min-width: 68rem) {
+  .today-cols { grid-template-columns: minmax(0, 1fr) 0px; column-gap: 0; transition: grid-template-columns 280ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .today-cols.has-rail { grid-template-columns: minmax(0, 1fr) 360px; }
+  .today-cols[data-moving] { overflow-x: clip; }
+  .today-rail { width: 360px; padding-left: 20px; transform: translate3d(40px, 0, 0); pointer-events: none; transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .has-rail > .today-rail { transform: none; pointer-events: auto; }
+  .today-rail.side-enter :is(.glass, .reward-glass) { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .today-cols, .today-rail { transition: none !important; }
+  .today-rail { transform: none !important; }
+}
+
+/* ── Log in / sign up (app/(auth)/layout.tsx, components/auth/auth-*.tsx) ──
+   A rounded frame on a quiet gray page that always fits the screen: the page
+   never scrolls, and type and spacing shrink with the window's height
+   (clamp on vh). Its own tokens, so app themes never leak in. */
+.auth-v2 {
+  --a-page: #e5e7eb; --a-frame: #f3f4f6; --a-frame-edge: #fff; --a-ink: #0b0d12; --a-muted: #5b6270; --a-subtle: #8a909c;
+  --a-field: #fff; --a-field-edge: #dfe2e7; --a-soft: #e6e8ec; --a-soft-edge: #d9dce2; --a-soft-hover: #dcdfe4;
+  --a-primary: #0b0d12; --a-primary-ink: #fff; --a-blue: #1f6fd6; --a-hair: #d6d9df;
+  --a-pad: clamp(8px, 2vh, 16px); --a-field-h: clamp(38px, 5.6vh, 44px); --a-gap: clamp(8px, 1.5vh, 13px);
+  position: relative; isolation: isolate; z-index: 0; display: flex; height: 100dvh; overflow: hidden; color: var(--a-ink); background: var(--a-page);
+  padding: max(var(--a-pad), env(safe-area-inset-top)) max(var(--a-pad), env(safe-area-inset-right)) max(var(--a-pad), env(safe-area-inset-bottom)) max(var(--a-pad), env(safe-area-inset-left));
+}
+[data-theme="dark"] .auth-v2 {
+  --a-page: #0a0b0e; --a-frame: #131519; --a-frame-edge: rgb(255 255 255 / .07); --a-ink: #f3f4f6; --a-muted: #a3a9b5; --a-subtle: #7b818d;
+  --a-field: #1b1e23; --a-field-edge: #2a2e35; --a-soft: #1f2228; --a-soft-edge: #2c3038; --a-soft-hover: #262a31;
+  --a-primary: #f3f4f6; --a-primary-ink: #0b0d12; --a-hair: #2a2e35;
+}
+.auth-frame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; width: 100%; max-width: 1480px; height: 100%; min-height: 0; margin: 0 auto; padding: clamp(8px, 1.6vh, 12px); border-radius: 28px; background: var(--a-frame); border: 2px solid var(--a-frame-edge); box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 40px 90px -50px rgb(15 23 42 / .35); }
+.auth-left { display: flex; min-width: 0; min-height: 0; flex-direction: column; padding: clamp(4px, 1.2vh, 10px) 14px clamp(2px, .8vh, 6px); }
+.auth-top { display: flex; align-items: center; gap: 12px; }
+.auth-top .text-foreground { color: var(--a-ink); }
+/* Anchored near the top (not centered) so the switch and heading stay put
+   when the shorter log in form swaps in. The padding grows with height to
+   sit about where centering would put the sign up form. */
+.auth-main { flex: 1; min-height: 0; display: flex; justify-content: center; padding: clamp(10px, calc((100dvh - 600px) * .36), 150px) 0 8px; }
+.auth-col { display: flex; flex-direction: column; width: 100%; max-width: 380px; }
+.auth-foot { font-size: 12px; color: var(--a-subtle); padding: 2px 0 4px; }
+.auth-swap { animation: auth-swap-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes auth-swap-in { from { opacity: 0; transform: translateY(4px); } }
+
+/* Sign up | Log in: a filled white glass pill that glides between the two. */
+.auth-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; flex: none; padding: 4px; margin-bottom: clamp(14px, 3vh, 28px); border-radius: 14px; background: var(--a-soft); box-shadow: inset 0 0 0 1px var(--a-soft-edge); }
+.auth-switch a { position: relative; z-index: 1; display: grid; place-items: center; height: clamp(32px, 4.8vh, 36px); border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--a-muted); transition: color 200ms ease; -webkit-tap-highlight-color: transparent; }
+.auth-switch a:hover { color: var(--a-ink); }
+.auth-switch a[aria-current="page"] { color: var(--a-ink); }
+.auth-switch a:focus-visible { outline: 2px solid var(--a-blue); outline-offset: 1px; }
+.auth-switch-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px; background: rgb(255 255 255 / .9); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / .8), 0 1px 2px rgb(15 23 42 / .08), 0 6px 14px -6px rgb(15 23 42 / .18); backdrop-filter: blur(12px) saturate(1.5); -webkit-backdrop-filter: blur(12px) saturate(1.5); transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+.auth-switch[data-mode="login"] .auth-switch-pill { transform: translateX(100%); }
+[data-theme="dark"] .auth-switch-pill { background: rgb(255 255 255 / .14); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 6px 14px -6px rgb(0 0 0 / .5); }
+
+.auth-form { display: flex; flex-direction: column; color: var(--a-ink); }
+.auth-title { text-align: center; font-size: clamp(22px, 3.6vh, 27px); font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; color: var(--a-ink); text-wrap: balance; }
+.auth-google { margin-top: clamp(14px, 2.6vh, 22px); }
+.auth-canvas { margin-top: 8px; text-align: center; font-size: 12.5px; color: var(--a-subtle); }
+.auth-v2 .canvas-signin-button { height: var(--a-field-h); border-radius: 12px; background: var(--a-soft); border-color: var(--a-soft-edge); color: var(--a-ink); transition: background-color 160ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.auth-v2 .canvas-signin-button:hover { background: var(--a-soft-hover); } .auth-v2 .canvas-signin-button:active { transform: scale(.985); }
+.auth-or { display: flex; align-items: center; gap: 12px; margin: clamp(10px, 2vh, 16px) 0 clamp(8px, 1.6vh, 12px); font-size: 12px; color: var(--a-subtle); }
+.auth-or::before, .auth-or::after { content: ""; height: 1px; flex: 1; background: var(--a-hair); }
+.auth-fields { display: flex; flex-direction: column; gap: var(--a-gap); }
+.auth-label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 500; color: var(--a-muted); }
+.auth-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.auth-strength { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--a-subtle); }
+.auth-strength[data-on] { animation: auth-fade-in 200ms ease both; }
+.auth-link-quiet { font-size: 12.5px; color: var(--a-subtle); transition: color 150ms ease; } .auth-link-quiet:hover { color: var(--a-ink); }
+.auth-form input:not([type="checkbox"]) { height: var(--a-field-h); border-radius: 12px; background: var(--a-field); border: 1px solid var(--a-field-edge); color: var(--a-ink); box-shadow: 0 1px 2px rgb(15 23 42 / .04); transition: border-color 150ms ease, box-shadow 150ms ease; }
+.auth-form input:not([type="checkbox"])::placeholder { color: var(--a-subtle); }
+.auth-form input:not([type="checkbox"]):focus-visible { outline: none; border-color: var(--a-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-blue) 22%, transparent); }
+.auth-error { font-size: 13px; line-height: 1.4; color: var(--danger); }
+.auth-primary { display: flex; align-items: center; justify-content: center; height: calc(var(--a-field-h) + 2px); width: 100%; margin-top: 2px; border-radius: 12px; background: var(--a-primary); color: var(--a-primary-ink); font-size: 15px; font-weight: 600; box-shadow: 0 10px 22px -12px rgb(11 13 18 / .55), inset 0 1px 0 rgb(255 255 255 / .12); transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease; }
+.auth-primary:hover { opacity: .92; } .auth-primary:active { transform: scale(.985); } .auth-primary:disabled { opacity: .6; cursor: default; }
+.auth-primary:focus-visible { outline: 2px solid var(--a-blue); outline-offset: 2px; }
+.auth-legal { margin-top: clamp(8px, 1.6vh, 12px); text-align: center; font-size: 12px; line-height: 1.5; color: var(--a-subtle); text-wrap: balance; }
+.auth-legal a { color: var(--a-muted); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); } .auth-legal a:hover { color: var(--a-ink); }
+
+/* The right half: a preview of their week on Docket's soft blue. */
+.auth-panel { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; min-height: 0; border-radius: 20px; padding: clamp(24px, 5vh, 48px) clamp(28px, 4vw, 56px); color: #0b1220; background: linear-gradient(180deg, #ffffff 0%, #f1f6fe 26%, #b9d3f7 58%, #6aa1ee 82%, #3f84e6 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7); }
+[data-theme="dark"] .auth-panel { color: #f3f4f6; background: linear-gradient(180deg, #171a21 0%, #18233a 34%, #1d4c93 70%, #2a6fd6 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
+.auth-week { width: 100%; max-width: 440px; margin: 0 auto; animation: auth-fade-in 360ms ease both; }
+.auth-hello { display: flex; align-items: center; gap: 14px; margin-bottom: clamp(16px, 3vh, 26px); }
+.auth-avatar { display: block; flex: none; width: clamp(44px, 7vh, 56px); aspect-ratio: 1; border-radius: 99px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 8px 20px -10px rgb(14 52 112 / .45); }
+.auth-date { font-size: 14px; font-weight: 500; opacity: .6; }
+.auth-greet { margin-top: 2px; font-size: clamp(24px, 4.2vh, 34px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.12; overflow-wrap: anywhere; }
+.auth-cards { display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 10px); }
+.auth-card { display: flex; align-items: center; gap: 12px; padding: clamp(11px, 1.9vh, 14px) 16px; border-radius: 16px; color: #0b1220; background: rgb(255 255 255 / .62); border: 1px solid rgb(255 255 255 / .85); box-shadow: inset 0 1px 0 #fff, 0 12px 30px -18px rgb(14 52 112 / .45); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+[data-theme="dark"] .auth-card { color: #f3f4f6; background: rgb(18 22 30 / .5); border-color: rgb(255 255 255 / .12); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 12px 30px -18px rgb(0 0 0 / .6); }
+.auth-card-check { width: 20px; height: 20px; flex: none; border-radius: 99px; border: 1.5px solid rgb(11 18 32 / .28); }
+[data-theme="dark"] .auth-card-check { border-color: rgb(255 255 255 / .35); }
+.auth-card-title { display: block; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auth-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 1px; font-size: 13px; opacity: .66; white-space: nowrap; }
+.auth-card-dot { width: 6px; height: 6px; flex: none; border-radius: 99px; }
+.auth-card-sep { opacity: .6; }
+.auth-credit { position: absolute; left: 0; right: 0; bottom: clamp(10px, 2vh, 18px); text-align: center; font-size: 11px; color: rgb(255 255 255 / .78); }
+.auth-fade { animation: auth-fade-in 320ms ease both; }
+@keyframes auth-fade-in { from { opacity: 0; transform: translateY(3px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-swap, .auth-week, .auth-fade, .auth-strength[data-on] { animation: none; }
+  .auth-switch-pill { transition: none; }
+}
+
+/* Under 900px: the form alone, no preview. */
+@media (max-width: 899px) {
+  .auth-panel { display: none; }
+  .auth-frame { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .auth-v2 { --a-pad: 10px; }
+  .auth-frame { border-radius: 22px; padding: 8px; }
+  .auth-left { padding: 8px 10px 4px; }
+  .auth-main { padding-top: clamp(8px, calc((100dvh - 620px) * .3), 60px); }
 }

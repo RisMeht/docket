@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { DocketWordmark } from "@/components/logo";
-import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Lightbulb, Palette, Sun, Moon, ShieldCheck, Keyboard } from "@/components/icons";
+import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Lightbulb, Palette, Sun, Moon, ShieldCheck, Keyboard, SidebarIcon } from "@/components/icons";
 import { GuideMark, GuideTag, TIER_LOOK } from "@/components/rewards/guide-mark";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/reward-avatar";
@@ -23,13 +23,15 @@ import {
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { useUiEvent } from "@/lib/ui-bus";
-import { KeyboardShortcutsDialog, SearchKey } from "@/components/app-shell/keyboard-shortcuts";
+import { KeyboardShortcutsDialog, SearchKey, useModKey } from "@/components/app-shell/keyboard-shortcuts";
+import { useSidebarPreferences } from "@/lib/sidebar-prefs";
 import { GO_TO, isTyping } from "@/lib/shortcuts";
 import { LivingOrb } from "@/components/agent/living-orb";
 import { openUi } from "@/lib/ui-bus";
 import { syncViaExtension } from "@/lib/extension-bridge";
 import type { CustomizationSection } from "@/components/dashboard/customize-dialog";
-import { ChristmasButton } from "@/components/christmas-button";
+import { ChristmasDialog, ChristmasTree } from "@/components/christmas-button";
+import { useChristmas } from "@/lib/use-christmas";
 import { useTheme } from "@/components/theme-provider";
 import { useMe, useAssignments } from "@/lib/hooks";
 import { NotificationCenter } from "@/components/app-shell/notification-center";
@@ -103,6 +105,8 @@ function useScrolledPastHeading() {
 
 export function TopBar() {
   const { title } = usePage();
+  const [, updateSidebar] = useSidebarPreferences();
+  const mod = useModKey();
   const scrolledPast = useScrolledPastHeading();
   const router = useRouter();
   const { data: me, mutate: mutateMe } = useMe();
@@ -291,6 +295,8 @@ export function TopBar() {
   }
 
   const rewards = useRewards();
+  const xmas = useChristmas();
+  const [xmasOpen, setXmasOpen] = useState(false);
   const inviteGems = useInviteGems().gems;
   const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>("/api/friends?count=1", fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
   // Blank (not "?") while the account loads.
@@ -330,7 +336,13 @@ export function TopBar() {
 
         {/* Wide screens. Left: the page's name, once its own heading has
             scrolled away (the macOS toolbar title). */}
-        <span aria-hidden className={cn("hidden min-w-0 truncate pl-1 text-[14px] font-semibold tracking-[-0.01em] text-foreground transition-[opacity,translate] duration-300 ease-out lg:block", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
+        <div className="hidden min-w-0 items-center gap-1 lg:flex">
+          {/* Only while the sidebar is hidden (globals.css, .sidebar-show). */}
+          <button type="button" data-sidebar-toggle aria-label="Show sidebar" title={`Show sidebar (${mod === "⌘" ? "⌘\\" : "Ctrl \\"})`} onClick={() => updateSidebar({ collapsed: false })} className="sidebar-show size-9 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground">
+            <SidebarIcon className="size-[18px]" />
+          </button>
+          <span aria-hidden className={cn("min-w-0 truncate pl-1 text-[14px] font-semibold tracking-[-0.01em] text-foreground transition-[opacity,translate] duration-300 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
+        </div>
 
         {/* Centre: one bar to find anything or ask. Type to search; the Ask
             button (or a question and Enter) hands it to the assistant. */}
@@ -356,31 +368,18 @@ export function TopBar() {
             <span>New task</span>
           </Button>
 
-          {/* Quiet tools share one capsule, like a macOS toolbar group. Sync
-              lives in the account menu (and R); Docket syncs on its own. */}
+          {/* Customize and the bell share one capsule, like a macOS toolbar
+              group. Christmas mode, the streak and the level live in the
+              account menu. */}
           <div className="toolbar-group flex items-center rounded-full p-0.5 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none">
             <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="size-8 max-sm:hidden">
               <Palette className="size-[17px]" weight="duotone" />
             </Button>
-            <span className="max-sm:hidden"><ChristmasButton /></span>
             <NotificationCenter timezone={tz} />
           </div>
 
           {customizeMounted && <CustomizeDashboardDialog key={customizeRevision} open={themesOpen} onOpenChange={closeCustomize} initialTab={customizeSection} />}
 
-          {rewards.enabled && rewards.progress && (
-            <button
-              onClick={() => router.push("/rewards")}
-              title={`Level ${rewards.progress.level}, ${rewards.progress.streak} day streak`}
-              aria-label={`Rewards: ${rewards.progress.streak} day streak, level ${rewards.progress.level}`}
-              className="toolbar-group hidden h-9 items-center gap-1.5 rounded-full pl-2.5 pr-3 text-[13px] font-semibold text-foreground transition-[scale,background-color] active:scale-95 lg:flex"
-            >
-              <Flame state={rewards.progress.streak === 0 ? "out" : rewards.progress.streakAtRisk ? "risk" : "lit"} className="h-4 w-3.5" />
-              <span className="t-num t-rounded">{rewards.progress.streak}</span>
-              <span aria-hidden className="h-3.5 w-px bg-[var(--lg-separator)]" />
-              <span className="t-num t-rounded text-foreground-muted">Lv {rewards.progress.level}</span>
-            </button>
-          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="relative ml-1 grid place-items-center max-lg:size-11 max-lg:ml-0 max-lg:[&>.reward-avatar]:size-9" data-tour="themes" aria-label="Your account">
@@ -398,6 +397,24 @@ export function TopBar() {
                 <span className="text-[12px] font-normal text-foreground-subtle">{me?.user?.email}</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              {rewards.enabled && rewards.progress && (
+                <>
+                  <DropdownMenuItem onClick={() => router.push("/rewards")} className="flex-col items-stretch gap-1.5 py-2.5" aria-label={`Rewards: ${rewards.progress.streak} day streak, level ${rewards.progress.level}`}>
+                    <span className="flex items-center gap-1.5">
+                      <Flame state={rewards.progress.streak === 0 ? "out" : rewards.progress.streakAtRisk ? "risk" : "lit"} className="h-4 w-3.5" />
+                      <span className="t-num font-semibold">{rewards.progress.streak} day streak</span>
+                      <span className="t-num ml-auto text-[12px] text-foreground-muted">{rewards.progress.levelTitle} · Level {rewards.progress.level}</span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-overlay-hover-strong">
+                        <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.max(4, Math.min(100, ((rewards.progress.earned - rewards.progress.levelFrom) / Math.max(1, rewards.progress.levelTo - rewards.progress.levelFrom)) * 100))}%` }} />
+                      </span>
+                      <span className="t-num text-[11px] text-foreground-subtle">{rewards.progress.earned - rewards.progress.levelFrom} / {rewards.progress.levelTo - rewards.progress.levelFrom} XP</span>
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               <p className="px-2.5 pb-1.5 text-[11px] text-foreground-subtle">
                 {me?.canvasConnection ? relativeSyncLabel(me.canvasConnection.lastSyncedAt) : "Canvas not connected"}
               </p>
@@ -410,6 +427,12 @@ export function TopBar() {
                 <DropdownMenuItem data-tour="themes-item" onClick={() => customize()}>
                   <Palette className="size-3.5" /> Customize Docket
                 </DropdownMenuItem>
+                {xmas.season && (
+                  <DropdownMenuItem onClick={() => setXmasOpen(true)}>
+                    <span className="-m-0.5 grid size-[18px] place-items-center"><ChristmasTree /></span> Christmas mode
+                    <span className="ml-auto pl-3 text-[12px] text-foreground-subtle">{xmas.on ? "On" : "Off"}</span>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={toggleTheme}>
                   {theme === "dark" ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />} {theme === "dark" ? "Light mode" : "Dark mode"}
                 </DropdownMenuItem>
@@ -461,6 +484,7 @@ export function TopBar() {
       {paletteMounted && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />}
       {quickAddMounted && <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />}
       <KeyboardShortcutsDialog />
+      {xmas.season && <ChristmasDialog open={xmasOpen} onOpenChange={setXmasOpen} />}
       <PlannerHub />
       {bugMounted && <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} initialTab={feedbackTab} />}
     </>

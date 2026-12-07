@@ -13,6 +13,8 @@ import { DocketWordmark } from "@/components/logo";
 import { SwrProvider } from "@/components/swr-provider";
 import { AppearanceSync } from "@/components/appearance-sync";
 import { TestSiteBadge } from "@/components/test-site-badge";
+import { TermsGate } from "@/components/legal/terms-gate";
+import { isReturning, needsTermsAcceptance } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +48,7 @@ export default async function SetupLayout({ children }: { children: ReactNode })
       </div>
       <AppearanceSync />
       <TestSiteBadge />
+      {needsTermsAcceptance(user.workspaceEmoji) && <TermsGate returning={isReturning(user.createdAt)} />}
     </SwrProvider>
   );
 }

@@ -5,6 +5,7 @@ import useSWR, { mutate as mutateSWR } from "swr";
 import { useAllSubmissions, useAssignments, useDiscussions, useInbox, type InboxThread } from "@/lib/hooks";
 import { fetcher, type AssignmentDTO, type DiscussionTopicDTO } from "@/lib/types";
 import type { SubmissionCommentView } from "@/lib/canvas/submissions";
+import { decodeEntities, htmlToPlain } from "@/lib/html-text";
 
 /** One row in the unified Inbox: an announcement, a discussion, a Canvas
  * Inbox message thread, or a teacher's comments on one of your assignments. */
@@ -35,7 +36,7 @@ export function markTopicRead(id: string) {
 /** Inbox id for an assignment's comment thread (also used in ?item=). */
 export const commentItemId = (assignmentId: string) => `comment-${assignmentId}`;
 
-const plain = (html: string | null) => (html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+const plain = (html: string | null) => htmlToPlain(html);
 
 export function useInboxFeed(courseId?: string) {
   const { topics, isLoading: topicsLoading } = useDiscussions();
@@ -58,7 +59,7 @@ export function useInboxFeed(courseId?: string) {
       out.push({
         kind: t.isAnnouncement ? "announcement" : "discussion",
         id: t.id,
-        title: t.title,
+        title: decodeEntities(t.title),
         from: t.authorName,
         at: t.postedAt,
         preview: plain(t.message).slice(0, 180),
@@ -71,10 +72,10 @@ export function useInboxFeed(courseId?: string) {
       out.push({
         kind: "message",
         id: th.id,
-        title: th.subject,
+        title: decodeEntities(th.subject),
         from: th.messages[0]?.author ?? th.participants[0] ?? null,
         at: th.lastMessageAt,
-        preview: th.preview ?? "",
+        preview: decodeEntities(th.preview ?? ""),
         unread: th.workflowState === "unread",
         course: th.course,
         thread: th,
@@ -94,10 +95,10 @@ export function useInboxFeed(courseId?: string) {
       out.push({
         kind: "comment",
         id,
-        title: a.name,
+        title: decodeEntities(a.name),
         from: latest.author,
         at: latest.createdAt,
-        preview: latest.body.replace(/\s+/g, " ").slice(0, 180),
+        preview: decodeEntities(latest.body).replace(/\s+/g, " ").slice(0, 180),
         unread: recent && !read.has(`${id}:${latest.id}`),
         course: a.course,
         assignment: a,

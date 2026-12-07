@@ -1,5 +1,236 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Log in and sign up polish (website, 2026-12-06, `web/auth-polish`, merged into `test`)
+
+**Done** (auth pages only: `app/(auth)/layout.tsx`, `login/page.tsx`, `signup/page.tsx`, `components/auth/auth-chrome.tsx`, new `components/auth/auth-preview.tsx` and `lib/auth-preview.ts`, the auth block at the end of `globals.css`; `auth-showcase.tsx` deleted):
+- **No scrolling.** `.auth-v2` is `height: 100dvh; overflow: hidden`; frame, column and main are flex with `min-height: 0`; type, field height (`--a-field-h`), gaps and padding use `clamp(..vh..)`. The icon square above the heading is gone and the heading is smaller. Checked with headless Chrome (`scrollHeight <= innerHeight`, no inner overflow) at 1280x640, 1440x800 and 390x700, both pages, with a name and a short password typed.
+- **Terms checkbox removed.** One line under the main button on both pages (`AuthLegal`): "By continuing, you agree to the Terms and Privacy Policy. You must be 13 or older." Google is one click. Acceptance still goes through the existing flow: email sign-up sends `acceptTerms: true` (`withAcceptance(null, "signup")`), and the Google button on **both** pages passes `terms=TERMS_VERSION`, so a Google account created from either page gets `withAcceptance(null, "google-signup")` in the callback. Existing accounts logging in are unchanged (the Terms window still covers them). No schema change. `AgreeRow` is still used by the Terms window.
+- **Sign up | Log in switch** (`AuthModeSwitch`) at the top of the form, in the layout so the white glass pill glides (300ms, transform only) instead of re-mounting; it moves on pointer-down. Only on `/signup` and `/login`. The column is anchored near the top (padding grows with height) so the switch and heading don't move between the two forms. The old top-right "Have an account?" chip is gone.
+- Login: "Welcome back", Google, the Canvas line, Email, Password with "Forgot password?". Sign up: Name autofocused, Enter submits, the password rule ("At least 8 characters", then strength bars) appears in the label row only once typing, so nothing shifts.
+- **Right panel = a preview of their week** (`AuthPreview`): today's real date and a time-of-day greeting from the visitor's own clock (read with `useSyncExternalStore`, so the server's time zone never shows), "Good evening, <first name>" as they type (settles after 280ms), an avatar seeded by the first name, and three sample assignments in the row style (ring, title, class dot, class, due label computed from today: "Due tonight", "Due tomorrow", then the weekday). Soft fade on change; none with reduced motion. `/login` shows "Welcome back", no name or avatar.
+
+**Decided:** the brief asked for a DiceBear Adventurer avatar via the existing helper, but avatars moved from Adventurer to **Open Peeps** on Nov 30 and `@dicebear/adventurer` is no longer installed. I reused the existing helper (`AvatarArt` + `shuffleAvatar` with a seeded random, free pieces only, no head coverings or gray hair) instead of adding the old package back. Credit line under the panel: "Avatar art: Open Peeps by Pablo Stanley (CC0), via DiceBear". If you really want Adventurer here, it means adding `@dicebear/adventurer` back for this one spot.
+
+**Notes:** there is no `docket-verify` entry in `.claude/launch.json`; I verified on the running `docket-dev-3007` server plus headless Chrome. With an invite banner (`?ref=`) or an error message showing, the sign up form at 1280x640 gets close to the edge; not measured with a real invite code.
+
+### Check on test.docketplanner.me
+- [ ] `/signup` and `/login` on a laptop and a phone: no scrolling, switch glides, heading stays put.
+- [ ] Type a name on sign up: the greeting and avatar change after a short pause.
+- [ ] Continue with Google on sign up with a throwaway Google account: no box to tick, and the new account never sees the Terms window.
+
+## Performance and smoothness pass (website, 2026-12-06, `web/perf-pass`, merged into `test`)
+
+Measured on a seeded account (45 open, 320 done, 12 missing, 10 classes), production build, 4x CPU throttle, headless Chrome.
+
+| | Before | After |
+|---|---|---|
+| Tab switch, list shown (warm, ms) | This week ~800, Next 119, Everything 240, Missing 253, Done 849 | 99 / 98 / 100 / 165 / 114 |
+| Tab switch, INP (warm, ms) | 136 to 1232 | 64 to 136 |
+| Re-renders per warm switch (dev) | 4k to 19k | ~550 |
+| Scroll fps, Done / This week | 21 / 48 | 54 / 56 |
+| Sidebar collapse / expand fps | n/a (no collapse) | 54 / 54 |
+| Page nav worst frame, Calendar / Rewards (ms) | 408 / 314 | 98 / 87 |
+| Load: LCP, CLS, early JS | 812ms, 0.021, 686KB | 708ms, 0.019, 629KB |
+| Class page CLS | 0.15 | 0.00 to 0.01 |
+
+**Tab bar** (`today/page.tsx`, `ui/tabs.tsx`, `lib/slide-pill.ts`, `motion/swap-panels.tsx`): the thumb moves on mousedown with a transform-only FLIP Web Animation (240ms, calm ease-out), outside React state, so it keeps gliding while the list renders. The highlight lives in `TodayTabsCard`, so a click re-renders only the bar; the list follows in `startTransition` and swaps instantly (`SwapPanels instant`: no cross-fade, no height glide). Arrow keys move it with no glide. Panels and rows are memoized, lists precomputed (`buildTodayLists`), Done shows 50 plus "Show more", rows use `content-visibility: auto`, no framer `layout` on rows (rows close their own gap like class pages), `RowList` keeps a stable presence context, the "needs a submission" dialog mounts on first use, the star lost its per-row `will-change`.
+
+**Also:** sidebar hide/show (button in the sidebar header and top bar, ⌘\ instant, remembered, reduced motion respected; `lib/sidebar-collapse.ts`), Ask Docket loads after idle (`lazy-agent-launcher.tsx`), zod out of the student bundle (`broadcast-tones.ts`), seasonal effects pause in a hidden tab, Rewards nav row and class page skeleton no longer shift the layout, row meta line clips instead of running under the star on 320px screens.
+
+**Checks:** tsc, eslint on changed files, vitest. Not done (scope cut): a full review-animations/break-ui pass, dark mode and `data-perf="lite"` screenshots. Headless frame counts are main-thread frames; the thumb's compositor glide can't be measured there.
+
+**Still slow:** a tab switch still drops 3 to 7 main-thread frames at 4x (target was 0) and Missing warm is 165ms; next step is virtualizing Everything/Missing or splitting their first paint. Calendar nav still drops ~18 frames at 4x. Sidebar slide animates one column's width (content is pinned, not reflowed); a transform-only version would need main's scroll box to stop clipping.
+
+### How to test on test.docketplanner.me
+- [ ] Today: click through This week, Next week, Everything, Missing, Done quickly. The thumb glides right away, the list appears instantly, no lag on Missing or Done.
+- [ ] Done shows 50 rows and "Show more".
+- [ ] Check something off: it holds, then folds away smoothly.
+- [ ] Sidebar: hide/show button slides in 250ms; ⌘\ toggles instantly; state survives a reload.
+- [ ] Open a class page: no jump when it loads.
+
+## Today and class pages back near production, smooth tab switching (website, 2026-12-06, `web/today-tweaks`, merged into `test`)
+
+Rishaan's feedback on the calm redesign: keep production's layouts, change only small things. This supersedes the "Calm Today" and "Calm class pages" parts of the section below; Calendar's Day-first view stays.
+
+**Today** (`src/app/(app)/today/page.tsx`): production's page (list card, Date/Class switch, right rail with Catch up, Today's plan, Starred and From your teachers) with these changes:
+- The greeting card and Up next card are the redesign's (`today-hero.tsx`, `whats-next.tsx`): date line, greeting, one figure line, streak pill, a Customize Today icon button and one "•••" (Plan tonight, Focus timer, Share my week). The hero's red Catch up row hides at 68rem+ when the rail already shows missing work.
+- The rail's "This week" card (day strip and progress line) is gone. With nothing in the rail, the page is one column.
+- Invite, install and notification nudges sit at the top of the page (one at a time, same rules); the invite card has a soft accent wash (`.promo-glass`).
+- "You're done for the week" is compact (one row on wide screens) so it fits without scrolling.
+- Top bar: the Customize Docket palette button is back beside the bell. Streak/level and Christmas mode stay in the avatar menu.
+
+**Class pages** (`src/app/(app)/courses/[courseId]/page.tsx`, `class-panel.tsx` restored): production's page, with the Right now block folded into one quiet line (two lines max) under the title, and the four stat cards replaced by one slim row of four small stats (`.class-stats`). Teacher post titles and previews no longer show `&amp;`: `src/lib/html-text.ts` decodes entities in `inbox-feed.ts` (rendered as text, never HTML).
+
+**Tab switching** (`src/components/motion/swap-panels.tsx`): Today's tabs, Calendar's Day/Week/Month/List and class tabs use `SwapPanels`. Every view you've opened stays mounted behind React 19.2 `<Activity>` (hidden, not unmounted), so switching back is instant with no refetch. The old view stays on top and fades out (150ms) while the new one fades and slides in (200ms) toward the tab's direction; the container's height glides (240ms). Fades go through `--lg-fade`, so glass keeps its blur. Reduced motion: a 120ms cross-fade only. Calendar's date slide (`cal-slide-*`) only plays after a date move (`dir` is 0 after a view switch) and starts at 0.35 opacity instead of blank; its title fade is 220ms from 0.4.
+
+**Christmas defaults** (`src/lib/use-christmas.ts`): the Christmas Eve background is off unless `xmasScene` is saved `true`. Snow, lights and the Santa hat still follow Christmas mode (on by default). Saved choices win. The first-frame cache key is now `docket-xmas-scene-v2` (`christmas-mode.tsx`, the boot script in `theme-provider.tsx`) so browsers that remembered the old default don't flash the scene once.
+
+**Checks:** tsc, eslint on changed files, vitest (99 files). Screenshots at 1440 and 375 of Today and a class page; stepped through tab switches with paused animations (old view fully visible at 0ms, no blank frame, tab widths unchanged). **Not checked:** dark mode and `data-perf="lite"`.
+
+### How to test on test.docketplanner.me
+- [ ] Today: redesign greeting and Up next cards, production list and rail, no "This week" card in the rail.
+- [ ] Switch This week / Next week / Everything / Missing / Done quickly: no blank flash, the card height glides.
+- [ ] A week with nothing left shows a compact "You're done for the week" without scrolling.
+- [ ] Customize: palette in the top bar, sliders icon on the greeting card.
+- [ ] Invite card at the top of Today (accounts older than a week), dismissible.
+- [ ] Class page: one quiet line plus a slim stat row in the header; tabs switch smoothly; a teacher post with "&" reads correctly.
+- [ ] Calendar: Day/Week/Month/List switch without an empty card.
+- [ ] Christmas: on an account that never touched the settings, no Christmas Eve background, but snow, lights and the Santa hat show.
+
+## Calm Today, Calendar and class pages (website, 2026-12-06, `web/calm-today`, merged into `test`)
+
+**What changed:** the website now follows the iPhone app's calmer layout. Nothing was deleted; things moved one tap away. Three commits: Today, Calendar, class pages.
+
+**Today** (`src/app/(app)/today/page.tsx`, `src/components/today/today-hero.tsx`, `src/components/today/whats-next.tsx`):
+- One centered column, 760px max, no right column.
+- Top bar: search, Ask, New task, bell, avatar. Streak, level and XP moved into the avatar menu (a row that opens Rewards); the Customize palette and the Christmas tree button moved there too (`ChristmasDialog` in `christmas-button.tsx`).
+- Hero (`TodayHero`): date line (seasonal countdown hidden on phones), greeting, one summary line ("3 due today · 2h 30m of work this week · 1 done", each figure tappable), a small streak pill, one "•••" (Plan tonight/tomorrow or Tonight's plan with count and time, Focus timer, Share my week, Customize Today), and a slim red Catch up row when work is missing. No XP bar or level.
+- Up next (`WhatsNext`): label, title, class, due with countdown, Focus (primary) and Turn it in. Its "•••" holds why it was picked, Ask Docket for a plan, Plan tonight and Something else. The tip box, companion and Then line are gone.
+- One segmented filter: This week, Next week, Everything, Missing, Done (short labels on phones). Counts only on the selected tab and Missing. Date/Class sort sits in a small icon menu at the right.
+- List grouped by day, 17px titles, roomier rows (`.calm-list` in `globals.css`). Starred items keep an inline filled star; the Starred and teacher-message panels are gone (the Inbox badge covers messages; the phone Inbox tab now shows an unread badge too). Install/notification/invite prompts moved below the list.
+
+**Calendar** (`src/app/(app)/calendar/page.tsx`, new `src/components/calendar/day-strip.tsx`): opens on a single Day view on today by default. Changing the view is remembered in local prefs and in the account look (`calView` in `saved-look.ts`, no schema change: it rides in the existing look JSON). The 7-day strip from Today now sits on top of the Day view; the single-day board uses roomier cards.
+
+**Class pages** (`src/app/(app)/courses/[courseId]/page.tsx`): one column. Header: class color badge, a short name (`friendlyCourseName`), the full Canvas name, term and teacher in one small line, and a "•••" with People, Syllabus, Grades and workload, Open in Canvas, Class color and Edit badge letters. One summary line ("3 of 6 done · 0 missing · Next: Problem set 7, today 8 PM · Class tomorrow 9:00 AM") and a thin progress bar replace the Right now banner and four stat cards. Tabs: Work, Updates, Materials (if any), Discuss, Groups (if in one), Grades. Work: newest unread teacher post as one slim row on top, Missing, This week / Next week / Later in the Today row style, Your tasks, then Done collapsed. The stat cards and workload chart moved to the top of Grades. `class-panel.tsx` was removed (its contents live in the header, menu and Updates).
+
+### Where every removed element lives now
+| Was | Now |
+|---|---|
+| Top bar streak/level/XP pill | Avatar menu, rewards row (opens Rewards) |
+| Top bar Customize palette | Avatar menu > Customize Docket |
+| Top bar Christmas tree | Avatar menu > Christmas mode (in season) |
+| Hero XP bar and level | Avatar menu and Rewards page |
+| Hero Plan tonight / Focus / Share / Customize buttons | Hero "•••" |
+| Hero stat tiles | One summary line (each figure tappable) |
+| Big Catch up button and side panel | Slim Catch up row + "Catch up on N" in the Missing tab |
+| Up next tip box / companion | Reason in Up next "•••"; companion on Rewards |
+| Up next Ask / Something else / Then line | Up next "•••" |
+| Date/Class sliding control | Sort icon menu at the right of the filter |
+| This week strip | Calendar Day view, on top |
+| Today's plan panel | Hero "•••" (Tonight's plan) and Up next ranks planned items first |
+| Starred panel | Inline filled star in rows, and /starred |
+| From your teachers panel | Inbox (sidebar badge, phone tab badge) |
+| Class cover art and gradient hero | Flat glass header with the color badge |
+| Class Syllabus/People/Canvas buttons, side links | Class "•••" (Syllabus also in Materials) |
+| Class color popover, badge edit | Class "•••" |
+| Right now brief | Summary line |
+| 4 stat cards and workload bars | Grades tab, top |
+| Next class meeting panel | Summary line (now, today, tomorrow) |
+| From your teacher side panel | Updates tab + slim unread row atop Work |
+
+**Checks:** `tsc` clean, eslint clean on changed files, vitest passing. Screenshots at 1440 and 390 of Today, Calendar and a class page (light). **Not checked locally:** dark mode (the local account's Christmas scene pins light) and `data-perf="lite"`; everything new uses the shared tokens and `.glass` classes.
+
+### How to test on test.docketplanner.me
+- [ ] Today at desktop and phone width: no right column; hero, Up next and the list are the only groups above the fold.
+- [ ] Avatar menu: streak/level/XP row opens Rewards; Customize Docket and Christmas mode open.
+- [ ] Hero "•••": Plan tonight, Focus timer, Share my week, Customize Today. Tap each summary figure.
+- [ ] Up next: Focus, Turn it in, and the "•••" (Ask Docket, Plan tonight, Something else).
+- [ ] Filter tabs and the sort menu; Missing shows "Catch up on N".
+- [ ] Calendar opens on Day for today with the week strip; switch to Week, reload: it stays on Week (and on another device after a moment).
+- [ ] A class page: short name, one secondary line, the "•••" items, Work groups, Done collapsed, Grades tab stats.
+- [ ] Dark mode and a Chromebook (lite) look fine.
+
+## AI reads assignment files and links (website, 2026-12-06, `web/ai-attachments`, merged into `test`)
+
+**What it does:** Summarize, Make notecards and Ask Docket now read an assignment's real material, not just its description: Canvas file attachments (PDF, DOCX, PPTX, TXT/MD/CSV, pictures), Canvas pages, public Google Docs/Slides/Sheets/Drive files (plain-text export) and web pages linked in the description. Students can also attach their own files in Ask Docket (paperclip or drag-and-drop). A quiet line under each answer says what was read: "Read: Lab handout.pdf, 1 link. Skipped: video, private Google Doc".
+
+**Where the code is** (`src/lib/material/`):
+- `sources.ts` finds sources in the description HTML (file links via `data-api-endpoint`, inline Canvas pictures, Canvas pages, Google links, bare URLs; videos are skipped and listed; Canvas navigation links are ignored). `pickSources` caps at 6: Canvas files, then Google files, Canvas pages, inline pictures, other links.
+- `gather.ts` reads them side by side under one 12 s deadline (8 s each), with the student's Canvas token (server only, sent only to the Canvas origin, never after a redirect to another host). Graded discussions also read the topic's attachments (one live Canvas call). A source that fails is reported; the rest continue. Results sit in a 10-minute in-memory cache (40 entries, per user + assignment + description hash). Nothing is written to the database or logged.
+- `safe-fetch.ts`: SSRF guard. http/https only, ports 80/443, no `user:pass@`; host checked before connecting AND every resolved IP checked at connect time through a custom DNS `lookup` (stops DNS rebinding); every redirect re-checked, max 3; 10 MB cap (counted while streaming, gzip/br decoded); timeout covers the whole fetch. `net-guard.ts` now also catches IPv4 hidden in IPv6 (`::ffff:7f00:1`, NAT64, 6to4), Teredo and documentation ranges.
+- `extract.ts`: PDF (unpdf, stops at 30k characters or 150 pages; scans report "no text, may be a scan"), DOCX (mammoth), PPTX (fflate + slide XML, with speaker notes), plain text, HTML (Readability on linkedom). Office files are checked for zip bombs first (60 MB unzipped max). Each source keeps at most 30k characters.
+- `trim.ts` `fitMaterial`: fits everything into a per-feature budget (`BUDGET` in `limits.ts`: notecards 40k, summary 30k, assistant 24k characters). Order: instructions, notes, uploads, assignment files, Canvas pages, links. Every piece gets a fair minimum first, then the rest goes in priority order.
+- `assignment.ts` builds the material for one assignment; `src/lib/notecard-decks.ts` saves AI decks (shared by the button and the assistant).
+- `match.ts`: which assignment a student means in chat ("the lab", "lab 4", "photosynthesis handout"), preferring ones due around now; asks when two are equally likely.
+- `uploads.ts` (limits, checked in the browser and on the server), `upload-client.ts` (browser), `src/app/api/ai/attachments/route.ts` (reads one file, returns text, stores nothing; 60 per hour per student).
+- Images: Gemini reads pictures, so Canvas pictures and attached pictures go to the AI (max 3 per request, Canvas ones 12 KB to 3 MB). `DOCKET_AI_VISION=false` turns this off.
+
+**Ask Docket:** two new tools in `src/app/api/ai/agent/route.ts`: `read_assignment_material` (assignmentId or a few words, read-only, its result gets ~27k characters of room instead of 3.5k) and `make_notecards` (assignmentId or `fromFiles`). Attached files' text goes in the snapshot under ATTACHED FILES; pictures ride on the student's latest message. The assignment window has a new "Ask Docket about this" button that opens a fresh chat focused on that assignment (`askDocket(text, { assignmentId })` in `ui-bus.ts`). Attached files live only in the open chat (React state) and are re-sent with each question; New chat clears them.
+
+**Decided:**
+- `make_notecards` runs without an OK card. It only adds a deck (easy to delete), the student asked for it in so many words, and the existing Make notecards button doesn't confirm either. One deck per assignment still holds (`a-<id>`); decks from attached files use `f-<hash of file names>`.
+- Vercel refuses request bodies over 4.5 MB, so for files between 4 and 10 MB the browser does the heavy part: pictures are shrunk (1568 px JPEG), Word/PowerPoint files lose their pictures (only the XML is re-zipped), and PDFs are read in the browser with pdf.js (already used by the viewer). Nothing over 4 MB is ever uploaded.
+- Privacy Policy: new "Assignment files and links" paragraph under AI features (read only on request, sent to the AI provider for that request, held in memory for minutes at most, never saved or logged; linked sites see Docket's server). **I did not bump `TERMS_VERSION`.** Same provider, same purpose, started by the student, nothing new stored, so it describes the existing AI feature more fully rather than adding a new use. The terms version was also only set today. Bump it if you'd rather everyone re-accepts.
+- Make notecards and Summarize now allow 60 s (`maxDuration`), since reading files can take up to 12 s before the AI call.
+
+**Libraries added (all server-side except fflate, which the browser loads only when a big Office file is attached):** `unpdf` 2.2 (PDF text, pdf.js built for servers), `mammoth` 1.13 (DOCX), `fflate` 0.8 (unzip for PPTX and the zip-bomb check, ~8 KB), `@mozilla/readability` 0.6 (main text of web pages), `linkedom` 0.18 (a light DOM for Readability, instead of jsdom). None of them end up in the page bundles; `pdfjs-dist` was already there.
+
+**Not supported:** videos and audio (YouTube, Vimeo, Loom, Canvas media; listed as "video"); old Office formats (.doc, .ppt, .xls) and Excel; private Google files (listed as "private Google Doc"); Drive files over Google's virus-scan size; pages behind a login (other than Canvas); scanned PDFs with no text layer (a photo of the page works instead); Canvas files for students connected through the browser extension (no token, listed as "connect Canvas with a token"); links inside linked pages (one level only); New Quizzes content. The native iPhone app doesn't have the paperclip yet (no iOS changes allowed); its assistant still gets assignment material through the server tools.
+
+**Checks:** `tsc` clean, eslint clean on changed files, vitest 767 passing (5 new test files, 56 new tests: SSRF/limits, each extractor with fixtures in `src/test/fixtures/material/`, sources and trimming, matching and upload limits, the gatherer with a failing source). Production `next build` passed. Live checks: the real network (Wikipedia page, a 2 MB arXiv PDF in under 0.5 s, `localtest.me` and `169.254.169.254.nip.io` blocked at connect time, slow server timed out) and the local dev server (`/api/ai/attachments` read the PDF, DOCX, PPTX and TXT fixtures, refused a scan and an HTML file, 401 without a session). **Not checked locally:** the Ask Docket UI (paperclip, chips, drop) in a browser, and real AI answers (no Gemini key locally). Check both on the test site.
+
+### How to test on test.docketplanner.me
+- [ ] Pick an assignment whose instructions **link a Canvas file** (a lab handout PDF or slides is ideal; ideally one that also links a Google Doc or a web page). Open it > **Summarize**: the summary mentions what's in the file, with "Read: ..." under it.
+- [ ] Same assignment > **Make notecards**: cards about the file's terms, formulas and concepts (not due dates); the toast says what was read. If it already had a deck from before, delete that deck in Flashcards first.
+- [ ] **Ask Docket about this** (bottom of the assignment window): a fresh chat answers from the file and shows the line under the answer. Then ask "make flashcards from this".
+- [ ] In Ask Docket from anywhere: "what does the [topic] handout say?" or "help me study for the lab". It should find the assignment and read it (or ask which one).
+- [ ] Paperclip: attach a PDF or a photo of notes and ask about it; drag a DOCX onto the bar; try a file over 10 MB (refused) and a 7th file (refused). Then "make flashcards from this".
+- [ ] An assignment with a YouTube link or a private Google Doc: "Skipped: video, private Google Doc".
+- [ ] Read the new paragraph in `/privacy` > AI features.
+
+## Overnight log (website, 2026-12-06)
+
+**Summary:** all four tasks are done, merged into `test` and pushed (Vercel deploys test.docketplanner.me from `test`). Nothing touched `main`, `ios/`, `ios-native` or PR #130. No schema changes, no emails or messages sent, nothing submitted to any directory.
+- Done: 1) Terms and Privacy accept flow, 2) daily XP cap line in Rewards, 3) "Make notecards" on assignments, 4) SEO and `docs/GROWTH_LISTINGS.md`.
+- Skipped: nothing. Not done inside the tasks: reading Canvas file attachments for notecards, and an accept screen in the iPhone app (both explained below).
+- Setup note: the tree had only untracked files (skills, `.codex`, `.github/*`, `ios/`), which I left alone. Locally I had to run `npm install`, `npx prisma generate` and `npx next typegen` before `tsc` passed; those were stale local installs, not code problems.
+- Checks before every push: `tsc` clean, eslint clean on changed files, vitest 711 passing (14 new tests). A production build also passed before the SEO push.
+
+### Check on test.docketplanner.me
+- [ ] **Read `/terms` and `/privacy` properly. They're drafts for review**, not legal advice (see Task 1 for the choices to check).
+- [ ] Open the planner with your account: the "Docket's terms got an update" window shows once. Try Agree without ticking (the box nudges), then tick and agree. Reload: it shouldn't come back.
+- [ ] Settings > Account > Terms and privacy: both links work and it says "You accepted these on ...".
+- [ ] Sign up page: the agreement box, and Create account doesn't go through until it's ticked. (Use a throwaway email; the test site shares the production database.)
+- [ ] Login page and landing footer: Terms of Service and Privacy Policy links.
+- [ ] Rewards > Progress: "Today +N XP · Tasks N of 30 XP" under the level bar. Check off tasks to see the note at 30 XP (tasks must be 15+ minutes old to count).
+- [ ] Open an assignment with real instructions > Make notecards: cards appear and the deck opens to study. Tap again from the same assignment: it opens the same deck. Try one with an empty description.
+- [ ] Share `https://test.docketplanner.me` in iMessage or Slack to see the card (the real check is after "ship", on docketplanner.me). Paste the landing URL into Google's Rich Results Test after shipping.
+- [ ] Landing page loads fast and the hero image looks sharp.
+
+### Task 1: Terms and Privacy accept flow (`web/terms-accept`, merged into `test`)
+**Done:** brought in `claude/project-thread-a434qq` (d7b25a8) on top of current `test`, reviewed and finished it.
+- New Terms of Service (`/terms`) and Privacy Policy (`/privacy`), rewritten for a student planner: Canvas data and actions, Google sign-in and Calendar (with the Google API Limited Use statement), AI features (Gemini, OpenRouter fallback off), email, under 18 needs a parent or guardian, under 13 not allowed, no ads or selling, deletion and data requests. Each starts with a short plain summary.
+- **THE LEGAL TEXT IS A DRAFT FOR REVIEW.** I'm not a lawyer. Please read both pages, ideally with a parent or someone who knows the law. Choices I made that you should check: California law and courts (section 16), liability cap of US$50 (section 15), "under 18 needs a parent or guardian to agree", the contact email `rishaandesigns@gmail.com` (`LEGAL_EMAIL` in `src/lib/legal.ts`).
+- Accept window (`src/components/legal/terms-gate.tsx`): shows once over the planner and setup for any account without the current version. New accounts see "One thing before you start", older ones "Docket's terms got an update". Can't be closed without agreeing; "Not now, sign out" is the only other way out. It replaces the launch overlays (tours, announcements) until accepted. Buttons stay pinned while the summary scrolls on short screens.
+- Sign-up page: agreement box (13+, parent or guardian if under 18). Email sign-up and Google sign-up from that page record acceptance right away, so new users never see the window. (Superseded by `web/auth-polish`: the box is now a "By continuing" line, see the top section.)
+- Stored in the existing settings JSON (`User.workspaceEmoji` as `legal: { v, at, via, history }`), no schema change. `TERMS_VERSION` in `src/lib/legal.ts` is `2026-12-06`; bump it when either document changes in a way that matters and everyone is asked again.
+- Links: landing footer and guide pages ("Privacy Policy", "Terms of Service"), login page (small line at the bottom), Settings > Account > "Terms and privacy" (with "You accepted these on ..."), and in settings search.
+
+**Fixed from the WIP:** the sign-up API made `acceptTerms` required, which would have broken sign-up in the iPhone app (`Store.swift` doesn't send it). It's optional now; accounts made without it get the window on the web.
+
+**Notes:** the native iPhone app never shows the window (it doesn't use the web layout). If you want the app to ask too, it needs its own screen calling `POST /api/legal/accept` with `{ version, agree: true }`. Not done (no iOS changes allowed tonight).
+
+### Task 2: Daily XP cap visible (`web/xp-cap`, merged into `test`)
+**Done:** Rewards > Progress, in the level card at the top: a small line "Today +80 XP · Tasks 18 of 30 XP". When tasks hit their daily limit, a gentle note under it: "That's all the XP tasks can earn today. Assignments still count, and tasks pay again tomorrow." How XP works also lists "Tasks each day: up to 30 XP from 5 tasks".
+- Helper `src/lib/rewards/today-cap.ts` (tests in `src/test/today-cap.test.ts`) only reads the engine's events. No rule changes.
+
+**Decided:** under Fair XP (since Nov 23) the only cap a student can really reach is tasks (30 XP and 5 tasks a day, `RULES.taskXpPerDay` / `tasksPerDay`). Assignments are bounded by class-week pools, and the 800 XP daily ceiling is only a guard against broken data, so showing "of 800" would be noise. If the 800 ceiling is ever hit, the note says "You've earned today's full XP" instead. I read the cap code and found no bugs.
+
+### Task 3: AI notecards from assignments (`web/ai-notecards`, merged into `test`)
+**Done:** a "Make notecards" pill next to Summarize in an assignment's Instructions. One tap: AI (existing `makeFlashcards` in `src/lib/ai.ts`, through `src/lib/ai-provider.ts`) writes cards from the instructions plus the student's notes on that assignment, saves them as a normal Flashcards deck (title = assignment name, class set), and opens Flashcards with the deck already in study mode (`/flashcards?deck=<id>`).
+- Route: `POST /api/flashcards/from-assignment`. Pure helpers in `src/lib/notecards.ts` (tests in `src/test/notecards.test.ts`).
+- Empty or tiny description (under 60 characters with notes): friendly "There isn't enough here to make cards from yet. Add a few notes, then try again." The pill also shows when there are no instructions but there are notes.
+- AI busy: the provider's own "AI is temporarily busy" message as a toast (503). Daily AI limits use the existing `small` bucket.
+- Long text: up to 12,000 characters go to the AI (instructions keep their start, notes keep up to 4,000), cut at a sentence. The toast says when only the first part was used.
+- One deck per assignment (id `a-<assignmentId>`): a second tap opens the same deck with no AI call. To get fresh cards, delete the deck in Flashcards and tap again.
+- Tested locally against a mock AI server (normal, busy, too short, second tap, wrong id).
+
+**Decided:** "attached text" means the student's own notes on the assignment. Canvas file attachments (PDFs, docs) aren't read; that would need downloading and parsing files. (Superseded the same day: `web/ai-attachments` reads Canvas files and links, see the top section.)
+
+### Task 4: SEO (`web/seo`, merged into `test`)
+**Already in place before tonight (checked, kept):** per-page titles, descriptions, canonicals and Open Graph through `pageMeta` (`src/lib/seo.ts`), `sitemap.ts`, `robots.ts`, the generated share image (`opengraph-image.tsx`), FAQ structured data, and `X-Robots-Tag: noindex` on the test site (`src/proxy.ts`), so test.docketplanner.me stays out of Google.
+
+**Done:**
+- Landing title "Docket: free Canvas planner and homework tracker" and a description with "student planner app", "Canvas" and "homework tracker". Its own Open Graph and Twitter tags. Root description and keywords updated.
+- `src/app/twitter-image.tsx`: same card as Open Graph, so X shows the image.
+- Structured data on `/`: Organization (with Chrome Web Store, Instagram, TikTok and Product Hunt as `sameAs`), WebSite, a fuller SoftwareApplication (free offer, feature list, screenshot, student audience) and the existing FAQPage.
+- Sign up page gets its own title and description; Log in, Forgot password and Reset password are `noindex`. `robots.txt` now also blocks `/friends`, `/guide`, `/invite`, `/splash`, `/reset-password`. Sitemap dates for `/`, `/privacy`, `/terms` moved to Dec 6.
+- Faster landing: the hero's first frame was a 340 KB, 2400px JPEG; now a 76 KB, 2000px WebP (`public/landing/docket-film-poster.webp`), preloaded with high priority. Videos were already lazy (`preload="none"`, loaded when in view); other landing images already use `next/image` with lazy loading.
+- Hero line now reads "Your Canvas assignments, due dates and grades, sorted into one calm planner and homework tracker." The eyebrow already says "The free student planner for Canvas".
+- `docs/GROWTH_LISTINGS.md`: tagline, short and long descriptions, keywords, categories and per-site copy for Product Hunt (relaunch only with the native app, per the 6-month rule), AlternativeTo, G2, Capterra, Chrome Web Store (refresh), Common Sense Education, EdSurge, Educational App Store, EdTech Impact and small launch sites, plus the order to submit in. Nothing was submitted.
+
+**Notes:** PR #130 (website refresh) touches `src/app/layout.tsx`; my change there is only the description and keywords, so a conflict should be small. I didn't add review stars to structured data (there are no real ratings to cite).
+
 ## START HERE (updated Nov 24, 2026)
 **Read this section first. It is current; older sections below are history.**
 

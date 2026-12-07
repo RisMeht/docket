@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useDragSelect } from "@/lib/use-drag-select";
+import { slidePill } from "@/lib/slide-pill";
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -63,11 +64,10 @@ export function SlidingSegment<T extends string>({
       const el = b.querySelector<HTMLElement>(`[data-seg="${value}"]`);
       if (!el) { p.style.opacity = "0"; return; }
       p.style.opacity = "1";
-      p.style.transition = placed.current
-        ? "transform var(--motion-content) var(--motion-ease), width var(--motion-content) var(--motion-ease), background-color 300ms ease, box-shadow 300ms ease"
-        : "none";
-      p.style.transform = `translateX(${el.offsetLeft}px)`;
-      p.style.width = `${el.offsetWidth}px`;
+      // Position glides with transform only (slidePill); the tint of a
+      // colored option still fades.
+      p.style.transition = placed.current ? "background-color 300ms ease, scale var(--motion-feedback) ease" : "none";
+      slidePill(p, el.offsetLeft, el.offsetWidth, placed.current);
       placed.current = true;
     };
     place();

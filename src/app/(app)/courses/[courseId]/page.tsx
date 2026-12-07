@@ -26,11 +26,8 @@ import {
   X,
   Pencil,
   UsersRound,
-  Target,
   ChevronRight,
   MoreHorizontal,
-  GraduationCap,
-  Clock,
   ListChecks,
   Plus,
 } from "@/components/icons";
@@ -44,7 +41,8 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { CourseCover, courseGlyph } from "@/components/course/course-cover";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { useLinger } from "@/lib/use-linger";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SwapPanels } from "@/components/motion/swap-panels";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
@@ -55,7 +53,7 @@ import { DiscussHub } from "@/components/discuss/discuss-hub";
 import { CourseGroups, useMyGroups } from "@/components/groups/groups";
 import { ClassTools, useClassTools } from "@/components/course/class-tools";
 import { TakeAlong } from "@/components/course/take-along";
-import { useClassWorkload, WorkloadBars } from "@/components/course/class-workload";
+import { useClassWorkload } from "@/components/course/class-workload";
 import { classBrief, groupUpcoming } from "@/lib/class-brief";
 import { formatMinutes } from "@/lib/plan";
 import { openUi } from "@/lib/ui-bus";
@@ -109,6 +107,8 @@ function formatBytes(bytes: number | null): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+const CLASS_TABS = ["work", "updates", "materials", "discuss", "groups", "grades"] as const;
 
 // Old links (and the assistant) use the previous tab names.
 function tabFor(requested: string | null): "work" | "updates" | "materials" | "grades" | "discuss" | "groups" {
@@ -384,9 +384,17 @@ function CourseDetailContent() {
 
   if (isLoading || !course) {
     return (
-      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
-        <div className="h-44 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
-        <div className="h-72 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+      // Same frame as the page (width, header height, tab row), so the class
+      // arrives in place instead of pushing everything down by a header.
+      <div key="class-loading" className="@container/class mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
+        <div className="h-[218px] shrink-0 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+        <div className="grid items-start gap-5 @min-[64rem]/class:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="h-11 w-72 max-w-full animate-pulse rounded-full bg-overlay-hover" />
+            <div className="h-72 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+          </div>
+          <div className="hidden h-14 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover @min-[64rem]/class:block" />
+        </div>
       </div>
     );
   }
@@ -432,7 +440,7 @@ function CourseDetailContent() {
   };
 
   return (
-    <div className="@container/class mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7" style={{ "--class": course.color } as CSSProperties}>
+    <div key="class" className="@container/class mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7" style={{ "--class": course.color } as CSSProperties}>
       {/* The class at a glance: who teaches it, a plain-words brief of
           what matters now, and four numbers, all in the class's color. */}
       <header className="class-hero glass relative shrink-0 overflow-hidden rounded-[var(--radius-xl)]">
@@ -493,38 +501,27 @@ function CourseDetailContent() {
           </div>
         </div>
 
-        {/* The brief: what this class needs from you, in one or two lines. */}
-        <div className="class-brief mx-3 mt-4 flex items-start gap-3 rounded-[18px] px-3.5 py-3 sm:mx-5">
-          <IconTile tile={course.color} className="mt-px">
-            <Target weight="bold" />
-          </IconTile>
-          <p className="min-w-0 flex-1">
-            <span className="block text-[12px] font-semibold text-foreground-muted">Right now</span>
-            <span className="block text-pretty text-[15px] leading-snug text-foreground">{brief}</span>
-          </p>
-        </div>
+        {/* What this class needs from you right now, in one quiet line. */}
+        <p title={brief} className="mt-3 line-clamp-2 text-pretty px-5 text-[14px] leading-snug text-foreground-muted sm:px-7">{brief}</p>
 
-        <div className="mx-3 mb-3 mt-4 grid grid-cols-2 gap-2 sm:mx-5 sm:mb-5 @min-[40rem]/class:grid-cols-4">
+        {/* The class at a glance: four small numbers in one slim row. */}
+        <div className="class-stats mx-3 mb-3 mt-3 grid grid-cols-4 rounded-[14px] sm:mx-5 sm:mb-5">
           <ClassStat
             i={0}
-            icon={GraduationCap}
             label={grade ? "Grade" : "Done"}
             value={grade ?? `${percentDone}%`}
-            detail={grade && course.currentGrade && course.currentScore != null ? `${Math.round(course.currentScore * 10) / 10}%` : grade ? "Current" : `${done} of ${total}`}
+            title={grade && course.currentGrade && course.currentScore != null ? `${Math.round(course.currentScore * 10) / 10}%` : grade ? "Current grade" : `${done} of ${total} done`}
             onClick={() => setTab("grades")}
-            meter={course.currentScore ?? percentDone}
-            color={course.color}
           />
-          <ClassStat i={1} icon={AlertTriangle} label="Missing" value={String(missing.length)} detail={missing.length ? "Catch up" : "None"} tone={missing.length ? "danger" : undefined} onClick={missing.length ? scrollToMissing : undefined} />
-          <ClassStat i={2} icon={CalendarClock} label="Due this week" value={String(dueWeek)} detail={upNext.length > dueWeek ? `${upNext.length - dueWeek} after that` : dueWeek ? "That's all" : "Nothing yet"} />
+          <ClassStat i={1} label="Missing" value={String(missing.length)} title={missing.length ? "Catch up" : "Nothing missing"} tone={missing.length ? "danger" : undefined} onClick={missing.length ? scrollToMissing : undefined} />
+          <ClassStat i={2} label="Due this week" short="This week" value={String(dueWeek)} title={upNext.length > dueWeek ? `${upNext.length - dueWeek} more after that` : undefined} />
           <ClassStat
             i={3}
-            icon={Clock}
             label="Next two weeks"
+            short="2 weeks"
             value={work.count ? formatMinutes(work.total) : "Free"}
-            detail={work.count ? `Busiest ${work.busiestName}${work.heavy ? ", heavy" : ""}` : "No planned work"}
+            title={work.count ? `Busiest ${work.busiestName}${work.heavy ? ", heavy" : ""}` : "No planned work"}
             onClick={() => openUi("planner-workload")}
-            extra={work.count ? <WorkloadBars load={work.load} today={work.today} color={course.color} className="hidden @min-[60rem]/class:flex" /> : undefined}
           />
         </div>
 
@@ -577,220 +574,221 @@ function CourseDetailContent() {
         </TabsList>
         </div>
 
-        <TabsContent value="work" className="mt-4 flex flex-col gap-4" {...lingerPointer}>
-          {/* The newest teacher post, one tap from here (the side column
-              shows it on wide screens). */}
-          {latest.length > 0 && tab === "work" && (
-            <button
-              onClick={() => openPost(latest[0])}
-              className="glass hover-surface flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3 text-left @min-[64rem]/class:hidden"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center" style={{ color: course.color }}>
-                <MessageSquare className="size-4" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground-subtle">
-                  {postLabel(latest[0])}
-                  {latest[0].unread && <span className="size-1.5 rounded-full bg-accent" />}
-                </span>
-                <span className="block truncate text-[14px] font-semibold text-foreground">{latest[0].title}</span>
-                {latest[0].preview && <span className="block truncate text-[13px] text-foreground-muted">{latest[0].preview}</span>}
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
-            </button>
-          )}
-
-          <AnimatePresence initial={false}>
-            {missing.length > 0 && (
-              <Collapse key="missing" group>
-                <div id="class-missing" className="scroll-mt-4">
-                  <Section title="Missing" count={missing.length} tone="var(--danger)" icon={<IconTile tile="var(--danger)" tone="soft"><AlertTriangle weight="bold" /></IconTile>}>
-                    <RowList className="flex flex-col gap-0.5 p-1 pt-0">{missing.map((a) => row(a, true))}</RowList>
-                  </Section>
-                </div>
-              </Collapse>
-            )}
-          </AnimatePresence>
-
-          <Section title="Coming up" count={upNext.length} icon={<IconTile tile={course.color} tone="soft"><CalendarClock weight="bold" /></IconTile>}>
-            {upNext.length === 0 ? (
-              <p className="flex items-center gap-2 px-4 pb-4 pt-1 text-[14px] text-foreground-muted">
-                <PartyPopper className="size-4 text-success" /> Nothing coming up in this class right now.
-              </p>
-            ) : (
-              <div className="flex flex-col pb-1">
-                {upcomingGroups.map((g, gi) => (
-                  <div key={g.key} className={cn(gi > 0 && "mt-1 border-t border-[var(--hairline)] pt-1")}>
-                    <p className="flex items-baseline gap-2 px-4 pb-0.5 pt-2 text-[12px] font-semibold text-foreground-subtle">
-                      {g.label}
-                      <span className="tabular-nums font-medium">{g.items.length}</span>
-                    </p>
-                    <RowList className="flex flex-col gap-0.5 px-1">{g.items.map((a) => row(a, true))}</RowList>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Section>
-
-          {/* Your own tasks for this class, kept apart from the teacher's work. */}
-          <AnimatePresence initial={false}>
-            {myTasks.length > 0 && (
-              <Collapse key="my-tasks" group>
-                <Section
-                  title="Your tasks"
-                  count={myTasks.length}
-                  icon={<IconTile tile={course.color} tone="soft"><ListChecks weight="bold" /></IconTile>}
-                  action={
-                    <button
-                      onClick={() => openUi("new-task")}
-                      className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
-                    >
-                      <Plus className="size-3.5" /> Add
-                    </button>
-                  }
-                >
-                  <ClassTaskRows tasks={myTasks} timezone={tz} />
-                </Section>
-              </Collapse>
-            )}
-          </AnimatePresence>
-
-          {earlier.length > 0 && (
-            <Section
-              title="Done and past"
-              count={earlier.length}
-              icon={<IconTile tile="var(--success)" tone="soft"><CheckCircle2 weight="bold" /></IconTile>}
-              action={
-                <button
-                  onClick={() => setShowEarlier((v) => !v)}
-                  aria-expanded={showEarlier}
-                  className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
-                >
-                  {showEarlier ? "Hide" : "Show"}
-                  <ChevronDown className={cn("size-3.5 transition-transform duration-300", showEarlier && "rotate-180")} />
-                </button>
-              }
-            >
-              <AnimatePresence initial={false}>
-                {showEarlier && (
-                  <Collapse key="earlier">
-                    <RowList className="flex flex-col gap-0.5 p-1 pt-0">{earlier.map((a) => row(a, false))}</RowList>
-                  </Collapse>
+        {/* Every tab you've opened stays mounted, so switching cross-fades what's
+            already drawn: no remount, no refetch, no loading flash. */}
+        <SwapPanels
+          value={tab}
+          order={CLASS_TABS}
+          className="mt-4"
+          render={(v) =>
+            v === "work" ? (
+              <div className="flex flex-col gap-4" {...lingerPointer}>
+                {/* The newest teacher post, one tap from here (the side column
+                    shows it on wide screens). */}
+                {latest.length > 0 && (
+                  <button
+                    onClick={() => openPost(latest[0])}
+                    className="glass hover-surface flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3 text-left @min-[64rem]/class:hidden"
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center" style={{ color: course.color }}>
+                      <MessageSquare className="size-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground-subtle">
+                        {postLabel(latest[0])}
+                        {latest[0].unread && <span className="size-1.5 rounded-full bg-accent" />}
+                      </span>
+                      <span className="block truncate text-[14px] font-semibold text-foreground">{latest[0].title}</span>
+                      {latest[0].preview && <span className="block truncate text-[13px] text-foreground-muted">{latest[0].preview}</span>}
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
+                  </button>
                 )}
-              </AnimatePresence>
-            </Section>
-          )}
-        </TabsContent>
 
-        <TabsContent value="updates" className="mt-4">
-          <InboxView courseId={courseId} />
-        </TabsContent>
-
-        {hasMaterials && (
-          <TabsContent value="materials" className="mt-4 flex flex-col gap-4">
-            <SearchField value={query} onChange={setQuery} placeholder="Search this class: handouts, pages, units" />
-
-            {!q && <TakeAlong courseId={courseId} courseName={course.name} files={files} pages={pages} hasSyllabus={!!course.hasSyllabus} />}
-
-            {course.hasSyllabus && !q && (
-              <button
-                onClick={() => setSyllabusOpen(true)}
-                className="glass group flex items-center gap-4 rounded-[var(--radius-xl)] p-4 text-left transition-[filter] hover:brightness-[1.03]"
-              >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-white shadow-md" style={{ background: course.color }}>
-                  <ScrollText className="size-5" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold text-foreground">Syllabus</span>
-                  <span className="block truncate text-[13px] text-foreground-muted">
-                    {syllabus ? syllabus.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) : "The class syllabus"}
-                  </span>
-                </span>
-                <span className="shrink-0 text-[13px] font-semibold text-accent group-hover:underline">Read</span>
-              </button>
-            )}
-
-            {!q && <ClassTools tools={tools} color={course.color} />}
-
-            {shownModules.length > 0 && (
-              <div className="flex flex-col gap-2.5">
-                {shownModules.map((m, i) => {
-                  const open = isModuleOpen(m.id, i);
-                  return (
-                    <section key={m.id} className="glass relative overflow-hidden rounded-[var(--radius-xl)]">
-                      <button onClick={() => toggleModule(m.id, i)} className="flex w-full items-center gap-2.5 px-4 py-3.5 text-left">
-                        <ChevronDown className={cn("size-4 shrink-0 text-foreground-subtle transition-transform duration-300", !open && "-rotate-90")} />
-                        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{m.name}</span>
-                        {m.state === "locked" && <Lock className="size-3.5 shrink-0 text-foreground-subtle" />}
-                        {m.state === "completed" && <CheckCircle2 className="size-4 shrink-0 text-success" />}
-                        <span className="shrink-0 text-[12px] tabular-nums text-foreground-subtle">{m.items.filter((it) => it.type !== "SubHeader").length}</span>
-                      </button>
-                      <div className={cn("grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-                        <div className="min-h-0 overflow-hidden">
-                          <div className="flex flex-col gap-px px-2 pb-2">
-                            {m.items.length === 0 && <p className="px-3 pb-2 text-[13px] text-foreground-subtle">Nothing in this module yet.</p>}
-                            {m.items.map((item, j) =>
-                              item.type === "SubHeader" ? (
-                                <p key={j} className="px-3 pb-1 pt-3 text-[12px] font-semibold text-foreground-subtle">
-                                  {item.title}
-                                </p>
-                              ) : (
-                                <MaterialRow key={j} icon={ITEM_ICON[item.type] ?? FileText} title={item.title} meta={item.type.replace(/([A-Z])/g, " $1").trim()} href={item.htmlUrl} color={course.color} />
-                              )
-                            )}
-                          </div>
-                        </div>
+                <AnimatePresence initial={false}>
+                  {missing.length > 0 && (
+                    <Collapse key="missing" group>
+                      <div id="class-missing" className="scroll-mt-4">
+                        <Section title="Missing" count={missing.length} tone="var(--danger)" icon={<IconTile tile="var(--danger)" tone="soft"><AlertTriangle weight="bold" /></IconTile>}>
+                          <RowList className="flex flex-col gap-0.5 p-1 pt-0">{missing.map((a) => row(a, true))}</RowList>
+                        </Section>
                       </div>
-                    </section>
-                  );
-                })}
+                    </Collapse>
+                  )}
+                </AnimatePresence>
+
+                <Section title="Coming up" count={upNext.length} icon={<IconTile tile={course.color} tone="soft"><CalendarClock weight="bold" /></IconTile>}>
+                  {upNext.length === 0 ? (
+                    <p className="flex items-center gap-2 px-4 pb-4 pt-1 text-[14px] text-foreground-muted">
+                      <PartyPopper className="size-4 text-success" /> Nothing coming up in this class right now.
+                    </p>
+                  ) : (
+                    <div className="flex flex-col pb-1">
+                      {upcomingGroups.map((g, gi) => (
+                        <div key={g.key} className={cn(gi > 0 && "mt-1 border-t border-[var(--hairline)] pt-1")}>
+                          <p className="flex items-baseline gap-2 px-4 pb-0.5 pt-2 text-[12px] font-semibold text-foreground-subtle">
+                            {g.label}
+                            <span className="tabular-nums font-medium">{g.items.length}</span>
+                          </p>
+                          <RowList className="flex flex-col gap-0.5 px-1">{g.items.map((a) => row(a, true))}</RowList>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Section>
+
+                {/* Your own tasks for this class, kept apart from the teacher's work. */}
+                <AnimatePresence initial={false}>
+                  {myTasks.length > 0 && (
+                    <Collapse key="my-tasks" group>
+                      <Section
+                        title="Your tasks"
+                        count={myTasks.length}
+                        icon={<IconTile tile={course.color} tone="soft"><ListChecks weight="bold" /></IconTile>}
+                        action={
+                          <button
+                            onClick={() => openUi("new-task")}
+                            className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                          >
+                            <Plus className="size-3.5" /> Add
+                          </button>
+                        }
+                      >
+                        <ClassTaskRows tasks={myTasks} timezone={tz} />
+                      </Section>
+                    </Collapse>
+                  )}
+                </AnimatePresence>
+
+                {earlier.length > 0 && (
+                  <Section
+                    title="Done and past"
+                    count={earlier.length}
+                    icon={<IconTile tile="var(--success)" tone="soft"><CheckCircle2 weight="bold" /></IconTile>}
+                    action={
+                      <button
+                        onClick={() => setShowEarlier((v) => !v)}
+                        aria-expanded={showEarlier}
+                        className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                      >
+                        {showEarlier ? "Hide" : "Show"}
+                        <ChevronDown className={cn("size-3.5 transition-transform duration-300", showEarlier && "rotate-180")} />
+                      </button>
+                    }
+                  >
+                    <AnimatePresence initial={false}>
+                      {showEarlier && (
+                        <Collapse key="earlier">
+                          <RowList className="flex flex-col gap-0.5 p-1 pt-0">{earlier.map((a) => row(a, false))}</RowList>
+                        </Collapse>
+                      )}
+                    </AnimatePresence>
+                  </Section>
+                )}
               </div>
-            )}
+            ) : v === "updates" ? (
+              <InboxView courseId={courseId} />
+            ) : v === "materials" ? (
+              <div className="flex flex-col gap-4">
+                <SearchField value={query} onChange={setQuery} placeholder="Search this class: handouts, pages, units" />
 
-            {shownPages.length > 0 && (
-              <Section title="Pages" count={shownPages.length}>
-                <div className="flex flex-col gap-px px-2 pb-2">
-                  {shownPages.map((p) => (
-                    <MaterialRow key={p.id} icon={BookOpen} title={p.title} onClick={() => setOpenPage(p)} color={course.color} />
-                  ))}
-                </div>
-              </Section>
-            )}
+                {!q && <TakeAlong courseId={courseId} courseName={course.name} files={files} pages={pages} hasSyllabus={!!course.hasSyllabus} />}
 
-            {!q && (
-              <section aria-label="Files" className="flex flex-col gap-2.5">
-                <h3 className="glass-text w-fit rounded-full px-3 py-1 text-[12px] font-semibold text-foreground-muted">Files</h3>
-                <FileBrowser scope={{ kind: "course", canvasId: course.canvasId }} color={course.color} />
-              </section>
-            )}
+                {course.hasSyllabus && !q && (
+                  <button
+                    onClick={() => setSyllabusOpen(true)}
+                    className="glass group flex items-center gap-4 rounded-[var(--radius-xl)] p-4 text-left transition-[filter] hover:brightness-[1.03]"
+                  >
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-white shadow-md" style={{ background: course.color }}>
+                      <ScrollText className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-semibold text-foreground">Syllabus</span>
+                      <span className="block truncate text-[13px] text-foreground-muted">
+                        {syllabus ? syllabus.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) : "The class syllabus"}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[13px] font-semibold text-accent group-hover:underline">Read</span>
+                  </button>
+                )}
 
-            {q && shownFiles.length > 0 && (
-              <Section title="Files" count={shownFiles.length}>
-                <div className="flex flex-col gap-px px-2 pb-2">
-                  {shownFiles.map((f) => (
-                    <MaterialRow key={f.id} icon={FileText} title={f.displayName} meta={formatBytes(f.size)} href={f.url} color={course.color} />
-                  ))}
-                </div>
-              </Section>
-            )}
+                {!q && <ClassTools tools={tools} color={course.color} />}
 
-            {q && shownModules.length + shownPages.length + shownFiles.length === 0 && (
-              <p className="py-12 text-center text-[14px] text-foreground-subtle">Nothing in this class matches &ldquo;{query.trim()}&rdquo;.</p>
-            )}
-          </TabsContent>
-        )}
+                {shownModules.length > 0 && (
+                  <div className="flex flex-col gap-2.5">
+                    {shownModules.map((m, i) => {
+                      const open = isModuleOpen(m.id, i);
+                      return (
+                        <section key={m.id} className="glass relative overflow-hidden rounded-[var(--radius-xl)]">
+                          <button onClick={() => toggleModule(m.id, i)} className="flex w-full items-center gap-2.5 px-4 py-3.5 text-left">
+                            <ChevronDown className={cn("size-4 shrink-0 text-foreground-subtle transition-transform duration-300", !open && "-rotate-90")} />
+                            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{m.name}</span>
+                            {m.state === "locked" && <Lock className="size-3.5 shrink-0 text-foreground-subtle" />}
+                            {m.state === "completed" && <CheckCircle2 className="size-4 shrink-0 text-success" />}
+                            <span className="shrink-0 text-[12px] tabular-nums text-foreground-subtle">{m.items.filter((it) => it.type !== "SubHeader").length}</span>
+                          </button>
+                          <div className={cn("grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+                            <div className="min-h-0 overflow-hidden">
+                              <div className="flex flex-col gap-px px-2 pb-2">
+                                {m.items.length === 0 && <p className="px-3 pb-2 text-[13px] text-foreground-subtle">Nothing in this module yet.</p>}
+                                {m.items.map((item, j) =>
+                                  item.type === "SubHeader" ? (
+                                    <p key={j} className="px-3 pb-1 pt-3 text-[12px] font-semibold text-foreground-subtle">
+                                      {item.title}
+                                    </p>
+                                  ) : (
+                                    <MaterialRow key={j} icon={ITEM_ICON[item.type] ?? FileText} title={item.title} meta={item.type.replace(/([A-Z])/g, " $1").trim()} href={item.htmlUrl} color={course.color} />
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </section>
+                      );
+                    })}
+                  </div>
+                )}
 
-        <TabsContent value="discuss" className="mt-4">
-          {tab === "discuss" && <DiscussHub courseCanvasId={course.canvasId} tz={tz} />}
-        </TabsContent>
+                {shownPages.length > 0 && (
+                  <Section title="Pages" count={shownPages.length}>
+                    <div className="flex flex-col gap-px px-2 pb-2">
+                      {shownPages.map((p) => (
+                        <MaterialRow key={p.id} icon={BookOpen} title={p.title} onClick={() => setOpenPage(p)} color={course.color} />
+                      ))}
+                    </div>
+                  </Section>
+                )}
 
-        <TabsContent value="groups" className="mt-4">
-          {tab === "groups" && <CourseGroups courseCanvasId={course.canvasId} tz={tz} />}
-        </TabsContent>
+                {!q && (
+                  <section aria-label="Files" className="flex flex-col gap-2.5">
+                    <h3 className="glass-text w-fit rounded-full px-3 py-1 text-[12px] font-semibold text-foreground-muted">Files</h3>
+                    <FileBrowser scope={{ kind: "course", canvasId: course.canvasId }} color={course.color} />
+                  </section>
+                )}
 
-        <TabsContent value="grades" className="mt-4">
-          {tab === "grades" && <CourseGrades course={course} assignments={assignments} />}
-        </TabsContent>
+                {q && shownFiles.length > 0 && (
+                  <Section title="Files" count={shownFiles.length}>
+                    <div className="flex flex-col gap-px px-2 pb-2">
+                      {shownFiles.map((f) => (
+                        <MaterialRow key={f.id} icon={FileText} title={f.displayName} meta={formatBytes(f.size)} href={f.url} color={course.color} />
+                      ))}
+                    </div>
+                  </Section>
+                )}
+
+                {q && shownModules.length + shownPages.length + shownFiles.length === 0 && (
+                  <p className="py-12 text-center text-[14px] text-foreground-subtle">Nothing in this class matches &ldquo;{query.trim()}&rdquo;.</p>
+                )}
+              </div>
+            ) : v === "discuss" ? (
+              <DiscussHub courseCanvasId={course.canvasId} tz={tz} />
+            ) : v === "groups" ? (
+              <CourseGroups courseCanvasId={course.canvasId} tz={tz} />
+            ) : (
+              <CourseGrades course={course} assignments={assignments} />
+            )
+          }
+        />
       </Tabs>
       <ClassPanel
         className="sticky top-6 hidden max-h-[calc(100dvh-7.25rem)] @min-[64rem]/class:flex"
@@ -855,57 +853,48 @@ function HeroAction({ label, icon: Icon, onClick, href }: { label: string; icon:
   );
 }
 
-/** One number in the class header. Tappable ones go where the number leads. */
+/** One small number in the class header's stat row. Tappable ones go where
+ * the number leads. */
 function ClassStat({
   i,
-  icon: Glyph,
   label,
+  short,
   value,
-  detail,
+  title,
   tone,
-  meter,
-  color,
-  extra,
   onClick,
 }: {
   i: number;
-  icon: typeof BookOpen;
   label: string;
+  /** A shorter label for narrow headers. */
+  short?: string;
   value: string;
-  detail?: string;
+  title?: string;
   tone?: "danger";
-  meter?: number | null;
-  color?: string;
-  extra?: ReactNode;
   onClick?: () => void;
 }) {
   const body = (
     <>
-      <span className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-foreground-muted">
-          <Glyph className={cn("size-3.5 shrink-0", tone === "danger" ? "text-danger" : "")} weight="bold" style={tone === "danger" ? undefined : { color: "var(--class)" }} />
-          <span className="truncate">{label}</span>
-        </span>
-        {onClick && <ChevronRight className="size-3.5 shrink-0 text-foreground-subtle opacity-0 transition-opacity group-hover:opacity-100" />}
+      <span className={cn("t-num whitespace-nowrap text-[17px] font-semibold leading-tight tracking-[-0.02em]", tone === "danger" ? "text-danger" : "text-foreground")}>{value}</span>
+      <span className="min-w-0 truncate text-[12px] font-medium text-foreground-muted">
+        {short ? (
+          <>
+            <span className="@min-[40rem]/class:hidden">{short}</span>
+            <span className="hidden @min-[40rem]/class:inline">{label}</span>
+          </>
+        ) : (
+          label
+        )}
       </span>
-      <span className="mt-1 flex items-end justify-between gap-2">
-        <span className={cn("t-num whitespace-nowrap text-[24px] font-semibold leading-none tracking-[-0.03em]", tone === "danger" ? "text-danger" : "text-foreground")}>{value}</span>
-        {extra}
-      </span>
-      {meter != null && (
-        <span className="mt-2 block h-1 overflow-hidden rounded-full bg-overlay-hover-strong">
-          <span className="class-meter block h-full rounded-full" style={{ width: `${Math.max(3, Math.min(100, meter))}%`, background: color }} />
-        </span>
-      )}
-      {detail && <span className={cn("block truncate text-[12px] text-foreground-subtle", meter != null ? "mt-1.5" : "mt-2")}>{detail}</span>}
     </>
   );
-  const cls = "class-stat glass-control group flex min-w-0 flex-col rounded-[18px] px-3.5 py-3 text-left";
+  const cls =
+    "class-stat flex min-w-0 flex-col items-start justify-center gap-0.5 px-3 py-2 text-left @min-[40rem]/class:flex-row @min-[40rem]/class:items-baseline @min-[40rem]/class:justify-start @min-[40rem]/class:gap-2 @min-[40rem]/class:px-4";
   const style = { animationDelay: `${60 + i * 45}ms` };
   return onClick ? (
-    <button type="button" onClick={onClick} className={cls} style={style}>{body}</button>
+    <button type="button" onClick={onClick} title={title} className={cn(cls, "rounded-[12px] transition-colors hover:bg-overlay-hover")} style={style}>{body}</button>
   ) : (
-    <div className={cls} style={style}>{body}</div>
+    <div title={title} className={cls} style={style}>{body}</div>
   );
 }
 

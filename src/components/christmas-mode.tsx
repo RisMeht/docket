@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useChristmas } from "@/lib/use-christmas";
+import { useChristmas, XMAS_SCENE_KEY } from "@/lib/use-christmas";
 
 const BULBS = ["#ef4444", "#fbbf24", "#22c55e", "#3b82f6", "#ec4899"];
 
@@ -27,7 +27,7 @@ export function ChristmasMode() {
     if (loaded) {
       try {
         localStorage.setItem("docket-xmas", on ? "1" : "0");
-        localStorage.setItem("docket-xmas-scene", scene ? "1" : "0");
+        localStorage.setItem(XMAS_SCENE_KEY, scene ? "1" : "0");
       } catch {}
     }
     return () => root.removeAttribute("data-xmas");

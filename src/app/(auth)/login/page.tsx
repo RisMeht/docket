@@ -3,11 +3,11 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { GoogleButton } from "@/components/auth/google-button";
 import { CanvasButton } from "@/components/auth/canvas-button";
-import { OrDivider } from "@/components/auth/or-divider";
+import { AuthLegal, AuthOr } from "@/components/auth/auth-chrome";
+import { TERMS_VERSION } from "@/lib/legal";
 
 function LoginForm() {
   const router = useRouter();
@@ -39,47 +39,41 @@ function LoginForm() {
   }
 
   return (
-    <div className="auth-card glass rounded-[28px] p-7">
-      <h1 className="text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] text-foreground">Welcome back</h1>
-      <p className="mt-2.5 text-[16px] leading-relaxed text-foreground-muted">Log in to see what&apos;s due.</p>
+    <div className="auth-form">
+      <h1 className="auth-title">Welcome back</h1>
 
-      <div className="mt-8 flex flex-col gap-2.5">
-        <GoogleButton />
+      {/* A Google sign-in here can still make a new account, so it carries
+          the Terms version the line below agrees to. */}
+      <div className="auth-google">
+        <GoogleButton terms={TERMS_VERSION} />
       </div>
+      <p className="auth-canvas">
+        Made your account with Canvas? <CanvasButton link />
+      </p>
 
-      <div className="mt-5">
-        <OrDivider />
-      </div>
+      <AuthOr />
 
-      <form onSubmit={submit} className="mt-1 flex flex-col gap-4">
+      <form onSubmit={submit} className="auth-fields">
         <div>
-          <Label htmlFor="account-email" className="mb-1.5 block">Email</Label>
-          <Input id="account-email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Label htmlFor="account-email" className="auth-label">Email</Label>
+          <Input id="account-email" name="email" type="email" autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div>
-          <div className="mb-1.5 flex items-baseline justify-between">
-            <Label htmlFor="account-password">Password</Label>
-            <Link href="/forgot-password" className="text-[13px] text-foreground-subtle transition-colors hover:text-accent">
+          <div className="auth-label-row">
+            <Label htmlFor="account-password" className="auth-label">Password</Label>
+            <Link href="/forgot-password" className="auth-link-quiet">
               Forgot password?
             </Link>
           </div>
           <Input id="account-password" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
-        {error && <p className="text-[13px] text-danger">{error}</p>}
-        <Button type="submit" size="lg" disabled={loading} className="mt-2 h-12 text-[15px]">
+        {error && <p role="alert" className="auth-error">{error}</p>}
+        <button type="submit" disabled={loading} className="auth-primary">
           {loading ? "Logging in…" : "Log in"}
-        </Button>
+        </button>
       </form>
 
-      <p className="mt-6 text-center text-[13px] text-foreground-subtle">
-        New to Docket?{" "}
-        <Link href="/signup" className="text-accent hover:text-accent-hover">
-          Create an account
-        </Link>
-      </p>
-      <p className="mt-2 text-center text-[13px] text-foreground-subtle">
-        Made your account with Canvas? <CanvasButton link />
-      </p>
+      <AuthLegal />
     </div>
   );
 }

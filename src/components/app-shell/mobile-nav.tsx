@@ -8,6 +8,7 @@ import { openUi } from "@/lib/ui-bus";
 import { NAVIGATE_EVENT } from "@/components/motion/page-transition";
 import { warmRoute } from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
+import { useInboxFeed } from "@/lib/inbox-feed";
 
 const ITEMS = [
   { href: "/today", label: "Today", icon: Sun },
@@ -42,6 +43,8 @@ export function MobileNav() {
   const drag = useRef<{ id: number; startX: number; moved: boolean; over: number } | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [pending, setPending] = useState<{ idx: number; from: string } | null>(null);
+  // New words from teachers show here as a badge (Today no longer lists them).
+  const { unreadCount } = useInboxFeed();
 
   // No preloading every tab up front (each is a full server render): a tab
   // loads as the finger touches it, below.
@@ -178,12 +181,17 @@ export function MobileNav() {
                 key={item.href}
                 role="link"
                 tabIndex={0}
-                aria-label={item.label}
+                aria-label={item.href === "/inbox" && unreadCount > 0 ? `${item.label}, ${unreadCount} unread` : item.label}
                 aria-current={i === routeIdx ? "page" : undefined}
                 onKeyDown={(e) => onKeyDown(e, i)}
                 className="flex flex-1 flex-col items-center justify-center gap-[3px] text-[11px] font-semibold tracking-[-0.01em] outline-none"
               >
-                <item.icon className={cn("size-[23px] transition-[color,transform] duration-300", active ? "scale-100 text-accent" : "scale-95 text-foreground-subtle")} weight={active ? "bold" : "linear"} />
+                <span className="relative">
+                  <item.icon className={cn("size-[23px] transition-[color,transform] duration-300", active ? "scale-100 text-accent" : "scale-95 text-foreground-subtle")} weight={active ? "bold" : "linear"} />
+                  {item.href === "/inbox" && unreadCount > 0 && (
+                    <span aria-hidden className="t-num absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white">{unreadCount > 9 ? "9+" : unreadCount}</span>
+                  )}
+                </span>
                 <span className={cn("transition-colors duration-300", active ? "text-accent" : "text-foreground-subtle")}>{item.label}</span>
               </div>
             );

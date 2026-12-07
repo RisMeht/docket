@@ -14,7 +14,7 @@ import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { EdgeSwipeBack } from "@/components/app-shell/edge-swipe-back";
 import { PageTransition } from "@/components/motion/page-transition";
 import { TourProvider } from "@/components/onboarding/tour-context";
-import { AgentLauncher } from "@/components/agent/agent-drawer";
+import { LazyAgentLauncher } from "@/components/agent/lazy-agent-launcher";
 import { XpWatcher } from "@/components/rewards/xp-watcher";
 import { ActivityPing } from "@/components/activity-ping";
 import { ReferralClaim } from "@/components/referral-claim";
@@ -38,6 +38,8 @@ import { PRIVATE_PREVIEW, canSeePreview } from "@/lib/preview";
 import { isAdminEmail } from "@/lib/admin";
 import { headers } from "next/headers";
 import { needsSetup } from "@/lib/setup-state";
+import { TermsGate } from "@/components/legal/terms-gate";
+import { isReturning, needsTermsAcceptance } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
 
@@ -87,7 +89,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <TopBar />
           {/* Above the scrolling page, so it never scrolls away. */}
           <CanvasTokenBar />
-          <main className="flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--tabbar-clear)+5rem)] lg:pb-0">
+          <main className="app-main flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--tabbar-clear)+5rem)] lg:pb-0">
             <SharedWorkspaceBar />
             <PageTransition>{children}</PageTransition>
           </main>
@@ -95,8 +97,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <MobileNav />
         <EdgeSwipeBack />
       </div>
-      <AgentLauncher />
-      <DeferredOverlays />
+      <LazyAgentLauncher />
+      {/* Until the current Terms are accepted, their window is the only
+          pop-up: launch tours and announcements wait behind it. */}
+      {needsTermsAcceptance(user.workspaceEmoji) ? <TermsGate returning={isReturning(user.createdAt)} /> : <DeferredOverlays />}
       <FocusRoom />
       <XpWatcher />
       <DocketViewer />

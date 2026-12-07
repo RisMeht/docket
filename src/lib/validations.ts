@@ -6,6 +6,10 @@ export const signupSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").max(200),
   timezone: z.string().min(1).max(100).default("America/New_York"),
   ref: z.string().trim().max(200).optional(),
+  // Clickwrap: the web form sends true once the agreement box is ticked.
+  // Optional so older clients (the iPhone app) can still sign up; those
+  // accounts are asked to accept on their first visit to the planner.
+  acceptTerms: z.boolean().optional(),
 });
 
 export const loginSchema = z.object({

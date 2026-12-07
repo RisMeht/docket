@@ -17,6 +17,9 @@ export function readLocalLook(): SavedLook {
     look.still = localStorage.getItem(LOOK_STORAGE.still) === "1";
     const display = localStorage.getItem(LOOK_STORAGE.display);
     if (display && display.length <= 2000) look.display = display;
+    // The Calendar view lives in the calendar's own settings (calendar-prefs.ts).
+    const cal = JSON.parse(localStorage.getItem(LOOK_STORAGE.calendar) ?? "null") as { view?: unknown } | null;
+    if (cal && (cal.view === "day" || cal.view === "week" || cal.view === "month" || cal.view === "list")) look.calView = cal.view;
   } catch {}
   return look;
 }

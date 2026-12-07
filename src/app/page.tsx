@@ -9,7 +9,7 @@ import "@/components/landing/landing.css";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
-import { CHROME_EXTENSION_URL } from "@/lib/seo";
+import { CHROME_EXTENSION_URL, SITE } from "@/lib/seo";
 
 // Built once and refreshed every 10 minutes (the site-settings cache),
 // instead of rendering the whole landing page on every visit and crawler
@@ -18,7 +18,17 @@ import { CHROME_EXTENSION_URL } from "@/lib/seo";
 // admins skip it inside the app, not on this page.
 export const revalidate = 600;
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+const TITLE = "Docket: free Canvas planner and homework tracker";
+const DESCRIPTION = "Docket is a free student planner app for Canvas. See every assignment, due date and grade in one calm place, with reminders, a calendar and a homework tracker.";
+const OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Docket, a free planner for Canvas" };
+
+export const metadata: Metadata = {
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", url: SITE, siteName: "Docket", title: TITLE, description: DESCRIPTION, locale: "en_US", images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [OG_IMAGE.url] },
+};
 
 const FAQ = [
   {
@@ -67,13 +77,47 @@ const JSON_LD = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "SoftwareApplication",
+      "@type": "Organization",
+      "@id": `${SITE}/#org`,
       name: "Docket",
-      url: "https://docketplanner.me",
+      url: SITE,
+      logo: `${SITE}/pwa-icon-512`,
+      sameAs: [CHROME_EXTENSION_URL, "https://www.instagram.com/docketplanner.me/", "https://www.tiktok.com/@docketplanner", "https://www.producthunt.com/products/docket-9"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE}/#website`,
+      name: "Docket",
+      url: SITE,
+      publisher: { "@id": `${SITE}/#org` },
+      inLanguage: "en-US",
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${SITE}/#app`,
+      name: "Docket",
+      alternateName: "Docket Planner",
+      url: SITE,
       applicationCategory: "EducationalApplication",
-      operatingSystem: "Web, iOS, Android, macOS, Windows",
+      applicationSubCategory: "Student planner",
+      operatingSystem: "Web, iOS, Android, macOS, Windows, ChromeOS",
+      browserRequirements: "Works in any modern browser",
       description:
-        "A free planner for Canvas LMS. It pulls in your assignments, due dates and grades so you can see what's due in one place.",
+        "A free student planner and homework tracker for Canvas LMS. It pulls in your assignments, due dates and grades so you can see what's due, what's missing and what to do tonight in one place.",
+      featureList: [
+        "Syncs Canvas assignments, due dates, grades and announcements",
+        "Today view with what's due and what's missing",
+        "Calendar with Google Calendar sync",
+        "Homework tracker with tasks, reminders and a focus timer",
+        "Grade calculator with what-if scores",
+        "Turn in Canvas assignments from Docket",
+        "Flashcards and AI study help",
+      ],
+      screenshot: `${SITE}/landing/docket-film-poster.webp`,
+      image: `${SITE}/opengraph-image`,
+      isAccessibleForFree: true,
+      audience: { "@type": "EducationalAudience", educationalRole: "student" },
+      publisher: { "@id": `${SITE}/#org` },
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
     {
@@ -92,6 +136,9 @@ export default async function LandingPage() {
   return (
     <LandingMotionProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
+      {/* The hero's first frame is the largest thing above the fold. React
+          moves this into <head>. */}
+      <link rel="preload" as="image" href="/landing/docket-film-poster.webp" fetchPriority="high" />
       <NeutralThemeScope />
       <MarketingAnalytics view="landing_page_view" />
       <div className="landing-v3">
@@ -120,8 +167,8 @@ export default async function LandingPage() {
                 <a href="#faq">FAQ</a>
                 <Link href="/signup">Sign up</Link>
                 <Link href="/login">Log in</Link>
-                <Link href="/privacy">Privacy</Link>
-                <Link href="/terms">Terms</Link>
+                <Link href="/privacy">Privacy Policy</Link>
+                <Link href="/terms">Terms of Service</Link>
                 <Link href="/canvas-planner">Canvas planner</Link>
                 <Link href="/canvas-google-calendar">Canvas + Google Calendar</Link>
                 <Link href="/canvas-grade-calculator">Grade calculator</Link>

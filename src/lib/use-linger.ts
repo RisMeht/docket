@@ -128,6 +128,8 @@ export function useLinger(assignments: AssignmentDTO[], tasks: TaskDTO[] = []) {
     liveAssignments,
     liveTasks,
     isHeld: (key: string) => state.held.has(key),
+    /** The held rows by key; a new Map only when something is held or let go. */
+    held: state.held,
     wrapAssignment,
     wrapTask,
     release,

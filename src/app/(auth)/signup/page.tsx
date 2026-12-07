@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { track } from "@/lib/marketing-analytics";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { DETECTED_TIMEZONE } from "@/lib/format";
 import { GoogleButton } from "@/components/auth/google-button";
-import { OrDivider } from "@/components/auth/or-divider";
+import { AuthLegal, AuthOr } from "@/components/auth/auth-chrome";
+import { useShareName } from "@/components/auth/auth-preview";
 import { InviteBanner } from "@/components/auth/invite-banner";
 import { savedInviteCode } from "@/lib/invite-code";
+import { TERMS_VERSION } from "@/lib/legal";
+
+const STRENGTH = ["Too short", "Okay", "Good", "Strong"];
+const STRENGTH_TONE = ["bg-danger", "bg-warning", "bg-success"];
 
 export default function SignupPage() {
   const router = useRouter();
@@ -20,6 +23,7 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  useShareName(name);
   // From the Docket Chrome extension (or a school link): ?school=<Canvas
   // address> picks the school, so onboarding skips straight to connecting.
   useEffect(() => { track("signup_started"); }, []);
@@ -36,10 +40,12 @@ export default function SignupPage() {
     setError(null);
     setLoading(true);
     try {
+      // Continuing agrees to the Terms (the line under the button), so the
+      // account is created with this version recorded as accepted.
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, timezone: DETECTED_TIMEZONE, ref: savedInviteCode() ?? undefined }),
+        body: JSON.stringify({ name, email, password, timezone: DETECTED_TIMEZONE, ref: savedInviteCode() ?? undefined, acceptTerms: true }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't create your account");
@@ -54,56 +60,52 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="auth-card glass rounded-[28px] p-7">
+    <div className="auth-form">
       <InviteBanner />
-      <h1 className="text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] text-foreground">Make your planner</h1>
-      <p className="mt-2.5 text-[16px] leading-relaxed text-foreground-muted">Free for students. You&apos;ll be looking at your week in about a minute.</p>
+      <h1 className="auth-title">Create your account</h1>
 
-      <div className="mt-8 flex flex-col gap-2.5">
-        <GoogleButton />
+      <div className="auth-google">
+        <GoogleButton terms={TERMS_VERSION} />
       </div>
 
-      <div className="mt-5">
-        <OrDivider />
-      </div>
+      <AuthOr />
 
-      <form onSubmit={submit} className="mt-1 flex flex-col gap-4">
+      <form onSubmit={submit} className="auth-fields">
         <div>
-          <Label htmlFor="account-name" className="mb-1.5 block">Name</Label>
-          <Input id="account-name" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+          <Label htmlFor="account-name" className="auth-label">Name</Label>
+          <Input id="account-name" name="name" autoComplete="name" autoFocus value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
         <div>
-          <Label htmlFor="account-email" className="mb-1.5 block">Email</Label>
+          <Label htmlFor="account-email" className="auth-label">Email</Label>
           <Input id="account-email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div>
-          <Label htmlFor="account-password" className="mb-1.5 block">Password</Label>
+          <div className="auth-label-row">
+            <Label htmlFor="account-password" className="auth-label">Password</Label>
+            {/* The rule shows once they start typing, in the label row so nothing moves. */}
+            <span className="auth-strength" aria-live="polite" data-on={password ? "" : undefined}>
+              {password && (
+                <>
+                  <span className="flex gap-[3px]" aria-hidden>
+                    {[0, 1, 2].map((i) => <span key={i} className={`h-1 w-3.5 rounded-full transition-colors duration-300 ${strength > i ? STRENGTH_TONE[strength - 1] : "bg-overlay-hover-strong"}`} />)}
+                  </span>
+                  <span>{strength ? STRENGTH[strength] : "At least 8 characters"}</span>
+                </>
+              )}
+            </span>
+          </div>
           <div className="relative">
             <Input id="account-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} className="pr-16" />
             <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[12px] font-semibold text-foreground-muted hover:text-foreground" aria-pressed={showPassword}>{showPassword ? "Hide" : "Show"}</button>
           </div>
-          <div className="mt-2 flex items-center gap-2" aria-live="polite">
-            <span className="flex flex-1 gap-1" aria-hidden>{[0, 1, 2].map((i) => <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${strength > i ? ["bg-danger", "bg-warning", "bg-success"][strength - 1] : "bg-overlay-hover-strong"}`} />)}</span>
-            <span className="text-[12px] text-foreground-muted">{password ? ["Too short", "Okay", "Good", "Strong"][strength] : "At least 8 characters"}</span>
-          </div>
         </div>
-        {error && <p className="text-[13px] text-danger">{error}</p>}
-        <Button type="submit" size="lg" disabled={loading} className="mt-2 h-12 text-[15px]">
-          {loading ? "Creating account…" : "Create account"}
-        </Button>
+        {error && <p role="alert" className="auth-error">{error}</p>}
+        <button type="submit" disabled={loading} className="auth-primary">
+          {loading ? "Creating account…" : "Sign up"}
+        </button>
       </form>
 
-      <p className="mt-6 text-center text-[13px] text-foreground-subtle">
-        Already have an account?{" "}
-        <Link href="/login" className="text-accent hover:text-accent-hover">
-          Log in
-        </Link>
-      </p>
-      <p className="mt-3 text-center text-[12px] text-foreground-subtle">
-        By signing up you confirm you&apos;re 13 or older and agree to the{" "}
-        <Link href="/terms" className="underline hover:text-foreground">Terms</Link> and{" "}
-        <Link href="/privacy" className="underline hover:text-foreground">Privacy policy</Link>.
-      </p>
+      <AuthLegal />
     </div>
   );
 }

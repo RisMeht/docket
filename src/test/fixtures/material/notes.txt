@@ -1,0 +1,3 @@
+Kinematics notes
+v = d / t
+Acceleration is the change in velocity over time.

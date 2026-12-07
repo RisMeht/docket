@@ -4,7 +4,8 @@ import { afterDialogExitMs, CALM_EASE, MOTION } from "@/lib/motion";
 import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
 import { mutate as globalMutate } from "swr";
-import { X, ExternalLink, Eye, EyeOff, Star, CloudCheck, Flag, NotebookPen, Clock, CalendarClock, AlignLeft } from "@/components/icons";
+import { X, ExternalLink, Eye, EyeOff, Star, CloudCheck, Flag, NotebookPen, Clock, CalendarClock, AlignLeft, Layers } from "@/components/icons";
+import { useRouter } from "next/navigation";
 import { AskMark } from "@/components/ui/ask-mark";
 import { CompleteButton, DialogClose, IconButton, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { AnimatePresence, motion } from "framer-motion";
@@ -34,6 +35,8 @@ import { openFocusRoom } from "@/components/focus/focus-room";
 import { Journey } from "@/components/detail/journey";
 import { RichNotes } from "@/components/detail/rich-notes";
 import { planDayLabel } from "@/lib/plan";
+import { materialLine, type MaterialReport } from "@/lib/material/summary-line";
+import { askDocket } from "@/lib/ui-bus";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -66,7 +69,10 @@ export function AssignmentDetail({
   // Instructions, your notes, and the conversation, one at a time.
   const [pane, setPane] = useState<"instructions" | "notes" | "activity">("instructions");
   const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [summarySources, setSummarySources] = useState<MaterialReport | null>(null);
   const [summarizing, setSummarizing] = useState(false);
+  const [makingCards, setMakingCards] = useState(false);
+  const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [completing, setCompleting] = useState(false);
   const completeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -160,6 +166,7 @@ export function AssignmentDetail({
     setLastSaved(assignment.personalNotes ?? "");
     setPane("instructions");
     setAiSummary(null);
+    setSummarySources(null);
     setResubmitting(false);
   }
 
@@ -214,13 +221,40 @@ export function AssignmentDetail({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ assignmentId: assignment.id, description: description ?? undefined }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Couldn't summarize this");
+      const data = (await res.json().catch(() => ({}))) as { error?: string; summary?: string; sources?: MaterialReport };
+      if (!res.ok || !data.summary) throw new Error(data.error ?? "Couldn't summarize this");
       setAiSummary(data.summary);
+      setSummarySources(data.sources ?? null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't summarize this");
     } finally {
       setSummarizing(false);
+    }
+  }
+
+  /** One tap: AI writes notecards from the instructions and notes, saves
+   * them as a Flashcards deck, and opens it. A second tap opens the same deck. */
+  async function makeNotecards() {
+    if (makingCards) return;
+    setMakingCards(true);
+    try {
+      const res = await fetch("/api/flashcards/from-assignment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assignmentId: assignment.id, description: description ?? undefined, notes: notes || undefined }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; deckId?: string; cards?: number; existing?: boolean; trimmed?: boolean; sources?: MaterialReport };
+      if (!res.ok || !data.deckId) throw new Error(data.error ?? "Couldn't make notecards. Try again in a moment.");
+      await globalMutate("/api/flashcards");
+      // Which files and links the cards came from, in one quiet line.
+      const line = materialLine(data.sources);
+      if (!data.existing) toast.success(`${data.cards} notecards ready${data.trimmed ? ", from the most important parts" : ""}`, line ? { description: line } : undefined);
+      onOpenChange(false);
+      router.push(`/flashcards?deck=${encodeURIComponent(data.deckId)}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't make notecards. Try again in a moment.");
+    } finally {
+      setMakingCards(false);
     }
   }
 
@@ -395,8 +429,9 @@ export function AssignmentDetail({
                   Instructions
                   {description && <span className="ml-2 font-normal normal-case tracking-normal text-foreground-subtle">· {readMins} min read</span>}
                 </SectionLabel>
-                {description && (
-                  <div className="flex items-center gap-1">
+                {(description || notes.trim()) && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {description && <>
                     {/* One tap cycles the reading size: regular → large → larger. */}
                     <button
                       type="button"
@@ -417,11 +452,22 @@ export function AssignmentDetail({
                       <AlignLeft className="size-3.5" />
                       {aiSummary ? "Summarize again" : "Summarize"}
                     </button>
+                    </>}
+                    <button
+                      type="button"
+                      onClick={makeNotecards}
+                      disabled={makingCards}
+                      aria-busy={makingCards}
+                      className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
+                    >
+                      <Layers className={cn("size-3.5", makingCards && "animate-pulse")} />
+                      {makingCards ? "Making cards…" : "Make notecards"}
+                    </button>
                   </div>
                 )}
               </div>
 
-              <AiSummary loading={summarizing} text={aiSummary} onDismiss={() => setAiSummary(null)} />
+              <AiSummary loading={summarizing} text={aiSummary} sources={summarySources} onDismiss={() => { setAiSummary(null); setSummarySources(null); }} />
 
               {description ? (
                 <div
@@ -615,6 +661,8 @@ export function AssignmentDetail({
                 <QuickAction icon={<CalendarClock className="size-4" />} label={assignment.plannedFor === DateTime.now().setZone(timezone).toISODate() ? "Planned tonight" : "Do it tonight"} onClick={() => onUpdated(assignment.id, { plannedFor: DateTime.now().setZone(timezone).toISODate()! })} />
                 <QuickAction icon={<NotebookPen className="size-4" />} label="Take notes" onClick={() => setPane("notes")} />
                 <QuickAction icon={<AlignLeft className="size-4" />} label="Summarize" onClick={() => { setPane("instructions"); void summarize(); }} />
+                {/* The assistant reads this assignment's files and links to answer. */}
+                <QuickAction className="col-span-2" icon={<AskMark className="size-4" />} label="Ask Docket about this" onClick={() => { onOpenChange(false); askDocket(`Help me with "${assignment.name}". What does it ask for, and what do its files say?`, { assignmentId: assignment.id }); }} />
               </section>
             )}
 
@@ -661,9 +709,9 @@ function PropRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function QuickAction({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
+function QuickAction({ icon, label, onClick, className }: { icon: React.ReactNode; label: string; onClick: () => void; className?: string }) {
   return (
-    <button type="button" onClick={onClick} className="glass-control flex h-11 items-center gap-2 rounded-[14px] px-3 text-left text-[13px] font-semibold text-foreground transition-[scale] active:scale-[0.98]">
+    <button type="button" onClick={onClick} className={cn("glass-control flex h-11 items-center gap-2 rounded-[14px] px-3 text-left text-[13px] font-semibold text-foreground transition-[scale] active:scale-[0.98]", className)}>
       <span className="text-accent">{icon}</span>
       <span className="min-w-0 truncate">{label}</span>
     </button>
@@ -704,7 +752,8 @@ function ScoreRing({ value, color, label }: { value: number; color: string; labe
  * Everything stays inside the rounded card — no glow spilling past the
  * corners, and no fading wrapper that flattens it mid-animation.
  */
-function AiSummary({ loading, text, onDismiss }: { loading: boolean; text: string | null; onDismiss: () => void }) {
+function AiSummary({ loading, text, sources, onDismiss }: { loading: boolean; text: string | null; sources?: MaterialReport | null; onDismiss: () => void }) {
+  const line = materialLine(sources);
   const open = loading || !!text;
   return (
     <AnimatePresence initial={false}>
@@ -727,7 +776,7 @@ function AiSummary({ loading, text, onDismiss }: { loading: boolean; text: strin
             <div className="mb-1.5 flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[12px] font-semibold text-accent">
                 <AskMark className="size-3.5" thinking={loading} />
-                {loading ? "Reading the instructions…" : "Summary"}
+                {loading ? "Reading the assignment…" : "Summary"}
               </span>
               {!loading && (
                 <button
@@ -749,15 +798,15 @@ function AiSummary({ loading, text, onDismiss }: { loading: boolean; text: strin
                     <span className="ai-shimmer h-3 w-[55%] rounded-full" />
                   </motion.div>
                 ) : (
-                  <motion.p
+                  <motion.div
                     key="text"
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: MOTION.content / 1000, ease: CALM_EASE, delay: 0.05 }}
-                    className="text-[14px] leading-relaxed text-foreground"
                   >
-                    {text}
-                  </motion.p>
+                    <p className="text-[14px] leading-relaxed text-foreground">{text}</p>
+                    {line && <p className="mt-2 text-[12px] leading-snug text-foreground-subtle">{line}</p>}
+                  </motion.div>
                 )}
               </AnimatePresence>
             </SmoothHeight>

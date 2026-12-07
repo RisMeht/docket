@@ -46,8 +46,8 @@ export function MarketingFooter({ path }: { path?: string }) {
         ))}
       </nav>
       <footer className="mx-auto flex max-w-5xl flex-wrap gap-5 px-5 pb-10 text-[13px] text-[#1d1d1f]/50">
-        <Link href="/privacy" className="hover:text-[#1d1d1f]">Privacy</Link>
-        <Link href="/terms" className="hover:text-[#1d1d1f]">Terms</Link>
+        <Link href="/privacy" className="hover:text-[#1d1d1f]">Privacy Policy</Link>
+        <Link href="/terms" className="hover:text-[#1d1d1f]">Terms of Service</Link>
         <a href={CHROME_EXTENSION_URL} data-track="extension_install_clicked" data-track-placement="guide_footer" className="hover:text-[#1d1d1f]">Chrome extension</a>
         <Link href="/creators" className="hover:text-[#1d1d1f]">For creators</Link>
         <span>Docket isn&apos;t made by or affiliated with Instructure, the maker of Canvas.</span>
