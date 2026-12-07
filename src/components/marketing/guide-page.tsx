@@ -20,6 +20,10 @@ export const GUIDES = [
   { href: "/homework-planner", label: "Homework planner" },
   { href: "/mystudylife-alternative", label: "MyStudyLife alternative" },
   { href: "/canvas-student-app-alternative", label: "Canvas Student app alternative" },
+  { href: "/canvas-alternative", label: "Canvas alternative" },
+  { href: "/student-planner-for-canvas", label: "Student planner for Canvas" },
+  { href: "/assignment-tracker", label: "Assignment tracker" },
+  { href: "/canvas-due-dates", label: "Canvas due dates" },
 ];
 
 /** The shared top bar for every public page outside the landing. */
