@@ -4,7 +4,7 @@ Overnight growth push for Docket. Everything I did outside the repo is in `SENT-
 
 ## Ship this
 
-- Branch `web/growth-overnight`, merged into `test` and pushed. The code is commit `5926cbe` (4 landing pages + 8 guides). The docs commit and What's new 3.7.1 sit on top of it.
+- Branch `web/growth-overnight`, merged into `test` and pushed. The code is commit `5926cbe` (4 landing pages + 8 guides). The docs and What's new 3.7.1 are `e89c2cc`; the merge into test is `b81079b`.
 - Check the pages on test.docketplanner.me (list in HANDOFF.md), then merge `test` into `main` yourself. I didn't touch `main`.
 - Until it's on production, the new pages aren't in the live sitemap, and Google and Bing can't find them.
 
