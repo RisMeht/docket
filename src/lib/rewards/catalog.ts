@@ -1081,6 +1081,8 @@ export interface RewardPrefs {
   looks?: import("@/lib/rewards/avatar").SavedLook[];
   /** Show the avatar as your picture to friends and in your League (on unless false). */
   avatarPic?: boolean;
+  /** Initials as your picture instead of the character: a MONO_COLORS id, or null. */
+  mono?: string | null;
   /** Retired avatar pieces whose gems were already given back. */
   refunded?: string[];
   /** When each Shop piece was bought, for its sell-back price (lib/rewards/sell.ts). */

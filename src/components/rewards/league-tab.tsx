@@ -1,5 +1,6 @@
 "use client";
 import { CALM_TRANSITION } from "@/lib/motion";
+import { initialsOf } from "@/components/app-shell/monogram";
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
@@ -163,7 +164,7 @@ export function LeagueTab() {
               return (
                 <li key={s.rank + s.name} className="flex flex-col items-center gap-2 text-center">
                   <button type="button" disabled={s.you} onClick={() => setPerson(s.userId)} aria-label={s.you ? undefined : `Open ${s.name}'s profile`} className="relative rounded-full">
-                    <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className={place === 1 ? "size-16 text-[20px]" : "size-12 text-[15px]"} />
+                    <RewardAvatar initials={initialsOf(s.name)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className={place === 1 ? "size-16 text-[20px]" : "size-12 text-[15px]"} />
                     {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
                   </button>
                   <span className="min-w-0 max-w-full">
@@ -196,7 +197,7 @@ export function LeagueTab() {
                 <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
                 <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
                 <span className="relative shrink-0">
-                  <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className="size-9 text-[13px]" />
+                  <RewardAvatar initials={initialsOf(s.name)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className="size-9 text-[13px]" />
                   {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -284,7 +285,7 @@ function PeekRow({ s, onOpen }: { s: Standing; onOpen: () => void }) {
       <button type="button" disabled={s.you} onClick={onOpen} className={cn("flex w-full items-center gap-3 rounded-[var(--r-md)] px-2 py-2 text-left text-[14px]", s.you ? "bg-accent-soft" : "hover:bg-overlay-hover")}>
         <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
         <span className="relative shrink-0">
-          <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className="size-9 text-[13px]" />
+          <RewardAvatar initials={initialsOf(s.name)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className="size-9 text-[13px]" />
           {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
         </span>
         <span className="min-w-0 flex-1">

@@ -26,6 +26,7 @@ import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { FriendCard, FriendsOverview } from "@/lib/friends";
 import { useInviteGems } from "@/lib/use-invite-gems";
+import { initialsOf } from "@/components/app-shell/monogram";
 
 /**
  * Friends: people you know on Docket, the streaks you keep together, and
@@ -167,7 +168,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
               <ul className="mt-3 flex flex-col gap-2">
                 {data.incoming.map((r) => (
                   <li key={r.userId} className="flex items-center gap-3 rounded-[18px] bg-overlay-hover px-3 py-2.5">
-                    <RewardAvatar initials={r.name.slice(0, 1)} icon={null} frame={null} className="size-9 text-[13px]" />
+                    <RewardAvatar initials={initialsOf(r.name)} icon={null} frame={null} className="size-9 text-[13px]" />
                     <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-foreground">{r.name}</span>
                     <button type="button" disabled={busy !== null} onClick={() => void run(`acc-${r.userId}`, { action: "accept", userId: r.userId }, `You and ${r.name} are friends`)} className="glass-tint h-9 rounded-full px-4 text-[14px] font-semibold text-accent-foreground disabled:opacity-60">
                       Accept
@@ -248,7 +249,7 @@ function FriendTile({ f, busy, unread, onMessage, onOpen, onNudge, onGems, onRem
     <div className="reward-glass relative h-full overflow-hidden rounded-[24px]">
       <div className="relative flex items-center gap-3 px-4 pb-3 pt-4" style={banner ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 72%, transparent) 45%, transparent 85%), ${banner}` } : undefined}>
         <button type="button" onClick={onOpen} aria-label={`Open ${f.name}'s profile`} className="shrink-0 rounded-full">
-          <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />
+          <RewardAvatar initials={initialsOf(f.name)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />
         </button>
         <div className="min-w-0 flex-1">
           <button type="button" onClick={onOpen} className="block max-w-full truncate text-left text-[16px] font-bold text-foreground hover:underline hover:underline-offset-2"><span style={nameStyle(f.look.namestyle)}>{f.name}</span></button>
@@ -333,7 +334,7 @@ function WeekBoard({ data }: { data: FriendsOverview }) {
   const { data: me } = useMe();
   const rows = [...data.friends.map((f) => ({ id: f.userId, name: f.name, xp: f.weekXp, you: false, look: f.look })), { id: "me", name: "You", xp: data.me.weekXp, you: true, look: null }].sort((a, b) => b.xp - a.xp);
   const top = Math.max(1, ...rows.map((r) => r.xp));
-  const initials = (me?.user?.name ?? "?").slice(0, 1).toUpperCase();
+  const initials = initialsOf(me?.user?.name ?? "?");
   return (
     <section className="reward-glass rounded-[26px] p-4 sm:p-5">
       <h2 className="text-[18px] font-bold tracking-[-0.02em] text-foreground">This week with friends</h2>
@@ -342,7 +343,7 @@ function WeekBoard({ data }: { data: FriendsOverview }) {
         {rows.map((r, i) => (
           <li key={r.id} className={cn("relative flex items-center gap-3 overflow-hidden rounded-[16px] px-3 py-2", r.you && "bg-accent-soft")}>
             <span className={cn("w-5 text-center text-[13px] font-bold tabular-nums", i < 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{i + 1}</span>
-            <RewardAvatar initials={r.you ? initials : r.name.slice(0, 1)} icon={r.look?.icon ?? null} frame={r.look?.frame ?? null} avatar={r.look?.avatar} className="size-8 text-[12px]" />
+            <RewardAvatar initials={r.you ? initials : initialsOf(r.name)} icon={r.look?.icon ?? null} frame={r.look?.frame ?? null} avatar={r.look?.avatar} className="size-8 text-[12px]" />
             <span className="min-w-0 flex-1">
               <span className={cn("block truncate text-[14px] font-semibold", r.you ? "text-accent" : "text-foreground")} style={r.look ? nameStyle(r.look.namestyle) : undefined}>{r.name}</span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
@@ -413,7 +414,7 @@ function AddFriend({ onAdded, goInvite, known }: { onAdded: () => void; goInvite
         <ul className="mt-2 flex flex-col gap-1">
           {people.map((p) => (
             <li key={p.userId} className="flex items-center gap-3 rounded-[14px] px-2 py-1.5">
-              <RewardAvatar initials={p.name.slice(0, 1)} icon={null} frame={null} className="size-8 text-[12px]" />
+              <RewardAvatar initials={initialsOf(p.name)} icon={null} frame={null} className="size-8 text-[12px]" />
               <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{p.name}</span>
               <button type="button" disabled={busy !== null || sent.includes(p.userId)} onClick={() => void add({ userId: p.userId }, p.userId, p.name)} className="flex h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent disabled:opacity-60">
                 {sent.includes(p.userId) ? <><Check className="size-3.5" weight="bold" /> Sent</> : <><UserPlus className="size-3.5" /> Add</>}

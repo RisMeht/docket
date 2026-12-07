@@ -16,6 +16,7 @@ import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { ChatMessage, Thread } from "@/lib/chat";
 import type { FriendCard } from "@/lib/friends";
+import { initialsOf } from "@/components/app-shell/monogram";
 
 /*
  * Friend chat: a calm, iMessage-like conversation with one friend. Friends
@@ -137,7 +138,7 @@ function Conversation({ f, open, onClose, onProfile }: { f: FriendCard; open: bo
       {/* Header */}
       <header className="relative flex shrink-0 items-center gap-3 border-b border-[var(--lg-separator)] px-4 pb-3 pt-[max(12px,var(--sat))] sm:pt-3">
         <button type="button" onClick={() => onProfile(f.userId)} className="flex min-w-0 flex-1 items-center gap-3 rounded-full text-left" aria-label={`Open ${f.name}'s profile`}>
-          <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-10 text-[14px]" />
+          <RewardAvatar initials={initialsOf(f.name)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-10 text-[14px]" />
           <span className="min-w-0">
             <DialogTitle className="truncate text-[17px] font-semibold leading-tight tracking-[-0.02em]" style={nameStyle(f.look.namestyle)}>{f.name}</DialogTitle>
             <DialogDescription className="flex items-center gap-1 text-[12px] text-foreground-muted">
@@ -175,7 +176,7 @@ function Conversation({ f, open, onClose, onProfile }: { f: FriendCard; open: bo
               <div className="flex flex-col gap-2 px-1">{[48, 64, 40].map((w, i) => <span key={i} className={cn("lg-skeleton h-9 rounded-[18px]", i % 2 ? "self-end" : "self-start")} style={{ width: `${w}%` }} />)}</div>
             ) : messages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-                <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-20 text-[26px]" />
+                <RewardAvatar initials={initialsOf(f.name)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-20 text-[26px]" />
                 <p className="t-title3">Say hi to {first}</p>
                 <p className="max-w-[34ch] text-[13px] leading-snug text-foreground-muted">Only you two can see this chat. Keep it kind: swears are hidden, and you can report or block from the menu.</p>
                 <div className="mt-1 flex flex-wrap justify-center gap-2">
@@ -400,7 +401,7 @@ export function ChatList({ friends, threads, onOpen }: { friends: FriendCard[]; 
           return (
             <li key={t.userId}>
               <button type="button" onClick={() => onOpen(f)} className="flex w-full items-center gap-3 rounded-[var(--r-md)] px-3 py-2.5 text-left hover:bg-overlay-hover">
-                <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />
+                <RewardAvatar initials={initialsOf(f.name)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-2">
                     <span className={cn("min-w-0 flex-1 truncate text-[15px] text-foreground", t.unread ? "font-bold" : "font-semibold")} style={nameStyle(f.look.namestyle)}>{f.name}</span>

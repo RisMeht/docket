@@ -6,6 +6,7 @@ import { applyAction, grantWeekly, readState, refundRetired } from "@/lib/reward
 import { holidayPreview } from "@/lib/holiday-preview";
 import { loadShop, readPopular } from "@/lib/rewards/shop-config-server";
 import { publicShopConfig } from "@/lib/rewards/shop-config";
+import { monoColor } from "@/lib/rewards/avatar";
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 const id = z.string().max(40);
@@ -22,7 +23,7 @@ const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("pass-claim"), tier: z.number().int().min(1).max(100), lane: z.enum(["free", "paid"]) }),
   z.object({ type: z.literal("showcase"), ids: z.array(z.string().max(40)).max(3) }),
   z.object({ type: z.literal("equip"), slot, id: z.string().max(60).nullable() }),
-  z.object({ type: z.literal("prefs"), prefs: z.object({ enabled: z.boolean().optional(), widget: z.enum(["full", "compact"]).optional(), calm: z.boolean().optional(), leagueOut: z.boolean().optional(), xmas: z.boolean().optional(), xmasScene: z.boolean().optional(), xmasSound: z.boolean().optional(), avatarPic: z.boolean().optional() }) }),
+  z.object({ type: z.literal("prefs"), prefs: z.object({ enabled: z.boolean().optional(), widget: z.enum(["full", "compact"]).optional(), calm: z.boolean().optional(), leagueOut: z.boolean().optional(), xmas: z.boolean().optional(), xmasScene: z.boolean().optional(), xmasSound: z.boolean().optional(), avatarPic: z.boolean().optional(), mono: z.string().nullable().optional().refine((v) => v == null || monoColor(v) !== null) }) }),
   z.object({ type: z.literal("use-freeze"), days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(3) }),
   z.object({ type: z.literal("holiday-buy"), id: z.string().max(60) }),
   z.object({ type: z.literal("advent"), door: z.number().int().min(1).max(24) }),

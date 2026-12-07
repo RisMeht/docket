@@ -9,6 +9,7 @@ import { Gem } from "@/components/rewards/art";
 import { fetcher } from "@/lib/types";
 import type { FriendCard, FriendsOverview } from "@/lib/friends";
 import { cn } from "@/lib/utils";
+import { initialsOf } from "@/components/app-shell/monogram";
 
 /** Days left in the week (to Sunday night). */
 function daysLeft() {
@@ -22,7 +23,7 @@ function QuestRow({ f }: { f: FriendCard }) {
   const mine = Math.min(q.mine, q.target), theirs = Math.min(q.theirs, q.target - mine);
   return (
     <li className="flex items-center gap-3 py-3">
-      <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-10 text-[14px]" />
+      <RewardAvatar initials={initialsOf(f.name)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-10 text-[14px]" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <p className="truncate text-[15px] font-semibold text-foreground">You and {f.name}</p>
