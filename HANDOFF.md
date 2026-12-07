@@ -1,5 +1,50 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Overnight growth push (website + marketing, 2026-12-07, `web/growth-overnight`, merged into `test`)
+
+Start with `docs/marketing/START-HERE.md`: it covers the morning read, what was posted and scheduled, what was skipped and why, and the next steps. Every outward action is listed with its URL in `docs/marketing/SENT-LOG.md`. No schema change and no emails to Docket users. What's new 3.7.1.
+
+**Code** (`5926cbe`):
+- Four landing pages, same pattern as the existing SEO pages, linked from the home page footer and `guide-page.tsx`, added to `sitemap.ts` and `PUBLIC_PATHS` in `proxy.ts`:
+  - `/canvas-alternative`
+  - `/student-planner-for-canvas`
+  - `/assignment-tracker`
+  - `/canvas-due-dates`
+- Eight new guides in `lib/resources.tsx`:
+  - canvas-notification-settings
+  - canvas-says-missing-but-i-submitted
+  - email-teacher-for-extension
+  - finals-study-schedule
+  - canvas-weighted-grades
+  - what-homework-to-do-first
+  - pomodoro-for-homework
+  - set-up-semester
+- Keyword research behind them is in `docs/marketing/research.md`.
+
+**Marketing files:**
+- `docs/marketing/`:
+  - `video-posts.md`: 10 Shorts/Reels/TikToks with captions, UTMs and schedule.
+  - `LICENSES.md`: music, fonts and footage, all CC0 or Docket's own.
+  - `creator-drafts.md`: 40 Gmail drafts, not sent.
+  - `reddit-drafts.md`
+  - `teacher-counselor-drafts.md`
+- `creator-outreach-tracker.csv`: 40 rows added.
+- Rendered videos are in `marketing/videos/*.mp4`. They're gitignored because they're large.
+- `scripts/seedtest-video.ts` makes a temporary demo student for screen recordings on the **local** dev DB. `npx tsx scripts/seedtest-video.ts delete` removes it. It has been deleted (0 `seedtest%` users in dev.db).
+
+**Product bug found (not fixed):** the mobile Week calendar overlaps rows' text once a day has more than one item. Seen at phone width on the Calendar Week view while recording videos.
+
+**Verified:**
+- tsc clean.
+- eslint clean on all changed files.
+- vitest 101 files, 789 passing.
+- Live sitemap returns 23 URLs. The new pages join it once this reaches production.
+
+### Check on test.docketplanner.me
+- [ ] Open `/canvas-alternative`, `/student-planner-for-canvas`, `/assignment-tracker` and `/canvas-due-dates` while signed out. Each loads, and its links go to signup.
+- [ ] Resources lists the 8 new guides and each one opens.
+- [ ] `/sitemap.xml` lists the 4 new pages.
+
 ## Tester requests: initials, Top of Docket, gems for friends (website, 2026-12-06, `web/avi-requests`, merged into `test`)
 
 Three commits, one per request, then this docs commit. No schema change: new data is in the rewards prefs JSON and SiteFlag rows. What's new 3.7.0.

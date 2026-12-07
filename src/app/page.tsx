@@ -179,6 +179,10 @@ export default async function LandingPage() {
                 <Link href="/homework-planner">Homework planner</Link>
                 <Link href="/mystudylife-alternative">MyStudyLife alternative</Link>
                 <Link href="/canvas-student-app-alternative">Canvas Student app alternative</Link>
+                <Link href="/canvas-alternative">Canvas alternative</Link>
+                <Link href="/student-planner-for-canvas">Student planner for Canvas</Link>
+                <Link href="/assignment-tracker">Assignment tracker</Link>
+                <Link href="/canvas-due-dates">Canvas due dates</Link>
                 <Link href="/resources">Guides for students</Link>
                 <Link href="/creators">For creators</Link>
                 <a href={CHROME_EXTENSION_URL} data-track="extension_install_clicked" data-track-placement="footer">Chrome extension</a>
