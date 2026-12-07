@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_AVATAR, FREE, BACKDROPS, artValue, earnedPiece, sanitizeAvatar, shownAvatar, subjectCountsSince, subjectOf, unownedParts, upgradeAvatar } from "@/lib/rewards/avatar";
+import { DEFAULT_AVATAR, FREE, BACKDROPS, MONO_COLORS, artValue, earnedPiece, sanitizeAvatar, shownAvatar, subjectCountsSince, subjectOf, unownedParts, upgradeAvatar } from "@/lib/rewards/avatar";
 import { RETIRED_AVATAR } from "@/lib/rewards/avatar-map";
 import { CHEST, chestPrize, chestState, chestTier } from "@/lib/rewards/daily";
 import { AVATAR_ITEMS, isEarnable } from "@/lib/rewards/catalog";
@@ -54,6 +54,22 @@ describe("avatar", () => {
     expect(shownAvatar({ avatar: DEFAULT_AVATAR })).toEqual(upgradeAvatar(DEFAULT_AVATAR));
     expect(shownAvatar({ avatar: DEFAULT_AVATAR, avatarPic: false })).toBeNull();
     expect(shownAvatar(null)).toBeNull();
+  });
+  it("initials replace the character and switching back restores it", () => {
+    const character = { ...DEFAULT_AVATAR, head: "afro" };
+    const pic = shownAvatar({ avatar: character, mono: "#111113" });
+    expect(pic?.mono).toBe("#111113");
+    expect(pic?.head).toBe("afro");
+    // Shown even with the character switched off, or never made.
+    expect(shownAvatar({ avatar: character, avatarPic: false, mono: "#3b6fe0" })?.mono).toBe("#3b6fe0");
+    expect(shownAvatar({ mono: "#3b6fe0" })?.mono).toBe("#3b6fe0");
+    // Back to the character: the same one, no initials.
+    const back = shownAvatar({ avatar: character, mono: null });
+    expect(back?.mono).toBeUndefined();
+    expect(back?.head).toBe("afro");
+    // Only our colors.
+    expect(shownAvatar({ avatar: character, mono: "#123456" })?.mono).toBeUndefined();
+    expect(MONO_COLORS.map((c) => c.name)).toContain("Black");
   });
 });
 

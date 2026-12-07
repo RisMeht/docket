@@ -9,7 +9,7 @@ import { adventDoors, canes as canesFor, holidayDaysLeft, holidayGems, holidayOn
 import { giftsWaiting } from "@/lib/rewards/gifts";
 import { holidayPreviewHost } from "@/lib/holiday-preview-client";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
-import { earnedPiece, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx, type SavedLook } from "@/lib/rewards/avatar";
+import { earnedPiece, monoColor, shownAvatar, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx, type SavedLook } from "@/lib/rewards/avatar";
 import { applyShopConfig, type ShopConfig } from "@/lib/rewards/shop-config";
 import { companionGems, logPet, moodFor, perkFor, perkLevel, perkLine, stageFor } from "@/lib/rewards/pets";
 import { PETS, DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
@@ -213,7 +213,15 @@ export function useRewards() {
     popular: data?.popular ?? [],
     /** Shop config loaded for this session (admin-made pieces included). */
     shopVersion: data?.shop ? JSON.stringify(data.shop).length : 0,
-        setAvatarPic: (pic: boolean) => {
+        /** Initials instead of the character as your picture: a color, or null. */
+    mono: monoColor(state?.prefs.mono),
+    setMono: (mono: string | null) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, mono } }));
+      return run({ type: "prefs", prefs: { mono } });
+    },
+    /** What others see as your picture (initials, character, or null). */
+    picture: shownAvatar(state?.prefs),
+    setAvatarPic: (pic: boolean) => {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, avatarPic: pic } }));
       return run({ type: "prefs", prefs: { avatarPic: pic } });
     },

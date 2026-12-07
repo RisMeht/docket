@@ -1,12 +1,13 @@
 "use client";
 import { CALM_TRANSITION } from "@/lib/motion";
+import { initialsOf } from "@/components/app-shell/monogram";
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUp, Check, ChevronRight, Lock, Megaphone, Star, Users } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { PersonSheet } from "@/components/rewards/person-sheet";
-import type { LeaguePeek, Standing } from "@/lib/rewards/league";
+import type { GlobalView, LeaguePeek, Standing } from "@/lib/rewards/league";
 import { GuideMark } from "@/components/rewards/guide-mark";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
@@ -150,6 +151,8 @@ export function LeagueTab() {
       </section>
 
 
+      <GlobalBoard onPerson={setPerson} />
+
       <GuideShouts />
 
       {/* Podium */}
@@ -163,7 +166,7 @@ export function LeagueTab() {
               return (
                 <li key={s.rank + s.name} className="flex flex-col items-center gap-2 text-center">
                   <button type="button" disabled={s.you} onClick={() => setPerson(s.userId)} aria-label={s.you ? undefined : `Open ${s.name}'s profile`} className="relative rounded-full">
-                    <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className={place === 1 ? "size-16 text-[20px]" : "size-12 text-[15px]"} />
+                    <RewardAvatar initials={initialsOf(s.name)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className={place === 1 ? "size-16 text-[20px]" : "size-12 text-[15px]"} />
                     {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
                   </button>
                   <span className="min-w-0 max-w-full">
@@ -196,7 +199,7 @@ export function LeagueTab() {
                 <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
                 <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
                 <span className="relative shrink-0">
-                  <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className="size-9 text-[13px]" />
+                  <RewardAvatar initials={initialsOf(s.name)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className="size-9 text-[13px]" />
                   {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -278,13 +281,42 @@ function PeekSheet({ tier, mine, ladder, onTier, onClose, onPerson }: { tier: nu
   );
 }
 
+/** This week's top three across every league, and how last week ended. */
+function GlobalBoard({ onPerson }: { onPerson: (id: string) => void }) {
+  const { data } = useSWR<{ global: GlobalView }>("/api/rewards/league?global=1", fetcher, { revalidateOnFocus: false, dedupingInterval: 120_000 });
+  const g = data?.global;
+  if (!g) return null;
+  const wonLast = g.last?.find((w) => w.you);
+  const champ = g.last?.find((w) => w.rank === 1);
+  const footer = [
+    g.you && !g.top.some((s) => s.you) ? `You're #${g.you.rank} of ${g.size} this week.` : null,
+    wonLast ? `Last week you were #${wonLast.rank}. ${wonLast.title} is yours in Style.` : champ ? `Last week's Weekly Champion: ${champ.name}.` : null,
+  ].filter(Boolean);
+  return (
+    <section className="reward-glass flex flex-col gap-3 rounded-[26px] p-4 sm:p-5">
+      <div className="px-1">
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-foreground">Top of Docket</h2>
+        <p className="mt-0.5 text-[13px] text-foreground-muted">This week across every league. First wins the Weekly Champion title and a frame, second and third get titles.</p>
+      </div>
+      {g.top.length ? (
+        <ol className="-mx-1 flex flex-col">
+          {g.top.map((s) => <PeekRow key={s.userId} s={s} onOpen={() => onPerson(s.userId)} />)}
+        </ol>
+      ) : (
+        <p className="px-1 text-[14px] text-foreground-muted">No one has XP yet this week. Turn something in to be first.</p>
+      )}
+      {footer.length > 0 && <p className="t-num px-1 text-[13px] text-foreground-muted">{footer.join(" ")}</p>}
+    </section>
+  );
+}
+
 function PeekRow({ s, onOpen }: { s: Standing; onOpen: () => void }) {
   return (
     <li>
       <button type="button" disabled={s.you} onClick={onOpen} className={cn("flex w-full items-center gap-3 rounded-[var(--r-md)] px-2 py-2 text-left text-[14px]", s.you ? "bg-accent-soft" : "hover:bg-overlay-hover")}>
         <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
         <span className="relative shrink-0">
-          <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className="size-9 text-[13px]" />
+          <RewardAvatar initials={initialsOf(s.name)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} avatar={s.look?.avatar} className="size-9 text-[13px]" />
           {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
         </span>
         <span className="min-w-0 flex-1">

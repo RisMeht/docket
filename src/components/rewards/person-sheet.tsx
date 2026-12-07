@@ -12,6 +12,7 @@ import { LeagueBadge } from "@/components/rewards/art";
 import { LEAGUES } from "@/lib/rewards/engine";
 import { fetcher } from "@/lib/types";
 import type { PublicProfile } from "@/lib/friends";
+import { initialsOf } from "@/components/app-shell/monogram";
 
 /**
  * Someone else's profile: the same hero you see for yourself in Style, with
@@ -53,7 +54,7 @@ export function PersonSheet({ userId, onClose, onMessage }: { userId: string | n
           </div>
         ) : (
           <>
-            <ProfileHero name={p.name} initials={p.name.slice(0, 1)} avatar={p.look.avatar} look={p.look} title={p.shown ? (p.look.title ?? p.levelTitle) : null} level={p.level} streak={p.streak}>
+            <ProfileHero name={p.name} initials={initialsOf(p.name)} avatar={p.look.avatar} look={p.look} title={p.shown ? (p.look.title ?? p.levelTitle) : null} level={p.level} streak={p.streak} wins={p.wins}>
               <DialogTitle className="sr-only">{p.name}</DialogTitle>
               <DialogDescription className="sr-only">Their level, streak, league and collection</DialogDescription>
               {p.look.pet && <Pet id={p.look.pet} stage="grown" className="absolute right-4 top-[70px] size-14" />}

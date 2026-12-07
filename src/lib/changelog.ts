@@ -46,6 +46,17 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.7.0",
+    date: "2026-12-06",
+    title: "Initials, Top of Docket and gems for friends",
+    summary: "Use your initials as your picture, see the week's top three across every league, and send a friend a few gems.",
+    items: [
+      "Your picture can be your initials again: Style, then Avatar, then Picture. Pick a color (black is new) and your initials show in white everywhere your picture does. Pick Character to go back to your avatar, just as you left it.",
+      "League has a new Top of Docket card: this week's top three by League XP across every league. First wins the Weekly Champion title and a frame, second and third get titles, and wins show on your profile.",
+      "Sending gems to a friend: any amount from 1, up to 50 a day to all your friends together. You see what's left to send today and confirm who gets them before they go.",
+    ],
+  },
+  {
     version: "3.6.5",
     date: "2026-12-05",
     title: "Bring a classmate",

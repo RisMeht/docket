@@ -653,6 +653,13 @@ export async function grantItem(userId: string, itemId: string): Promise<boolean
   return true;
 }
 
+/** Notes a global top three finish on their profile (once per week). */
+export async function recordGlobalWin(userId: string, week: string, rank: number): Promise<void> {
+  const s = await ensureState(userId);
+  const wins = (s.prefs.globalWins ?? []).filter((w) => w.week !== week);
+  await save(userId, { prefs: { ...s.prefs, globalWins: [...wins, { week, rank }].sort((a, b) => a.week.localeCompare(b.week)).slice(-12) } });
+}
+
 /** Holiday candy canes from Docket (holiday invites). */
 export async function grantCanes(userId: string, n: number): Promise<void> {
   const s = await ensureState(userId);

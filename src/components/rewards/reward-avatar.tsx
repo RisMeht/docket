@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
 import type { AvatarConfig } from "@/lib/rewards/avatar";
+import { MonoPic } from "@/components/rewards/mono-pic";
 
 const Initials = ({ initials }: { initials: string }) => (
   <span className="flex size-full items-center justify-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">{initials}</span>
@@ -20,7 +21,9 @@ const IconTile = dynamic(() => import("@/components/rewards/parts").then((m) => 
 export function RewardAvatar({ initials, icon, frame, avatar, className, style }: { initials: string; icon: string | null; frame: string | null; avatar?: Partial<AvatarConfig> | null; className?: string; style?: React.CSSProperties }) {
   return (
     <span className={cn("reward-avatar size-8 shrink-0", frame, className)} style={style}>
-      {avatar || icon ? (
+      {avatar?.mono ? (
+        <MonoPic color={avatar.mono} initials={initials} />
+      ) : avatar || icon ? (
         // Both drawings are opaque: the initials under them show until they
         // load (or for an icon that no longer exists).
         <span className="relative grid size-full">

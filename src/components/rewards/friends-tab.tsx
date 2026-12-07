@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-import { Check, ChevronDown, Flame as FlameIcon, Heart, MessageSquare, Search, UserPlus, X } from "@/components/icons";
+import { Check, ChevronDown, Flame as FlameIcon, Heart, MessageSquare, Minus, Plus, Search, UserPlus, X } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PersonSheet } from "@/components/rewards/person-sheet";
@@ -26,6 +26,7 @@ import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { FriendCard, FriendsOverview } from "@/lib/friends";
 import { useInviteGems } from "@/lib/use-invite-gems";
+import { initialsOf } from "@/components/app-shell/monogram";
 
 /**
  * Friends: people you know on Docket, the streaks you keep together, and
@@ -167,7 +168,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
               <ul className="mt-3 flex flex-col gap-2">
                 {data.incoming.map((r) => (
                   <li key={r.userId} className="flex items-center gap-3 rounded-[18px] bg-overlay-hover px-3 py-2.5">
-                    <RewardAvatar initials={r.name.slice(0, 1)} icon={null} frame={null} className="size-9 text-[13px]" />
+                    <RewardAvatar initials={initialsOf(r.name)} icon={null} frame={null} className="size-9 text-[13px]" />
                     <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-foreground">{r.name}</span>
                     <button type="button" disabled={busy !== null} onClick={() => void run(`acc-${r.userId}`, { action: "accept", userId: r.userId }, `You and ${r.name} are friends`)} className="glass-tint h-9 rounded-full px-4 text-[14px] font-semibold text-accent-foreground disabled:opacity-60">
                       Accept
@@ -228,7 +229,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
       )}
 
       <p className="glass-note text-[13px] leading-snug text-foreground-muted">
-        Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it. Friends can message each other, send a nudge a day and up to {GEM_GIFT.send} gems a week. Messages are private between you two; Docket only sees a chat if someone reports it.
+        Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it. Friends can message each other, send a nudge a day and up to {GEM_GIFT.perDay} gems a day. Messages are private between you two; Docket only sees a chat if someone reports it.
         {(chat.data?.blocked.length ?? 0) > 0 && <> <button type="button" onClick={() => setBlockedOpen(true)} className="font-semibold text-accent">Blocked ({chat.data!.blocked.length})</button></>}
       </p>
       <ChatSheet friend={chatWith} onClose={() => { setChatWith(null); void chat.mutate(); dropChatParam(); }} onProfile={setPerson} />
@@ -248,7 +249,7 @@ function FriendTile({ f, busy, unread, onMessage, onOpen, onNudge, onGems, onRem
     <div className="reward-glass relative h-full overflow-hidden rounded-[24px]">
       <div className="relative flex items-center gap-3 px-4 pb-3 pt-4" style={banner ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 72%, transparent) 45%, transparent 85%), ${banner}` } : undefined}>
         <button type="button" onClick={onOpen} aria-label={`Open ${f.name}'s profile`} className="shrink-0 rounded-full">
-          <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />
+          <RewardAvatar initials={initialsOf(f.name)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />
         </button>
         <div className="min-w-0 flex-1">
           <button type="button" onClick={onOpen} className="block max-w-full truncate text-left text-[16px] font-bold text-foreground hover:underline hover:underline-offset-2"><span style={nameStyle(f.look.namestyle)}>{f.name}</span></button>
@@ -333,7 +334,7 @@ function WeekBoard({ data }: { data: FriendsOverview }) {
   const { data: me } = useMe();
   const rows = [...data.friends.map((f) => ({ id: f.userId, name: f.name, xp: f.weekXp, you: false, look: f.look })), { id: "me", name: "You", xp: data.me.weekXp, you: true, look: null }].sort((a, b) => b.xp - a.xp);
   const top = Math.max(1, ...rows.map((r) => r.xp));
-  const initials = (me?.user?.name ?? "?").slice(0, 1).toUpperCase();
+  const initials = initialsOf(me?.user?.name ?? "?");
   return (
     <section className="reward-glass rounded-[26px] p-4 sm:p-5">
       <h2 className="text-[18px] font-bold tracking-[-0.02em] text-foreground">This week with friends</h2>
@@ -342,7 +343,7 @@ function WeekBoard({ data }: { data: FriendsOverview }) {
         {rows.map((r, i) => (
           <li key={r.id} className={cn("relative flex items-center gap-3 overflow-hidden rounded-[16px] px-3 py-2", r.you && "bg-accent-soft")}>
             <span className={cn("w-5 text-center text-[13px] font-bold tabular-nums", i < 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{i + 1}</span>
-            <RewardAvatar initials={r.you ? initials : r.name.slice(0, 1)} icon={r.look?.icon ?? null} frame={r.look?.frame ?? null} avatar={r.look?.avatar} className="size-8 text-[12px]" />
+            <RewardAvatar initials={r.you ? initials : initialsOf(r.name)} icon={r.look?.icon ?? null} frame={r.look?.frame ?? null} avatar={r.look?.avatar} className="size-8 text-[12px]" />
             <span className="min-w-0 flex-1">
               <span className={cn("block truncate text-[14px] font-semibold", r.you ? "text-accent" : "text-foreground")} style={r.look ? nameStyle(r.look.namestyle) : undefined}>{r.name}</span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
@@ -413,7 +414,7 @@ function AddFriend({ onAdded, goInvite, known }: { onAdded: () => void; goInvite
         <ul className="mt-2 flex flex-col gap-1">
           {people.map((p) => (
             <li key={p.userId} className="flex items-center gap-3 rounded-[14px] px-2 py-1.5">
-              <RewardAvatar initials={p.name.slice(0, 1)} icon={null} frame={null} className="size-8 text-[12px]" />
+              <RewardAvatar initials={initialsOf(p.name)} icon={null} frame={null} className="size-8 text-[12px]" />
               <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{p.name}</span>
               <button type="button" disabled={busy !== null || sent.includes(p.userId)} onClick={() => void add({ userId: p.userId }, p.userId, p.name)} className="flex h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent disabled:opacity-60">
                 {sent.includes(p.userId) ? <><Check className="size-3.5" weight="bold" /> Sent</> : <><UserPlus className="size-3.5" /> Add</>}
@@ -428,65 +429,106 @@ function AddFriend({ onAdded, goInvite, known }: { onAdded: () => void; goInvite
   );
 }
 
-/** Send a friend some of your own gems: three amounts, one tap to send. */
+/** Send a friend some of your own gems: pick how many (1 up to what's left
+ * today), then confirm who gets them. The server checks it all again. */
 function SendGems({ friend, onClose, onSent }: { friend: FriendCard | null; onClose: () => void; onSent: () => void }) {
-  const [amount, setAmount] = useState<number>(GEM_GIFT.amounts[1]);
+  const [amount, setAmount] = useState<number>(10);
+  const [step, setStep] = useState<"pick" | "confirm">("pick");
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<FriendCard | null>(null);
-  if (friend && friend !== last) setLast(friend);
+  if (friend && friend !== last) {
+    // A new sheet starts at the first step with an amount that fits.
+    setLast(friend);
+    setStep("pick");
+    setAmount(Math.max(GEM_GIFT.min, Math.min(10, friend.gift.left)));
+  }
   const f = friend ?? last;
   const left = f?.gift.left ?? 0;
-  const pick = left >= amount ? amount : [...GEM_GIFT.amounts].reverse().find((a) => a <= left) ?? GEM_GIFT.amounts[0];
+  const today = f?.gift.today ?? 0;
+  const n = Math.max(GEM_GIFT.min, Math.min(left, Math.floor(amount) || GEM_GIFT.min));
   const first = f?.name.split(" ")[0] ?? "";
 
   async function send() {
     if (!f) return;
     setBusy(true);
     try {
-      await act({ action: "gems", userId: f.userId, amount: pick });
-      toast.success(`${first} got ${pick} gems from you`);
+      await act({ action: "gems", userId: f.userId, amount: n });
+      toast.success(`${first} got ${n} gem${n === 1 ? "" : "s"} from you`);
       onSent();
       onClose();
     } catch (e) {
       toast.error((e as Error).message);
+      setStep("pick");
+      onSent();
     } finally {
       setBusy(false);
     }
   }
 
+  const step1 = (v: number) => setAmount(Math.max(GEM_GIFT.min, Math.min(left, v)));
   return (
     <Dialog open={!!friend} onOpenChange={(o) => !o && onClose()}>
       <DialogContent phone="sheet" className="max-w-[400px]">
-        <DialogTitle>Send {first} gems</DialogTitle>
-        <DialogDescription>{f?.gift.why ? `${f.gift.why}.` : `They come from your own gems. You can send ${first} up to ${left} more this week.`}</DialogDescription>
         {f?.gift.why ? (
           <>
-            <p className="mt-5 rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-4 py-3 text-[13px] leading-snug text-foreground-muted">Friends can send each other up to {GEM_GIFT.perFriend} gems a week, and {GEM_GIFT.send} in all. It keeps gifts special and fair for everyone.</p>
+            <DialogTitle>Send {first} gems</DialogTitle>
+            <DialogDescription>{f.gift.why}.</DialogDescription>
+            <p className="mt-5 rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-4 py-3 text-[13px] leading-snug text-foreground-muted">Everyone can send up to {GEM_GIFT.perDay} gems a day, to all their friends together. It keeps gifts fair.</p>
             <DialogFooter className="mt-6">
               <button type="button" onClick={onClose} className="glass-control h-11 rounded-full px-6 text-[15px] font-semibold text-foreground">OK</button>
             </DialogFooter>
           </>
+        ) : step === "pick" ? (
+          <>
+            <DialogTitle>Send {first} gems</DialogTitle>
+            <DialogDescription>They come from your own gems. <span className="t-num">{today}</span> left to send today.</DialogDescription>
+            <div className="mt-6 flex items-center justify-center gap-4">
+              <button type="button" onClick={() => step1(n - 1)} disabled={n <= GEM_GIFT.min} aria-label="One less" className="glass-control grid size-11 place-items-center rounded-full text-foreground disabled:opacity-40"><Minus className="size-5" /></button>
+              <label className="flex items-center gap-2">
+                <Gem className="size-7" />
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={GEM_GIFT.min}
+                  max={left}
+                  value={amount}
+                  onChange={(e) => setAmount(Number(e.target.value))}
+                  onBlur={() => step1(n)}
+                  aria-label="How many gems"
+                  className="glass-field t-title1 t-num t-rounded h-14 w-[4.5ch] rounded-[var(--r-md)] text-center text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+              </label>
+              <button type="button" onClick={() => step1(n + 1)} disabled={n >= left} aria-label="One more" className="glass-control grid size-11 place-items-center rounded-full text-foreground disabled:opacity-40"><Plus className="size-5" /></button>
+            </div>
+            <div className="mt-4 flex justify-center gap-2">
+              {GEM_GIFT.amounts.map((a) => (
+                <button key={a} type="button" disabled={a > left} onClick={() => setAmount(a)} aria-pressed={n === a} className={cn("t-num h-9 min-w-12 rounded-full px-3 text-[14px] font-semibold transition-[background-color,box-shadow,scale] disabled:opacity-40", n === a ? "bg-accent-soft text-accent shadow-[inset_0_0_0_1.5px_var(--accent)]" : "glass-control text-foreground")}>{a}</button>
+              ))}
+            </div>
+            <DialogFooter className="mt-6">
+              <button type="button" onClick={onClose} className="glass-control h-11 rounded-full px-5 text-[15px] font-semibold text-foreground">Cancel</button>
+              <button type="button" disabled={left <= 0} onClick={() => setStep("confirm")} className="glass-tint flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-accent-foreground disabled:opacity-60">Continue</button>
+            </DialogFooter>
+          </>
         ) : (
-        <>
-        <div role="radiogroup" aria-label="How many gems" className="mt-5 grid grid-cols-3 gap-2">
-          {GEM_GIFT.amounts.map((a) => {
-            const on = pick === a;
-            const off = a > left;
-            return (
-              <button key={a} type="button" role="radio" aria-checked={on} disabled={off} onClick={() => setAmount(a)} className={cn("flex flex-col items-center gap-1 rounded-[var(--r-md)] py-4 transition-[background-color,box-shadow,scale] active:scale-[0.96] disabled:opacity-40", on ? "bg-accent-soft shadow-[inset_0_0_0_2px_var(--accent)]" : "bg-[var(--lg-fill-platter)]")}>
-                <Gem className="size-6" />
-                <span className="t-title2 t-num t-rounded text-foreground">{a}</span>
+          <>
+            <DialogTitle>Send {n} gem{n === 1 ? "" : "s"} to {first}?</DialogTitle>
+            <DialogDescription>Gifts can&apos;t be taken back. You&apos;ll have <span className="t-num">{Math.max(0, today - n)}</span> left to send today.</DialogDescription>
+            <div className="mt-5 flex items-center gap-3 rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-4 py-3">
+              {f && <RewardAvatar initials={initialsOf(f.name)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold text-foreground">{f?.name}</span>
+                <span className="block text-[13px] text-foreground-muted">Level {f?.level}</span>
+              </span>
+              <span className="t-title2 t-num t-rounded flex items-center gap-1.5 text-foreground"><Gem className="size-5" />{n}</span>
+            </div>
+            <DialogFooter className="mt-6">
+              <button type="button" disabled={busy} onClick={() => setStep("pick")} className="glass-control h-11 rounded-full px-5 text-[15px] font-semibold text-foreground">Back</button>
+              <button type="button" disabled={busy} onClick={() => void send()} className="glass-tint flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-accent-foreground disabled:opacity-60">
+                <Gem className="size-4" /> {busy ? "Sending" : `Send ${n}`}
               </button>
-            );
-          })}
-        </div>
-        <DialogFooter className="mt-6">
-          <button type="button" onClick={onClose} className="glass-control h-11 rounded-full px-5 text-[15px] font-semibold text-foreground">Cancel</button>
-          <button type="button" disabled={busy || left <= 0} onClick={() => void send()} className="glass-tint flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-accent-foreground disabled:opacity-60">
-            <Gem className="size-4" /> Send {pick} gems
-          </button>
-        </DialogFooter>
-        </>
+            </DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>
