@@ -121,7 +121,7 @@ export async function styleAction(userId: string, tz: string, body: { type: "ent
   const key = contestKey(g.week, g.tier, g.grp);
   if (body.type === "enter") {
     const st = await readState(userId);
-    const avatar = shownAvatar(st?.prefs ? { ...st.prefs, avatarPic: true } : null);
+    const avatar = shownAvatar(st?.prefs ? { ...st.prefs, avatarPic: true, mono: null } : null);
     if (!avatar) return "Make your avatar first";
     const u = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
     const r = await change(key, g.week, (c) => ({ ...c, entries: { ...c.entries, [userId]: { name: displayName(u?.name ?? null), avatar, at: c.entries[userId]?.at ?? new Date().toISOString() } } }));

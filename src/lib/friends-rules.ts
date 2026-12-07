@@ -128,17 +128,21 @@ export function racePayout(winner: string | null, counts: Record<string, number>
 }
 
 /*
- * Gem gifts between friends. Small amounts, friends only, with weekly caps
- * on what one person can send and receive, so a second account can't be
- * used to farm gems for a main one. Gifts never change anyone's level
- * (level is earned XP), and they come out of the sender's own balance.
+ * Gem gifts between friends. Friends only, any whole amount from 1, and a
+ * daily cap on what one person can send (all friends together), so a second
+ * account can't be used to farm gems for a main one. The weekly cap on what
+ * one person can receive stays as a second guard. Gifts never change anyone's
+ * level (level is earned XP), and they come out of the sender's own balance.
+ * The server checks all of it (lib/friends.ts sendGems); every transfer is
+ * logged, and that log is what the daily cap counts.
  */
 export const GEM_GIFT = {
-  amounts: [10, 25, 50],
-  /** Most gems one friend can send another in a week. */
-  perFriend: 50,
-  /** Most gems anyone can send in a week, to all friends together. */
-  send: 100,
+  /** Quick picks in the send sheet; any whole number from `min` works. */
+  amounts: [5, 10, 25, 50],
+  /** Fewest gems in one gift. */
+  min: 1,
+  /** Most gems anyone can send in a day (their own day), to all friends together. */
+  perDay: 50,
   /** Most gems anyone can receive in a week, from all friends together. */
   receive: 150,
   /** Level the sender needs, so a brand new account can't send. */
@@ -152,22 +156,32 @@ export const emptyLedger = (week: string): GiftLedger => ({ week, sent: 0, got: 
 /** A ledger from an earlier week counts as empty. */
 export const ledgerFor = (l: GiftLedger | null | undefined, week: string): GiftLedger => (l && l.week === week ? l : emptyLedger(week));
 
-/** How many gems you can still send this friend this week (0 when you can't), and why not. */
-export function giftRoom(o: { level: number; since: string | undefined; today: string; pairSent: number; mySent: number; balance: number }): { left: number; why: string | null } {
-  if (o.level < GEM_GIFT.minLevel) return { left: 0, why: `Reach level ${GEM_GIFT.minLevel} to send gems` };
+/** How many gems you can still send today (0 when you can't), why not, and
+ * how many of today's are left before your balance is counted. */
+export function giftRoom(o: { level: number; since: string | undefined; today: string; sentToday: number; balance: number }): { left: number; why: string | null; today: number } {
+  const today = Math.max(0, GEM_GIFT.perDay - o.sentToday);
+  if (o.level < GEM_GIFT.minLevel) return { left: 0, why: `Reach level ${GEM_GIFT.minLevel} to send gems`, today };
   const days = o.since ? Math.floor(DateTime.fromISO(o.today).diff(DateTime.fromISO(o.since), "days").days) : 0;
-  if (days < GEM_GIFT.minDays) return { left: 0, why: `You can send gems after ${GEM_GIFT.minDays} days as friends` };
-  const left = Math.min(GEM_GIFT.perFriend - o.pairSent, GEM_GIFT.send - o.mySent);
-  if (left <= 0) return { left: 0, why: o.pairSent >= GEM_GIFT.perFriend ? "You've sent them this week's gems. More on Monday" : "You've sent this week's gems. More on Monday" };
-  if (o.balance < GEM_GIFT.amounts[0]) return { left: 0, why: "Earn a few more gems first" };
-  return { left: Math.min(left, o.balance), why: null };
+  if (days < GEM_GIFT.minDays) return { left: 0, why: `You can send gems after ${GEM_GIFT.minDays} days as friends`, today };
+  if (today <= 0) return { left: 0, why: `You've sent today's ${GEM_GIFT.perDay} gems. You can send more tomorrow`, today: 0 };
+  if (o.balance < GEM_GIFT.min) return { left: 0, why: "Earn a few more gems first", today };
+  return { left: Math.min(today, Math.floor(o.balance)), why: null, today };
+}
+
+/** After a gift is logged, today's total is counted again (with it). If two
+ * sends at once went over the cap, the later one is taken back out with
+ * this message; null means it stays. */
+export function overDailyCap(totalWithThis: number, amount: number): string | null {
+  if (totalWithThis <= GEM_GIFT.perDay) return null;
+  const left = Math.max(0, GEM_GIFT.perDay - (totalWithThis - amount));
+  return left > 0 ? `You can send up to ${left} more today` : `You've sent today's ${GEM_GIFT.perDay} gems. You can send more tomorrow`;
 }
 
 /** Checks one gift against the room you have and what they can still receive. */
 export function giftProblem(amount: number, room: { left: number; why: string | null }, theirGot: number): string | null {
-  if (!(GEM_GIFT.amounts as readonly number[]).includes(amount)) return "Pick 10, 25 or 50 gems";
+  if (!Number.isInteger(amount) || amount < GEM_GIFT.min) return `Send at least ${GEM_GIFT.min} gem`;
   if (room.why) return room.why;
-  if (amount > room.left) return `You can send up to ${room.left} more this week`;
+  if (amount > room.left) return `You can send up to ${room.left} more today`;
   if (theirGot + amount > GEM_GIFT.receive) return "They've had a lot of gems this week. Try again on Monday";
   return null;
 }

@@ -27,6 +27,9 @@ export type AvatarConfig = {
   hair: string;
   outfit: string;
   bg: string;
+  /** Set only on a shown picture (shownAvatar): the initials color the
+   * student picked instead of their character. Never stored in `avatar`. */
+  mono?: string;
 };
 
 /* ------------------------------------------------------------- colors */
@@ -34,6 +37,24 @@ export type AvatarConfig = {
 export const SKINS = ["#ffdbb4", "#f5c9a0", "#edb98a", "#e0a46e", "#d08b5b", "#ae5d29", "#8d4a2b", "#694d3d", "#4a2f25"] as const;
 export const HAIR_COLORS = ["#16161a", "#2c1b18", "#4a312c", "#724133", "#a55728", "#b58143", "#d6b370", "#ecdcbf", "#e8e1e1", "#c93305", "#f59797", "#7c5cf0", "#3f8fd8", "#2fa38f"] as const;
 export const OUTFIT_COLORS = ["#8fa7df", "#3f8fd8", "#9ddadb", "#78e185", "#2fa38f", "#fdea6b", "#ffcf77", "#e78276", "#ff5c5c", "#e279c7", "#b38cf5", "#3c4f5c", "#262e33", "#e6e6e6"] as const;
+
+/** Initials pictures: the old people monogram colors plus black. White
+ * initials on the color. Stored in the rewards prefs as `mono`. */
+export const MONO_COLORS = [
+  { id: "#3b6fe0", name: "Blue" },
+  { id: "#5b5bd6", name: "Indigo" },
+  { id: "#7b55e0", name: "Violet" },
+  { id: "#e04f78", name: "Pink" },
+  { id: "#e5484d", name: "Red" },
+  { id: "#e8693a", name: "Orange" },
+  { id: "#d1951f", name: "Gold" },
+  { id: "#2f9e78", name: "Green" },
+  { id: "#2f8fbf", name: "Teal" },
+  { id: "#3d4350", name: "Graphite" },
+  { id: "#111113", name: "Black" },
+] as const;
+/** A stored initials color, or null when it isn't one of ours. */
+export const monoColor = (v: unknown): string | null => (typeof v === "string" && MONO_COLORS.some((c) => c.id === v) ? v : null);
 
 /* ---------------------------------------------------- free and labels */
 
@@ -256,9 +277,13 @@ export function subjectCountsSince(items: { course: string | null | undefined; d
 
 /** The avatar someone shows as their picture (from their stored prefs), or
  * null. Only the drawing's ids and colors, nothing else about them. */
-export function shownAvatar(prefs: { avatar?: Partial<AvatarConfig> | null; avatarPic?: boolean } | null | undefined): AvatarConfig | null {
+export function shownAvatar(prefs: { avatar?: Partial<AvatarConfig> | null; avatarPic?: boolean; mono?: string | null } | null | undefined): AvatarConfig | null {
+  // Picked initials win; the character underneath is kept for switching back.
+  const mono = monoColor(prefs?.mono);
+  if (mono) return { ...upgradeAvatar(prefs?.avatar ?? null), mono };
   if (!prefs?.avatar || prefs.avatarPic === false) return null;
-  return upgradeAvatar(prefs.avatar);
+  const { mono: _drop, ...a } = upgradeAvatar(prefs.avatar); // eslint-disable-line @typescript-eslint/no-unused-vars
+  return a;
 }
 
 /** A random look from what you can wear (Wayground's Random Shuffle). */

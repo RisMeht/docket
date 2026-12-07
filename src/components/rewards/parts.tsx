@@ -9,6 +9,7 @@ import { ICON_STYLES } from "@/lib/rewards/catalog";
 import { Crystal, Flame as FlameArt, Gem } from "@/components/rewards/art";
 import { cn } from "@/lib/utils";
 import { AvatarArt } from "@/components/rewards/avatar-art";
+import { MonoPic } from "@/components/rewards/mono-pic";
 import { Fluent, ICON_ART } from "@/components/rewards/fluent";
 import type { AvatarConfig } from "@/lib/rewards/avatar";
 
@@ -44,7 +45,9 @@ export function IconTile({ id, className }: { id: string; className?: string }) 
 export function RewardAvatar({ initials, icon, frame, avatar, className, style }: { initials: string; icon: string | null; frame: string | null; avatar?: Partial<AvatarConfig> | null; className?: string; style?: React.CSSProperties }) {
   return (
     <span className={cn("reward-avatar size-8 shrink-0", frame, className)} style={style}>
-      {avatar ? (
+      {avatar?.mono ? (
+        <MonoPic color={avatar.mono} initials={initials} />
+      ) : avatar ? (
         <AvatarArt config={avatar} round bust className="size-full rounded-full" />
       ) : icon && ICON_STYLES[icon] ? (
         <IconTile id={icon} />

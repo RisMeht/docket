@@ -22,6 +22,9 @@ import {
   AddLinearIcon,
   AddBoldIcon,
   AddBoldDuotoneIcon,
+  MinusLinearIcon,
+  MinusBoldIcon,
+  MinusBoldDuotoneIcon,
   AddSquareLinearIcon,
   AddSquareBoldIcon,
   AddSquareBoldDuotoneIcon,
@@ -529,6 +532,7 @@ export const Play = /* @__PURE__ */ icon(PlayLinearIcon, PlayBoldIcon, PlayBoldD
 export const PlayCircle = /* @__PURE__ */ icon(PlayCircleLinearIcon, PlayCircleBoldIcon, PlayCircleBoldDuotoneIcon, "PlayCircle");
 export const Plug = /* @__PURE__ */ icon(PlugCircleLinearIcon, PlugCircleBoldIcon, PlugCircleBoldDuotoneIcon, "Plug");
 export const Plus = /* @__PURE__ */ icon(AddLinearIcon, AddBoldIcon, AddBoldDuotoneIcon, "Plus");
+export const Minus = /* @__PURE__ */ icon(MinusLinearIcon, MinusBoldIcon, MinusBoldDuotoneIcon, "Minus");
 export const Power = /* @__PURE__ */ icon(PowerLinearIcon, PowerBoldIcon, PowerBoldDuotoneIcon, "Power");
 export const RefreshCw = /* @__PURE__ */ icon(RefreshLinearIcon, RefreshBoldIcon, RefreshBoldDuotoneIcon, "RefreshCw");
 export const Repeat = /* @__PURE__ */ icon(RepeatLinearIcon, RepeatBoldIcon, RepeatBoldDuotoneIcon, "Repeat");

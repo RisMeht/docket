@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
-import { joinLeague, leaguePeek, leagueView, leaveLeague, syncLeagueMembers } from "@/lib/rewards/league";
+import { globalView, joinLeague, leaguePeek, leagueView, leaveLeague, syncLeagueMembers } from "@/lib/rewards/league";
 import { hit, tooMany } from "@/lib/rate-limit";
 import { applyAction, readState } from "@/lib/rewards/server";
 
@@ -25,6 +25,12 @@ export async function GET(request: NextRequest) {
       if (!limit.ok) return tooMany(limit.retryAfter);
       const view = await leaguePeek(user.id, user.timezone, Number(peek));
       return view ? NextResponse.json({ peek: view }) : jsonError("That league doesn't exist", 404);
+    }
+    // This week's top three across every league (?global=1).
+    if (request.nextUrl.searchParams.get("global") !== null) {
+      const limit = await hit(`league-global:${user.id}`, 60, 3600);
+      if (!limit.ok) return tooMany(limit.retryAfter);
+      return NextResponse.json({ global: await globalView(user.id, user.timezone) });
     }
     const stored = await readState(user.id);
     if (!stored) return NextResponse.json({ league: null });
