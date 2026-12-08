@@ -12,7 +12,8 @@
 
 .ob2-left { display: flex; min-height: 0; min-width: 0; flex-direction: column; }
 .ob2-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ob2-body { display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: center; padding: clamp(10px, 3vh, 36px) 0 clamp(8px, 2vh, 20px); }
+.ob2-body { display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: clamp(10px, 3vh, 36px) 0 clamp(8px, 2vh, 20px); }
+@media (max-height: 820px) { .ob2-body[data-more] { padding-block: 6px; } .ob2-body[data-more] .ob2-sub { display: none; } .ob2-body[data-more] .ob2-title { margin-bottom: 14px; } }
 .ob2-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 36px; }
 
 .ob2-title { font-size: clamp(27px, min(3.6vw, 5.2vh), 42px); font-weight: 650; line-height: 1.06; letter-spacing: -0.035em; color: var(--foreground); text-wrap: balance; }
@@ -201,7 +202,7 @@ html[data-perf="lite"][data-theme="dark"] .ob2-card { background: rgb(22 30 46 /
 .ob2-day > small b { display: block; font-size: 15px; opacity: 1; font-variant-numeric: tabular-nums; }
 .ob2-pill { overflow: hidden; border-radius: 7px; padding: 4px 5px; font-size: 10.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; background: color-mix(in srgb, var(--c) 16%, #fff); color: color-mix(in srgb, var(--c) 55%, #0b1220); box-shadow: inset 2px 0 0 var(--c); animation: ob2-drop 520ms var(--ob-spring) both; animation-delay: calc(400ms + var(--i) * 40ms); }
 [data-theme="dark"] .ob2-pill { background: color-mix(in srgb, var(--c) 22%, #111827); color: color-mix(in srgb, var(--c) 35%, #fff); }
-.ob2-pill[data-more] { background: transparent; box-shadow: none; opacity: .6; color: inherit; }
+.ob2-pill[data-more] { padding-inline: 0; text-align: center; text-overflow: clip; letter-spacing: -0.02em; background: transparent; box-shadow: none; color: var(--foreground-subtle); font-variant-numeric: tabular-nums; }
 @keyframes ob2-drop { from { opacity: 0; transform: translate3d(0, -16px, 0) scale(.92); } }
 .ob2-skel { border-radius: 7px; height: 18px; background: rgb(11 18 32 / .06); animation: ob2-pulse 1.4s ease-in-out infinite alternate; animation-delay: calc(var(--i) * 90ms); }
 [data-theme="dark"] .ob2-skel { background: rgb(255 255 255 / .07); }
@@ -233,3 +234,8 @@ html[data-perf="lite"][data-theme="dark"] .ob2-card { background: rgb(22 30 46 /
 @media (max-width: 1023px) { .ob2-phone-visual .ob2-demo { aspect-ratio: 16 / 8; } .ob2-progress { margin-bottom: 4px; } }
 .ob2-confetti-phone { position: fixed; z-index: 30; }
 @media (min-width: 1024px) { .ob2-confetti-phone { display: none; } }
+/* The phone Done preview stays a glance: one-line greeting, plan up to 3 lines. */
+@media (max-width: 1023px) {
+  .ob2-phone-visual .ob2-today-greet { overflow: hidden; font-size: 22px; white-space: nowrap; text-overflow: ellipsis; }
+  .ob2-phone-visual .ob2-today-plan > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+}

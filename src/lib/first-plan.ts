@@ -68,6 +68,15 @@ function whenFor(study: StudyTime | null, now: DateTime): { day: DateTime; when:
   return { day: now, when: "Tonight" };
 }
 
+/** Long Canvas titles are cut at a word so the plan stays one glance. */
+export function shortTitle(s: string, max = 56): string {
+  const t = s.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const at = cut.lastIndexOf(" ");
+  return `${(at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[\s,.;:(\-]+$/, "")}…`;
+}
+
 /** Picks up to three things for the student's next study session. */
 export function buildFirstPlan(items: PlanInput[], opts: { now: Date; timezone: string; study?: StudyTime | null; goal?: Goal | null }): FirstPlan {
   const now = DateTime.fromJSDate(opts.now).setZone(opts.timezone);
@@ -100,12 +109,12 @@ export function buildFirstPlan(items: PlanInput[], opts: { now: Date; timezone: 
   if (!picks.length) {
     const next = items.filter((i) => i.due != null && i.due >= start).sort((a, b) => a.due! - b.due!)[0];
     const text = next
-      ? `Nothing's due in the next few days. When you're ready, get a head start on ${next.title}, due ${DateTime.fromMillis(next.due!).setZone(opts.timezone).toFormat("cccc")}.`
+      ? `Nothing's due in the next few days. When you're ready, get a head start on ${shortTitle(next.title)}, due ${DateTime.fromMillis(next.due!).setZone(opts.timezone).toFormat("cccc")}.`
       : "You're all clear for now. New work shows up here as soon as Canvas has it.";
     return { day: iso, when, picks: [], minutes: 0, text };
   }
   const count = picks.length === 1 ? "1 thing" : `${picks.length} things`;
-  const text = `${when}: ${count}, ${aboutMinutes(total)}. Start with ${picks[0].title}${picks[0].course ? ` for ${picks[0].course}` : ""}.`;
+  const text = `${when}: ${count}, ${aboutMinutes(total)}. Start with ${shortTitle(picks[0].title)}${picks[0].course ? ` for ${shortTitle(picks[0].course, 40)}` : ""}.`;
   return { day: iso, when, picks, minutes: total, text };
 }
 

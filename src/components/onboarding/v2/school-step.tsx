@@ -76,7 +76,7 @@ export function SchoolStep({ guess, picked, onPick, onConfirm }: { guess: string
             <button key={h.domain} type="button" role="radio" aria-checked={on} className="ob2-choice ob2-rise" style={{ animationDelay: `${i * 50}ms` }} onClick={() => onPick({ host, name: prettyName(h) })} onDoubleClick={onConfirm}>
               <span className="ob2-monogram">{prettyName(h).replace(/^the\s+/i, "").charAt(0).toUpperCase()}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold text-foreground">{prettyName(h)}</span>
+                <span className="block truncate text-[15px] font-semibold text-foreground" title={prettyName(h)}>{prettyName(h)}</span>
                 <span className="block truncate text-[13px] text-foreground-muted">{host}</span>
               </span>
               <span className="ob2-choice-mark"><Check className="size-3" weight="bold" /></span>

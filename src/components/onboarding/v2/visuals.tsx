@@ -119,7 +119,8 @@ export function PlannerAssembly({ courses, items, timezone, loading, compact }: 
           <span key={c.id} className="ob2-class" style={{ "--c": c.color, "--i": i } as CSSProperties}><i /><span>{c.name}</span></span>
         ))}
         {courses.length > shown.length && <span className="ob2-class" style={{ "--c": "#64748b", "--i": shown.length } as CSSProperties}><span>+{courses.length - shown.length}</span></span>}
-        {!courses.length && Array.from({ length: compact ? 3 : 5 }, (_, i) => <span key={i} className="ob2-skel" style={{ width: 70 + (i % 3) * 18, height: 26, borderRadius: 99, "--i": i } as CSSProperties} />)}
+        {!courses.length && !loading && <span className="ob2-class" style={{ "--c": "#94a3b8", "--i": 0 } as CSSProperties}><i /><span>No due dates yet</span></span>}
+        {!courses.length && loading && Array.from({ length: compact ? 3 : 5 }, (_, i) => <span key={i} className="ob2-skel" style={{ width: 70 + (i % 3) * 18, height: 26, borderRadius: 99, "--i": i } as CSSProperties} />)}
       </div>
       <div className="ob2-week" style={compact ? { gap: 4 } : undefined}>
         {days.map((d, di) => (

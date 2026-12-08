@@ -16,7 +16,7 @@ import { firstName } from "@/lib/auth-preview";
 import { TERMS_VERSION } from "@/lib/legal";
 import { schoolSearchFor } from "@/lib/school-detect";
 import { friendlyCourseName } from "@/lib/course-name";
-import type { Goal, StudyTime } from "@/lib/first-plan";
+import { shortTitle, type Goal, type StudyTime } from "@/lib/first-plan";
 import { useSetupNeedsTerms } from "@/components/onboarding/v2/setup-terms";
 import { SchoolStep } from "@/components/onboarding/v2/school-step";
 import { FeedConnect } from "@/components/onboarding/v2/feed-connect";
@@ -151,6 +151,7 @@ export default function OnboardingPage() {
   const phase: BuildPhase = !loaded ? "reading" : "ready";
   const classCount = loaded ? Math.max(courses.length, job?.classes ?? 0) : 0;
   const workCount = loaded ? Math.max(workData?.assignments.length ?? 0, job?.assignments ?? 0) : 0;
+  const empty = loaded && !classCount && !workCount;
   const slow = job?.state === "running" && startedAt > 0 && held;
 
   // Two tap-only questions while it works, then the first plan.
@@ -171,7 +172,7 @@ export default function OnboardingPage() {
       // Busy AI or a slow network: the plain plan from what's on screen.
       .catch(() => {
         const top = open[0];
-        setPlan({ text: top ? `Tonight: start with ${top.name}. Everything else is in order on Today.` : "You're all clear for now. New work shows up here as soon as Canvas has it.", ai: false });
+        setPlan({ text: top ? `Tonight: start with ${shortTitle(top.name)}. Everything else is in order on Today.` : "You're all clear for now. New work shows up here as soon as Canvas has it.", ai: false });
       })
       .finally(() => { clearTimeout(fallback); setPlanBusy(false); });
   }, [loaded, study, goal, open]);
@@ -217,7 +218,7 @@ export default function OnboardingPage() {
       case 0: return <>{first ? `Hi ${first}. ` : ""}Welcome to <em>Docket</em>.</>;
       case 1: return guess ? <>Is this your <em>school</em>?</> : <>Which <em>school</em> do you go to?</>;
       case 2: return more ? <>More ways to <em>connect</em>.</> : <>Connect Canvas in <em>one paste</em>.</>;
-      case 3: return phase === "ready" ? <>Your planner is <em>built</em>.</> : <>Building your <em>planner</em>…</>;
+      case 3: return empty ? <>You&apos;re <em>connected</em>.</> : phase === "ready" ? <>Your planner is <em>built</em>.</> : <>Building your <em>planner</em>…</>;
       case 4: return <>{first ? `You're all set, ${first}.` : "You're all set."} Your planner is <em>ready</em>.</>;
     }
   })();
@@ -225,8 +226,8 @@ export default function OnboardingPage() {
     "Every assignment from Canvas, in one calm place. Setup takes about a minute.",
     guess ? "We found it from your email. Tap to confirm, or search for yours." : "Type a few letters, or paste any link from your school's Canvas.",
     more ? "These also bring in grades, submissions and teacher messages." : "Your Canvas Calendar Feed has every due date for every class. No password, nothing to install.",
-    loaded ? "Every class and due date is in. Two quick taps and Docket writes your first plan." : slow ? "Still reading Canvas. Big schedules take a little longer." : "Docket is reading your classes and due dates from Canvas.",
-    "Everything from Canvas is in. Here's your Today.",
+    empty ? "Canvas has nothing due yet. New work shows up here as soon as teachers post it." : loaded ? "Every class and due date is in. Two quick taps and Docket writes your first plan." : slow ? "Still reading Canvas. Big schedules take a little longer." : "Docket is reading your classes and due dates from Canvas.",
+    empty ? "Nothing is due yet, so Today starts clear." : "Everything from Canvas is in. Here's your Today.",
   ][step];
 
   return (
@@ -250,7 +251,7 @@ export default function OnboardingPage() {
           ))}
         </ol>
 
-        <div className="ob2-body">
+        <div className="ob2-body" data-more={step === 2 && more ? "" : undefined}>
           <div key={step} className="ob2-step" data-dir={dir}>
             {step === 4 && (
               <svg viewBox="0 0 64 64" className="ob2-check mb-4" aria-hidden>
@@ -284,7 +285,6 @@ export default function OnboardingPage() {
                 <form onSubmit={submitToken} className="ob-form onboarding-design flex flex-col gap-3">
                   <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={(v) => { setBaseUrl(v); if (!v) setMore(false); }} token={token} onTokenChange={setToken} onExpiresOnChange={setExpiresOn} />
                   {connectError && <div role="alert" className="ob2-error"><p className="text-[14px] font-semibold text-foreground">Canvas didn&apos;t connect</p><p className="mt-0.5 text-[13.5px] text-foreground-muted">{connectError}</p></div>}
-                  <button type="button" className="ob2-link self-start -ml-2" onClick={() => setMore(false)}><ArrowLeft className="size-3.5" /> Use the calendar link instead</button>
                 </form>
               )}
               {step === 3 && (
@@ -321,7 +321,8 @@ export default function OnboardingPage() {
         <div key={step === 2 && more ? "more" : step} className="ob2-stage-inner">
           {step === 0 && <><TodayPreview name={first} subtitle="3 things due this week" /><FloatingTags /></>}
           {step === 1 && <SchoolVisual school={school?.name ?? null} host={school?.host ?? null} />}
-          {step === 2 && <FeedDemo host={host || "yourschool.instructure.com"} />}
+          {step === 2 && !more && <FeedDemo host={host || "yourschool.instructure.com"} />}
+          {step === 2 && more && <><TodayPreview name={first} subtitle="Grades and teacher messages too" /><FloatingTags /></>}
           {step === 3 && <PlannerAssembly courses={loaded ? courses : []} items={loaded ? items : []} timezone={tz} loading={!loaded} />}
           {step === 4 && <TodayPreview name={first} rows={previewRows} plan={plan?.text} />}
         </div>

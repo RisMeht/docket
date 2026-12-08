@@ -37,9 +37,11 @@ export function useTyped(text: string | null, cps = 42): string {
   useEffect(() => {
     if (!text || reduce) return;
     let i = 0;
+    // Long plans type faster, so none takes more than about 3 seconds.
+    const step = Math.max(1, Math.ceil(text.length / (cps * 3)));
     const timer = setInterval(() => {
       // A few characters a tick, a little faster after a space.
-      i = Math.min(text.length, i + (text[i] === " " ? 2 : 1));
+      i = Math.min(text.length, i + step + (text[i] === " " ? 1 : 0));
       setN(i);
       if (i >= text.length) clearInterval(timer);
     }, 1000 / cps);
@@ -85,9 +87,10 @@ export function BuildPanel({ phase, classes, assignments, study, goal, onStudy, 
       <div className="ob2-rise">
         <p className="ob2-count" aria-live="polite">
           {phase === "reading" && !classes ? <span className="ob2-status text-[15px]"><span className="ob2-spin" /> Reading your Canvas…</span>
-            : <>{c} class{c === 1 ? "" : "es"} <span className="text-foreground-subtle">·</span> {a} assignment{a === 1 ? "" : "s"}</>}
+            : phase === "ready" && !classes && !assignments ? <>Nothing due yet</>
+            : <>{c.toLocaleString()} class{c === 1 ? "" : "es"} <span className="text-foreground-subtle">·</span> {a.toLocaleString()} assignment{a === 1 ? "" : "s"}</>}
         </p>
-        <p className="mt-1 text-[13px] text-foreground-muted">{phase === "ready" ? "All in. Your week is sorted by due date." : "Sorting everything by due date…"}</p>
+        <p className="mt-1 text-[13px] text-foreground-muted">{phase === "ready" ? (!classes && !assignments ? "Docket checks Canvas again on its own." : "All in. Your week is sorted by due date.") : "Sorting everything by due date…"}</p>
       </div>
 
       {asking && (

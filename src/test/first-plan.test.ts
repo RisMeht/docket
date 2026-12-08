@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aboutMinutes, acceptAiPlan, buildFirstPlan, guessMinutes } from "@/lib/first-plan";
+import { aboutMinutes, acceptAiPlan, buildFirstPlan, guessMinutes, shortTitle } from "@/lib/first-plan";
 
 const now = new Date("2026-12-08T03:00:00Z"); // Dec 7, 7pm in Los Angeles
 const tz = "America/Los_Angeles";
@@ -50,5 +50,13 @@ describe("first plan", () => {
     expect(acceptAiPlan("Tonight you have 2 things. Start with Read chapter 6 — it's short.", plan)).toBe("Tonight you have 2 things. Start with Read chapter 6, it's short.");
     expect(acceptAiPlan("Do your homework!", plan)).toBeNull();
     expect(acceptAiPlan("x".repeat(400), plan)).toBeNull();
+  });
+  it("keeps long Canvas titles to one glance", () => {
+    expect(shortTitle("Lab report")).toBe("Lab report");
+    const long = shortTitle("Read chapters 12 through 15 of The Brief Wondrous Life of Oscar Wao and annotate every page");
+    expect(long.length).toBeLessThanOrEqual(57);
+    expect(long.endsWith("…")).toBe(true);
+    expect(long.startsWith("Read chapters 12 through 15")).toBe(true);
+    expect(shortTitle("AP Computer Science Principles (Section 3) - Fall 2026", 40)).toBe("AP Computer Science Principles (Section…");
   });
 });
