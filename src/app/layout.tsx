@@ -26,6 +26,8 @@ const SITE_URL = "https://docketplanner.me";
 const DESCRIPTION =
   "Docket is a free student planner for Canvas. It pulls in your assignments, due dates and grades, so you can see what's due and what's missing in one place.";
 
+const TEST_BUILD = process.env.VERCEL_ENV === "preview" || ["test", "staging"].includes(process.env.VERCEL_GIT_COMMIT_REF ?? "");
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -63,7 +65,9 @@ export const metadata: Metadata = {
     title: "Docket: a free planner for Canvas",
     description: DESCRIPTION,
   },
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
+  // Test-site builds (the test/staging branches, Vercel previews) say noindex
+  // in the page too, on top of the X-Robots-Tag header and robots.txt.
+  robots: TEST_BUILD ? { index: false, follow: false } : { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
   appleWebApp: {
     capable: true,
     title: "Docket",

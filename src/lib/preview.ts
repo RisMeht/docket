@@ -1,9 +1,11 @@
 /**
- * The `redesign` branch is a private preview on test.docketplanner.me:
- * only these accounts can use the app there. It's false everywhere else,
- * so merging this file changes nothing for anyone.
+ * The private-preview lock for test.docketplanner.me. Off since Dec 8,
+ * 2026: anyone can sign up and use the test site. It stays out of search
+ * (X-Robots-Tag in proxy.ts, robots.txt and the robots meta in the root
+ * layout) and keeps its "Test site" badge. Set to true to lock it to the
+ * accounts below again.
  */
-export const PRIVATE_PREVIEW = true;
+export const PRIVATE_PREVIEW: boolean = false;
 
 /** Rishaan's test accounts (the second is for trying onboarding). */
 const TESTERS = ["dockettest@gmail.com", "onbardtest@nuevaschool.org"];
