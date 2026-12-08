@@ -19,7 +19,8 @@ import { friendlyCourseName } from "@/lib/course-name";
 import { shortTitle, type Goal, type StudyTime } from "@/lib/first-plan";
 import { useSetupNeedsTerms } from "@/components/onboarding/v2/setup-terms";
 import { SchoolStep } from "@/components/onboarding/v2/school-step";
-import { FeedConnect } from "@/components/onboarding/v2/feed-connect";
+import { CanvasConnect, type ConnectMode } from "@/components/onboarding/v2/canvas-connect";
+import { ConsentDemo, TokenDemo } from "@/components/onboarding/v2/connect-demos";
 import { FeedDemo } from "@/components/onboarding/v2/feed-demo";
 import { BuildPanel, type BuildPhase } from "@/components/onboarding/v2/build-step";
 import { FloatingTags, PlannerAssembly, SchoolVisual, TodayPreview, classColor, type PreviewRow } from "@/components/onboarding/v2/visuals";
@@ -48,7 +49,7 @@ const CONFETTI = Array.from({ length: 22 }, (_, i) => ({
   color: ["#1b76d0", "#5b9eff", "#9cc5f7", "#ffb340", "#22a35a"][i % 5],
 }));
 
-type Job = { via: "feed" | "token"; state: "running" | "done" | "error"; classes: number; assignments: number; error?: string };
+type Job = { via: "feed" | "token" | "extension"; state: "running" | "done" | "error"; classes: number; assignments: number; error?: string };
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -89,6 +90,7 @@ export default function OnboardingPage() {
 
   // Connect.
   const [more, setMore] = useState(false);
+  const [mode, setMode] = useState<ConnectMode>("check");
   const [connectError, setConnectError] = useState<string | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const [token, setToken] = useState("");
@@ -101,7 +103,7 @@ export default function OnboardingPage() {
     setConnectError(null);
     setJob({ via, state: "running", classes: 0, assignments: 0 });
     setStartedAt(Date.now());
-    track("canvas_connect_started", { method: via });
+    if (via !== "extension") track("canvas_connect_started", { method: via });
     setDir(1);
     setStep(3);
     try {
@@ -124,6 +126,7 @@ export default function OnboardingPage() {
   const connectToken = useCallback((value: string, host = school?.host ?? baseUrl) => {
     void run("token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: value, ...(expiresOn ? { expiresOn } : {}) }) }));
   }, [run, school, baseUrl, expiresOn]);
+  const connectExtension = useCallback((result: Promise<Response>) => { void run("extension", () => result); }, [run]);
   function submitToken(e: FormEvent) {
     e.preventDefault();
     if (!baseUrl || token.trim().length < 20 || job) return;
@@ -217,7 +220,7 @@ export default function OnboardingPage() {
     switch (step) {
       case 0: return <>{first ? `Hi ${first}. ` : ""}Welcome to <em>Docket</em>.</>;
       case 1: return guess ? <>Is this your <em>school</em>?</> : <>Which <em>school</em> do you go to?</>;
-      case 2: return more ? <>More ways to <em>connect</em>.</> : <>Connect Canvas in <em>one paste</em>.</>;
+      case 2: return more ? <>More ways to <em>connect</em>.</> : mode === "feed" ? <>Connect Canvas in <em>one paste</em>.</> : mode === "manual" ? <>Connect with an <em>access key</em>.</> : <>Connect Canvas in <em>one click</em>.</>;
       case 3: return empty ? <>You&apos;re <em>connected</em>.</> : phase === "ready" ? <>Your planner is <em>built</em>.</> : <>Building your <em>planner</em>…</>;
       case 4: return <>{first ? `You're all set, ${first}.` : "You're all set."} Your planner is <em>ready</em>.</>;
     }
@@ -225,7 +228,7 @@ export default function OnboardingPage() {
   const sub = [
     "Every assignment from Canvas, in one calm place. Setup takes about a minute.",
     guess ? "We found it from your email. Tap to confirm, or search for yours." : "Type a few letters, or paste any link from your school's Canvas.",
-    more ? "These also bring in grades, submissions and teacher messages." : "Your Canvas Calendar Feed has every due date for every class. No password, nothing to install.",
+    more ? "These also bring in grades, submissions and teacher messages." : mode === "feed" ? "Due dates only: no grades, missing or done work. Your Canvas Calendar Feed has every due date for every class." : mode === "manual" ? "Make a key in Canvas settings and paste it here. It brings in everything: missing work, what's done and grades." : mode === "install" ? "First, add the free Docket extension. This page carries on by itself." : "Docket brings in every assignment, what's missing, what's done and your grades.",
     empty ? "Canvas has nothing due yet. New work shows up here as soon as teachers post it." : loaded ? "Every class and due date is in. Two quick taps and Docket writes your first plan." : slow ? "Still reading Canvas. Big schedules take a little longer." : "Docket is reading your classes and due dates from Canvas.",
     empty ? "Nothing is due yet, so Today starts clear." : "Everything from Canvas is in. Here's your Today.",
   ][step];
@@ -279,7 +282,7 @@ export default function OnboardingPage() {
                 <SchoolStep guess={guess} picked={school} onPick={pickSchool} onConfirm={() => { if (school) go(2); }} />
               )}
               {step === 2 && host && !more && (
-                <FeedConnect host={host} busy={!!job} error={connectError} onFeed={connectFeed} onToken={(t) => connectToken(t)} onOtherWays={() => { setMore(true); setConnectError(null); }} />
+                <CanvasConnect host={host} busy={!!job} error={connectError} onMode={setMode} onExtensionAllowed={connectExtension} onFeed={connectFeed} onToken={(t) => connectToken(t)} onOtherWays={() => { setMore(true); setConnectError(null); }} />
               )}
               {step === 2 && host && more && (
                 <form onSubmit={submitToken} className="ob-form onboarding-design flex flex-col gap-3">
@@ -301,7 +304,7 @@ export default function OnboardingPage() {
                     <TodayPreview name={first} rows={previewRows.slice(0, 2)} plan={plan?.text} />
                   </div>
                   <button type="button" onClick={finish} disabled={leaving} autoFocus className="glass-tint ob2-cta">Open Docket <ArrowRight className="size-4" /></button>
-                  <p className="mt-2.5 text-center text-[12.5px] text-foreground-subtle">Grades and turning in come with a fuller connection. Add it any time in Settings.</p>
+                  {job?.via === "feed" && <p className="mt-2.5 text-center text-[12.5px] text-foreground-subtle">Grades and turning in come with a fuller connection. Add it any time in Settings.</p>}
                 </>
               )}
             </div>
@@ -318,10 +321,10 @@ export default function OnboardingPage() {
       {step === 4 && <span className="ob2-confetti ob2-confetti-phone" aria-hidden>{CONFETTI.slice(0, 14).map((c, i) => <i key={i} style={{ left: c.left, animationDelay: c.delay, background: c.color, "--drift": c.drift, "--spin": c.spin } as CSSProperties} />)}</span>}
       <aside className="ob2-stage" aria-hidden>
         {step === 4 && <span className="ob2-confetti">{CONFETTI.map((c, i) => <i key={i} style={{ left: c.left, animationDelay: c.delay, background: c.color, "--drift": c.drift, "--spin": c.spin } as CSSProperties} />)}</span>}
-        <div key={step === 2 && more ? "more" : step} className="ob2-stage-inner">
+        <div key={step === 2 ? (more ? "more" : mode === "manual" || mode === "feed" ? mode : "ext") : step} className="ob2-stage-inner">
           {step === 0 && <><TodayPreview name={first} subtitle="3 things due this week" /><FloatingTags /></>}
           {step === 1 && <SchoolVisual school={school?.name ?? null} host={school?.host ?? null} />}
-          {step === 2 && !more && <FeedDemo host={host || "yourschool.instructure.com"} />}
+          {step === 2 && !more && (mode === "feed" ? <FeedDemo host={host || "yourschool.instructure.com"} /> : mode === "manual" ? <TokenDemo host={host || "yourschool.instructure.com"} /> : <ConsentDemo host={host || "yourschool.instructure.com"} />)}
           {step === 2 && more && <><TodayPreview name={first} subtitle="Grades and teacher messages too" /><FloatingTags /></>}
           {step === 3 && <PlannerAssembly courses={loaded ? courses : []} items={loaded ? items : []} timezone={tz} loading={!loaded} />}
           {step === 4 && <TodayPreview name={first} rows={previewRows} plan={plan?.text} />}
