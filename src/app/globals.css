@@ -6379,7 +6379,7 @@ html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width
 .auth-float b { display: block; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .auth-float small { display: block; font-size: 11.5px; opacity: .62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .auth-float-1 { left: clamp(24px, 3.4vw, 44px); top: 44%; }
-.auth-float-2 { right: clamp(16px, 2.6vw, 32px); top: 63%; animation-delay: -3.5s; }
+.auth-float-2 { right: clamp(16px, 2.6vw, 32px); top: 53%; animation-delay: -3.5s; }
 .auth-float-check { position: relative; display: grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 99px; border: 1.5px solid rgb(11 18 32 / .25); color: #fff; }
 [data-theme="dark"] .auth-float-check { border-color: rgb(255 255 255 / .35); }
 .auth-float-check svg { position: relative; z-index: 1; }
