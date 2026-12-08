@@ -10,6 +10,7 @@ import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
 import { CHROME_EXTENSION_URL, SITE } from "@/lib/seo";
 import { LANDING_FAQ as FAQ } from "@/lib/landing-faq";
 import { SiteFooter } from "@/components/public/public-page";
+import { TestSiteBadge } from "@/components/test-site-badge";
 
 // Built once and refreshed every 10 minutes (the site-settings cache),
 // instead of rendering the whole landing page on every visit and crawler
@@ -95,6 +96,7 @@ export default async function LandingPage() {
     <LandingMotionProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <NeutralThemeScope />
+      <TestSiteBadge />
       <MarketingAnalytics view="landing_page_view" />
       <div className="lv2">
         <FilmPlayer />

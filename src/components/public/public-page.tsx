@@ -6,6 +6,7 @@ import { DocketMark, DocketWordmark } from "@/components/logo";
 import { NeutralThemeScope } from "@/components/theme-provider";
 import { LandingMotionControl, LandingMotionProvider } from "@/components/landing/landing-motion";
 import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
+import { TestSiteBadge } from "@/components/test-site-badge";
 import { PublicNav, Reveal } from "@/components/public/motion";
 import { CHROME_EXTENSION_URL } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -84,6 +85,7 @@ export function PublicShell({ children, analytics = true, className }: { childre
   return (
     <LandingMotionProvider>
       <NeutralThemeScope />
+      <TestSiteBadge />
       {analytics && <MarketingAnalytics view="landing_page_view" />}
       <div className={cn("lv2 pub", className)}>
         <PublicNav />

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FlaskConical } from "@/components/icons";
+import { isTestSiteHost } from "@/lib/test-site";
 
 /** A small amber tag on the test site (test.docketplanner.me / previews) so
  * it's never mistaken for the live one. Hidden on docketplanner.me. */
@@ -9,7 +10,7 @@ export function TestSiteBadge() {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const h = window.location.hostname;
-    const t = setTimeout(() => setShow(h === "test.docketplanner.me" || h.endsWith(".vercel.app")), 0);
+    const t = setTimeout(() => setShow(isTestSiteHost(h)), 0);
     return () => clearTimeout(t);
   }, []);
   if (!show) return null;
