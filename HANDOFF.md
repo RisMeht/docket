@@ -1,5 +1,53 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Overnight log: onboarding v2 + landing v2 (2026-12-08, merged into `test`, not on `main`)
+
+Both phases are on `test`. `main`, `ios/`, ios-native and PR #130 were not touched. No schema change, no emails or messages to anyone. Before each push: tsc clean, eslint clean on changed files (2 old warnings in `inbox-view.tsx`), vitest 103 files / 805 tests passing.
+
+**Phase 1: onboarding v2** (`web/onboarding-v2`, commits `c4a938c` and `a7974fa`; plan in `docs/ONBOARDING_PLAN.md`)
+- Steps: Welcome > Your school > Connect > Building your planner > Done, with segmented Docket blue progress. Split screen from 1024px up, one column on phones. Checked with no scroll at 1280x720, 1440x900 and 390x844, and in dark mode and `data-perf="lite"`.
+- School is guessed from the email domain (`lib/school-detect.ts`) and shown pre-picked: "Yes, that's my school".
+- Connect leads with the Canvas Calendar Feed: a deep link to the Calendar page, a looping demo, a paste box that detects a pasted link and connects by itself, plus live hints for wrong pastes (`lib/canvas/feed-link.ts`). The old ways (bookmark, token, OAuth, extension) are under "More ways to connect".
+- New `ical` connection source (`lib/canvas/ical-feed.ts`, `ical-sync.ts`, `POST /api/canvas/feed`). Light and full syncs delegate to it.
+- Building: class chips fly in, assignments drop into a mini week, live counter, two optional tap questions (when you study, your goal), then a first plan typed out. AI rewrites it when configured; otherwise a local plan. Saved as today's plan (`POST /api/onboarding/first-plan`, `lib/first-plan.ts`).
+- Done: check animation, soft confetti, a real Today preview, "Open Docket", then 3 one-time tips on Today (`first-run-tips.tsx`).
+- Terms acceptance moved into Welcome; the setup layout no longer shows TermsGate.
+- Worst-case pass (break-ui): 1,284 assignments, 12 long course names, a 22-letter first name, a 90-character school name, an empty Canvas. Fixed: an empty state ("You're connected", "Nothing due yet") instead of "0 classes · 0 assignments"; long titles shortened in the plan text; typing capped at about 3 seconds; thousands separators; "+188" overflow counts no longer truncate on phones; tooltips on truncated school names.
+- Tests: `src/test/canvas-feed.test.ts` (school detection, link parsing and validation, iCal import), `src/test/first-plan.test.ts`.
+
+**Phase 2: landing v2** (`web/landing-v2`, commit `e6256e1`)
+- `/` now renders `components/landing/v2/sections.tsx` + `landing-v2.css`. Metadata, JSON-LD, FAQ schema, routes and every footer link are kept. One link added: Connect Canvas (`/canvas-connect`).
+- Sections: sky hero with a serif italic accent word, "Get Docket free" and "See how it works", five floating glass task chips; the real Today screenshot in a glass window that straightens as you scroll (CSS scroll-driven animation, still where unsupported); Works with Canvas row; three numbered setup steps on Docket's horizon scene; five alternating features (one list you can check off, calendar screenshot, Ask Docket with notecards you can flip, rewards and weekly league, phone screenshot), each on one of Docket's own scenes; FAQ; a sky closing band with the school finder; a giant soft "docket" wordmark footer.
+- Quotes: skipped. There are no real ones in the codebase, and none were invented.
+- Images: 5 new WebP files in `public/landing/` (`v2-sky` 30 KB, `v2-sky-blue` 43 KB, `v2-today` 59 KB, `v2-calendar` 30 KB, `v2-phone` 41 KB). Served through next/image (lazy, with `sizes`); the hero sky is `priority`. Layout shift measured at 0.
+- Photo sources (Unsplash License, no faces, credited in the footer):
+  - Hero: "White clouds during daytime" by Dominik Schröder, https://unsplash.com/photos/white-clouds-during-daytime-FIKD9t5_5zQ
+  - Closing band: "White clouds and blue sky during daytime" by Rivan Riyadi, https://unsplash.com/photos/white-clouds-and-blue-sky-during-daytime-EBXt5Y6o3bE
+  - Everything else is Docket's own screenshots and `public/themes/*-light.webp` scenes.
+
+**Decisions to check**
+- The feed URL is stored encrypted in `CanvasConnection.encryptedRefreshToken` with `connectionSource: "ical"` and `encryptedToken: null` (no schema change). Feed users have no grades, submissions or write-back until they connect another way.
+- Only work due from today on is imported from the feed, so the first planner isn't buried in old work. Feed items have no submission types.
+- The first plan is written into today's plan with `setDayPlan`, so Today and Up next follow it.
+- Onboarded users get the 3 tips instead of the old tour (`docket-tour-seen` is set).
+- Course colors in onboarding are only visual. The DB default `#4C82FB` is unchanged.
+- The landing keeps glass, glass-tint buttons, a serif accent word and numbered step cards because the brief asked for them, though the taste-skill inspector flags those (4 FAIL, 5 WARN, all of those kinds or a false positive).
+- The old landing components (`components/landing/chapters.tsx`, `film-player.tsx`, `hero-video.tsx`, `art.tsx`, `landing.css`) are no longer used by `/`. `src/test/landing-and-bookmark.test.ts` still imports `parseCanvasLines` from `chapters.tsx`. Delete them later if you're happy with v2. The promo film is no longer on the page.
+- The `review-animations` skill can only be started by you (`/review-animations`). It wasn't run, so motion was checked by hand: transform and opacity only, reduced-motion fallbacks, no live blur on the big scrolling window.
+
+**Checklist for test.docketplanner.me**
+- [ ] `/` at 1440, 768 and 390: hero chips float, the Today window straightens on scroll (Chrome, Safari 26), FAQ opens, the school finder finds your school and Start goes to `/signup`.
+- [ ] `/` in Firefox: the window sits still, nothing hidden.
+- [ ] Lighthouse on `/` (mobile): LCP under 2.5s, CLS 0.
+- [ ] New account with a school email: the school is pre-picked, and Terms is accepted on Welcome.
+- [ ] Real Canvas Calendar Feed link: paste connects by itself, classes and due dates appear in Building, the first plan shows up on Today.
+- [ ] On a real phone: the "Open Calendar" deep link reaches Canvas Calendar, and the Calendar Feed link can be copied there.
+- [ ] "More ways to connect" still works (bookmark, token, Chrome extension).
+- [ ] After Done: 3 tips appear once on Today, then never again.
+- [ ] An existing token user is untouched: grades, turning in and inbox replies still work.
+- [ ] Sync of a feed connection a few minutes later (light sync) picks up a new assignment.
+
+
 ## Overnight growth push (website + marketing, 2026-12-07, `web/growth-overnight`, merged into `test`)
 
 **SHIPPED TO PRODUCTION Dec 7, 2026 (`13a62c4`):** Rishaan said "ship". `origin/test` (`009a2c2`) merged into `main`; main now matches test, nothing is test-only. Before the push, tsc, eslint (12 changed files) and vitest (101 files, 789 tests) all passed on test. Vercel production deploy: success. Prod check: `/` 200, `/rewards` and `/today` 307 signed out, all 4 new landing pages and the guides 200, `/sitemap.xml` 35 URLs (was 23). Next: Request indexing for the new URLs in Search Console.

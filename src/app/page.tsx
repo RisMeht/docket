@@ -3,9 +3,8 @@ import Link from "next/link";
 import { DocketWordmark } from "@/components/logo";
 import { NeutralThemeScope } from "@/components/theme-provider";
 import { LandingMotionProvider, LandingMotionControl } from "@/components/landing/landing-motion";
-import { LandingBento, LandingClasses, LandingClose, LandingConnect, LandingCovered, LandingDark, LandingHeroSection, LandingQuestions, LandingTopNav } from "@/components/landing/chapters";
-import { FilmPlayer } from "@/components/landing/film-player";
-import "@/components/landing/landing.css";
+import { V2Canvas, V2Close, V2Features, V2Hero, V2Nav, V2Questions, V2Steps } from "@/components/landing/v2/sections";
+import "@/components/landing/v2/landing-v2.css";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
@@ -37,11 +36,11 @@ const FAQ = [
   },
   {
     q: "Does Docket work with my school's Canvas?",
-    a: "Almost certainly. Find your school, then click Connect Docket on your Canvas and Docket connects itself. If your school turns that off, a short guided setup works instead.",
+    a: "Almost certainly. Sign up, confirm your school and paste the Calendar Feed link from your Canvas Calendar. For grades and turning in work, you can also connect with one click on Canvas, the Chrome extension or a Canvas token.",
   },
   {
     q: "Is it safe to connect my Canvas account?",
-    a: "Your Canvas token is encrypted on the server and never sent back to your browser. You can disconnect any time in Settings.",
+    a: "Yes. The Calendar Feed link only lets Docket read your due dates, and it's encrypted on the server. If you connect with a Canvas token, that's encrypted too and never sent back to your browser. You can disconnect any time in Settings.",
   },
   {
     q: "Can I submit assignments from Docket?",
@@ -113,7 +112,7 @@ const JSON_LD = {
         "Turn in Canvas assignments from Docket",
         "Flashcards and AI study help",
       ],
-      screenshot: `${SITE}/landing/docket-film-poster.webp`,
+      screenshot: `${SITE}/landing/v2-today.webp`,
       image: `${SITE}/opengraph-image`,
       isAccessibleForFree: true,
       audience: { "@type": "EducationalAudience", educationalRole: "student" },
@@ -136,34 +135,28 @@ export default async function LandingPage() {
   return (
     <LandingMotionProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
-      {/* The hero's first frame is the largest thing above the fold. React
-          moves this into <head>. */}
-      <link rel="preload" as="image" href="/landing/docket-film-poster.webp" fetchPriority="high" />
       <NeutralThemeScope />
       <MarketingAnalytics view="landing_page_view" />
-      <div className="landing-v3">
-        <LandingTopNav />
-        <FilmPlayer />
+      <div className="lv2">
+        <V2Nav />
         <main>
-          <LandingHeroSection />
-          <LandingClasses />
-          <LandingBento />
-          <LandingDark />
-          <LandingConnect />
-          <LandingCovered />
-          <LandingQuestions items={FAQ} />
-          <LandingClose />
+          <V2Hero />
+          <V2Canvas />
+          <V2Steps />
+          <V2Features />
+          <V2Questions items={FAQ} />
+          <V2Close />
         </main>
-        <footer className="lp-footer">
-          <div className="lp-wrap">
-            <div className="flex flex-col justify-between gap-8 md:flex-row md:items-start">
+        <footer className="v2-footer">
+          <div className="v2-wrap">
+            <div className="v2-footer-top">
               <div>
                 <DocketWordmark size={24} />
-                <p className="mt-3 max-w-[18rem] text-[14px] leading-relaxed text-[#5b616e]">A planner for Canvas, made by a student. Free.</p>
+                <p className="mt-3 max-w-[18rem] text-[14.5px] leading-relaxed text-[#485264]">A planner for Canvas, made by a student. Free.</p>
               </div>
-              <nav aria-label="Footer" className="grid grid-cols-2 gap-x-14 gap-y-3 text-[14px] sm:grid-cols-3">
+              <nav aria-label="Footer">
                 <a href="#features">Features</a>
-                <a href="#connect">How it works</a>
+                <a href="#how">How it works</a>
                 <a href="#faq">FAQ</a>
                 <Link href="/signup">Sign up</Link>
                 <Link href="/login">Log in</Link>
@@ -176,6 +169,7 @@ export default async function LandingPage() {
                 <Link href="/canvas-themes">Canvas themes</Link>
                 <Link href="/canvas-to-do-list">Canvas to-do list</Link>
                 <Link href="/canvas-calendar">Canvas calendar</Link>
+                <Link href="/canvas-connect">Connect Canvas</Link>
                 <Link href="/homework-planner">Homework planner</Link>
                 <Link href="/mystudylife-alternative">MyStudyLife alternative</Link>
                 <Link href="/canvas-student-app-alternative">Canvas Student app alternative</Link>
@@ -188,12 +182,14 @@ export default async function LandingPage() {
                 <a href={CHROME_EXTENSION_URL} data-track="extension_install_clicked" data-track-placement="footer">Chrome extension</a>
               </nav>
             </div>
-            <div className="mt-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#5b616e]">
+            <div className="v2-footer-fine">
               <span>Docket isn&apos;t affiliated with or endorsed by Instructure, Inc.</span>
-              <span>Featured on <a href="https://startupfa.me" className="underline">Startup Fame</a> · <a href="https://twelve.tools" className="underline">Twelve Tools</a> · <a href="https://www.uneed.best" className="underline">Uneed</a></span>
+              <span>Featured on <a href="https://startupfa.me">Startup Fame</a> · <a href="https://twelve.tools">Twelve Tools</a> · <a href="https://www.uneed.best">Uneed</a></span>
+              <span>Sky photos by <a href="https://unsplash.com/photos/white-clouds-during-daytime-FIKD9t5_5zQ">Dominik Schröder</a> and <a href="https://unsplash.com/photos/white-clouds-and-blue-sky-during-daytime-EBXt5Y6o3bE">Rivan Riyadi</a> on Unsplash</span>
               <LandingMotionControl />
             </div>
           </div>
+          <span className="v2-wordmark" aria-hidden>docket</span>
         </footer>
       </div>
     </LandingMotionProvider>
