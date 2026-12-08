@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify, SignJWT, type JWTPayload } from "jose";
 import { SESSION_COOKIE } from "@/lib/auth";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/privacy", "/terms", "/canvas-connect", "/connect-docket.js", "/canvas-planner", "/canvas-google-calendar", "/canvas-themes", "/canvas-grade-calculator", "/canvas-reminders", "/mystudylife-alternative", "/canvas-to-do-list", "/canvas-calendar", "/canvas-student-app-alternative", "/homework-planner", "/canvas-alternative", "/student-planner-for-canvas", "/assignment-tracker", "/canvas-due-dates", "/resources", "/creators"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/privacy", "/terms", "/canvas-connect", "/connect-docket.js", "/canvas-planner", "/canvas-google-calendar", "/canvas-themes", "/canvas-grade-calculator", "/canvas-reminders", "/mystudylife-alternative", "/canvas-to-do-list", "/canvas-calendar", "/canvas-student-app-alternative", "/homework-planner", "/canvas-alternative", "/student-planner-for-canvas", "/assignment-tracker", "/canvas-due-dates", "/resources", "/creators", "/faq", "/chrome-extension"]);
 
 const CANONICAL_HOST = "docketplanner.me";
 
