@@ -16,6 +16,7 @@ import { useAllSubmissions, useMe } from "@/lib/hooks";
 import type { SubmissionAttemptView, SubmissionView } from "@/lib/canvas/submissions";
 import { formatBytes } from "@/components/assignment/submit-panel";
 import { cn } from "@/lib/utils";
+import { canUseCanvasApi } from "@/lib/canvas/source";
 
 type Attempt = SubmissionAttemptView;
 
@@ -230,7 +231,7 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
     };
   }, [ready]);
 
-  if (!me?.canvasConnection || me.canvasConnection.connectionSource === "extension") return null;
+  if (!me?.canvasConnection || !canUseCanvasApi(me.canvasConnection.connectionSource)) return null;
 
   // Your own comments are keyed by their text, so the "Sending…" bubble and
   // the real one from Canvas are the same element — no flicker on swap.
