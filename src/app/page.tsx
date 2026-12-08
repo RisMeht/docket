@@ -3,7 +3,8 @@ import Link from "next/link";
 import { DocketWordmark } from "@/components/logo";
 import { NeutralThemeScope } from "@/components/theme-provider";
 import { LandingMotionProvider, LandingMotionControl } from "@/components/landing/landing-motion";
-import { V2Canvas, V2Close, V2Features, V2Hero, V2Nav, V2Questions, V2Steps } from "@/components/landing/v2/sections";
+import { V2Canvas, V2Close, V2Features, V2Hero, V2Nav, V2Questions, V2Search, V2Steps } from "@/components/landing/v2/sections";
+import { FilmPlayer } from "@/components/landing/film-player";
 import "@/components/landing/v2/landing-v2.css";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -138,12 +139,14 @@ export default async function LandingPage() {
       <NeutralThemeScope />
       <MarketingAnalytics view="landing_page_view" />
       <div className="lv2">
+        <FilmPlayer />
         <V2Nav />
         <main>
           <V2Hero />
           <V2Canvas />
           <V2Steps />
           <V2Features />
+          <V2Search />
           <V2Questions items={FAQ} />
           <V2Close />
         </main>
@@ -188,8 +191,8 @@ export default async function LandingPage() {
               <span>Sky photos by <a href="https://unsplash.com/photos/white-clouds-during-daytime-FIKD9t5_5zQ">Dominik Schröder</a> and <a href="https://unsplash.com/photos/white-clouds-and-blue-sky-during-daytime-EBXt5Y6o3bE">Rivan Riyadi</a> on Unsplash</span>
               <LandingMotionControl />
             </div>
+            <span className="v2-wordmark" aria-hidden>docket</span>
           </div>
-          <span className="v2-wordmark" aria-hidden>docket</span>
         </footer>
       </div>
     </LandingMotionProvider>

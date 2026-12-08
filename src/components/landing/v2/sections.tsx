@@ -3,8 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardPaste, Flame, GraduationCap, Inbox, Loader2, Megaphone, Search, Smartphone } from "@/components/icons";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { ArrowRight, BookOpen, CalendarDays, Check, ChevronDown, ClipboardPaste, Flame, GraduationCap, Inbox, Loader2, Megaphone, Search, Smartphone } from "@/components/icons";
+import { FilmPoster } from "@/components/landing/film-player";
+import { useLandingSequence } from "@/components/landing/landing-motion";
 import { AskMark } from "@/components/ui/ask-mark";
 import { DocketMark } from "@/components/logo";
 import { cn } from "@/lib/utils";
@@ -359,24 +362,108 @@ export function V2Features() {
   );
 }
 
+/* Find anything + the film --------------------------------------------------- */
+
+const HITS = [
+  { t: "Calculus BC", s: "Class", Icon: GraduationCap },
+  { t: "Problem set 3.2", s: "Due Monday", Icon: BookOpen },
+  { t: "Unit 3 test review", s: "Material", Icon: CalendarDays },
+];
+
+/** The command palette, typing "calc" by itself: keys press, results rise,
+ * the second one lights up. Sleeps off screen; still with reduced motion. */
+function PaletteDemo() {
+  const { ref, phase, reduced } = useLandingSequence([900, 260, 1100, 2600]);
+  const p = reduced ? 3 : phase;
+  const typed = p >= 2 ? "calc" : "";
+  return (
+    <div ref={ref} className="v2-pal" aria-hidden>
+      <div className="v2-keys">
+        <kbd data-down={p === 1 ? "" : undefined}>⌘</kbd>
+        <kbd data-down={p === 1 ? "" : undefined}>K</kbd>
+      </div>
+      <div className="v2-pal-box glass">
+        <div className="v2-pal-input"><Search className="size-4 opacity-55" /><span>{typed || <span className="opacity-45">Search everything</span>}{p === 2 && <i className="v2-caret" />}</span><kbd>esc</kbd></div>
+        <ul>
+          {HITS.map(({ t, s, Icon }, i) => (
+            <li key={t} data-shown={p >= 2 ? "" : undefined} data-active={p === 3 && i === 1 ? "" : undefined} style={{ "--i": i } as CSSProperties}>
+              <Icon className="size-4 shrink-0 text-[var(--v2-blue)]" weight="duotone" /><b>{t}</b><small>{s}</small>
+            </li>
+          ))}
+        </ul>
+        <p className="v2-pal-ask"><AskMark className="size-3.5 text-[var(--v2-blue)]" /> Or ask: &ldquo;what&apos;s due before Friday?&rdquo;</p>
+      </div>
+    </div>
+  );
+}
+
+export function V2Search() {
+  return (
+    <section id="search" className="v2-search" aria-labelledby="v2-search-h">
+      <div className="v2-wrap">
+        <Reveal className="v2-search-grid">
+          <div className="v2-feature-copy">
+            <h2 id="v2-search-h" className="v2-h3" style={r(0)}>Press ⌘K, find <em>anything</em>.</h2>
+            <p className="v2-sub" style={r(1)}>Jump to any class, assignment, file or page from anywhere in Docket. Or just ask a question.</p>
+            <ul className="v2-points" style={r(2)}>
+              {["Classes, assignments, files and pages in one search", "Ctrl+K on Windows and Chromebooks", "Ask Docket right from the same box"].map((t) => <li key={t}><Check className="size-4 shrink-0 text-[var(--v2-blue)]" weight="bold" /> {t}</li>)}
+            </ul>
+          </div>
+          <div className="v2-search-visual" style={r(1)}><PaletteDemo /></div>
+        </Reveal>
+        <Reveal className="v2-film">
+          <div className="v2-head is-center">
+            <h2 className="v2-h2" style={r(0)}>See Docket in a <em>minute</em>.</h2>
+            <p className="v2-sub" style={r(1)}>The whole tour, with sound. No sign-up needed to watch.</p>
+          </div>
+          <div className="v2-film-frame glass" style={r(2)}><FilmPoster /></div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 /* Questions ------------------------------------------------------------------ */
 
+const SPRING = { type: "spring", stiffness: 420, damping: 38, mass: 0.9 } as const;
+
+function QA({ q, a, open, onToggle }: { q: string; a: string; open: boolean; onToggle: () => void }) {
+  const id = useId();
+  return (
+    <motion.div layout transition={SPRING} className="v2-qa glass" data-open={open ? "" : undefined} style={{ borderRadius: 22 }}>
+      <motion.h3 layout="position" transition={SPRING}>
+        <button type="button" id={`${id}-q`} aria-expanded={open} aria-controls={`${id}-a`} onClick={onToggle}>
+          <span>{q}</span>
+          <span className="v2-chev" aria-hidden><ChevronDown className="size-4" weight="bold" /></span>
+        </button>
+      </motion.h3>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div key="a" id={`${id}-a`} role="region" aria-labelledby={`${id}-q`} className="v2-qa-a"
+            initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING, delay: 0.04 } }} exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }}>
+            <p>{a}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
 export function V2Questions({ items }: { items: { q: string; a: string }[] }) {
+  const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" className="v2-faq" aria-labelledby="v2-faq-h">
+      <div className="v2-faq-sky" aria-hidden />
       <div className="v2-wrap v2-faq-in">
         <Reveal className="v2-head">
           <h2 id="v2-faq-h" className="v2-h2" style={r(0)}>Questions, <em>answered</em>.</h2>
           <p className="v2-sub" style={r(1)}>Still curious? The <Link href="/resources" className="v2-link">student guides</Link> go deeper.</p>
         </Reveal>
-        <div className="v2-faq-list">
-          {items.map((f, i) => (
-            <details key={f.q} name="faq" className="v2-qa" open={i === 0}>
-              <summary>{f.q}<span aria-hidden className="v2-plus" /></summary>
-              <p>{f.a}</p>
-            </details>
-          ))}
-        </div>
+        <LayoutGroup>
+          <div className="v2-faq-list">
+            {items.map((f, i) => <QA key={f.q} q={f.q} a={f.a} open={open === i} onToggle={() => setOpen(open === i ? null : i)} />)}
+          </div>
+        </LayoutGroup>
       </div>
     </section>
   );
