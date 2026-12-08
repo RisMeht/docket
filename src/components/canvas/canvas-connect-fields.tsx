@@ -26,6 +26,8 @@ interface Props {
   onExpiresOnChange?: (value: string | null) => void;
   /** Which way the student is connecting, so the page can show the matching demo. */
   onMethodChange?: (method: "quick" | "guide" | "oauth" | null) => void;
+  /** Bump to step back one screen, like the Back and Change links do. */
+  backTick?: number;
 }
 
 const noSubscribe = () => () => {};
@@ -75,7 +77,7 @@ function SchoolFinder({ onChoose, autoFocus, initialQuery, autoContinue }: { onC
       } catch {
         if (!controller.signal.aborted) setResult({ query: q, hits: [], error: true });
       }
-    }, 350);
+    }, 160);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [q, host]);
 
@@ -86,7 +88,7 @@ function SchoolFinder({ onChoose, autoFocus, initialQuery, autoContinue }: { onC
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-foreground-muted" />
           <Input id={id} type="text" className="h-11 pl-10 text-[16px]" placeholder="Your school, or paste your Canvas link" value={query} autoFocus={autoFocus} autoComplete="off" autoCapitalize="none" spellCheck={false}
-            onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (host) onChoose(host); } }} aria-describedby={`${id}-hint`} />
+            onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const top = result?.query === q ? result.hits[0] : undefined; if (host) onChoose(host); else if (top) onChoose(canvasHost(top.domain)); } }} aria-describedby={`${id}-hint`} />
         </div>
         <p id={`${id}-hint`} className="mt-2 text-[13px] leading-relaxed text-foreground-muted">Any link from your school&apos;s Canvas works, including a class or assignment.</p>
       </div>
@@ -107,7 +109,7 @@ function SchoolFinder({ onChoose, autoFocus, initialQuery, autoContinue }: { onC
 }
 
 /** One task at a time, shared by sign-in, onboarding and Settings. */
-export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl, mode = "connect", onConnect, submitLabel = "Connect Canvas", onStageChange, initialSchoolQuery, onExpiresOnChange, onMethodChange }: Props) {
+export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl, mode = "connect", onConnect, submitLabel = "Connect Canvas", onStageChange, initialSchoolQuery, onExpiresOnChange, onMethodChange, backTick = 0 }: Props) {
   const [stage, setStage] = useState<0 | 1 | 2>(() => canvasHost(baseUrl) ? token ? 2 : 1 : 0);
   const [manual, setManual] = useState(() => !!token);
   const tokenRef = useRef<HTMLInputElement>(null);
@@ -128,6 +130,13 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
   const byHand = choseByHand || noBookmarks;
   const method = stage !== 1 || checkingOAuth ? null : useOAuth ? "oauth" : byHand ? "guide" : "quick";
   useEffect(() => { onMethodChange?.(method); }, [method, onMethodChange]);
+  // A Back press from the page (it clears the school itself when leaving Connect).
+  const [seenBack, setSeenBack] = useState(backTick);
+  if (seenBack !== backTick) {
+    setSeenBack(backTick);
+    if (stage === 2) setStage(1);
+    else if (stage === 1) { setChangedSchool(true); setStage(0); }
+  }
   const [expiresOn, setExpiresOn] = useState(() => isoDay(suggestedTokenExpiry(canvasHost(baseUrl))));
   useEffect(() => { onExpiresOnChange?.(expiresOn || null); }, [expiresOn, onExpiresOnChange]);
 
