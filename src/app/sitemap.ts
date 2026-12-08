@@ -20,6 +20,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...GUIDES.map((g) => ({ url: `${SITE}${g.href}`, lastModified: at(GUIDE_DATES[g.href] ?? "2026-12-01"), changeFrequency: "monthly" as const, priority: g.href === "/canvas-planner" ? 0.9 : 0.8 })),
     { url: `${SITE}/resources`, lastModified: at("2026-12-07"), changeFrequency: "weekly", priority: 0.8 },
     ...ARTICLES.map((a) => ({ url: `${SITE}/resources/${a.slug}`, lastModified: at(a.updated ?? a.published), changeFrequency: "monthly" as const, priority: 0.7 })),
+    { url: `${SITE}/faq`, lastModified: at("2026-12-08"), changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE}/chrome-extension`, lastModified: at("2026-12-08"), changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE}/creators`, lastModified: at("2026-12-01"), changeFrequency: "monthly", priority: 0.4 },
     { url: `${SITE}/signup`, lastModified: at("2026-12-01"), changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE}/privacy`, lastModified: at("2026-12-06"), changeFrequency: "yearly", priority: 0.3 },

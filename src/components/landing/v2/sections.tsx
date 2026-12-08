@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { ArrowRight, BookOpen, CalendarDays, Check, ChevronDown, ClipboardPaste, Flame, GraduationCap, Inbox, Loader2, Megaphone, Search, Smartphone } from "@/components/icons";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { FaqAccordion, PublicNav, Reveal } from "@/components/public/motion";
+import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardPaste, Flame, GraduationCap, Inbox, Loader2, Megaphone, Search, Smartphone } from "@/components/icons";
 import { FilmPoster } from "@/components/landing/film-player";
 import { useLandingSequence } from "@/components/landing/landing-motion";
 import { AskMark } from "@/components/ui/ask-mark";
@@ -19,55 +19,12 @@ import { cn } from "@/lib/utils";
  * each show one real part of Docket. Motion is transform and opacity only.
  */
 
-/** Parts of a section rise in, one after another, the first time it's seen.
- * Without script everything simply shows. */
-export function useSeen<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || seen) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { rootMargin: "0px 0px -12% 0px", threshold: 0.12 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [seen]);
-  return { ref, seen };
-}
-
-function Reveal({ children, className, as: Tag = "div", id }: { children: ReactNode; className?: string; as?: "div" | "section" | "header"; id?: string }) {
-  const { ref, seen } = useSeen<HTMLDivElement>();
-  return <Tag ref={ref} id={id} className={cn("v2-reveal", className)} data-seen={seen ? "" : undefined}>{children}</Tag>;
-}
-
 const r = (i: number) => ({ "--r": i } as CSSProperties);
 
 /* Nav ---------------------------------------------------------------------- */
 
 export function V2Nav() {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 8);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
-  return (
-    <header className="v2-nav" data-scrolled={scrolled ? "" : undefined}>
-      <div className="v2-wrap v2-nav-in">
-        <Link href="/" className="v2-brand" aria-label="Docket home"><DocketMark size={26} /> Docket</Link>
-        <nav className="v2-nav-links" aria-label="Sections">
-          <a href="#how">How it works</a>
-          <a href="#features">Features</a>
-          <a href="#faq">FAQ</a>
-          <Link href="/resources">Guides</Link>
-        </nav>
-        <div className="v2-nav-end">
-          <Link href="/login" className="v2-nav-login">Log in</Link>
-          <Link href="/signup" data-track="get_docket_clicked" data-track-placement="nav" className="glass-tint v2-btn v2-btn-sm">Get Docket free</Link>
-        </div>
-      </div>
-    </header>
-  );
+  return <PublicNav links={[{ href: "#how", label: "How it works" }, { href: "#features", label: "Features" }, { href: "#faq", label: "FAQ" }, { href: "/resources", label: "Guides" }]} />;
 }
 
 /* Hero --------------------------------------------------------------------- */
@@ -425,32 +382,7 @@ export function V2Search() {
 
 /* Questions ------------------------------------------------------------------ */
 
-const SPRING = { type: "spring", stiffness: 420, damping: 38, mass: 0.9 } as const;
-
-function QA({ q, a, open, onToggle }: { q: string; a: string; open: boolean; onToggle: () => void }) {
-  const id = useId();
-  return (
-    <motion.div layout transition={SPRING} className="v2-qa glass" data-open={open ? "" : undefined} style={{ borderRadius: 22 }}>
-      <motion.h3 layout="position" transition={SPRING}>
-        <button type="button" id={`${id}-q`} aria-expanded={open} aria-controls={`${id}-a`} onClick={onToggle}>
-          <span>{q}</span>
-          <span className="v2-chev" aria-hidden><ChevronDown className="size-4" weight="bold" /></span>
-        </button>
-      </motion.h3>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div key="a" id={`${id}-a`} role="region" aria-labelledby={`${id}-q`} className="v2-qa-a"
-            initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING, delay: 0.04 } }} exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }}>
-            <p>{a}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
-
 export function V2Questions({ items }: { items: { q: string; a: string }[] }) {
-  const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" className="v2-faq" aria-labelledby="v2-faq-h">
       <div className="v2-faq-sky" aria-hidden />
@@ -459,11 +391,7 @@ export function V2Questions({ items }: { items: { q: string; a: string }[] }) {
           <h2 id="v2-faq-h" className="v2-h2" style={r(0)}>Questions, <em>answered</em>.</h2>
           <p className="v2-sub" style={r(1)}>Still curious? The <Link href="/resources" className="v2-link">student guides</Link> go deeper.</p>
         </Reveal>
-        <LayoutGroup>
-          <div className="v2-faq-list">
-            {items.map((f, i) => <QA key={f.q} q={f.q} a={f.a} open={open === i} onToggle={() => setOpen(open === i ? null : i)} />)}
-          </div>
-        </LayoutGroup>
+        <FaqAccordion items={items} />
       </div>
     </section>
   );
