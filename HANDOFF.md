@@ -1,5 +1,61 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Overnight log: site template, open test site, one-click Canvas connect, onboarding feel (2026-12-08, `web/site-connect`, merged into `test` after each phase, not on `main`)
+
+`main`, `ios/` and ios-native were not touched. No schema change. The extension was **not** published. Before each push: tsc clean, eslint clean on changed files, vitest passing (835 tests at the end, 103 → 106 files). No browser pane or screenshots were used, so nothing below has been looked at in a real browser: please run the checklist.
+
+**Phase 1: landing polish** (`/`)
+- ⌘K section is back (`V2Search` in `components/landing/v2/sections.tsx`): keycaps press, "calc" types itself, results rise and the second lights up, in glass on the horizon scene. Sleeps off screen, still with reduced motion.
+- The promo film is back: a glass-framed poster under it opens the full-screen player (`film-player.tsx`, its CSS moved into `landing-v2.css`).
+- FAQ: glass cards, one open at a time, spring open/close (framer layout, transforms only), chevron rotates and turns blue, real buttons with `aria-expanded`/`aria-controls`. Closed answers stay in the HTML (`hidden`) for search and find-in-page.
+- The giant "docket" is now a small watermark row at the bottom of the footer.
+- Hero sky: the fade at the bottom is about half as tall, and a soft local glow sits behind the headline instead.
+
+**Phase 2: one template for every public page** (`components/public/`)
+- `public-page.tsx` (server): `PublicShell` (landing nav, Test site badge, footer), `PublicHero` (sky photo, eyebrow pill, h1 with the last word, or a chosen one, in serif italic; the words are unchanged), `ShotWindow` (screenshot in the landing's glass window), `GlassSections` (splits a page's copy at each h2 into glass cards with an icon from the codebase set and an anchor id), `PublicCta` (sky closing band), `SiteFooter` (now also used by `/`). `motion.tsx` (client): nav, `Reveal`, `FaqAccordion`. Styles in `public.css` on top of `landing-v2.css`.
+- On it: every SEO page through `GuidePage` (all 14 plus Grade calculator), For creators, guides index (glass tiles) and every guide (`/resources/[slug]`), Connect Canvas (`/canvas-connect`, the bookmark hand-off, now a glass status card), Terms and Privacy (`LegalPage`: plain type in a white card, sticky "On this page" contents built from the h2s, no scroll motion).
+- Text, headings, URLs and metadata of existing pages unchanged.
+- New pages: `/faq` (the landing questions, FAQPage schema) and `/chrome-extension` (what it does, setup, safety, other browsers). Both in `sitemap.ts` and `PUBLIC_PATHS`. The footer's "Chrome extension" now goes to `/chrome-extension`, with a direct Web Store link under the logo.
+- Tests: `src/test/public-page.test.tsx`.
+
+**Phase 3: test site open**
+- `PRIVATE_PREVIEW` is `false` (`lib/preview.ts`), so anyone can sign up on test.docketplanner.me. Flip it back to lock it again.
+- Test site badge kept, and now also on the landing and public pages. Host check shared in `lib/test-site.ts`.
+- Not indexable on the test host only: `robots.txt` answers `Disallow: /` there (`app/robots.ts` reads the host), the proxy's `X-Robots-Tag: noindex, nofollow` is unchanged, and test/preview builds put `noindex, nofollow` in the page (`app/layout.tsx`, from `VERCEL_ENV`/branch at build time). docketplanner.me rules are unchanged. Tests: `src/test/test-site.test.ts`.
+
+**Phase 4: one-click Connect Canvas**
+- Decision: the Calendar Feed is kept, but hidden as the last resort (Connect > "Can't add extensions? Use an access key" > "Only need due dates? Calendar Feed"). Why keep it: it's the only thing left for a school that blocks both student keys and extensions on managed iPads. Why hide it: it has no grades, missing or done work. It's labelled "Due dates only" when shown.
+- Main path, extension installed (`components/onboarding/v2/canvas-connect.tsx`, `lib/canvas/extension-connect.ts`): "Connect Canvas" asks the extension to open the student's Canvas in a new tab. `extension/content.js` shows a small Docket card (blue logo, liquid glass, Allow / Not now). On Allow, `extension/canvas-token.js` makes a key named "Docket" (`POST /api/v1/users/self/tokens` with the page's CSRF token, 120 days, then 29, then 6 if the school caps it). `background.js` posts it straight to Docket's `/api/canvas/connect` with the student's Docket sign-in, tells the Docket tab and closes Canvas. The key never touches a web page's scripts; the Docket page only sends the school host. Onboarding moves to Building on Allow and carries on.
+- School blocks student keys (401/403): the extension falls back to its session sync (`/api/extension/sync`).
+- Not installed (desktop Chrome, Edge, Brave, Arc, Chromebook): one step, "Add to Chrome" (Web Store, new tab). The page notices the extension (it announces itself, and the page re-checks every 1.5 s and on focus) and opens Canvas by itself. No reload: on install the extension adds its bridge to open Docket tabs (`scripting`).
+- Old extension (1.0.5, what's on the Web Store now): "needs an update", with the access key offered.
+- Backup (Safari, Firefox, phones, managed devices, non-instructure.com Canvas): guided access key. Deep link to `https://<school>/profile/settings`, a small looping demo of where to click (`TokenDemo`), and a box that connects by itself when a key is pasted.
+- Friendly error with Try again for: Not now, tab closed, not logged into Docket, no network, Canvas timeout (10 min), Docket refusing the key, session sync failing, unsupported school address.
+- The extension also runs on test.docketplanner.me and syncs to whichever Docket the student last used.
+- Production build (`NEXT_DIST_DIR=.next-build npx next build`) passes; public pages are still static.
+- Tests: `src/test/canvas-extension-connect.test.ts` (24: detection, install without reload, event flow, the key never in a page message, cancel, timeout, browser choice, key creation with caps/blocked/offline, and the background hand-off against fake Chrome, Canvas and Docket: wrong origin, wrong tab, token posted once, Docket login missing, session fallback, Not now, closed tab).
+- Publish steps: `docs/EXTENSION_RELEASE.md` (version 1.1.0 already bumped, zip command, upload, permission justifications).
+- Not done: Settings > Connections still uses the old connect options; only onboarding has the new flow.
+
+**Phase 5: onboarding feel** (same five steps)
+- Shared elements: the heading block stays mounted and glides to its new place between steps while its words cross-fade; the main button (`layoutId="ob2-cta"`) glides between Welcome, Connect, Building and Done; the preview's glow (`layoutId="ob2-glow"`) morphs from one preview to the next.
+- Right side reacts to choices: the school pick (as before), the connect path (one-click demo, access-key demo or feed demo), your study time and goal (chips land in a "Your first plan" card), and the plan typing in.
+- Glowing glass cards on the stage, a soft drifting light and a few specks behind the page (`components/onboarding/v2/feel.tsx`).
+- Building: the Docket AI orb (`LivingOrb`) thinks above the week, classes fly out of it into the planner, assignments drop into their days, then the first plan types in on both sides.
+- All motion is transform/opacity (the blurred light layers are static and only translate), stopped with reduced motion, and the light is off with `data-perf="lite"`.
+- Not verified: no-scroll at 1280x720, 1440x900 and 390x844 and 60 fps at 4x CPU throttle were not measured (no browser this run). The new Building stage adds the orb row and the plan card; on short screens the week's days shrink (`max-height: 760px`) to make room.
+
+**Checklist for test.docketplanner.me**
+- [ ] `/`: ⌘K demo plays, the film opens and plays with sound, FAQ springs open with the keyboard (Tab, Enter), small watermark in the footer, sky visible at the top.
+- [ ] A guide (`/canvas-planner`), `/resources`, one article, `/creators`, `/faq`, `/chrome-extension`, `/terms` (contents list sticks and jumps): sky hero, italic word, glass cards rise in.
+- [ ] `https://test.docketplanner.me/robots.txt` says `Disallow: /`; `https://docketplanner.me/robots.txt` is unchanged after a later ship.
+- [ ] Sign up with any account on test: no private preview screen.
+- [ ] Onboarding at 1280x720, 1440x900, 390x844: no scrolling on any step; shared heading and button glide; Building shows the orb.
+- [ ] Unpacked 1.1.0 (see the release doc), new account, Connect: Canvas opens, Docket card, Allow, tab closes, Building fills with missing/done/grades.
+- [ ] Same with the extension removed: Add to Chrome, install, come back: it carries on without a reload.
+- [ ] Safari: access key path, paste a key, it connects.
+- [ ] Not now in Canvas, and closing the Canvas tab: friendly message and Try again.
+
 ## Overnight log: onboarding v2 + landing v2 (2026-12-08, merged into `test`, not on `main`)
 
 Both phases are on `test`. `main`, `ios/`, ios-native and PR #130 were not touched. No schema change, no emails or messages to anyone. Before each push: tsc clean, eslint clean on changed files (2 old warnings in `inbox-view.tsx`), vitest 103 files / 805 tests passing.

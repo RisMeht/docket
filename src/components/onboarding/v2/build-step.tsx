@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check } from "@/components/icons";
 import { AskMark } from "@/components/ui/ask-mark";
 import { GOALS, STUDY_TIMES, type Goal, type StudyTime } from "@/lib/first-plan";
@@ -116,9 +116,9 @@ export function BuildPanel({ phase, classes, assignments, study, goal, onStudy, 
       )}
 
       {!asking && (
-        <button type="button" onClick={onContinue} disabled={!plan || typing} className="glass-tint ob2-cta">
+        <motion.button layoutId="ob2-cta" layout="position" transition={{ type: "spring", stiffness: 380, damping: 36, mass: 0.9 }} type="button" onClick={onContinue} disabled={!plan || typing} className="glass-tint ob2-cta">
           {plan && !typing ? <>See my planner <ArrowRight className="size-4" /></> : <><Check className="size-4" /> Almost there</>}
-        </button>
+        </motion.button>
       )}
     </div>
   );
