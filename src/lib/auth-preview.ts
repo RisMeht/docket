@@ -1,5 +1,5 @@
 /*
- * The live preview beside log in and sign up: a greeting for the time of
+ * The Today preview on onboarding's Welcome step: a greeting for the time of
  * day, today's date, three sample assignments due from today, and an avatar
  * seeded by the name being typed. Pure, so it's easy to test.
  */

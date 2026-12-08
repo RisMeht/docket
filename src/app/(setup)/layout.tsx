@@ -38,11 +38,11 @@ export default async function SetupLayout({ children }: { children: ReactNode })
 
   return (
     <SwrProvider>
-      <div className="setup-frame flex h-dvh min-h-0 w-full flex-col overflow-hidden">
-        <header className="flex shrink-0 items-center justify-center px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))] sm:py-6">
+      <div className="setup-frame ob-theme flex h-dvh min-h-0 w-full flex-col overflow-hidden">
+        <header className="flex shrink-0 items-center justify-center px-5 pb-2 pt-[max(0.875rem,env(safe-area-inset-top))] sm:py-4">
           <Link href="/today" aria-label="Docket home" className="glass-lite rounded-full px-3.5 py-1.5"><DocketWordmark size={26} /></Link>
         </header>
-        <main className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pt-4">
+        <main className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1 sm:px-6 sm:pt-2">
           {children}
         </main>
       </div>
