@@ -25,6 +25,7 @@ import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { AnnouncementTodos } from "@/components/inbox/announcement-todos";
 import type { DiscussionTopicDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { canUseCanvasApi } from "@/lib/canvas/source";
 
 const URL_RE = /(https?:\/\/[^\s<>"')]+)/g;
 
@@ -314,7 +315,7 @@ export function InboxView({ courseId, className, initialId, initialView }: { cou
   const { data: me } = useMe();
   const tz = me?.user?.timezone ?? "America/New_York";
   const connection = me?.canvasConnection;
-  const canReply = Boolean(connection && connection.connectionSource !== "extension");
+  const canReply = Boolean(connection && canUseCanvasApi(connection.connectionSource));
   // Grades and other Canvas changes live in Updates, not between messages.
   const updates = useCanvasUpdates(canReply, courseId);
   const [filter, setFilter] = useState<Filter>(initialView ?? "all");

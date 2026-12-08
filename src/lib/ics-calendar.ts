@@ -106,7 +106,7 @@ function reasonFor(status: number, url: string): string {
 
 /** Downloads a calendar feed from a public address only: every hop of a
  * redirect is checked (no internal addresses), and big files are cut off. */
-async function fetchFeedText(start: string): Promise<string> {
+export async function fetchFeedText(start: string): Promise<string> {
   let url = start;
   for (let hop = 0; hop < 4; hop++) {
     await assertPublicUrl(url, { allowHttp: true });

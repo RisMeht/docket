@@ -31,6 +31,7 @@ import { GradeInsights } from "@/components/grades/grade-insights";
 import { classStanding, gradeInsights, letterFor, recentTrend, standingSource, type GradeInput, type Standing } from "@/lib/grade-insights";
 import { useMe } from "@/lib/hooks";
 import type { GradeGroup } from "@/lib/grades";
+import { canUseCanvasApi } from "@/lib/canvas/source";
 
 const EASE = CALM_EASE;
 
@@ -70,7 +71,7 @@ export default function GradesPage() {
   const { assignments } = useAssignments();
   const { data: subs } = useAllSubmissions();
   const { data: me } = useMe();
-  const tokenConnection = !!me?.canvasConnection && me.canvasConnection.connectionSource !== "extension";
+  const tokenConnection = !!me?.canvasConnection && canUseCanvasApi(me.canvasConnection.connectionSource);
   // Classes where Canvas hides the total: read the teacher's categories and
   // weights (token connections only) so Docket's number matches Canvas's maths.
   const hiddenIds = useMemo(() => courses.filter((c) => c.isActive && !c.archived && c.currentScore == null).map((c) => c.id).slice(0, 10), [courses]);

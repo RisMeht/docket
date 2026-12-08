@@ -55,7 +55,8 @@ export async function POST(request: NextRequest) {
     await prisma.canvasConnection.upsert({
       where: { userId: user.id },
       create: { userId: user.id, baseUrl, connectionSource: "extension", lastSyncStatus: "running" },
-      update: { baseUrl, connectionSource: "extension", lastSyncStatus: "running", lastSyncError: null },
+      // Replacing a Calendar Feed connection drops its saved feed link.
+      update: { baseUrl, connectionSource: "extension", encryptedRefreshToken: null, tokenExpiresAt: null, lastSyncStatus: "running", lastSyncError: null },
     });
 
     const { created, updated, assignmentsFound, courseIdMap } = await upsertCoursesAndAssignments(user.id, courses, async (courseId) => {

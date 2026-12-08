@@ -19,6 +19,7 @@ import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
 import { InvitePrompt } from "@/components/share/invite-prompt";
 import { CanvasHealthAlert } from "@/components/canvas-health-alert";
+import { FirstRunTips } from "@/components/onboarding/first-run-tips";
 import { daysUntil, useChristmas } from "@/lib/use-christmas";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
@@ -590,6 +591,7 @@ export default function TodayPage() {
         <div className="mb-4 flex flex-col empty:hidden [&>*~*]:hidden">
           <InvitePrompt /><InstallPrompt /><PushPrompt />
         </div>
+        <FirstRunTips />
         {/* The greeting card from the calm redesign: date, greeting, one quiet
             line of figures, the streak, Customize Today and one "•••" menu
             (Plan tonight, Focus timer, Share my week). */}
