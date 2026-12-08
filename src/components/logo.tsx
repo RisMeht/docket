@@ -15,8 +15,8 @@ export function DocketMark({ className, size = 28 }: { className?: string; size?
     >
       <defs>
         <linearGradient id={bgId} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="var(--accent)" />
-          <stop offset="100%" stopColor="var(--accent)" />
+          <stop offset="0%" stopColor="var(--docket-blue, #1b76d0)" />
+          <stop offset="100%" stopColor="var(--docket-blue, #1b76d0)" />
         </linearGradient>
       </defs>
       <rect width="32" height="32" rx="9" fill={`url(#${bgId})`} />

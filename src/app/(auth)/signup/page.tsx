@@ -7,7 +7,6 @@ import { Input, Label } from "@/components/ui/input";
 import { DETECTED_TIMEZONE } from "@/lib/format";
 import { GoogleButton } from "@/components/auth/google-button";
 import { AuthLegal, AuthOr } from "@/components/auth/auth-chrome";
-import { useShareName } from "@/components/auth/auth-preview";
 import { InviteBanner } from "@/components/auth/invite-banner";
 import { savedInviteCode } from "@/lib/invite-code";
 import { TERMS_VERSION } from "@/lib/legal";
@@ -23,7 +22,6 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  useShareName(name);
   // From the Docket Chrome extension (or a school link): ?school=<Canvas
   // address> picks the school, so onboarding skips straight to connecting.
   useEffect(() => { track("signup_started"); }, []);

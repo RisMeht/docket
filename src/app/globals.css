@@ -5189,8 +5189,48 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
    film of the one-click connection (components/onboarding). */
 .ob-progress-bar { position: relative; display: block; height: 4px; overflow: hidden; border-radius: 999px; background: var(--overlay-hover-strong); }
 .ob-progress-bar > span { position: absolute; inset: 0; transform-origin: left; border-radius: inherit; background: var(--accent); transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1); }
-.ob-preview { position: relative; overflow: hidden; border-radius: 26px; box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 40px 90px -50px rgb(20 35 60 / .55); }
-.ob-preview figcaption { position: absolute; left: 18px; bottom: 16px; border-radius: 999px; background: rgb(16 17 20 / .72); color: #fff; padding: 7px 14px; font-size: 13px; font-weight: 600; }
+/* ── Onboarding ((setup)/layout.tsx, (setup)/onboarding/page.tsx) ──
+   Docket blue whatever theme the account has: soft blue light page, blue
+   progress and buttons. Every step fits one screen. */
+.ob-theme { --accent: #1b76d0; --accent-hover: #1662ac; --accent-soft: rgb(27 118 208 / .1); --accent-foreground: #fff; --docket-blue: #1b76d0;
+  background: radial-gradient(60% 50% at 85% 0%, rgb(91 158 255 / .2), transparent 70%), radial-gradient(50% 45% at 0% 100%, rgb(27 118 208 / .1), transparent 70%), linear-gradient(180deg, #f8fbff 0%, #eef4fd 100%); }
+[data-theme="dark"] .ob-theme { --accent: #5b9eff; --accent-hover: #7ab0ff; --accent-soft: rgb(91 158 255 / .15); --accent-foreground: #0a0f1a;
+  background: radial-gradient(60% 50% at 85% 0%, rgb(42 111 214 / .28), transparent 70%), linear-gradient(180deg, #0d1320 0%, #0a0f1a 100%); }
+.ob-theme .ob-progress-bar { background: rgb(27 118 208 / .14); }
+.ob-feature { min-width: 0; }
+.ob-error { background: color-mix(in srgb, var(--danger) 8%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 22%, transparent); animation: ob-step-in 250ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.onboarding-design [aria-label="Schools"] { max-height: min(296px, 34dvh); overflow-y: auto; overscroll-behavior: contain; }
+.onboarding-design .canvas-connect-fields > *, .onboarding-design .canvas-setup-step > * { animation: ob-step-in 250ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes ob-step-in { from { opacity: 0; transform: translateX(10px); } }
+
+/* Welcome: what Today looks like, with their name and today's date. */
+.ob-mock { overflow: hidden; max-width: 520px; margin-left: auto; border-radius: 24px; background: rgb(255 255 255 / .78); border: 1px solid rgb(255 255 255 / .95); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgb(15 23 42 / .05), 0 40px 80px -44px rgb(20 60 120 / .45); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); color: #0b1220; }
+[data-theme="dark"] .ob-mock { background: rgb(20 26 38 / .7); border-color: rgb(255 255 255 / .1); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 40px 80px -44px rgb(0 0 0 / .7); color: #f3f4f6; }
+.ob-mock-bar { display: flex; gap: 6px; padding: 12px 16px; border-bottom: 1px solid rgb(11 18 32 / .06); }
+.ob-mock-bar i { width: 10px; height: 10px; border-radius: 99px; background: rgb(11 18 32 / .12); }
+[data-theme="dark"] .ob-mock-bar { border-color: rgb(255 255 255 / .06); } [data-theme="dark"] .ob-mock-bar i { background: rgb(255 255 255 / .14); }
+.ob-mock-body { padding: clamp(18px, 3.4vh, 28px) clamp(20px, 2.4vw, 30px) clamp(20px, 3.6vh, 30px); }
+.ob-mock-date { font-size: 13px; font-weight: 500; opacity: .55; }
+.ob-mock-greet { margin-top: 2px; font-size: clamp(22px, 3.6vh, 30px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; overflow-wrap: anywhere; }
+.ob-mock-sub { margin-top: 4px; font-size: 13px; opacity: .6; }
+.ob-mock-list { display: flex; flex-direction: column; gap: 8px; margin-top: clamp(14px, 2.6vh, 22px); }
+.ob-mock-row { display: flex; align-items: center; gap: 12px; padding: clamp(10px, 1.7vh, 13px) 14px; border-radius: 14px; background: rgb(255 255 255 / .85); box-shadow: 0 0 0 1px rgb(11 18 32 / .05), 0 8px 20px -14px rgb(20 60 120 / .35); animation: ob-row-in 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+[data-theme="dark"] .ob-mock-row { background: rgb(255 255 255 / .05); box-shadow: 0 0 0 1px rgb(255 255 255 / .06); }
+.ob-mock-row b { display: block; font-size: 14px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ob-mock-row small { display: flex; align-items: center; gap: 6px; margin-top: 1px; font-size: 12.5px; opacity: .62; white-space: nowrap; }
+.ob-mock-check { width: 18px; height: 18px; flex: none; border-radius: 99px; border: 1.5px solid rgb(11 18 32 / .25); }
+[data-theme="dark"] .ob-mock-check { border-color: rgb(255 255 255 / .3); }
+.ob-mock-dot { width: 6px; height: 6px; flex: none; border-radius: 99px; }
+@keyframes ob-row-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Done: a light sprinkle of confetti, once. */
+.ob-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ob-confetti i { position: absolute; top: -10px; width: 7px; height: 11px; border-radius: 2px; opacity: 0; animation: ob-confetti 1400ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes ob-confetti { 0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate3d(var(--drift), 220px, 0) rotate(var(--spin)); } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-confetti { display: none; }
+  .ob-mock-row, .ob-error, .onboarding-design .canvas-connect-fields > *, .onboarding-design .canvas-setup-step > * { animation: none; }
+}
 
 .quick-connect .qc-step { display: flex; gap: 14px; border-radius: 20px; padding: 16px 18px; background: var(--overlay-hover); transition: background-color 300ms ease, opacity 300ms ease; opacity: .62; }
 .quick-connect .qc-step.is-active { opacity: 1; background: var(--surface); box-shadow: 0 0 0 1.5px var(--accent), 0 16px 40px -28px rgb(20 35 60 / .5); }
@@ -6316,29 +6356,80 @@ html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width
 .auth-legal { margin-top: clamp(8px, 1.6vh, 12px); text-align: center; font-size: 12px; line-height: 1.5; color: var(--a-subtle); text-wrap: balance; }
 .auth-legal a { color: var(--a-muted); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); } .auth-legal a:hover { color: var(--a-ink); }
 
-/* The right half: a preview of their week on Docket's soft blue. */
-.auth-panel { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; min-height: 0; border-radius: 20px; padding: clamp(24px, 5vh, 48px) clamp(28px, 4vw, 56px); color: #0b1220; background: linear-gradient(180deg, #ffffff 0%, #f1f6fe 26%, #b9d3f7 58%, #6aa1ee 82%, #3f84e6 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7); }
+/* The right half: Docket's logo as a raised tile on a floor of glass, on
+   Docket's soft blue, with a few tasks quietly getting done. Sizes follow the
+   window's height so the frame never scrolls. */
+.auth-panel { position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 0; border-radius: 20px; padding: clamp(24px, 5vh, 44px) clamp(28px, 3.4vw, 44px); color: #0b1220; background: linear-gradient(180deg, #ffffff 0%, #f1f6fe 26%, #b9d3f7 58%, #6aa1ee 82%, #3f84e6 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7); }
 [data-theme="dark"] .auth-panel { color: #f3f4f6; background: linear-gradient(180deg, #171a21 0%, #18233a 34%, #1d4c93 70%, #2a6fd6 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
-.auth-week { width: 100%; max-width: 440px; margin: 0 auto; animation: auth-fade-in 360ms ease both; }
-.auth-hello { display: flex; align-items: center; gap: 14px; margin-bottom: clamp(16px, 3vh, 26px); }
-.auth-avatar { display: block; flex: none; width: clamp(44px, 7vh, 56px); aspect-ratio: 1; border-radius: 99px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 8px 20px -10px rgb(14 52 112 / .45); }
-.auth-date { font-size: 14px; font-weight: 500; opacity: .6; }
-.auth-greet { margin-top: 2px; font-size: clamp(24px, 4.2vh, 34px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.12; overflow-wrap: anywhere; }
-.auth-cards { display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 10px); }
-.auth-card { display: flex; align-items: center; gap: 12px; padding: clamp(11px, 1.9vh, 14px) 16px; border-radius: 16px; color: #0b1220; background: rgb(255 255 255 / .62); border: 1px solid rgb(255 255 255 / .85); box-shadow: inset 0 1px 0 #fff, 0 12px 30px -18px rgb(14 52 112 / .45); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
-[data-theme="dark"] .auth-card { color: #f3f4f6; background: rgb(18 22 30 / .5); border-color: rgb(255 255 255 / .12); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 12px 30px -18px rgb(0 0 0 / .6); }
-.auth-card-check { width: 20px; height: 20px; flex: none; border-radius: 99px; border: 1.5px solid rgb(11 18 32 / .28); }
-[data-theme="dark"] .auth-card-check { border-color: rgb(255 255 255 / .35); }
-.auth-card-title { display: block; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.auth-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 1px; font-size: 13px; opacity: .66; white-space: nowrap; }
-.auth-card-dot { width: 6px; height: 6px; flex: none; border-radius: 99px; }
-.auth-card-sep { opacity: .6; }
-.auth-credit { position: absolute; left: 0; right: 0; bottom: clamp(10px, 2vh, 18px); text-align: center; font-size: 11px; color: rgb(255 255 255 / .78); }
+.auth-panel-copy { position: relative; z-index: 2; max-width: 420px; }
+.auth-panel-title { font-size: clamp(26px, min(2.9vw, 5vh), 42px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.06; text-wrap: balance; }
+.auth-panel-sub { margin-top: clamp(6px, 1.4vh, 12px); font-size: 15px; line-height: 1.5; opacity: .66; }
+.auth-iso { --iso: clamp(220px, 44vh, 340px); position: absolute; z-index: 1; right: -30px; top: 21%; width: var(--iso); height: var(--iso); perspective: 1400px; pointer-events: none; }
+.auth-iso-plane { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%; height: 100%; transform: rotateX(56deg) rotateZ(45deg); transform-style: preserve-3d; }
+.auth-tile { position: relative; border-radius: 18px; transform-style: preserve-3d; background: linear-gradient(135deg, rgb(255 255 255 / .75), rgb(255 255 255 / .28)); border: 1px solid rgb(255 255 255 / .9); box-shadow: 4px 4px 0 -1px rgb(205 219 240 / .7), 10px 12px 26px rgb(31 111 214 / .12), inset 0 1px 0 #fff; }
+[data-theme="dark"] .auth-tile { background: linear-gradient(135deg, rgb(255 255 255 / .12), rgb(255 255 255 / .03)); border-color: rgb(255 255 255 / .16); box-shadow: 4px 4px 0 -1px rgb(255 255 255 / .05), 10px 12px 26px rgb(0 0 0 / .25); }
+.auth-tile.is-empty { visibility: hidden; }
+.auth-logo-tile { position: absolute; inset: -3px; display: grid; place-items: center; border-radius: 23px; transform: translateZ(34px); box-shadow: 2px 2px 0 #1a63c4, 4px 4px 0 #1858b0, 6px 6px 0 #154e9e, 8px 8px 0 #12458d, 18px 22px 36px rgb(18 69 141 / .45); animation: auth-logo-float 6s ease-in-out infinite; }
+.auth-logo-tile svg { width: 100%; height: 100%; }
+@keyframes auth-logo-float { 50% { transform: translateZ(44px); } }
+
+/* Two small glass cards drifting beside the floor; the first ticks itself off. */
+.auth-float { position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px; max-width: 230px; padding: 9px 13px 9px 10px; border-radius: 14px; color: #0b1220; background: rgb(255 255 255 / .66); border: 1px solid rgb(255 255 255 / .9); box-shadow: inset 0 1px 0 #fff, 0 14px 30px -16px rgb(14 52 112 / .4); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); animation: auth-float-bob 7s ease-in-out infinite; }
+[data-theme="dark"] .auth-float { color: #f3f4f6; background: rgb(18 22 30 / .55); border-color: rgb(255 255 255 / .12); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 14px 30px -16px rgb(0 0 0 / .6); }
+.auth-float b { display: block; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auth-float small { display: block; font-size: 11.5px; opacity: .62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auth-float-1 { left: clamp(24px, 3.4vw, 44px); top: 44%; }
+.auth-float-2 { right: clamp(16px, 2.6vw, 32px); top: 63%; animation-delay: -3.5s; }
+.auth-float-check { position: relative; display: grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 99px; border: 1.5px solid rgb(11 18 32 / .25); color: #fff; }
+[data-theme="dark"] .auth-float-check { border-color: rgb(255 255 255 / .35); }
+.auth-float-check svg { position: relative; z-index: 1; }
+.auth-float-check svg path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.auth-float-check::after { content: ""; position: absolute; inset: -1.5px; border-radius: inherit; background: var(--docket-blue, #1b76d0); opacity: 0; transform: scale(.5); }
+.auth-float[data-done] .auth-float-check::after { animation: auth-float-fill 8s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+.auth-float[data-done] .auth-float-check svg path { animation: auth-float-tick 8s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+.auth-float[data-done] b { animation: auth-float-dim 8s ease infinite; }
+@keyframes auth-float-bob { 50% { transform: translateY(-5px); } }
+@keyframes auth-float-fill { 0%, 20% { opacity: 0; transform: scale(.5); } 26%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: scale(.5); } }
+@keyframes auth-float-tick { 0%, 23% { stroke-dashoffset: 1; } 32%, 88% { stroke-dashoffset: 0; } 94%, 100% { stroke-dashoffset: 1; } }
+@keyframes auth-float-dim { 0%, 24% { opacity: 1; } 30%, 88% { opacity: .55; } 94%, 100% { opacity: 1; } }
+
+.auth-tasks { position: relative; z-index: 2; margin-top: auto; display: flex; flex-direction: column; gap: clamp(6px, 1.2vh, 10px); }
+.auth-task { display: flex; align-items: center; gap: 12px; padding: clamp(9px, 1.7vh, 14px) 16px; border-radius: 16px; color: #fff; background: rgb(255 255 255 / .16); border: 1px solid rgb(255 255 255 / .32); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 12px 30px -18px rgb(14 52 112 / .5); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
+.auth-task b { display: block; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auth-task small { display: block; font-size: 12px; opacity: .75; }
+.auth-task-dot { position: relative; display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 99px; background: rgb(255 255 255 / .9); color: transparent; }
+.auth-task-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #22a35a; opacity: 0; }
+.auth-task-dot svg { position: relative; z-index: 1; }
+.auth-task-state { position: relative; display: grid; flex: none; font-size: 13px; font-weight: 600; }
+.auth-task-state > span { grid-area: 1 / 1; justify-self: end; white-space: nowrap; }
+.auth-task-work { display: inline-flex; align-items: center; gap: 7px; }
+.auth-task-work i { width: 7px; height: 7px; border-radius: 99px; background: #ffb340; box-shadow: 0 0 0 3px rgb(255 179 64 / .25); }
+.auth-task-done { opacity: 0; color: #fff; }
+.auth-task .auth-task-work { animation: auth-task-work 10s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+.auth-task .auth-task-done { animation: auth-task-done 10s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+.auth-task .auth-task-dot::after { animation: auth-task-fill 10s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+.auth-task .auth-task-dot svg { animation: auth-task-tick 10s cubic-bezier(0.23, 1, 0.32, 1) infinite; color: #fff; }
+.auth-task:nth-child(2) :is(.auth-task-work, .auth-task-done, .auth-task-dot svg) { animation-delay: 1.4s; }
+.auth-task:nth-child(2) .auth-task-dot::after { animation-delay: 1.4s; }
+.auth-task:nth-child(3) :is(.auth-task-work, .auth-task-done, .auth-task-dot svg) { animation-delay: 2.8s; }
+.auth-task:nth-child(3) .auth-task-dot::after { animation-delay: 2.8s; }
+@keyframes auth-task-work { 0%, 22% { opacity: 1; transform: none; } 28%, 86% { opacity: 0; transform: translateY(-6px); } 92%, 100% { opacity: 1; transform: none; } }
+@keyframes auth-task-done { 0%, 22% { opacity: 0; transform: translateY(6px); } 28%, 86% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; transform: translateY(6px); } }
+@keyframes auth-task-fill { 0%, 22% { opacity: 0; transform: scale(.4); } 28%, 86% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; transform: scale(.4); } }
+@keyframes auth-task-tick { 0%, 22% { opacity: 0; transform: scale(.6); } 28%, 86% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; transform: scale(.6); } }
+/* Short windows: drop the third row so the floor keeps its room. */
+@media (max-height: 760px) { .auth-task:nth-child(3) { display: none; } }
 .auth-fade { animation: auth-fade-in 320ms ease both; }
 @keyframes auth-fade-in { from { opacity: 0; transform: translateY(3px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-swap, .auth-week, .auth-fade, .auth-strength[data-on] { animation: none; }
+  .auth-swap, .auth-fade, .auth-strength[data-on], .auth-logo-tile, .auth-float, .auth-float * , .auth-float-check::after, .auth-task .auth-task-work, .auth-task .auth-task-done, .auth-task .auth-task-dot::after, .auth-task .auth-task-dot svg { animation: none; }
+  .auth-float[data-done] .auth-float-check::after { opacity: 1; transform: none; }
+  .auth-float[data-done] .auth-float-check svg path { stroke-dashoffset: 0; }
+  .auth-task:nth-child(-n+2) .auth-task-work { opacity: 0; }
+  .auth-task:nth-child(-n+2) :is(.auth-task-done, .auth-task-dot svg) { opacity: 1; }
+  .auth-task:nth-child(-n+2) .auth-task-dot::after { opacity: 1; }
+  .auth-task:nth-child(3) .auth-task-dot svg { opacity: 0; }
   .auth-switch-pill { transition: none; }
 }
 
