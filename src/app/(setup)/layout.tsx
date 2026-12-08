@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -9,12 +8,11 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { PRIVATE_PREVIEW, canSeePreview } from "@/lib/preview";
 import { PrivatePreview } from "@/components/private-preview";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
-import { DocketWordmark } from "@/components/logo";
 import { SwrProvider } from "@/components/swr-provider";
 import { AppearanceSync } from "@/components/appearance-sync";
 import { TestSiteBadge } from "@/components/test-site-badge";
-import { TermsGate } from "@/components/legal/terms-gate";
-import { isReturning, needsTermsAcceptance } from "@/lib/legal";
+import { SetupTermsProvider } from "@/components/onboarding/v2/setup-terms";
+import { needsTermsAcceptance } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
 
@@ -38,17 +36,15 @@ export default async function SetupLayout({ children }: { children: ReactNode })
 
   return (
     <SwrProvider>
-      <div className="setup-frame ob-theme flex h-dvh min-h-0 w-full flex-col overflow-hidden">
-        <header className="flex shrink-0 items-center justify-center px-5 pb-2 pt-[max(0.875rem,env(safe-area-inset-top))] sm:py-4">
-          <Link href="/today" aria-label="Docket home" className="glass-lite rounded-full px-3.5 py-1.5"><DocketWordmark size={26} /></Link>
-        </header>
-        <main className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1 sm:px-6 sm:pt-2">
-          {children}
+      {/* The page draws its own logo, progress and split screen. Terms are
+          accepted on its Welcome step (no window over setup). */}
+      <div className="setup-frame ob-theme flex h-dvh min-h-0 w-full flex-col overflow-hidden pt-[env(safe-area-inset-top)]">
+        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+          <SetupTermsProvider needsTerms={needsTermsAcceptance(user.workspaceEmoji)}>{children}</SetupTermsProvider>
         </main>
       </div>
       <AppearanceSync />
       <TestSiteBadge />
-      {needsTermsAcceptance(user.workspaceEmoji) && <TermsGate returning={isReturning(user.createdAt)} />}
     </SwrProvider>
   );
 }

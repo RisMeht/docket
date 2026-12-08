@@ -1,314 +1,341 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Moon } from "@/components/icons";
 import { track } from "@/lib/marketing-analytics";
 import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Lock, CheckCircle2, CalendarDays, Star, CalendarClock } from "@/components/icons";
-import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
-import { ConnectDemo } from "@/components/onboarding/connect-demo";
+import { DocketWordmark } from "@/components/logo";
 import { useMe } from "@/lib/hooks";
-import { fetcher } from "@/lib/types";
-import { SAMPLE_WORK, dueLabel, firstName, greetingFor, todayLabel } from "@/lib/auth-preview";
-import { nativeApp } from "@/lib/native-app";
-import { cn } from "@/lib/utils";
+import { fetcher, type AssignmentDTO, type CourseDTO } from "@/lib/types";
+import { firstName } from "@/lib/auth-preview";
+import { TERMS_VERSION } from "@/lib/legal";
+import { schoolSearchFor } from "@/lib/school-detect";
+import { friendlyCourseName } from "@/lib/course-name";
+import type { Goal, StudyTime } from "@/lib/first-plan";
+import { useSetupNeedsTerms } from "@/components/onboarding/v2/setup-terms";
+import { SchoolStep } from "@/components/onboarding/v2/school-step";
+import { FeedConnect } from "@/components/onboarding/v2/feed-connect";
+import { FeedDemo } from "@/components/onboarding/v2/feed-demo";
+import { BuildPanel, type BuildPhase } from "@/components/onboarding/v2/build-step";
+import { FloatingTags, PlannerAssembly, SchoolVisual, TodayPreview, classColor, type PreviewRow } from "@/components/onboarding/v2/visuals";
+import { FIRST_TIPS_KEY } from "@/components/onboarding/first-run-tips";
+import "@/components/onboarding/v2/onboarding.css";
 
-// Personal email services say nothing about the school.
-const PERSONAL = /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|mac|aol|proton|protonmail)$/;
-/** "maya@nuevaschool.org" → "nuevaschool", to find the school's Canvas. */
-function schoolFromEmail(email?: string | null) {
-  const domain = email?.split("@")[1]?.toLowerCase() ?? "";
-  const parts = domain.split(".").filter((p) => !["edu", "org", "com", "net", "k12", "us", "school", "test"].includes(p));
-  const label = parts.at(-1) ?? "";
-  return label.length >= 3 && !PERSONAL.test(label) ? label : undefined;
-}
-
+const STEPS = ["Welcome", "School", "Connect", "Build", "Done"] as const;
+type Step = 0 | 1 | 2 | 3 | 4;
 const noSubscribe = () => () => {};
-function readPickedSchool() {
-  try { return localStorage.getItem("docket-school") ?? undefined; } catch { return undefined; }
-}
-/* The visitor's own clock, to the hour (the server's time zone would date it wrong). */
-const HOUR = 3_600_000;
-const readHour = () => Math.floor(Date.now() / HOUR);
+const readPickedSchool = () => { try { return localStorage.getItem("docket-school") ?? undefined; } catch { return undefined; } };
 // Setup counts as finished once it's saved; until then, coming back to
 // Docket brings you here instead of to an empty planner.
 const markSetup = (state: "connected" | "skipped") => fetch("/api/user/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state }) }).catch(() => {});
 
-type Method = "quick" | "guide" | "oauth" | null;
-const EASE = [0.22, 1, 0.36, 1] as const;
-
-/** The four things a new student should know Docket does. */
-const FEATURES = [
-  { icon: CheckCircle2, title: "One list for everything", text: "Every class plus your own to-dos, sorted by due date." },
-  { icon: CalendarDays, title: "Your week at a glance", text: "Assignments, tests and events on one calendar." },
-  { icon: CalendarClock, title: "Plan tonight in a tap", text: "What to do tonight, and how long it'll take." },
-  { icon: Star, title: "Rewards for finishing", text: "XP, streaks, and icons and frames to unlock." },
+const POINTS = [
+  { icon: CheckCircle2, text: "Every class in one list, sorted by due date" },
+  { icon: CalendarDays, text: "Your whole week on one calendar" },
+  { icon: Moon, text: "A plan for tonight, made for you" },
 ] as const;
 
-const COPY = {
-  intro: { title: "Welcome to Docket.", text: "Your Canvas, made calm. Setup takes about a minute." },
-  school: { title: "Which school do you go to?", text: "Docket finds your school's Canvas. Type a few letters." },
-  quick: { title: "Connect Canvas.", text: "Docket reads your classes and due dates so they land in one list. Nothing to copy, no password to share." },
-  app: { title: "Connect Canvas.", text: "Docket reads your classes and due dates so they land in one list. Sign in to Canvas and it does the rest." },
-  guide: { title: "Make your Canvas key.", text: "A key lets Docket read your classes and due dates. Six short steps, each one plays on its own." },
-  oauth: { title: "Connect Canvas.", text: "Docket reads your classes and due dates so they land in one list. Your password stays with your school." },
-  paste: { title: "Paste your Canvas key.", text: "Docket connects the moment it's pasted." },
-  connecting: { title: "Bringing in your classes…", text: "This takes a few seconds." },
-  done: { title: "You're all set.", text: "" },
-};
-
-/** Light confetti for the finish: a few blue and warm flecks, CSS only. */
-const CONFETTI = Array.from({ length: 18 }, (_, i) => ({
-  left: `${6 + ((i * 53) % 88)}%`,
-  delay: `${(i % 6) * 70}ms`,
-  drift: `${((i * 37) % 60) - 30}px`,
+const CONFETTI = Array.from({ length: 22 }, (_, i) => ({
+  left: `${4 + ((i * 47) % 92)}%`,
+  delay: `${(i % 7) * 60}ms`,
+  drift: `${((i * 37) % 80) - 40}px`,
   spin: `${((i * 71) % 360) - 180}deg`,
   color: ["#1b76d0", "#5b9eff", "#9cc5f7", "#ffb340", "#22a35a"][i % 5],
 }));
 
-/** What Today will look like, with their name and today's date. */
-function TodayMock({ name }: { name: string }) {
-  const hour = useSyncExternalStore(noSubscribe, readHour, () => 0);
-  const now = hour ? new Date(hour * HOUR) : null;
-  return (
-    <div className="ob-mock" aria-hidden>
-      <div className="ob-mock-bar"><i /><i /><i /></div>
-      <div className="ob-mock-body">
-        <p className="ob-mock-date">{now ? todayLabel(now) : " "}</p>
-        <p className="ob-mock-greet">{now ? greetingFor(now.getHours()) : "Hello"}{name ? `, ${name}` : ""}</p>
-        <p className="ob-mock-sub">3 things due this week</p>
-        <ul className="ob-mock-list">
-          {SAMPLE_WORK.map((w, i) => (
-            <li key={w.title} className="ob-mock-row" style={{ animationDelay: `${120 + i * 60}ms` }}>
-              <span className="ob-mock-check" />
-              <span className="min-w-0 flex-1">
-                <b>{w.title}</b>
-                <small><span className="ob-mock-dot" style={{ background: w.color }} />{w.course}<span className="opacity-60"> · </span>{now ? dueLabel(w.days, now) : ""}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
+type Job = { via: "feed" | "token"; state: "running" | "done" | "error"; classes: number; assignments: number; error?: string };
 
 export default function OnboardingPage() {
   const router = useRouter();
   const reduce = useReducedMotion();
-  const [baseUrl, setBaseUrl] = useState("");
-  const [token, setToken] = useState("");
-  const [connecting, setConnecting] = useState(false);
-  const [stage, setStage] = useState<0 | 1 | 2>(0);
-  const [method, setMethod] = useState<Method>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [expiresOn, setExpiresOn] = useState<string | null>(null);
-  const [done, setDone] = useState<{ count: number } | null>(null);
-  const [intro, setIntro] = useState(true);
-  const [backTick, setBackTick] = useState(0);
-  const formRef = useRef<HTMLFormElement>(null);
   const { data: me } = useMe();
-  // A school picked on the landing page beats a guess from the email.
-  const pickedSchool = useSyncExternalStore(noSubscribe, readPickedSchool, () => undefined);
-  const schoolGuess = pickedSchool ?? schoolFromEmail(me?.user?.email);
-  const school = baseUrl.replace(/\.instructure\.com$/, "").split(".")[0] || "yourschool";
+  const needsTerms = useSetupNeedsTerms();
+  const first = firstName(me?.user?.name ?? "");
+  const timezone = useMemo(() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "America/New_York"; } }, []);
 
-  const onMethod = useCallback((m: Method) => setMethod(m), []);
-  const onStage = useCallback((s: 0 | 1 | 2) => setStage(s), []);
+  const [step, setStep] = useState<Step>(0);
+  const [dir, setDir] = useState(1);
+  const go = useCallback((s: Step) => { setDir(s > step ? 1 : -1); setStep(s); }, [step]);
 
-  async function connect(event: FormEvent) {
-    event.preventDefault();
-    if (connecting || !baseUrl || token.trim().length < 20) return;
-    setError(null);
-    setConnecting(true);
-    try {
-      const res = await fetch("/api/canvas/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baseUrl, token, ...(expiresOn ? { expiresOn } : {}) }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Couldn't connect");
-      setToken("");
-      setDone({ count: Number(data.sync?.assignmentsFound ?? 0) });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't connect to Canvas");
-    } finally {
-      setConnecting(false);
+  // School: a pick from the landing page wins, then the email's domain.
+  const picked = useSyncExternalStore(noSubscribe, readPickedSchool, () => undefined);
+  const guess = schoolSearchFor(picked, me?.user?.email);
+  const [school, setSchool] = useState<{ host: string; name: string } | null>(null);
+
+  // Welcome (+ Terms, folded in).
+  const [accepting, setAccepting] = useState(false);
+  const [welcomeError, setWelcomeError] = useState<string | null>(null);
+  async function start() {
+    if (needsTerms) {
+      setAccepting(true);
+      setWelcomeError(null);
+      try {
+        const res = await fetch("/api/legal/accept", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: TERMS_VERSION, agree: true }) });
+        if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Couldn't save that. Try again.");
+      } catch (err) {
+        setWelcomeError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
+        setAccepting(false);
+        return;
+      }
+      setAccepting(false);
     }
+    go(1);
   }
 
-  // The Mac and iPhone apps connect without the bookmark (or its demo).
-  const inApp = useSyncExternalStore(noSubscribe, () => !!nativeApp(), () => false);
-  const step = method ?? "quick";
-  const key = done ? "done" : connecting ? "connecting" : intro ? "intro" : stage === 0 ? "school" : stage === 2 ? "paste" : step === "quick" && inApp ? "app" : step;
-  const copy = COPY[key];
-  const progress = done ? 3 : intro ? 0 : stage === 0 ? 1 : 2;
-  const showDemo = !done && !connecting && !intro && stage === 1 && method === "quick" && !inApp;
-  const showPreview = !done && !connecting && (intro || stage === 0);
-  const first = firstName(me?.user?.name ?? "");
+  // Connect.
+  const [more, setMore] = useState(false);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  const [job, setJob] = useState<Job | null>(null);
+  const [token, setToken] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
+  const [expiresOn, setExpiresOn] = useState<string | null>(null);
+  const [startedAt, setStartedAt] = useState(0);
+  const pickSchool = useCallback((s: { host: string; name: string } | null) => { setSchool(s); if (s) setBaseUrl(s.host); }, []);
 
-  // Slide forward or back with the step (state, not a ref, so render stays pure).
-  const [seen, setSeen] = useState(progress);
-  const [dir, setDir] = useState(1);
-  if (seen !== progress) { setDir(progress > seen ? 1 : -1); setSeen(progress); }
-  const slide = reduce ? 0 : 18;
-  const pane = {
-    initial: (d: number) => ({ opacity: 0, x: d * slide }),
-    animate: { opacity: 1, x: 0, transition: { duration: 0.25, ease: EASE } },
-    exit: (d: number) => ({ opacity: 0, x: d * -slide, transition: { duration: 0.12, ease: EASE } }),
-  };
+  const run = useCallback(async (via: Job["via"], request: () => Promise<Response>) => {
+    setConnectError(null);
+    setJob({ via, state: "running", classes: 0, assignments: 0 });
+    setStartedAt(Date.now());
+    track("canvas_connect_started", { method: via });
+    setDir(1);
+    setStep(3);
+    try {
+      const res = await request();
+      const data = (await res.json().catch(() => ({}))) as { error?: string; coursesFound?: number; assignmentsFound?: number; sync?: { assignmentsFound?: number } };
+      if (!res.ok) throw new Error(data.error ?? "Couldn't connect to Canvas.");
+      setJob({ via, state: "done", classes: Number(data.coursesFound ?? 0), assignments: Number(data.assignmentsFound ?? data.sync?.assignmentsFound ?? 0) });
+      track("canvas_connect_success", { method: via });
+    } catch (err) {
+      setJob(null);
+      setConnectError(err instanceof Error ? err.message : "Couldn't connect to Canvas.");
+      setDir(-1);
+      setStep(2);
+    }
+  }, []);
+  const connectFeed = useCallback((url: string, host: string) => {
+    if (school?.host !== host) pickSchool({ host, name: host });
+    void run("feed", () => fetch("/api/canvas/feed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feedUrl: url }) }));
+  }, [run, school, pickSchool]);
+  const connectToken = useCallback((value: string, host = school?.host ?? baseUrl) => {
+    void run("token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: value, ...(expiresOn ? { expiresOn } : {}) }) }));
+  }, [run, school, baseUrl, expiresOn]);
+  function submitToken(e: FormEvent) {
+    e.preventDefault();
+    if (!baseUrl || token.trim().length < 20 || job) return;
+    connectToken(token.trim(), baseUrl);
+  }
 
-  // The live count on the finish: classes and assignments as they arrive.
-  const { data: courses } = useSWR<{ courses: unknown[] }>(done ? "/api/courses" : null, fetcher, { refreshInterval: 3000 });
-  const { data: work } = useSWR<{ assignments: unknown[] }>(done ? "/api/assignments" : null, fetcher, { refreshInterval: 3000 });
-  const classCount = courses?.courses.length ?? 0;
-  const workCount = Math.max(work?.assignments.length ?? 0, done?.count ?? 0);
+  // Building: real classes and work, polled while the full sync finishes.
+  const building = step >= 3 && !!job;
+  const live = building && job?.state !== "error";
+  const { data: coursesData } = useSWR<{ courses: CourseDTO[] }>(live && job?.state === "done" ? "/api/courses" : null, fetcher, { refreshInterval: step === 3 ? 3000 : 0 });
+  const { data: workData } = useSWR<{ assignments: AssignmentDTO[]; timezone: string }>(live && job?.state === "done" ? "/api/assignments" : null, fetcher, { refreshInterval: step === 3 ? 3000 : 0 });
+  const courses = useMemo(() => (coursesData?.courses ?? []).filter((c) => c.isActive && !c.archived).map((c, i) => ({ id: c.id, name: friendlyCourseName(c.courseCode, c.name), color: classColor(c.color, i) })), [coursesData]);
+  const colorOf = useMemo(() => new Map(courses.map((c) => [c.id, c.color])), [courses]);
+  const open = useMemo(() => (workData?.assignments ?? []).filter((a) => !a.hidden && (a.status === "upcoming" || a.status === "due_today") && a.dueAt).sort((a, b) => Date.parse(a.dueAt!) - Date.parse(b.dueAt!)), [workData]);
+  const items = useMemo(() => open.map((a) => ({ id: a.id, title: a.name, color: colorOf.get(a.courseId) ?? classColor(a.course.color, 0), due: a.dueAt })), [open, colorOf]);
+  const tz = workData?.timezone ?? timezone;
+  // The reading beat shows for a moment even when Canvas answers instantly.
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!startedAt) return;
+    const t = setTimeout(() => setHeld(true), Math.max(0, 1600 - (Date.now() - startedAt)));
+    return () => clearTimeout(t);
+  }, [startedAt]);
+  const loaded = job?.state === "done" && !!coursesData && !!workData && held;
+  const phase: BuildPhase = !loaded ? "reading" : "ready";
+  const classCount = loaded ? Math.max(courses.length, job?.classes ?? 0) : 0;
+  const workCount = loaded ? Math.max(workData?.assignments.length ?? 0, job?.assignments ?? 0) : 0;
+  const slow = job?.state === "running" && startedAt > 0 && held;
 
-  // Funnel counts only (no school, no Canvas details). See docs/marketing/analytics-measurement-plan.md.
-  useEffect(() => { if (connecting) track("canvas_connect_started", { method: step }); }, [connecting, step]);
-  useEffect(() => { if (done) track("canvas_connect_success", { method: step }); }, [done, step]);
+  // Two tap-only questions while it works, then the first plan.
+  const [study, setStudy] = useState<StudyTime | null | "skip">(null);
+  const [goal, setGoal] = useState<Goal | null | "skip">(null);
+  const [plan, setPlan] = useState<{ text: string; ai: boolean } | null>(null);
+  const [planBusy, setPlanBusy] = useState(false);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!loaded || study === null || goal === null || asked.current) return;
+    asked.current = true;
+    setPlanBusy(true);
+    const controller = new AbortController();
+    const fallback = setTimeout(() => controller.abort(), 9000);
+    fetch("/api/onboarding/first-plan", { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal, body: JSON.stringify({ study: study === "skip" ? null : study, goal: goal === "skip" ? null : goal }) })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: { text: string; ai: boolean }) => setPlan({ text: d.text, ai: d.ai }))
+      // Busy AI or a slow network: the plain plan from what's on screen.
+      .catch(() => {
+        const top = open[0];
+        setPlan({ text: top ? `Tonight: start with ${top.name}. Everything else is in order on Today.` : "You're all clear for now. New work shows up here as soon as Canvas has it.", ai: false });
+      })
+      .finally(() => { clearTimeout(fallback); setPlanBusy(false); });
+  }, [loaded, study, goal, open]);
+
+  // Done.
   const [leaving, setLeaving] = useState(false);
   const finish = useCallback(() => {
-    // The short in-app tour starts on Today.
     setLeaving(true);
-    void markSetup("connected").finally(() => {
-      router.push("/today");
-      router.refresh();
-    });
+    try {
+      localStorage.setItem(FIRST_TIPS_KEY, "pending");
+      // The three tips on Today replace the long tour for new students.
+      localStorage.setItem("docket-tour-seen", "1");
+    } catch { /* tips are a nicety */ }
+    void markSetup("connected").finally(() => { router.push("/today"); router.refresh(); });
   }, [router]);
   const [skipping, setSkipping] = useState(false);
-  async function continueWithoutCanvas() {
+  async function skip() {
     setSkipping(true);
     await markSetup("skipped");
     router.push("/today");
     router.refresh();
   }
-  const back = () => {
-    setError(null);
-    if (stage === 0) { setIntro(true); return; }
-    if (stage === 1) { setBaseUrl(""); setToken(""); }
-    setBackTick((t) => t + 1);
-  };
 
   // Enter moves forward wherever there's one obvious next step.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Enter" || e.defaultPrevented || e.isComposing) return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest("input, textarea, select, button, a, [contenteditable]")) return;
-      if (intro && !done) { e.preventDefault(); setIntro(false); }
-      else if (done && !leaving) { e.preventDefault(); finish(); }
-      else if (method === "oauth" && stage === 1) { e.preventDefault(); document.querySelector<HTMLAnchorElement>(".onboarding-design .canvas-setup-step a[href]")?.click(); }
+      if ((e.target as HTMLElement | null)?.closest("input, textarea, select, button, a, [contenteditable]")) return;
+      if (step === 0 && !accepting) { e.preventDefault(); void start(); }
+      else if (step === 1 && school) { e.preventDefault(); go(2); }
+      else if (step === 4 && !leaving) { e.preventDefault(); finish(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [intro, done, leaving, method, stage, finish]);
+  });
 
-  const wide = showDemo || showPreview;
-  const canBack = !done && !connecting && !intro;
+  const previewRows: PreviewRow[] = open.slice(0, 4).map((a) => ({ id: a.id, title: a.name, course: friendlyCourseName(a.course.courseCode, a.course.name), color: colorOf.get(a.courseId) ?? "#3f8fd8", due: dueText(a.dueAt!, tz) }));
+  const canBack = step === 1 || step === 2;
+  const host = school?.host ?? "";
+
+  const title = (() => {
+    switch (step) {
+      case 0: return <>{first ? `Hi ${first}. ` : ""}Welcome to <em>Docket</em>.</>;
+      case 1: return guess ? <>Is this your <em>school</em>?</> : <>Which <em>school</em> do you go to?</>;
+      case 2: return more ? <>More ways to <em>connect</em>.</> : <>Connect Canvas in <em>one paste</em>.</>;
+      case 3: return phase === "ready" ? <>Your planner is <em>built</em>.</> : <>Building your <em>planner</em>…</>;
+      case 4: return <>{first ? `You're all set, ${first}.` : "You're all set."} Your planner is <em>ready</em>.</>;
+    }
+  })();
+  const sub = [
+    "Every assignment from Canvas, in one calm place. Setup takes about a minute.",
+    guess ? "We found it from your email. Tap to confirm, or search for yours." : "Type a few letters, or paste any link from your school's Canvas.",
+    more ? "These also bring in grades, submissions and teacher messages." : "Your Canvas Calendar Feed has every due date for every class. No password, nothing to install.",
+    loaded ? "Every class and due date is in. Two quick taps and Docket writes your first plan." : slow ? "Still reading Canvas. Big schedules take a little longer." : "Docket is reading your classes and due dates from Canvas.",
+    "Everything from Canvas is in. Here's your Today.",
+  ][step];
 
   return (
-    <div className="onboarding-design flex w-full max-w-[1080px] flex-1 flex-col">
+    <div className="ob2">
       <MarketingAnalytics />
-      {/* Welcome, School, Connect, Done: where you are, at a glance. */}
-      <ol className="ob-progress mx-auto mb-4 flex w-full max-w-[420px] items-center gap-2 sm:mb-7" aria-label={`Step ${progress + 1} of 4`}>
-        {["Welcome", "School", "Connect", "Done"].map((label, i) => (
-          <li key={label} className="flex flex-1 flex-col gap-1.5" aria-current={i === progress ? "step" : undefined}>
-            <span className="ob-progress-bar"><span style={{ transform: `scaleX(${i < progress || (done && i === progress) ? 1 : i === progress ? 0.5 : 0})` }} /></span>
-            <span className={cn("text-[12px] font-medium", i <= progress ? "text-foreground" : "text-foreground-subtle")}>{label}</span>
-          </li>
-        ))}
-      </ol>
-
-      <div className={cn("grid min-w-0 flex-1 items-start gap-8", wide ? "lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:items-center lg:gap-14" : "mx-auto w-full max-w-[520px]")}>
-        <section className="min-w-0" aria-labelledby="ob-title">
+      <section className="ob2-left" aria-labelledby="ob2-title">
+        <div className="ob2-top">
+          <Link href="/today" aria-label="Docket home" className="-ml-1 rounded-full p-1"><DocketWordmark size={26} /></Link>
           {canBack && (
-            <button type="button" onClick={back} className="ob-back mb-2 -ml-2 inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground">
+            <button type="button" onClick={() => { setConnectError(null); if (step === 2 && more) setMore(false); else go((step - 1) as Step); }} className="ob2-link -mr-2">
               <ArrowLeft className="size-3.5" /> Back
             </button>
           )}
-          <AnimatePresence mode="wait" initial={false} custom={dir}>
-            <motion.header key={key} custom={dir} variants={pane} initial="initial" animate="animate" exit="exit" className={cn("mb-5", done && "sr-only")}>
-              <h1 id="ob-title" className="text-balance text-[clamp(28px,min(4.2vw,5.4vh),42px)] font-semibold leading-[1.06] tracking-[-0.035em] text-foreground">{key === "intro" && first ? `Hi ${first}. ${copy.title}` : copy.title}</h1>
-              {copy.text && <p className="mt-2 max-w-[420px] text-[15px] leading-relaxed text-foreground-muted">{copy.text}</p>}
-            </motion.header>
-          </AnimatePresence>
+        </div>
+        <ol className="ob2-progress" aria-label={`Step ${step + 1} of 5: ${STEPS[step]}`}>
+          {STEPS.map((label, i) => (
+            <li key={label} data-on={i <= step ? "" : undefined} aria-current={i === step ? "step" : undefined}>
+              <span className="ob2-progress-bar"><span style={{ transform: `scaleX(${i < step || (i === step && step === 4) ? 1 : i === step ? (step === 3 ? (loaded ? 0.85 : 0.4) : 0.5) : 0})` }} /></span>
+              <span className="ob2-progress-label">{label}</span>
+            </li>
+          ))}
+        </ol>
 
-          <AnimatePresence mode="wait" initial={false} custom={dir}>
-            {done ? (
-              <motion.div key="done" custom={dir} variants={pane} initial="initial" animate="animate" exit="exit" role="status" className="onboarding-done glass relative flex flex-col items-center overflow-hidden rounded-[28px] px-5 py-8 text-center sm:px-8">
-                <span className="ob-confetti" aria-hidden>
-                  {CONFETTI.map((c, i) => <i key={i} style={{ left: c.left, animationDelay: c.delay, background: c.color, "--drift": c.drift, "--spin": c.spin } as CSSProperties} />)}
-                </span>
-                <svg viewBox="0 0 64 64" className="size-[72px]" aria-hidden>
-                  <motion.circle cx="32" cy="32" r="29" fill="var(--accent)" initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }} style={{ transformOrigin: "32px 32px" }} />
-                  <motion.path d="M19 33l9 9 17-19" fill="none" stroke="white" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.25, ease: EASE }} />
-                </svg>
-                <p className="mt-4 text-[28px] font-semibold tracking-[-0.03em] text-foreground">{first ? `You're all set, ${first}!` : "You're all set!"}</p>
-                <p className="mt-1.5 text-[16px] tabular-nums text-foreground-muted" aria-live="polite">
-                  {classCount || workCount
-                    ? <>{classCount > 0 && <><b className="font-semibold text-foreground">{classCount}</b> class{classCount === 1 ? "" : "es"}, </>}<b className="font-semibold text-foreground">{workCount}</b> assignment{workCount === 1 ? "" : "s"} imported</>
-                    : "Your classes are coming in from Canvas."}
-                </p>
-                <button type="button" onClick={finish} disabled={leaving} autoFocus className="glass-tint mt-7 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-8 text-[16px] font-semibold text-accent-foreground transition-[scale,opacity] duration-150 active:scale-[0.98] disabled:opacity-70">
-                  Open Docket <ArrowRight className="size-4" />
-                </button>
-                <p className="mt-2.5 text-[12px] text-foreground-subtle">A one-minute tour starts on Today. Skip it any time.</p>
-              </motion.div>
-            ) : intro ? (
-              <motion.div key="intro" custom={dir} variants={pane} initial="initial" animate="animate" exit="exit" className="flex flex-col gap-5">
-                <ul className="grid grid-cols-2 gap-2">
-                  {FEATURES.map(({ icon: Icon, title, text }) => (
-                    <li key={title} className="ob-feature glass-lite flex flex-col gap-2 rounded-[18px] p-3 sm:p-3.5">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent">
-                        <Icon className="size-[18px]" weight="duotone" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-[14px] font-semibold leading-tight text-foreground">{title}</span>
-                        <span className="mt-0.5 block text-[13px] leading-snug text-foreground-muted">{text}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <button type="button" onClick={() => setIntro(false)} autoFocus className="glass-tint inline-flex min-h-12 items-center justify-center gap-2 self-stretch rounded-full px-8 text-[16px] font-semibold text-accent-foreground transition-[scale] duration-150 active:scale-[0.98] sm:self-start">
-                  Get started <ArrowRight className="size-4" />
-                </button>
-              </motion.div>
-            ) : connecting ? (
-              <motion.div key="connecting" custom={dir} variants={pane} initial="initial" animate="animate" exit="exit" className="glass rounded-[24px] p-6"><CanvasSyncProgress /></motion.div>
-            ) : null}
-          </AnimatePresence>
-
-          {showDemo && <ConnectDemo school={school} className="mb-5 lg:hidden" />}
-          <form ref={formRef} onSubmit={connect} className={connecting || done || intro ? "hidden" : "ob-form flex flex-col gap-4"}>
-            {me && <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onStageChange={onStage} onMethodChange={onMethod} onExpiresOnChange={setExpiresOn} initialSchoolQuery={schoolGuess} backTick={backTick} autoFocusUrl />}
-            {error && (
-              <div role="alert" className="ob-error rounded-[16px] px-4 py-3.5">
-                <p className="text-[14px] font-semibold text-foreground">Canvas didn&apos;t connect</p>
-                <p className="mt-0.5 text-[14px] leading-relaxed text-foreground-muted">{error}</p>
-                <p className="mt-1 text-[13px] leading-relaxed text-foreground-muted">Check that you copied the whole key from Canvas and picked the right school. A fresh key from Canvas fixes most problems.</p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => { setError(null); formRef.current?.requestSubmit(); }} className="glass-tint inline-flex min-h-9 items-center rounded-full px-4 text-[13px] font-semibold text-accent-foreground">Try again</button>
-                  <button type="button" onClick={() => { setError(null); setToken(""); }} className="hover-surface inline-flex min-h-9 items-center rounded-full px-3 text-[13px] font-medium text-foreground">Use a new key</button>
-                </div>
-              </div>
+        <div className="ob2-body">
+          <div key={step} className="ob2-step" data-dir={dir}>
+            {step === 4 && (
+              <svg viewBox="0 0 64 64" className="ob2-check mb-4" aria-hidden>
+                <motion.circle cx="32" cy="32" r="30" fill="var(--accent)" initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }} style={{ transformOrigin: "32px 32px" }} />
+                <motion.path d="M19 33l9 9 17-19" fill="none" stroke="white" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.25, ease: [0.22, 1, 0.36, 1] }} />
+              </svg>
             )}
-          </form>
+            <h1 id="ob2-title" className="ob2-title">{title}</h1>
+            <p className="ob2-sub">{sub}</p>
 
-          {!done && !connecting && !intro && <div className="mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <p className="flex items-center gap-2 text-[12.5px] text-foreground-subtle"><Lock className="size-3.5 shrink-0" />Your Canvas password never leaves your school.</p>
-            <button type="button" disabled={skipping} onClick={() => void continueWithoutCanvas()} title="Use Docket for your own tasks and calendar. Connect Canvas any time in Settings." className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground disabled:opacity-50">Continue without Canvas <ArrowRight className="size-3.5" /></button>
-          </div>}
-        </section>
+            <div className="mt-[clamp(16px,3vh,28px)]">
+              {step === 0 && (
+                <>
+                  <ul className="ob2-points">
+                    {POINTS.map(({ icon: Icon, text }, i) => (
+                      <li key={text} className="ob2-point ob2-rise" style={{ animationDelay: `${80 + i * 60}ms` }}><span><Icon className="size-[18px]" weight="duotone" /></span><span>{text}</span></li>
+                    ))}
+                  </ul>
+                  <button type="button" onClick={() => void start()} disabled={accepting} autoFocus className="glass-tint ob2-cta">Get started <ArrowRight className="size-4" /></button>
+                  {needsTerms && <p className="ob2-legal">By continuing, you agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>. You must be 13 or older.</p>}
+                  {welcomeError && <p role="alert" className="ob2-hint" data-tone="warn">{welcomeError}</p>}
+                </>
+              )}
+              {step === 1 && me && (
+                <SchoolStep guess={guess} picked={school} onPick={pickSchool} onConfirm={() => { if (school) go(2); }} />
+              )}
+              {step === 2 && host && !more && (
+                <FeedConnect host={host} busy={!!job} error={connectError} onFeed={connectFeed} onToken={(t) => connectToken(t)} onOtherWays={() => { setMore(true); setConnectError(null); }} />
+              )}
+              {step === 2 && host && more && (
+                <form onSubmit={submitToken} className="ob-form onboarding-design flex flex-col gap-3">
+                  <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={(v) => { setBaseUrl(v); if (!v) setMore(false); }} token={token} onTokenChange={setToken} onExpiresOnChange={setExpiresOn} />
+                  {connectError && <div role="alert" className="ob2-error"><p className="text-[14px] font-semibold text-foreground">Canvas didn&apos;t connect</p><p className="mt-0.5 text-[13.5px] text-foreground-muted">{connectError}</p></div>}
+                  <button type="button" className="ob2-link self-start -ml-2" onClick={() => setMore(false)}><ArrowLeft className="size-3.5" /> Use the calendar link instead</button>
+                </form>
+              )}
+              {step === 3 && (
+                <>
+                  <div className="ob2-phone-visual">
+                    <PlannerAssembly courses={loaded ? courses : []} items={loaded ? items : []} timezone={tz} loading={!loaded} compact />
+                  </div>
+                  <BuildPanel phase={phase} classes={classCount} assignments={workCount} study={study} goal={goal} onStudy={setStudy} onGoal={setGoal} plan={plan?.text ?? null} planBusy={planBusy} onContinue={() => go(4)} />
+                </>
+              )}
+              {step === 4 && (
+                <>
+                  <div className="ob2-phone-visual" data-optional="">
+                    <TodayPreview name={first} rows={previewRows.slice(0, 2)} plan={plan?.text} />
+                  </div>
+                  <button type="button" onClick={finish} disabled={leaving} autoFocus className="glass-tint ob2-cta">Open Docket <ArrowRight className="size-4" /></button>
+                  <p className="mt-2.5 text-center text-[12.5px] text-foreground-subtle">Grades and turning in come with a fuller connection. Add it any time in Settings.</p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
 
-        {wide && <motion.aside key={showDemo ? "demo" : "preview"} initial={{ opacity: 0, scale: reduce ? 1 : 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.28, ease: EASE }} className="hidden min-w-0 lg:block" aria-hidden={showPreview || undefined}>
-          {showDemo ? <ConnectDemo school={school} /> : <TodayMock name={first} />}
-        </motion.aside>}
-      </div>
+        <div className="ob2-foot">
+          {(step === 1 || step === 2) && (
+            <button type="button" disabled={skipping} onClick={() => void skip()} title="Use Docket for your own tasks and calendar. Connect Canvas any time in Settings." className="ob2-link -ml-2">Continue without Canvas</button>
+          )}
+        </div>
+      </section>
+
+      {step === 4 && <span className="ob2-confetti ob2-confetti-phone" aria-hidden>{CONFETTI.slice(0, 14).map((c, i) => <i key={i} style={{ left: c.left, animationDelay: c.delay, background: c.color, "--drift": c.drift, "--spin": c.spin } as CSSProperties} />)}</span>}
+      <aside className="ob2-stage" aria-hidden>
+        {step === 4 && <span className="ob2-confetti">{CONFETTI.map((c, i) => <i key={i} style={{ left: c.left, animationDelay: c.delay, background: c.color, "--drift": c.drift, "--spin": c.spin } as CSSProperties} />)}</span>}
+        <div key={step === 2 && more ? "more" : step} className="ob2-stage-inner">
+          {step === 0 && <><TodayPreview name={first} subtitle="3 things due this week" /><FloatingTags /></>}
+          {step === 1 && <SchoolVisual school={school?.name ?? null} host={school?.host ?? null} />}
+          {step === 2 && <FeedDemo host={host || "yourschool.instructure.com"} />}
+          {step === 3 && <PlannerAssembly courses={loaded ? courses : []} items={loaded ? items : []} timezone={tz} loading={!loaded} />}
+          {step === 4 && <TodayPreview name={first} rows={previewRows} plan={plan?.text} />}
+        </div>
+      </aside>
     </div>
   );
+}
+
+function dueText(iso: string, tz: string): string {
+  const d = new Date(iso);
+  const day = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: tz });
+  const today = new Date();
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  if (day(d) === day(today)) return "Due tonight";
+  if (day(d) === day(tomorrow)) return "Due tomorrow";
+  return `Due ${d.toLocaleDateString("en-US", { weekday: "long", timeZone: tz })}`;
 }

@@ -39,7 +39,8 @@ async function readFeed(url: string): Promise<string> {
   }
 }
 
-async function importFeed(userId: string, host: string, raw: string): Promise<{ courses: number; assignments: number }> {
+/** Exported for scripts and tests; the routes go through connect/sync below. */
+export async function importFeed(userId: string, host: string, raw: string): Promise<{ courses: number; assignments: number }> {
   const owner = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } });
   const timezone = owner?.timezone || "America/New_York";
   const feed = parseCanvasFeed(raw, { host, timezone });
