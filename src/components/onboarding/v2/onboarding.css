@@ -290,7 +290,54 @@ html[data-perf="lite"][data-theme="dark"] .ob2-card { background: rgb(22 30 46 /
 .ob2-wait b { display: block; font-size: 15px; font-weight: 650; }
 .ob2-wait small { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.45; opacity: .7; }
 .ob2-pulse { position: relative; display: grid; width: 34px; height: 34px; flex: none; place-items: center; border-radius: 99px; background: rgb(27 118 208 / .12); color: var(--accent); }
-.ob2-pulse::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px rgb(27 118 208 / .35); animation: ob2-pulse 1.6s var(--ob-ease) infinite; }
-@keyframes ob2-pulse { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
+.ob2-pulse::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px rgb(27 118 208 / .35); animation: ob2-ring-pulse 1.6s var(--ob-ease) infinite; }
+@keyframes ob2-ring-pulse { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
 .ob2-ways { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .ob2-pulse::after { animation: none; } }
+
+/* ── Feel (feel.tsx) ───────────────────────────────────────────────── */
+/* Soft light and a few drifting specks behind the whole page. */
+.ob2 { position: relative; isolation: isolate; }
+.ob2-light { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.ob2-light-a, .ob2-light-b { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(60px); opacity: .5; will-change: transform; }
+.ob2-light-a { left: -18vmax; top: -24vmax; background: radial-gradient(closest-side, rgb(91 158 255 / .55), transparent); animation: ob2-drift-a 26s ease-in-out infinite alternate; }
+.ob2-light-b { right: -22vmax; bottom: -30vmax; background: radial-gradient(closest-side, rgb(27 118 208 / .35), transparent); animation: ob2-drift-b 32s ease-in-out infinite alternate; }
+[data-theme="dark"] .ob2-light-a, [data-theme="dark"] .ob2-light-b { opacity: .35; }
+@keyframes ob2-drift-a { to { transform: translate3d(8vmax, 6vmax, 0) scale(1.08); } }
+@keyframes ob2-drift-b { to { transform: translate3d(-6vmax, -8vmax, 0) scale(.94); } }
+.ob2-light i { position: absolute; border-radius: 99px; background: rgb(255 255 255 / .9); box-shadow: 0 0 8px rgb(91 158 255 / .8); opacity: 0; animation: ob2-speck linear infinite; }
+@keyframes ob2-speck { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 20% { opacity: .7; } 80% { opacity: .5; } 100% { opacity: 0; transform: translate3d(14px, -90px, 0); } }
+
+/* Glow under each preview; it glides between steps (a shared element). */
+.ob2-stage-inner { isolation: isolate; }
+.ob2-glow { position: absolute; inset: 4% 2% -2%; z-index: -1; border-radius: 48px; background: radial-gradient(60% 60% at 50% 45%, rgb(27 118 208 / .34), rgb(91 158 255 / .12) 55%, transparent 75%); filter: blur(28px); animation: ob2-breathe 5.5s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes ob2-breathe { from { opacity: .65; } to { opacity: 1; } }
+.ob2-stage .ob2-card { box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / .9), 0 0 0 1px rgb(27 118 208 / .08), 0 1px 2px rgb(15 23 42 / .05), 0 30px 70px -40px rgb(20 60 120 / .55), 0 0 60px -20px rgb(91 158 255 / .45); }
+
+/* Building: the orb thinks above the week, then the plan types in. */
+.ob2-buildstage { display: flex; flex-direction: column; gap: clamp(10px, 1.8vh, 16px); }
+.ob2-orb-wrap { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ob2-orb-halo { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: radial-gradient(closest-side, rgb(91 158 255 / .45), transparent); opacity: .4; transition: opacity 400ms ease; pointer-events: none; }
+.ob2-orb-wrap[data-thinking] .ob2-orb-halo { animation: ob2-halo 1.8s ease-in-out infinite alternate; }
+@keyframes ob2-halo { from { opacity: .35; transform: scale(.9); } to { opacity: .85; transform: scale(1.12); } }
+.ob2-orb-label { position: relative; font-size: 14px; font-weight: 600; color: #0b1220; }
+[data-theme="dark"] .ob2-orb-label { color: #f3f4f6; }
+.ob2-note { padding: 14px 18px 16px; }
+.ob2-note-head { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 650; color: var(--accent); }
+.ob2-note-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 0; }
+.ob2-note-chips:empty { display: none; }
+.ob2-note-chips span { padding: 4px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: var(--accent); background: rgb(27 118 208 / .1); }
+.ob2-note-text { margin-top: 8px; font-size: 14.5px; line-height: 1.5; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+/* Classes fly out of the orb; assignments drop into their days. */
+.ob2-stage .ob2-class { animation-name: ob2-fly-orb; }
+@keyframes ob2-fly-orb { from { opacity: 0; transform: translate3d(0, -64px, 0) scale(.6); } }
+.ob2-stage .ob2-pill { animation-name: ob2-drop-far; }
+@keyframes ob2-drop-far { from { opacity: 0; transform: translate3d(0, -44px, 0) scale(.85); } }
+@media (max-height: 760px) { .ob2-stage .ob2-day { min-height: clamp(96px, 18vh, 160px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ob2-light-a, .ob2-light-b, .ob2-light i, .ob2-glow, .ob2-orb-halo { animation: none !important; }
+  .ob2-light i { display: none; }
+}
+html[data-perf="lite"] .ob2-light { display: none; }
+html[data-perf="lite"] .ob2-glow { animation: none; filter: none; opacity: .5; }

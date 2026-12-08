@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Moon } from "@/components/icons";
 import { track } from "@/lib/marketing-analytics";
 import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
@@ -25,6 +25,7 @@ import { FeedDemo } from "@/components/onboarding/v2/feed-demo";
 import { BuildPanel, type BuildPhase } from "@/components/onboarding/v2/build-step";
 import { FloatingTags, PlannerAssembly, SchoolVisual, TodayPreview, classColor, type PreviewRow } from "@/components/onboarding/v2/visuals";
 import { FIRST_TIPS_KEY } from "@/components/onboarding/first-run-tips";
+import { BuildStage, OnboardingLight } from "@/components/onboarding/v2/feel";
 import "@/components/onboarding/v2/onboarding.css";
 
 const STEPS = ["Welcome", "School", "Connect", "Build", "Done"] as const;
@@ -40,6 +41,9 @@ const POINTS = [
   { icon: CalendarDays, text: "Your whole week on one calendar" },
   { icon: Moon, text: "A plan for tonight, made for you" },
 ] as const;
+
+// One spring for everything that moves between steps.
+const SHARED = { type: "spring", stiffness: 380, damping: 36, mass: 0.9 } as const;
 
 const CONFETTI = Array.from({ length: 22 }, (_, i) => ({
   left: `${4 + ((i * 47) % 92)}%`,
@@ -255,15 +259,28 @@ export default function OnboardingPage() {
         </ol>
 
         <div className="ob2-body" data-more={step === 2 && more ? "" : undefined}>
-          <div key={step} className="ob2-step" data-dir={dir}>
+          <LayoutGroup>
+          {/* Shared across steps: the heading stays put and glides to its new
+              place while its words cross-fade; the step below slides in. */}
+          <motion.div layout="position" transition={SHARED} className="ob2-head">
             {step === 4 && (
               <svg viewBox="0 0 64 64" className="ob2-check mb-4" aria-hidden>
                 <motion.circle cx="32" cy="32" r="30" fill="var(--accent)" initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }} style={{ transformOrigin: "32px 32px" }} />
                 <motion.path d="M19 33l9 9 17-19" fill="none" stroke="white" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.25, ease: [0.22, 1, 0.36, 1] }} />
               </svg>
             )}
-            <h1 id="ob2-title" className="ob2-title">{title}</h1>
-            <p className="ob2-sub">{sub}</p>
+            <h1 id="ob2-title" className="ob2-title">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span key={`${step}-${more}-${mode}-${phase}-${empty}`} className="block" initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 * dir }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 * dir, transition: { duration: 0.14 } }} transition={SHARED}>{title}</motion.span>
+              </AnimatePresence>
+            </h1>
+            <p className="ob2-sub">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span key={sub} className="block" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.24, delay: 0.05 } }} exit={{ opacity: 0, transition: { duration: 0.1 } }}>{sub}</motion.span>
+              </AnimatePresence>
+            </p>
+          </motion.div>
+          <motion.div layout="position" transition={SHARED} key={step} className="ob2-step" data-dir={dir}>
 
             <div className="mt-[clamp(16px,3vh,28px)]">
               {step === 0 && (
@@ -273,7 +290,7 @@ export default function OnboardingPage() {
                       <li key={text} className="ob2-point ob2-rise" style={{ animationDelay: `${80 + i * 60}ms` }}><span><Icon className="size-[18px]" weight="duotone" /></span><span>{text}</span></li>
                     ))}
                   </ul>
-                  <button type="button" onClick={() => void start()} disabled={accepting} autoFocus className="glass-tint ob2-cta">Get started <ArrowRight className="size-4" /></button>
+                  <motion.button layoutId="ob2-cta" layout="position" transition={SHARED} type="button" onClick={() => void start()} disabled={accepting} autoFocus className="glass-tint ob2-cta">Get started <ArrowRight className="size-4" /></motion.button>
                   {needsTerms && <p className="ob2-legal">By continuing, you agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>. You must be 13 or older.</p>}
                   {welcomeError && <p role="alert" className="ob2-hint" data-tone="warn">{welcomeError}</p>}
                 </>
@@ -303,12 +320,13 @@ export default function OnboardingPage() {
                   <div className="ob2-phone-visual" data-optional="">
                     <TodayPreview name={first} rows={previewRows.slice(0, 2)} plan={plan?.text} />
                   </div>
-                  <button type="button" onClick={finish} disabled={leaving} autoFocus className="glass-tint ob2-cta">Open Docket <ArrowRight className="size-4" /></button>
+                  <motion.button layoutId="ob2-cta" layout="position" transition={SHARED} type="button" onClick={finish} disabled={leaving} autoFocus className="glass-tint ob2-cta">Open Docket <ArrowRight className="size-4" /></motion.button>
                   {job?.via === "feed" && <p className="mt-2.5 text-center text-[12.5px] text-foreground-subtle">Grades and turning in come with a fuller connection. Add it any time in Settings.</p>}
                 </>
               )}
             </div>
-          </div>
+          </motion.div>
+          </LayoutGroup>
         </div>
 
         <div className="ob2-foot">
@@ -319,14 +337,16 @@ export default function OnboardingPage() {
       </section>
 
       {step === 4 && <span className="ob2-confetti ob2-confetti-phone" aria-hidden>{CONFETTI.slice(0, 14).map((c, i) => <i key={i} style={{ left: c.left, animationDelay: c.delay, background: c.color, "--drift": c.drift, "--spin": c.spin } as CSSProperties} />)}</span>}
+      <OnboardingLight />
       <aside className="ob2-stage" aria-hidden>
         {step === 4 && <span className="ob2-confetti">{CONFETTI.map((c, i) => <i key={i} style={{ left: c.left, animationDelay: c.delay, background: c.color, "--drift": c.drift, "--spin": c.spin } as CSSProperties} />)}</span>}
         <div key={step === 2 ? (more ? "more" : mode === "manual" || mode === "feed" ? mode : "ext") : step} className="ob2-stage-inner">
-          {step === 0 && <><TodayPreview name={first} subtitle="3 things due this week" /><FloatingTags /></>}
+          <motion.span layoutId="ob2-glow" transition={SHARED} className="ob2-glow" data-step={step} />
+          {step === 0 && <><TodayPreview name={first} subtitle={accepting ? "Setting things up…" : "3 things due this week"} /><FloatingTags /></>}
           {step === 1 && <SchoolVisual school={school?.name ?? null} host={school?.host ?? null} />}
           {step === 2 && !more && (mode === "feed" ? <FeedDemo host={host || "yourschool.instructure.com"} /> : mode === "manual" ? <TokenDemo host={host || "yourschool.instructure.com"} /> : <ConsentDemo host={host || "yourschool.instructure.com"} />)}
           {step === 2 && more && <><TodayPreview name={first} subtitle="Grades and teacher messages too" /><FloatingTags /></>}
-          {step === 3 && <PlannerAssembly courses={loaded ? courses : []} items={loaded ? items : []} timezone={tz} loading={!loaded} />}
+          {step === 3 && <BuildStage thinking={!loaded || planBusy} study={study} goal={goal} plan={plan?.text ?? null} ready={loaded}><PlannerAssembly courses={loaded ? courses : []} items={loaded ? items : []} timezone={tz} loading={!loaded} /></BuildStage>}
           {step === 4 && <TodayPreview name={first} rows={previewRows} plan={plan?.text} />}
         </div>
       </aside>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { motion } from "framer-motion";
 import { ArrowRight, Check, ClipboardPaste, ExternalLink, Loader2, Lock } from "@/components/icons";
 import { classifyPaste, pasteHint, type PasteKind } from "@/lib/canvas/feed-link";
 import { connectErrorText, connectPathFor, connectWithExtension, isInstructureHost, pingExtension, tokenSettingsUrl, watchForExtension, type ConnectErrorReason, type ExtensionInfo } from "@/lib/canvas/extension-connect";
@@ -132,7 +133,7 @@ export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, o
         </div>
       ) : (
         <>
-          <button type="button" onClick={start} disabled={busy} autoFocus className="glass-tint ob2-cta ob2-rise">Connect Canvas <ArrowRight className="size-4" /></button>
+          <motion.button layoutId="ob2-cta" layout="position" transition={{ type: "spring", stiffness: 380, damping: 36, mass: 0.9 }} type="button" onClick={start} disabled={busy} autoFocus className="glass-tint ob2-cta">Connect Canvas <ArrowRight className="size-4" /></motion.button>
           <p className="ob2-hint"><Lock className="mt-0.5 size-3.5 shrink-0" />Opens your Canvas in a new tab. Docket never sees your password.</p>
         </>
       ))}
