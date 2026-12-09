@@ -46,6 +46,16 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.8.1",
+    date: "2026-12-08",
+    title: "Your submission shows up again",
+    summary: "If you set up with one click, what you turned in and your comments now show in every assignment.",
+    items: [
+      "Fixed: after one-click setup, the Docket extension could switch your account to a simpler connection the next time you opened Canvas. What you turned in, teacher comments and submission history then disappeared from the assignment window. The extension now just keeps your work up to date, and accounts that were switched are fixed automatically the next time you open Docket.",
+      "If Docket really can't see your comments, the Comments tab says why and offers a one-click fix instead of staying blank.",
+    ],
+  },
+  {
     version: "3.8.0",
     date: "2026-12-08",
     title: "Faster, fairer and clearer",
