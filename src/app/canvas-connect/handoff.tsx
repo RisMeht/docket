@@ -4,48 +4,70 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "@/components/icons";
+import { CONNECT_CHANNEL } from "@/lib/canvas/connect-ladder";
+import { track } from "@/lib/marketing-analytics";
 
 const KEY = "docket-canvas-handoff";
 
 /**
- * Where the "Connect Docket" bookmark lands when no Docket tab opened Canvas
- * (a renewal, or Canvas opened by hand). The token arrives in the URL
- * fragment, which browsers never send to a server; it's cleared from the
- * address bar right away and kept only in this tab's session storage until
- * it's connected (across a log-in, if needed).
+ * Where the "Connect Docket" bookmark lands when no Docket tab answered it
+ * (Canvas opened by hand, or a renewal). The bookmark POSTed the key to
+ * /api/canvas/bookmark, which keeps it sealed in a short-lived cookie;
+ * this page claims it with the student's Docket session (after a log-in,
+ * if needed). Then it tells an open onboarding or Settings tab, which
+ * carries on into Building.
  */
 export function CanvasHandoff() {
   const router = useRouter();
   const [state, setState] = useState<{ kind: "working" | "done" | "error"; text: string }>({ kind: "working", text: "Connecting your Canvas…" });
 
   useEffect(() => {
-    let params = new URLSearchParams(window.location.hash.slice(1));
-    if (params.toString()) {
-      try { sessionStorage.setItem(KEY, params.toString()); } catch { /* fine */ }
-      history.replaceState(null, "", "/canvas-connect");
-    } else {
-      try { params = new URLSearchParams(sessionStorage.getItem(KEY) ?? ""); } catch { /* fine */ }
+    const fail = (text: string) => setState({ kind: "error", text });
+    if (new URLSearchParams(window.location.search).get("error")) {
+      fail("Canvas didn't hand over a key. Go back to Docket and use an access key: it takes about a minute.");
+      return;
     }
-    const token = params.get("token");
-    const host = params.get("host");
-    const finish = (kind: "done" | "error", text: string) => {
-      try { sessionStorage.removeItem(KEY); } catch { /* fine */ }
-      setState({ kind, text });
-    };
-    if (params.get("error")) { finish("error", "Your school doesn't let Docket make a Canvas key by itself. Open Settings, choose Connect Canvas and use an access key instead."); return; }
-    if (!token || !host) { finish("error", "Nothing to connect yet. In Docket, choose Connect Canvas: Canvas opens, you tap Allow, and you're back."); return; }
+    // Bookmarks saved before 3.8.2 could pass the key in the URL fragment
+    // (never sent to a server) when Docket's script couldn't load. Clear it
+    // from the address bar at once and connect it the old way.
+    const legacy = new URLSearchParams(window.location.hash.slice(1));
+    if (legacy.toString()) {
+      try { sessionStorage.setItem(KEY, legacy.toString()); } catch { /* fine */ }
+      history.replaceState(null, "", "/canvas-connect");
+    }
+    let saved = new URLSearchParams();
+    try { saved = new URLSearchParams(sessionStorage.getItem(KEY) ?? ""); } catch { /* fine */ }
+
     (async () => {
-      const res = await fetch("/api/canvas/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baseUrl: host, token, ...(params.get("expires") ? { expiresOn: params.get("expires") } : {}) }),
-      });
+      const token = saved.get("token");
+      const res = token
+        ? await fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: saved.get("host"), token, background: true, ...(saved.get("expires") ? { expiresOn: saved.get("expires") } : {}) }) })
+        : await fetch("/api/canvas/bookmark/claim", { method: "POST" });
       if (res.status === 401) { router.replace("/login?next=/canvas-connect"); return; }
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) { finish("error", data.error ?? "Couldn't connect to Canvas."); return; }
-      finish("done", "Canvas is connected.");
+      try { sessionStorage.removeItem(KEY); } catch { /* fine */ }
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (res.status === 404) { fail("Nothing to connect yet. On your Canvas, click Connect Docket in your bookmarks bar."); return; }
+      if (!res.ok) { fail(data.error ?? "Couldn't connect to Canvas."); return; }
+      track("canvas_connect_success", { method: "bookmark" });
+      // An onboarding or Settings tab waiting on the bookmark takes it from
+      // here; otherwise go to Today.
+      let answered = false;
+      let channel: BroadcastChannel | null = null;
+      try {
+        channel = new BroadcastChannel(CONNECT_CHANNEL);
+        channel.onmessage = (e) => { if (e.data?.type === "waiting") answered = true; };
+        channel.postMessage({ type: "connected" });
+      } catch { /* old browser: just go on */ }
+      await new Promise((r) => setTimeout(r, 700));
+      channel?.close();
+      if (answered) {
+        setState({ kind: "done", text: "Canvas is connected. Head back to your Docket tab." });
+        window.close();
+        return;
+      }
+      setState({ kind: "done", text: "Canvas is connected." });
       setTimeout(() => router.replace("/today"), 1400);
-    })().catch(() => finish("error", "Couldn't reach Docket. Check your connection, then choose Connect Canvas in Docket again."));
+    })().catch(() => fail("Couldn't reach Docket. Check your connection, then click Connect Docket on Canvas again."));
   }, [router]);
 
   return (

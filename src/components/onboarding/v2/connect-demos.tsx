@@ -127,3 +127,37 @@ export function TokenDemo({ host, className, compact }: { host: string; classNam
     </figure>
   );
 }
+
+const BOOKMARK: readonly Phase[] = [
+  { ms: 1300, cursor: [44, 58], caption: 0 },
+  { ms: 1400, cursor: [8, 13], caption: 0 },
+  { ms: 1300, cursor: [50, 60], caption: 1 },
+  { ms: 1200, cursor: [8, 13], caption: 2, click: true },
+  { ms: 1400, cursor: [70, 60], caption: 2, click: true },
+  { ms: 2200, cursor: [60, 80], caption: 3 },
+];
+const BOOKMARK_CAPTIONS = ["Drag Connect Docket to your bookmarks bar", "Open your Canvas", "Click the bookmark, then Allow", "Back in Docket with everything"];
+
+/** The bookmark way: drag the button up to the bookmarks bar, open Canvas,
+ * click it there, Allow. */
+export function BookmarkDemo({ host, className, compact }: { host: string; className?: string; compact?: boolean }) {
+  const p = usePhases(BOOKMARK, 2);
+  const step = BOOKMARK[p];
+  return (
+    <figure className={cn("m-0", className)} aria-label="How the bookmark works: drag the Connect Docket button up to your bookmarks bar, open your Canvas, click the bookmark there and choose Allow.">
+      <div className="ob2-demo ob2-bd" data-phase={p} aria-hidden>
+        <div className="ob2-demo-bar"><i /><i /><i /><span className="ob2-demo-url">{p >= 2 ? host : "docketplanner.me"}</span></div>
+        <div className="ob2-bd-bar"><span className="ob2-bd-slot" /><span className="ob2-ghost" style={{ width: "9cqw" }} /><span className="ob2-ghost" style={{ width: "7cqw" }} /></div>
+        <div className="ob2-bd-docket"><b>Connect your Canvas</b><span className="ob2-ghost" style={{ width: "40%" }} /><span className="ob2-ghost" style={{ width: "30%" }} /></div>
+        <div className="ob2-bd-canvas">
+          <div className="ob2-bd-nav" />
+          <div className="ob2-cd-grid ob2-bd-grid">{COURSES.slice(0, 4).map((c) => <div key={c}><em style={{ background: c }} /><span className="ob2-ghost" style={{ width: "70%" }} /></div>)}</div>
+        </div>
+        <span className="ob2-bd-chip">☑️ Connect Docket</span>
+        <div className="ob2-bd-card"><p className="ob2-cd-brand"><Mark /> Docket</p><b>{p >= 5 ? "Connected" : "Connect Docket to your Canvas?"}</b><div className="ob2-cd-btns"><span className="ob2-cd-allow">Allow</span><span className="ob2-cd-no">Not now</span></div></div>
+        <Cursor phase={p} step={step} />
+      </div>
+      {!compact && <Caption captions={BOOKMARK_CAPTIONS} on={step.caption} />}
+    </figure>
+  );
+}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import useSWR from "swr";
-import { CanvasConnect } from "@/components/onboarding/v2/canvas-connect";
+import { CanvasConnect, type TokenOpts } from "@/components/onboarding/v2/canvas-connect";
 import { SchoolStep } from "@/components/onboarding/v2/school-step";
 import { PlannerAssembly, classColor } from "@/components/onboarding/v2/visuals";
 import { useCanvasBuild } from "@/components/onboarding/v2/use-canvas-build";
@@ -13,9 +13,9 @@ import { fetcher, type AssignmentDTO, type CourseDTO } from "@/lib/types";
 import "@/components/onboarding/v2/onboarding.css";
 
 /*
- * Settings > Connections: the same connect as onboarding. One click with
- * the extension (Canvas opens, the student allows, the tab closes), a
- * guided access key elsewhere, the Calendar Feed last. Then the same
+ * Settings > Connections: the same connect ladder as onboarding. One click
+ * with the extension, the Connect Docket bookmark where extensions are
+ * blocked, a guided access key after that, the Calendar Feed last. Then the same
  * Building watch: classes first, then work, done in at most ~25 seconds.
  */
 
@@ -43,8 +43,9 @@ export function SettingsCanvasConnect({ currentBaseUrl, email, onConnected, onCa
 
   const build = useCanvasBuild();
   const { job, run, progress, outcome } = build;
-  const connectToken = useCallback((value: string, at = host || hostOf(baseUrl)) => {
-    void run("token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: at, token: value, background: true, ...(expiresOn ? { expiresOn } : {}) }) }));
+  const connectToken = useCallback((value: string, at = host || hostOf(baseUrl), opts: TokenOpts = {}) => {
+    const expires = opts.expiresOn ?? expiresOn;
+    void run(opts.via ?? "token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: at, token: value, background: true, ...(expires ? { expiresOn: expires } : {}) }) }));
   }, [run, host, baseUrl, expiresOn]);
   const connectFeed = useCallback((url: string) => {
     void run("feed", () => fetch("/api/canvas/feed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feedUrl: url }) }));
@@ -96,14 +97,14 @@ export function SettingsCanvasConnect({ currentBaseUrl, email, onConnected, onCa
     return (
       <div className="ob2-embed flex flex-col gap-3">
         <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onExpiresOnChange={setExpiresOn} onConnect={() => { if (token.trim().length >= 20) connectToken(token.trim(), hostOf(baseUrl)); }} />
-        <button type="button" onClick={() => setMore(false)} className="ob2-link -ml-2 self-start">Back to one-click connect</button>
+        <button type="button" onClick={() => setMore(false)} className="ob2-link -ml-2 self-start">Back to the other ways</button>
       </div>
     );
   }
 
   return (
     <div className="ob2-embed flex flex-col gap-3">
-      <CanvasConnect host={host} busy={false} error={build.error} onMode={() => {}} onExtensionAllowed={connectExtension} onToken={(t) => connectToken(t)} onFeed={connectFeed} onOtherWays={() => { build.setError(null); setMore(true); }} />
+      <CanvasConnect host={host} busy={false} error={build.error} onMode={() => {}} onExtensionAllowed={connectExtension} onToken={(t, opts) => connectToken(t, undefined, opts)} onBookmarkSaved={() => { void run("bookmark", async () => new Response("{}", { status: 200 })); }} onFeed={connectFeed} onOtherWays={() => { build.setError(null); setMore(true); }} />
       <div className="flex flex-wrap gap-x-3">
         {!known && <button type="button" onClick={() => { setConfirmed(false); build.setError(null); }} className="ob2-link -ml-2">Change school</button>}
         {onCancel && <button type="button" onClick={onCancel} className="ob2-link -ml-2">Cancel</button>}

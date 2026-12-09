@@ -1,5 +1,23 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Connect ladder (2026-12-09, `web/onboarding-fallback`, merged into `test`, not on `main`)
+Onboarding's Canvas step (and Settings > Connections, which renders the same `CanvasConnect`) is a 3-way ladder: **extension → bookmark → access key**, Calendar Feed still the hidden last resort. Rules in `lib/canvas/connect-ladder.ts` (tested in `src/test/connect-ladder.test.ts`). What's new 3.8.2.
+
+**How each way is reached**
+- Extension unavailable → calm "Extensions blocked? No problem." card (primary: Use the bookmark instead) when: back on the tab after the install step and no extension within 6 s (`EXTENSION_BRIDGE_MS`); the extension's own 6 s ack never comes (`reason: "extension"`); not desktop Chrome/Edge/Brave (Safari/Firefox get "No extension? No problem."); Canvas isn't `*.instructure.com`; a Chromebook without the extension (shown at once, with "Try the extension anyway"); or the student picks the bookmark themselves. On the install step that's a full glass card right under Add to Chrome ("School blocks extensions?", button Use the bookmark); once Add to Chrome is clicked it switches to "Chrome says it's blocked?" and gets an accent outline and button, since that's the moment students give up. The 6 s clock starts at the click and fires once the student is looking at the Docket tab (incognito never runs the extension, so it lands there too). Choosing the bookmark yourself skips the card and is remembered.
+- Phones skip straight to the access key. iPad gets the bookmark with copy-link + "bookmark this page, edit its address" steps.
+- Bookmark → access key automatically 60 s (`BOOKMARK_WAIT_MS`) after the student heads to Canvas (Open Canvas, or the tab going hidden), when the bookmark reports an error (401/403/422/no token), or on **Bookmark didn't work**. Banner: "Your school blocks that too. Last way, about a minute." Logged out / Not now on Canvas don't switch; they show a note instead.
+
+**Decisions**
+- Reused the existing bookmarklet (`lib/canvas/bookmarklet.ts`); it now shows the extension's Allow card (shadow DOM), same purpose "Docket" and 120/29/6-day expiry ladder as `extension/canvas-token.js`.
+- Hand-off: `window.opener.postMessage(…, exact Docket origin)`, and Docket replies with an ack (`BOOKMARK_ACK`). No ack within 1.5 s (no opener, COOP cut it off, Canvas opened by hand) → hidden form POST to `/api/canvas/bookmark`. That cross-site POST has no Docket session (SameSite=Lax), so the route checks `Origin === https://<host>`, seals the key (AES-GCM, `encryptSecret`) in an HttpOnly cookie scoped to `/api/canvas/bookmark` for 5 min, and 303s to `/canvas-connect`, which claims it via `/api/canvas/bookmark/claim` with the student's session, then tells an open onboarding/Settings tab over BroadcastChannel (`CONNECT_CHANNEL`) so it carries on to Building. `proxy.ts` exempts exactly that one path from its cross-site POST block.
+- The old URL-fragment hand-off is gone from the script. `/canvas-connect` still reads a fragment once (and scrubs it) only for inline copies inside bookmarks saved before today; those normally load the latest script from `/connect-docket.js` anyway.
+- Every key (extension, bookmark, pasted, `/canvas-connect`) saves through `connectCanvasToken` (`lib/canvas/connect-token.ts`, pulled out of `/api/canvas/connect` unchanged), so the 3.8.1 behaviour applies to all of them.
+- Pasted keys are checked live with Canvas (`/api/canvas/token-check`) before Building starts; a wrong key is caught inline.
+- Analytics: `canvas_connect_started` / `canvas_connect_success` now carry `method: "bookmark"` as well as extension/token/feed. No token data.
+- The 60 s timer starts when the student heads to Canvas, not when the screen opens, so a slow drag doesn't get cut off.
+- Not done: no real browser check (token-efficient run: no browser pane). `components/onboarding/quick-connect.tsx` is unused and left alone (it never acks, so it would fall back to the form). `material-extract` zip-bomb test times out under full-suite load on baseline too.
+
 ## Overnight log: big batch (2026-12-08, `web/big-batch`, merged into `test` after each phase, not on `main`)
 Seven phases, each one tsc + eslint (changed files) + vitest (895 tests pass), committed, merged into `test`, pushed. No schema changes, no `ios/`, no `main`, no emails sent, extension not published.
 

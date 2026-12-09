@@ -46,6 +46,18 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.8.2",
+    date: "2026-12-09",
+    title: "Connecting works even where extensions are blocked",
+    summary: "If your school blocks extensions, Docket offers a bookmark instead, and an access key after that, so nobody gets stuck.",
+    items: [
+      "Setting up now has three ways to connect Canvas, one after another. The extension comes first. If your school blocks extensions, or you're on Safari, Firefox or an iPad, Docket says so and offers the Connect Docket bookmark: drag it to your bookmarks bar, open Canvas, click it and choose Allow. It takes about 30 seconds.",
+      "If the bookmark doesn't work either, Docket moves to the last way by itself: it opens your Canvas settings for you, shows exactly what to click, and checks your access key with Canvas the moment you paste it.",
+      "The first step shows the bookmark right under Add to Chrome, so if Chrome says the extension is blocked you know what to do. Settings > Connections works the same way.",
+      "The bookmark hands your key to Docket directly. It never goes in a web address.",
+    ],
+  },
+  {
     version: "3.8.1",
     date: "2026-12-08",
     title: "Your submission shows up again",

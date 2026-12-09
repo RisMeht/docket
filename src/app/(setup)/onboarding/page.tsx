@@ -18,8 +18,8 @@ import { friendlyCourseName } from "@/lib/course-name";
 import { shortTitle, type Goal, type StudyTime } from "@/lib/first-plan";
 import { useSetupNeedsTerms } from "@/components/onboarding/v2/setup-terms";
 import { SchoolStep } from "@/components/onboarding/v2/school-step";
-import { CanvasConnect, type ConnectMode } from "@/components/onboarding/v2/canvas-connect";
-import { ConsentDemo, TokenDemo } from "@/components/onboarding/v2/connect-demos";
+import { CanvasConnect, BLOCKED_COPY, type BlockedReason, type ConnectMode, type TokenOpts } from "@/components/onboarding/v2/canvas-connect";
+import { BookmarkDemo, ConsentDemo, TokenDemo } from "@/components/onboarding/v2/connect-demos";
 import { FeedDemo } from "@/components/onboarding/v2/feed-demo";
 import { BuildPanel, type BuildPhase } from "@/components/onboarding/v2/build-step";
 import { FloatingTags, PlannerAssembly, SchoolVisual, TodayPreview, classColor, type PreviewRow } from "@/components/onboarding/v2/visuals";
@@ -92,7 +92,9 @@ export default function OnboardingPage() {
 
   // Connect.
   const [more, setMore] = useState(false);
-  const [mode, setMode] = useState<ConnectMode>("check");
+  const [mode, setModeState] = useState<ConnectMode>("check");
+  const [blocked, setBlocked] = useState<BlockedReason>("school");
+  const setMode = useCallback((m: ConnectMode, reason?: BlockedReason) => { setModeState(m); if (reason) setBlocked(reason); }, []);
   const [token, setToken] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [expiresOn, setExpiresOn] = useState<string | null>(null);
@@ -111,9 +113,13 @@ export default function OnboardingPage() {
     if (school?.host !== host) pickSchool({ host, name: host });
     void run("feed", () => fetch("/api/canvas/feed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feedUrl: url }) }));
   }, [run, school, pickSchool]);
-  const connectToken = useCallback((value: string, host = school?.host ?? baseUrl) => {
-    void run("token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: value, background: true, ...(expiresOn ? { expiresOn } : {}) }) }));
+  // Every key (bookmark, pasted, or the "more" form) is saved the same way
+  // the extension saves its key: /api/canvas/connect.
+  const connectToken = useCallback((value: string, host = school?.host ?? baseUrl, opts: TokenOpts = {}) => {
+    const expires = opts.expiresOn ?? expiresOn;
+    void run(opts.via ?? "token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: value, background: true, ...(expires ? { expiresOn: expires } : {}) }) }));
   }, [run, school, baseUrl, expiresOn]);
+  const bookmarkSaved = useCallback(() => { void run("bookmark", async () => new Response("{}", { status: 200 })); }, [run]);
   const connectExtension = useCallback((result: Promise<Response>, cancel: () => void) => { void run("extension", () => result, cancel); }, [run]);
   function submitToken(e: FormEvent) {
     e.preventDefault();
@@ -212,7 +218,7 @@ export default function OnboardingPage() {
     switch (step) {
       case 0: return <>{first ? `Hi ${first}. ` : ""}Welcome to <em>Docket</em>.</>;
       case 1: return guess ? <>Is this your <em>school</em>?</> : <>Which <em>school</em> do you go to?</>;
-      case 2: return more ? <>More ways to <em>connect</em>.</> : mode === "feed" ? <>Connect Canvas in <em>one paste</em>.</> : mode === "manual" ? <>Connect with an <em>access key</em>.</> : <>Connect Canvas in <em>one click</em>.</>;
+      case 2: return more ? <>More ways to <em>connect</em>.</> : mode === "feed" ? <>Connect Canvas in <em>one paste</em>.</> : mode === "manual" ? <>Connect with an <em>access key</em>.</> : mode === "blocked" ? <>{BLOCKED_COPY[blocked].title.replace(/ No problem\.$/, "")} <em>No problem.</em></> : mode === "bookmark" ? <>Connect with <em>a bookmark</em>.</> : <>Connect Canvas in <em>one click</em>.</>;
       case 3: return empty ? <>You&apos;re <em>connected</em>.</> : phase === "ready" ? <>Your planner is <em>built</em>.</> : <>Building your <em>planner</em>…</>;
       case 4: return <>{first ? `You're all set, ${first}.` : "You're all set."} Your planner is <em>ready</em>.</>;
     }
@@ -220,7 +226,7 @@ export default function OnboardingPage() {
   const sub = [
     "Every assignment from Canvas, in one calm place. Setup takes about a minute.",
     guess ? "We found it from your email. Tap to confirm, or search for yours." : "Type a few letters, or paste any link from your school's Canvas.",
-    more ? "These also bring in grades, submissions and teacher messages." : mode === "feed" ? "Due dates only: no grades, missing or done work. Your Canvas Calendar Feed has every due date for every class." : mode === "manual" ? "Make a key in Canvas settings and paste it here. It brings in everything: missing work, what's done and grades." : mode === "install" ? "First, add the free Docket extension. This page carries on by itself." : "Docket brings in every assignment, what's missing, what's done and your grades.",
+    more ? "These also bring in grades, submissions and teacher messages." : mode === "feed" ? "Due dates only: no grades, missing or done work. Your Canvas Calendar Feed has every due date for every class." : mode === "manual" ? "Make a key in Canvas settings and paste it here. It brings in everything: missing work, what's done and grades." : mode === "blocked" ? BLOCKED_COPY[blocked].line : mode === "bookmark" ? "Works where extensions are blocked, and brings in the same things: missing work, what's done and grades." : mode === "install" ? "First, add the free Docket extension. School blocks extensions? There's another way right below." : "Docket brings in every assignment, what's missing, what's done and your grades.",
     empty ? "Canvas has nothing due yet. New work shows up here as soon as teachers post it." : partial ? "Your classes are in. The rest keeps arriving in the background while you look around." : loaded ? "Every class and due date is in. Two quick taps and Docket writes your first plan." : slow ? "Still reading Canvas. Big schedules take a little longer." : "Docket is reading your classes and due dates from Canvas.",
     empty ? "Nothing is due yet, so Today starts clear." : "Everything from Canvas is in. Here's your Today.",
   ][step];
@@ -287,7 +293,7 @@ export default function OnboardingPage() {
                 <SchoolStep guess={guess} picked={school} onPick={pickSchool} onConfirm={() => { if (school) go(2); }} />
               )}
               {step === 2 && host && !more && (
-                <CanvasConnect host={host} busy={!!job} error={connectError} onMode={setMode} onExtensionAllowed={connectExtension} onFeed={connectFeed} onToken={(t) => connectToken(t)} onOtherWays={() => { setMore(true); setConnectError(null); }} />
+                <CanvasConnect host={host} busy={!!job} error={connectError} onMode={setMode} onExtensionAllowed={connectExtension} onFeed={connectFeed} onToken={(t, opts) => connectToken(t, undefined, opts)} pageTitle onBookmarkSaved={bookmarkSaved} onOtherWays={() => { setMore(true); setConnectError(null); }} />
               )}
               {step === 2 && host && more && (
                 <form onSubmit={submitToken} className="ob-form onboarding-design flex flex-col gap-3">
@@ -328,11 +334,11 @@ export default function OnboardingPage() {
       <OnboardingLight />
       <aside className="ob2-stage" aria-hidden>
         {step === 4 && <span className="ob2-confetti">{CONFETTI.map((c, i) => <i key={i} style={{ left: c.left, animationDelay: c.delay, background: c.color, "--drift": c.drift, "--spin": c.spin } as CSSProperties} />)}</span>}
-        <div key={step === 2 ? (more ? "more" : mode === "manual" || mode === "feed" ? mode : "ext") : step} className="ob2-stage-inner">
+        <div key={step === 2 ? (more ? "more" : mode === "manual" || mode === "feed" || mode === "bookmark" ? mode : mode === "blocked" ? "bookmark" : "ext") : step} className="ob2-stage-inner">
           <motion.span layoutId="ob2-glow" transition={SHARED} className="ob2-glow" data-step={step} />
           {step === 0 && <><TodayPreview name={first} subtitle={accepting ? "Setting things up…" : "3 things due this week"} /><FloatingTags /></>}
           {step === 1 && <SchoolVisual school={school?.name ?? null} host={school?.host ?? null} />}
-          {step === 2 && !more && (mode === "feed" ? <FeedDemo host={host || "yourschool.instructure.com"} /> : mode === "manual" ? <TokenDemo host={host || "yourschool.instructure.com"} /> : <ConsentDemo host={host || "yourschool.instructure.com"} />)}
+          {step === 2 && !more && (mode === "feed" ? <FeedDemo host={host || "yourschool.instructure.com"} /> : mode === "manual" ? <TokenDemo host={host || "yourschool.instructure.com"} /> : mode === "bookmark" || mode === "blocked" ? <BookmarkDemo host={host || "yourschool.instructure.com"} /> : <ConsentDemo host={host || "yourschool.instructure.com"} />)}
           {step === 2 && more && <><TodayPreview name={first} subtitle="Grades and teacher messages too" /><FloatingTags /></>}
           {step === 3 && <BuildStage thinking={!loaded || planBusy} study={study} goal={goal} preview={preview} plan={plan?.text ?? null} ready={loaded}><PlannerAssembly courses={courses} items={items} timezone={tz} loading={!loaded} /></BuildStage>}
           {step === 4 && <TodayPreview name={first} rows={previewRows} plan={plan?.text} />}

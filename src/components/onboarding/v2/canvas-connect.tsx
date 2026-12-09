@@ -1,47 +1,92 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, ClipboardPaste, ExternalLink, Loader2, Lock } from "@/components/icons";
+import { toast } from "sonner";
+import { ArrowLeft, ArrowRight, Bookmark, Check, ClipboardPaste, Copy, ExternalLink, Loader2, Lock } from "@/components/icons";
 import { classifyPaste, pasteHint, type PasteKind } from "@/lib/canvas/feed-link";
-import { connectErrorText, connectPathFor, connectWithExtension, isInstructureHost, pingExtension, tokenSettingsUrl, watchForExtension, type ConnectErrorReason, type ExtensionInfo } from "@/lib/canvas/extension-connect";
+import { connectErrorText, connectWithExtension, isInstructureHost, pingExtension, tokenSettingsUrl, watchForExtension, type ConnectErrorReason, type ExtensionInfo } from "@/lib/canvas/extension-connect";
+import { bookmarkletHref } from "@/lib/canvas/bookmarklet";
+import { BOOKMARK_ACK, BOOKMARK_WAIT_MS, CONNECT_CHANNEL, EXTENSION_BRIDGE_MS, bookmarkStyle, deviceFrom, firstWay, giveUpAfter, readBookmarkMessage, wayNumber, type Device, type Way } from "@/lib/canvas/connect-ladder";
 import { CHROME_EXTENSION_URL } from "@/lib/seo";
 import { track } from "@/lib/marketing-analytics";
 import { FeedConnect } from "@/components/onboarding/v2/feed-connect";
-import { TokenDemo } from "@/components/onboarding/v2/connect-demos";
+import { BookmarkDemo, TokenDemo } from "@/components/onboarding/v2/connect-demos";
 
 /*
- * Connect, the one-click way. With the Docket extension: "Connect Canvas"
- * opens the student's Canvas, a small Docket card there asks, and on Allow
- * the extension makes a Canvas key and hands it to Docket itself (or syncs
- * from the Canvas sign-in where a school blocks student keys). Without it:
- * one install step, then it notices the extension and carries on. Other
- * browsers and managed devices get a guided access key. The Calendar Feed
- * (due dates only: no grades, missing or done) stays as the last resort.
+ * Connect: three ways, tried in order so no student gets stuck.
+ *
+ *   1. Extension. "Connect Canvas" opens the student's Canvas, a small Docket
+ *      card there asks, and on Allow the extension makes a Canvas key and
+ *      hands it to Docket itself.
+ *   2. Bookmark. Where extensions are blocked (or don't exist: Safari,
+ *      Firefox, iPad), the "Connect Docket" bookmark does the same on Canvas.
+ *   3. Access key. Made by hand in Canvas settings and pasted here.
+ *
+ * Each way hands over to the next by itself when it can tell it isn't
+ * working (lib/canvas/connect-ladder.ts has the rules). The Calendar Feed
+ * (due dates only: no grades, missing or done) stays the hidden last resort.
  */
 
-export type ConnectMode = "check" | "ext" | "install" | "old" | "manual" | "feed";
+export type ConnectMode = "check" | "ext" | "install" | "old" | "blocked" | "bookmark" | "manual" | "feed";
+/** Why the extension isn't the way: shapes the words on the card. */
+export type BlockedReason = "school" | "browser" | "host" | "chromebook" | "install" | "bridge";
+/** Why the access key came up after the bookmark. */
+type ManualReason = "timeout" | "error" | "button" | null;
 export type Deferred = { promise: Promise<Response>; resolve: (r: Response) => void };
+export type TokenOpts = { via?: "token" | "bookmark"; expiresOn?: string | null };
 
 const noSubscribe = () => () => {};
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const BLOCKS_KEY = "docket-school-blocks-extensions";
+const readBlocks = () => { try { return localStorage.getItem(BLOCKS_KEY) === "1"; } catch { return false; } };
+const serverDevice: Device = { phone: false, tablet: false, chromium: true, chromebook: false, safari: false };
+let cachedDevice: Device | null = null;
+const readDevice = () => (cachedDevice ??= deviceFrom(navigator.userAgent, navigator.maxTouchPoints || 0));
+// The way a student was on, per school, so coming back from a failed connect
+// (Building gives up and returns here) lands on the same way.
+const lastWay = new Map<string, ConnectMode>();
 
-export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, onToken, onFeed, onOtherWays }: {
+export const BLOCKED_COPY: Record<BlockedReason, { title: string; line: string }> = {
+  school: { title: "Extensions blocked? No problem.", line: "Lots of schools block extensions. There's another way that takes 30 seconds." },
+  chromebook: { title: "Extensions blocked? No problem.", line: "Lots of schools block extensions. There's another way that takes 30 seconds." },
+  install: { title: "Extensions blocked? No problem.", line: "Lots of schools block extensions. There's another way that takes 30 seconds." },
+  bridge: { title: "Extensions blocked? No problem.", line: "Lots of schools block extensions. There's another way that takes 30 seconds." },
+  browser: { title: "No extension? No problem.", line: "Docket's extension is for Chrome, Edge and Brave. There's another way that takes 30 seconds." },
+  host: { title: "No extension? No problem.", line: "The extension works on instructure.com Canvas addresses. There's another way that takes 30 seconds." },
+};
+
+export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensionAllowed, onToken, onBookmarkSaved, onFeed, onOtherWays }: {
   host: string;
   busy: boolean;
   error: string | null;
-  onMode: (m: ConnectMode) => void;
+  /** The page shows the blocked card's title and line itself. */
+  pageTitle?: boolean;
+  onMode: (m: ConnectMode, reason?: BlockedReason) => void;
   /** The student chose Allow in Canvas: the page moves to Building and waits
    * on this. `cancel` stops the connect (Building gave up on it). */
   onExtensionAllowed: (result: Promise<Response>, cancel: () => void) => void;
-  onToken: (token: string) => void;
+  /** A key to save: pasted, or handed over by the bookmark. */
+  onToken: (token: string, opts?: TokenOpts) => void;
+  /** The bookmark's key was already saved by another Docket tab
+   * (/canvas-connect): carry on into Building. */
+  onBookmarkSaved: () => void;
   onFeed: (url: string, host: string) => void;
   onOtherWays: () => void;
 }) {
-  const ua = useSyncExternalStore(noSubscribe, () => navigator.userAgent, () => "");
-  const extensionWorks = !!ua && connectPathFor(ua) === "extension" && isInstructureHost(host);
+  const device = useSyncExternalStore(noSubscribe, readDevice, () => serverDevice);
+  const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const extensionAvailable = device.chromium && isInstructureHost(host);
+  const style = bookmarkStyle(device);
   const [mode, setModeState] = useState<ConnectMode>("check");
-  const setMode = useCallback((m: ConnectMode) => { setModeState(m); onMode(m); }, [onMode]);
+  const [blocked, setBlocked] = useState<BlockedReason>("school");
+  const [manualWhy, setManualWhy] = useState<ManualReason>(null);
+  const setMode = useCallback((m: ConnectMode, reason?: BlockedReason) => {
+    if (reason) setBlocked(reason);
+    if (m === "bookmark" || m === "manual" || m === "feed") lastWay.set(host, m); else if (m !== "blocked") lastWay.delete(host);
+    setModeState(m);
+    onMode(m, reason);
+  }, [onMode, host]);
   const [ext, setExt] = useState<{ kind: "idle" } | { kind: "waiting"; stage?: "signin" | "ask" } | { kind: "error"; reason: ConnectErrorReason; message?: string }>({ kind: "idle" });
   const [installing, setInstalling] = useState(false);
   const cancel = useRef<(() => void) | null>(null);
@@ -50,20 +95,53 @@ export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, o
   // sent, leaving Building waiting forever.
   const handedOff = useRef(false);
 
-  // Which path: is the extension here (and new enough)?
+  // Which way first.
   useEffect(() => {
-    if (!ua) return;
+    if (!ready) return;
     let live = true;
-    if (!extensionWorks) {
-      const t = setTimeout(() => setMode("manual"), 0);
-      return () => clearTimeout(t);
+    const go = (way: Way, reason?: BlockedReason) => {
+      if (!live) return;
+      if (way === "extension") return;
+      // Phones skip straight to the access key; a student who already said
+      // their school blocks extensions skips the card.
+      if (way === "manual") setMode("manual");
+      else if (readBlocks()) setMode("bookmark");
+      else setMode("blocked", reason);
+    };
+    const back = lastWay.get(host);
+    if (back) {
+      const t = setTimeout(() => { if (live) setMode(back); }, 0);
+      return () => { live = false; clearTimeout(t); };
+    }
+    if (!extensionAvailable || readBlocks()) {
+      const t = setTimeout(() => go(firstWay({ device, extensionHost: isInstructureHost(host), extension: "unknown", schoolBlocks: readBlocks() }), readBlocks() ? "school" : device.chromium ? "host" : "browser"), 0);
+      return () => { live = false; clearTimeout(t); };
     }
     void pingExtension(window).then((info) => {
       if (!live) return;
+      const way = firstWay({ device, extensionHost: true, extension: !info ? "missing" : info.canConnect ? "found" : "old" });
+      if (way !== "extension") { go(way, "chromebook"); return; }
       setMode(!info ? "install" : info.canConnect ? "ext" : "old");
     });
     return () => { live = false; };
-  }, [ua, extensionWorks, setMode]);
+  }, [ready, device, host, extensionAvailable, setMode]);
+
+  const toBookmark = useCallback(() => {
+    cancel.current?.();
+    setExt({ kind: "idle" });
+    setMode(style === "none" ? "manual" : "bookmark");
+  }, [setMode, style]);
+  const toManual = useCallback((why: ManualReason) => { setManualWhy(why); setMode("manual"); }, [setMode]);
+  // The student says their school blocks extensions: believe them and go
+  // straight to the bookmark (the "No problem" card is for when Docket had
+  // to work it out itself).
+  const schoolBlocks = useCallback(() => {
+    try { localStorage.setItem(BLOCKS_KEY, "1"); } catch { /* fine */ }
+    cancel.current?.();
+    setExt({ kind: "idle" });
+    setBlocked("school");
+    setMode(style === "none" ? "manual" : "bookmark");
+  }, [setMode, style]);
 
   const start = useCallback(() => {
     cancel.current?.();
@@ -87,45 +165,98 @@ export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, o
       } else if (e.stage === "error") {
         const words = connectErrorText(e);
         if (deferred) deferred.resolve(json(400, { error: `${words.title}. ${words.body}` }));
+        // The extension bridge never answered: it's blocked or broken here.
+        else if (e.reason === "extension") setMode("blocked", "bridge");
         else setExt({ kind: "error", reason: e.reason, message: e.message });
-        if (e.reason === "unsupported-host") setMode("manual");
+        if (e.reason === "unsupported-host") toBookmark();
       }
     });
     cancel.current = stop;
-  }, [host, onExtensionAllowed, setMode]);
+  }, [host, onExtensionAllowed, setMode, toBookmark]);
   useEffect(() => () => { if (!handedOff.current) cancel.current?.(); }, []);
 
   // Installing: notice the extension the moment it arrives, then carry on.
+  // Back on this tab after the install step with no extension within the
+  // bridge timeout: the Web Store or the extension is blocked here.
+  // The clock starts at the Add to Chrome click; once it's run out and the
+  // student is looking at this tab, one last check, then the card. (Chrome
+  // shows "Blocked by your administrator" on the Web Store tab, and an
+  // incognito window never runs the extension at all.) Still watched on
+  // the card, so a slow install carries on by itself.
+  const watching = mode === "install" || (mode === "blocked" && blocked === "install");
   useEffect(() => {
-    if (mode !== "install") return;
-    return watchForExtension(window, (info: ExtensionInfo) => {
+    if (!watching) return;
+    let live = true;
+    let due = false;
+    const giveUp = () => { void pingExtension(window, 1200).then((info) => { if (live && !info && mode === "install") setMode("blocked", "install"); }); };
+    const wait = giveUpAfter(EXTENSION_BRIDGE_MS, () => { due = true; if (document.visibilityState === "visible") giveUp(); });
+    if (installing) wait.start();
+    const back = () => { if (due && document.visibilityState === "visible") giveUp(); };
+    document.addEventListener("visibilitychange", back);
+    const stopWatch = watchForExtension(window, (info: ExtensionInfo) => {
+      live = false;
+      wait.stop();
       if (!info.canConnect) { setMode("old"); return; }
       setMode("ext");
       if (installing) start();
     });
-  }, [mode, installing, start, setMode]);
+    return () => { live = false; stopWatch(); wait.stop(); document.removeEventListener("visibilitychange", back); };
+  }, [watching, mode, installing, start, setMode]);
 
   const recheck = useCallback(() => {
+    try { localStorage.removeItem(BLOCKS_KEY); } catch { /* fine */ }
     setMode("check");
     void pingExtension(window).then((i) => setMode(!i ? "install" : i.canConnect ? "ext" : "old"));
   }, [setMode]);
 
-  const ways = (
-    <div className="ob2-ways">
-      {mode !== "manual" && mode !== "feed" && <button type="button" onClick={() => { cancel.current?.(); setExt({ kind: "idle" }); setMode("manual"); }} className="ob2-link">Can&apos;t add extensions? Use an access key <ArrowRight className="size-3.5" /></button>}
-      {mode === "manual" && extensionWorks && <button type="button" onClick={recheck} className="ob2-link">Use one-click connect instead <ArrowRight className="size-3.5" /></button>}
-      {mode === "manual" && <button type="button" onClick={() => setMode("feed")} className="ob2-link">Only need due dates? Calendar Feed</button>}
-      {mode === "manual" && <button type="button" onClick={onOtherWays} className="ob2-link">School sign-in or bookmark</button>}
-    </div>
-  );
+  // The bookmark answers here: a key straight from the Canvas tab this page
+  // opened, or word from /canvas-connect that it saved one. Listened for on
+  // every way, so a late bookmark still connects after the key step shows.
+  const [bookmarkNote, setBookmarkNote] = useState<string | null>(null);
+  const live = useRef({ onToken, onBookmarkSaved, busy, mode });
+  useEffect(() => { live.current = { onToken, onBookmarkSaved, busy, mode }; });
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      const got = readBookmarkMessage(event, host);
+      if (!got) return;
+      if (got.kind === "token") {
+        // Tell the bookmark the key arrived, so it doesn't post it again.
+        try { (event.source as Window | null)?.postMessage({ source: BOOKMARK_ACK }, event.origin); } catch { /* it falls back to the form */ }
+        if (!live.current.busy) live.current.onToken(got.token, { via: "bookmark", expiresOn: got.expires });
+      } else if (got.kind === "error") {
+        if (got.reason === "signin") setBookmarkNote("Log in to Canvas, then click Connect Docket in your bookmarks bar again.");
+        else if (got.reason === "declined") setBookmarkNote("You chose Not now. Click Connect Docket on Canvas again when you're ready.");
+        else if (live.current.mode === "bookmark") { setBookmarkNote(null); toManual("error"); }
+      }
+    };
+    window.addEventListener("message", receive);
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel(CONNECT_CHANNEL);
+      channel.onmessage = (e) => {
+        if (e.data?.type !== "connected" || live.current.busy) return;
+        channel?.postMessage({ type: "waiting" });
+        live.current.onBookmarkSaved();
+      };
+    } catch { /* no BroadcastChannel: the Canvas tab goes to Today instead */ }
+    return () => { window.removeEventListener("message", receive); channel?.close(); };
+  }, [host, toManual]);
 
-  if (mode === "feed") return <FeedConnect host={host} busy={busy} error={error} onFeed={onFeed} onToken={onToken} onOtherWays={extensionWorks ? recheck : () => setMode("manual")} />;
+  const wayHint = (way: Way) => {
+    const { n, of } = wayNumber(way, device, extensionAvailable);
+    return of > 1 ? <span className="ob2-way">Way {n} of {of}</span> : null;
+  };
+
+  if (mode === "feed") return <FeedConnect host={host} busy={busy} error={error} onFeed={onFeed} onToken={(t) => onToken(t)} onOtherWays={() => setMode("manual")} />;
 
   const err = error ? { title: "Canvas didn't connect", body: error } : ext.kind === "error" ? connectErrorText(ext) : null;
+  const onExtensionStep = mode === "ext" || mode === "install" || mode === "old";
 
   return (
     <div className="ob2-connect-main">
       {mode === "check" && <p className="ob2-hint"><span className="ob2-spin" /> Getting things ready…</p>}
+
+      {onExtensionStep && wayHint("extension")}
 
       {mode === "ext" && (ext.kind === "waiting" ? (
         <div className="ob2-wait glass ob2-rise" role="status">
@@ -165,16 +296,53 @@ export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, o
         </ol>
       )}
 
+      {mode === "install" && (
+        <div className="ob2-alt glass" data-attention={installing ? "" : undefined}>
+          <span className="ob2-alt-icon" aria-hidden><Bookmark className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <b>{installing ? "Chrome says it's blocked?" : "School blocks extensions?"}</b>
+            <span>{installing ? "That's your school, not you. Use the bookmark instead: 30 seconds, same everything." : "No problem. Use the bookmark instead: 30 seconds, same everything."}</span>
+          </div>
+          <button type="button" onClick={schoolBlocks} className="glass-control ob2-alt-btn">Use the bookmark <ArrowRight className="size-3.5" /></button>
+        </div>
+      )}
+
       {mode === "old" && (
         <div className="ob2-wait glass ob2-rise">
           <span className="ob2-pulse"><Check className="size-4" weight="bold" /></span>
-          <div className="min-w-0"><b>Your Docket extension needs an update</b><small>Chrome updates it by itself within a day. Until then, an access key works and brings in the same things.</small>
-            <button type="button" onClick={() => setMode("manual")} className="glass-control mt-2.5 inline-flex min-h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-foreground">Use an access key</button>
+          <div className="min-w-0"><b>Your Docket extension needs an update</b><small>Chrome updates it by itself within a day. Until then, the bookmark works and brings in the same things.</small>
+            <button type="button" onClick={toBookmark} className="glass-control mt-2.5 inline-flex min-h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-foreground">Use the bookmark</button>
           </div>
         </div>
       )}
 
-      {mode === "manual" && <TokenGuide host={host} busy={busy} onToken={onToken} onFeed={onFeed} />}
+      {mode === "blocked" && (
+        <div className="ob2-blocked glass" role="status">
+          {!pageTitle && <><h3>{BLOCKED_COPY[blocked].title}</h3><p>{BLOCKED_COPY[blocked].line}</p></>}
+          {pageTitle && <p>Drag a button to your bookmarks bar, open Canvas, click it. Same Allow card, same everything.</p>}
+          <button type="button" onClick={toBookmark} autoFocus className="glass-tint ob2-cta">{style === "none" ? "Use an access key instead" : "Use the bookmark instead"} <ArrowRight className="size-4" /></button>
+          {extensionAvailable && <button type="button" onClick={recheck} className="ob2-link -ml-2 self-start">Try the extension anyway</button>}
+        </div>
+      )}
+
+      {mode === "bookmark" && (
+        <BookmarkWay host={host} copy={style === "copy"} note={bookmarkNote} hint={wayHint("bookmark")}
+          onGiveUp={(why) => { setBookmarkNote(null); toManual(why); }}
+          onBack={extensionAvailable ? recheck : undefined} />
+      )}
+
+      {mode === "manual" && (
+        <>
+          {wayHint("manual")}
+          {manualWhy && (
+            <div className="ob2-kind" role="status">
+              <b>{manualWhy === "button" ? "No problem. Last way, about a minute." : "Your school blocks that too. Last way, about a minute."}</b>
+              <span>Make a Canvas key yourself and paste it here. It brings in everything the other ways do.</span>
+            </div>
+          )}
+          <TokenGuide host={host} busy={busy} onToken={(t) => onToken(t, { via: "token" })} onFeed={onFeed} />
+        </>
+      )}
 
       {err && (
         <div role="alert" className="ob2-error">
@@ -183,34 +351,172 @@ export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, o
           {mode === "ext" && <button type="button" onClick={start} className="glass-control mt-2.5 inline-flex min-h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-foreground">Try again</button>}
         </div>
       )}
-      {mode !== "check" && ways}
+
+      {(mode === "ext" || mode === "old") && (
+        <div className="ob2-ways">
+          <button type="button" onClick={schoolBlocks} className="ob2-link -ml-2 font-semibold text-foreground">My school blocks extensions <ArrowRight className="size-3.5" /></button>
+        </div>
+      )}
+      {mode === "manual" && (
+        <div className="ob2-ways">
+          {style !== "none" && <button type="button" onClick={() => setMode("bookmark")} className="ob2-link -ml-2"><ArrowLeft className="size-3.5" /> Try the bookmark</button>}
+          <button type="button" onClick={() => setMode("feed")} className="ob2-link">Only need due dates? Calendar Feed</button>
+          <button type="button" onClick={onOtherWays} className="ob2-link">School sign-in</button>
+        </div>
+      )}
     </div>
   );
 }
 
-/** The backup: make a key by hand in Canvas settings and paste it. A pasted
- * key connects by itself. */
+/**
+ * Way 2: the "Connect Docket" bookmark. Drag it to the bookmarks bar (or,
+ * on an iPad, save it by hand from a copied link), open Canvas, click it.
+ * It answers this tab by itself; with no answer a minute after heading to
+ * Canvas, the access key takes over.
+ */
+function BookmarkWay({ host, copy, note, hint, onGiveUp, onBack }: {
+  host: string;
+  copy: boolean;
+  note: string | null;
+  hint: ReactNode;
+  onGiveUp: (why: "timeout" | "button") => void;
+  onBack?: () => void;
+}) {
+  const link = useRef<HTMLAnchorElement>(null);
+  const [added, setAdded] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const mac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), () => true);
+  const give = useRef(onGiveUp);
+  useEffect(() => { give.current = onGiveUp; });
+
+  // React refuses javascript: links in JSX, so the href is set directly.
+  useEffect(() => { link.current?.setAttribute("href", bookmarkletHref(window.location.origin)); }, []);
+
+  // Give the bookmark a minute from the moment the student heads to Canvas
+  // (the Open Canvas button, or leaving this tab), then offer the key.
+  useEffect(() => {
+    const wait = giveUpAfter(BOOKMARK_WAIT_MS, () => give.current("timeout"));
+    const away = () => { if (document.visibilityState === "hidden") wait.start(); };
+    document.addEventListener("visibilitychange", away);
+    if (opened) wait.start();
+    return () => { wait.stop(); document.removeEventListener("visibilitychange", away); };
+  }, [opened]);
+
+  function openCanvas() {
+    window.open(`https://${host}/`, "docket-canvas");
+    setOpened(true);
+    track("canvas_connect_started", { method: "bookmark" });
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(bookmarkletHref(window.location.origin));
+      setAdded(true);
+      toast("Link copied");
+    } catch { toast("Couldn't copy. Use an access key instead."); }
+  }
+
+  const school = host.replace(/\.instructure\.com$/, "");
+
+  return (
+    <div className="flex min-h-0 flex-col gap-3">
+      {hint}
+      <div className="ob2-phone-visual" data-optional=""><BookmarkDemo host={host} compact /></div>
+      <ol className="ob2-steps">
+        <li className="ob2-steprow ob2-rise">
+          <span className="ob2-num" data-done={added ? "" : undefined}>{added ? <Check className="size-3.5" weight="bold" /> : 1}</span>
+          {copy ? (
+            <div className="min-w-0 flex-1">
+              <p>Save the bookmark</p>
+              <small>Copy the link, bookmark this page (Share, then Add Bookmark), then edit that bookmark and paste the link as its address.</small>
+              <button type="button" onClick={copyLink} className="glass-control mt-2 inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-foreground"><Copy className="size-3.5" /> Copy the link</button>
+            </div>
+          ) : (
+            <div className="min-w-0 flex-1">
+              <p>Drag this up to your bookmarks bar</p>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <a ref={link} draggable aria-label="Connect Docket" aria-describedby="ob2-bar-hint" className="ob2-bm"
+                  onDragEnd={(e) => { if (e.dataTransfer.dropEffect !== "none") setAdded(true); }}
+                  onClick={(e) => { e.preventDefault(); toast("Drag it up to your bookmarks bar instead."); }}>
+                  {/* The bookmark takes the link's text as its name; the emoji
+                      is the only icon a bookmarklet can carry. */}
+                  <span aria-hidden>☑️</span>Connect Docket
+                </a>
+                {!added && <button type="button" onClick={() => setAdded(true)} className="ob2-link">I&apos;ve added it</button>}
+              </div>
+              <small id="ob2-bar-hint" className="mt-1.5">No bookmarks bar? Press <kbd className="ob2-kbd">{mac ? "⌘" : "Ctrl"}</kbd> <kbd className="ob2-kbd">Shift</kbd> <kbd className="ob2-kbd">B</kbd></small>
+            </div>
+          )}
+        </li>
+        <li className="ob2-steprow ob2-rise" style={{ animationDelay: "60ms" }}>
+          <span className="ob2-num" data-done={opened ? "" : undefined}>{opened ? <Check className="size-3.5" weight="bold" /> : 2}</span>
+          <div className="min-w-0 flex-1">
+            <p>Open your Canvas</p>
+            <button type="button" onClick={openCanvas} className={`${added && !opened ? "glass-tint text-accent-foreground" : "glass-control text-foreground"} mt-2 inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold`}>Open {school} Canvas <ExternalLink className="size-3.5" /></button>
+          </div>
+        </li>
+        <li className="ob2-steprow ob2-rise" style={{ animationDelay: "120ms" }}>
+          <span className="ob2-num">{opened ? <Loader2 className="size-3.5 animate-spin" /> : 3}</span>
+          <div className="min-w-0 flex-1">
+            <p>Click <b className="font-semibold">Connect Docket</b> on Canvas, then Allow</p>
+            <small role="status" aria-live="polite">{note ?? (opened ? "Waiting for Canvas. This page carries on by itself." : "Logged out of Canvas? Log in first, then click it.")}</small>
+          </div>
+        </li>
+      </ol>
+      <div className="ob2-ways">
+        {onBack && <button type="button" onClick={onBack} className="ob2-link -ml-2"><ArrowLeft className="size-3.5" /> Back to the extension</button>}
+        <button type="button" onClick={() => onGiveUp("button")} className="ob2-link">Bookmark didn&apos;t work <ArrowRight className="size-3.5" /></button>
+      </div>
+    </div>
+  );
+}
+
+/** A date about four months out, as a suggestion for the key's expiry
+ * (schools may cap it lower; Canvas says so if they do). */
+function suggestedExpiry(now = new Date()) {
+  const d = new Date(now.getTime() + 120 * 86_400_000);
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** Way 3: make a key by hand in Canvas settings and paste it. A pasted key
+ * is checked with Canvas right away, then connects by itself. */
 function TokenGuide({ host, busy, onToken, onFeed }: { host: string; busy: boolean; onToken: (t: string) => void; onFeed: (url: string, host: string) => void }) {
   const id = useId();
   const [value, setValue] = useState("");
   const [opened, setOpened] = useState(false);
+  const [check, setCheck] = useState<{ token: string; state: "checking" | "ok" | "bad"; text?: string } | null>(null);
   const kind: PasteKind = classifyPaste(value);
   const hint = kind.kind === "feed" ? null : pasteHint(kind, host);
   const ready = kind.kind === "token" || kind.kind === "feed";
   const inputRef = useRef<HTMLInputElement>(null);
+  const expiry = useSyncExternalStore(noSubscribe, () => suggestedExpiry(), () => "");
 
   const sent = useRef("");
   useEffect(() => {
     if (busy || !ready) return;
     const key = kind.kind === "token" ? kind.token : kind.kind === "feed" ? kind.url : "";
     if (!key || sent.current === key) return;
-    const t = setTimeout(() => {
+    let live = true;
+    const t = setTimeout(async () => {
       sent.current = key;
-      if (kind.kind === "token") onToken(kind.token);
-      else if (kind.kind === "feed") onFeed(kind.url, kind.host);
-    }, 450);
-    return () => clearTimeout(t);
-  }, [kind, ready, busy, onToken, onFeed]);
+      if (kind.kind === "feed") { onFeed(kind.url, kind.host); return; }
+      if (kind.kind !== "token") return;
+      // Check it with Canvas first, so a wrong key is caught right here.
+      setCheck({ token: key, state: "checking" });
+      try {
+        const res = await fetch("/api/canvas/token-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: key }) });
+        const data = (await res.json().catch(() => ({}))) as { name?: string; error?: string };
+        if (!live) return;
+        if (!res.ok) { setCheck({ token: key, state: "bad", text: data.error ?? "Canvas didn't accept that key." }); return; }
+        setCheck({ token: key, state: "ok", text: data.name ? `Works. Hi, ${data.name.split(" ")[0]}!` : "Works." });
+      } catch {
+        if (!live) return;
+        setCheck({ token: key, state: "ok" });
+      }
+      onToken(key);
+    }, 350);
+    return () => { live = false; clearTimeout(t); };
+  }, [kind, ready, busy, host, onToken, onFeed]);
   useEffect(() => { if (!busy) sent.current = ""; }, [busy]);
 
   // Back from Canvas with the key copied: fill it in if the browser allows.
@@ -235,6 +541,9 @@ function TokenGuide({ host, busy, onToken, onFeed }: { host: string; busy: boole
     } catch { inputRef.current?.focus(); }
   }
 
+  const current = check && kind.kind === "token" && check.token === kind.token ? check : null;
+  const state = current?.state === "bad" ? "warn" : ready ? "ok" : hint ? "warn" : undefined;
+
   return (
     <div className="flex min-h-0 flex-col">
       <div className="ob2-phone-visual" data-optional=""><TokenDemo host={host} compact /></div>
@@ -250,20 +559,24 @@ function TokenGuide({ host, busy, onToken, onFeed }: { host: string; busy: boole
         </li>
         <li className="ob2-steprow ob2-rise" style={{ animationDelay: "60ms" }}>
           <span className="ob2-num">2</span>
-          <div className="min-w-0"><p>Click <b className="font-semibold">+ New Access Token</b></p><small>Under Approved Integrations. Type Docket as the purpose, then Generate Token.</small></div>
+          <div className="min-w-0"><p>Click <b className="font-semibold">+ New Access Token</b></p><small>Under Approved Integrations. Purpose: <b className="font-semibold text-foreground">Docket</b>. Expires: {expiry ? <><b className="font-semibold text-foreground">{expiry}</b> (or the latest your school allows)</> : "a few months out"}. Then Generate Token.</small></div>
         </li>
         <li className="ob2-steprow ob2-rise" style={{ animationDelay: "120ms" }}>
           <span className="ob2-num">3</span>
           <div className="min-w-0 flex-1">
             <label htmlFor={id} className="block text-[15px] text-foreground">Copy the token and paste it here</label>
-            <div className="ob2-field mt-2" data-state={ready ? "ok" : hint ? "warn" : undefined}>
+            <div className="ob2-field ob2-big-field mt-2" data-state={state}>
               <input ref={inputRef} id={id} value={value} onChange={(e) => setValue(e.target.value)} disabled={busy} autoComplete="off" autoCapitalize="none" spellCheck={false}
-                placeholder="1234~…" aria-describedby={`${id}-hint`} />
-              {ready ? <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--success,#22a35a)] text-white"><Check className="size-4" weight="bold" /></span>
+                placeholder="1234~…" aria-describedby={`${id}-hint`} aria-invalid={current?.state === "bad" || undefined} />
+              {current?.state === "checking" ? <span className="grid size-9 shrink-0 place-items-center"><Loader2 className="size-4 animate-spin" /></span>
+                : ready && current?.state !== "bad" ? <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--success,#22a35a)] text-white"><Check className="size-4" weight="bold" /></span>
                 : <button type="button" onClick={paste} className="glass-control inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground"><ClipboardPaste className="size-4" /> Paste</button>}
             </div>
-            <p id={`${id}-hint`} className="ob2-hint" data-tone={hint ? "warn" : undefined} aria-live="polite">
-              {busy ? <><span className="ob2-spin" /> Connecting…</> : hint ?? (ready ? "Got it. Connecting…" : <><Lock className="mt-0.5 size-3.5 shrink-0" />Encrypted on Docket&apos;s server, never shown again.</>)}
+            <p id={`${id}-hint`} className="ob2-hint" data-tone={current?.state === "bad" || hint ? "warn" : undefined} aria-live="polite">
+              {current?.state === "checking" ? <><span className="ob2-spin" /> Checking with Canvas…</>
+                : current?.state === "bad" ? `${current.text} Make sure you copied the whole token.`
+                : busy || current?.state === "ok" ? <><span className="ob2-spin" /> {current?.text ? `${current.text} Connecting…` : "Connecting…"}</>
+                : hint ?? (ready ? "Got it. Connecting…" : <><Lock className="mt-0.5 size-3.5 shrink-0" />Encrypted on Docket&apos;s server, never shown again.</>)}
             </p>
           </div>
         </li>

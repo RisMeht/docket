@@ -12,7 +12,7 @@ import { fetchBuildProgress, watchBuild, type BuildProgress } from "@/lib/canvas
  * syncing in the background, or fails with a friendly error.
  */
 
-export type BuildVia = "feed" | "token" | "extension";
+export type BuildVia = "feed" | "token" | "extension" | "bookmark";
 export interface BuildJob { via: BuildVia; state: "running" | "done"; classes: number; assignments: number }
 
 export function useCanvasBuild({ onStart, onFail }: { onStart?: () => void; onFail?: (message: string) => void } = {}) {

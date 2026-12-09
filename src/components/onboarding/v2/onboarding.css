@@ -367,3 +367,50 @@ html[data-perf="lite"][data-theme="dark"] .ob2-card { background: rgb(22 30 46 /
 }
 html[data-perf="lite"] .ob2-light { display: none; }
 html[data-perf="lite"] .ob2-glow { animation: none; filter: none; opacity: .5; }
+
+/* ── The connect ladder (canvas-connect.tsx): extension, bookmark, key ─ */
+.ob2-way { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; min-height: 24px; border-radius: 999px; padding: 0 10px; background: rgb(27 118 208 / .1); color: var(--accent); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.ob2-blocked { display: flex; flex-direction: column; gap: 10px; padding: clamp(18px, 3vh, 24px); border-radius: 22px; animation: ob2-rise 420ms var(--ob-ease) both; }
+.ob2-blocked h3 { font-size: clamp(21px, 2.6vh, 25px); font-weight: 680; letter-spacing: -.02em; line-height: 1.2; color: var(--foreground); }
+.ob2-blocked p { font-size: 15px; line-height: 1.45; color: var(--foreground-muted); }
+.ob2-blocked .ob2-cta { margin-top: 6px; }
+.ob2-kind { border-radius: 16px; padding: 12px 14px; background: rgb(27 118 208 / .08); box-shadow: inset 0 0 0 1px rgb(27 118 208 / .18); animation: ob2-rise 320ms var(--ob-ease) both; }
+.ob2-kind b { display: block; font-size: 15px; font-weight: 650; color: var(--foreground); }
+.ob2-kind span { display: block; margin-top: 2px; font-size: 13.5px; color: var(--foreground-muted); }
+.ob2-kbd { display: inline-grid; min-width: 22px; height: 22px; place-items: center; border-radius: 6px; padding: 0 5px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border), 0 1px 0 var(--border); font-size: 12px; font-weight: 600; color: var(--foreground); }
+.ob2-bm { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; border-radius: 999px; padding: 0 20px; background: var(--accent); color: var(--accent-foreground); font-size: 15px; font-weight: 650; cursor: grab; user-select: none; -webkit-user-drag: element; box-shadow: 0 10px 26px -12px var(--accent); animation: ob2-nudge 2.6s var(--ob-ease) 900ms infinite; }
+.ob2-bm:active { cursor: grabbing; scale: .97; animation: none; }
+@keyframes ob2-nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-5px); } }
+.ob2-big-field { min-height: 56px; }
+.ob2-big-field input { font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .ob2-bm { animation: none; } }
+
+/* The bookmark film. */
+.ob2-bd-bar { position: absolute; inset: 9cqh 0 auto; display: flex; height: 6.5cqh; align-items: center; gap: 1.6cqw; padding: 0 2.4cqw; background: #f8f9fa; border-bottom: 1px solid #e2e6ea; }
+.ob2-bd-bar .ob2-ghost { height: 1.5cqh; }
+.ob2-bd-slot { width: 17cqw; height: 4.2cqh; border-radius: 99px; box-shadow: inset 0 0 0 1.5px rgb(27 118 208 / .35); opacity: 0; transition: opacity 300ms ease; }
+.ob2-bd[data-phase="1"] .ob2-bd-slot { opacity: 1; }
+.ob2-bd-docket, .ob2-bd-canvas { position: absolute; inset: 15.5cqh 0 0; transition: opacity 400ms ease; }
+.ob2-bd-docket { display: flex; flex-direction: column; align-items: center; gap: 2cqh; padding-top: 12cqh; background: #f5f8fc; }
+.ob2-bd-docket b { font-size: 3.4cqw; color: #0b1220; }
+.ob2-bd-canvas { opacity: 0; display: flex; }
+.ob2-bd-nav { width: 9cqw; background: #2d3b45; }
+.ob2-bd-grid { flex: 1; padding: 3cqh 3cqw; grid-template-columns: repeat(2, 1fr); }
+.ob2-bd[data-phase="2"] .ob2-bd-docket, .ob2-bd[data-phase="3"] .ob2-bd-docket, .ob2-bd[data-phase="4"] .ob2-bd-docket { opacity: 0; }
+.ob2-bd[data-phase="2"] .ob2-bd-canvas, .ob2-bd[data-phase="3"] .ob2-bd-canvas, .ob2-bd[data-phase="4"] .ob2-bd-canvas { opacity: 1; }
+.ob2-bd-chip { position: absolute; left: 0; top: 0; z-index: 4; padding: 1.2cqh 2.4cqw; border-radius: 99px; background: #1b76d0; color: #fff; font-size: 2.4cqw; font-weight: 700; white-space: nowrap; box-shadow: 0 1.4cqh 3cqh -1.4cqh rgb(27 118 208 / .9); transform: translate(34cqw, 50cqh); transition: transform 1000ms cubic-bezier(0.65, 0, 0.35, 1), font-size 400ms ease, padding 400ms ease, box-shadow 300ms ease; }
+.ob2-bd:not([data-phase="0"]) .ob2-bd-chip { transform: translate(2.4cqw, 10.2cqh); padding: .5cqh 1.4cqw; font-size: 1.9cqw; box-shadow: none; }
+.ob2-bd-card { position: absolute; right: 3cqw; top: 18cqh; width: 40cqw; display: flex; flex-direction: column; gap: 1.4cqh; padding: 2.6cqh 2.4cqw; border-radius: 2.4cqw; background: rgb(255 255 255 / .96); box-shadow: 0 0 0 1px rgb(12 19 32 / .1), 0 3cqh 8cqh -3cqh rgb(16 40 80 / .5); color: #0c1320; font-size: 2.3cqw; opacity: 0; transform: translateY(-2cqh) scale(.96); transform-origin: top right; transition: opacity 280ms var(--ob-ease), transform 360ms var(--ob-ease); }
+.ob2-bd[data-phase="4"] .ob2-bd-card, .ob2-bd[data-phase="5"] .ob2-bd-card { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .ob2-bd-chip, .ob2-bd-card, .ob2-bd-docket, .ob2-bd-canvas { transition: none; } }
+
+/* The way around a blocked extension, on the install step: a real choice,
+   not a footnote. Glows once the student has tried Add to Chrome. */
+.ob2-alt { display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 16px; border-radius: 20px; animation: ob2-rise 420ms var(--ob-ease) 120ms both; transition: box-shadow 300ms var(--ob-ease); }
+.ob2-alt b { display: block; font-size: 15.5px; font-weight: 650; color: var(--foreground); }
+.ob2-alt span:not(.ob2-alt-icon) { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.45; color: var(--foreground-muted); }
+.ob2-alt-icon { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 12px; background: rgb(27 118 208 / .12); color: var(--accent); }
+.ob2-alt-btn { display: inline-flex; flex: none; min-height: 40px; align-items: center; gap: 6px; border-radius: 999px; padding: 0 16px; font-size: 14px; font-weight: 600; color: var(--foreground); white-space: nowrap; }
+.ob2-alt[data-attention] { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent); }
+.ob2-alt[data-attention] .ob2-alt-btn { background: var(--accent); color: var(--accent-foreground); }
+@media (max-width: 520px) { .ob2-alt { flex-wrap: wrap; } .ob2-alt-btn { width: 100%; justify-content: center; } }
