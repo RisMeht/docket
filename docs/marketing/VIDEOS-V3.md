@@ -1,6 +1,6 @@
 # Videos v3: status, decisions and 30-day plan (2026-12-08)
 
-**Status: done.** 12 master videos plus 18 hook variants (30 files) are in `marketing/videos-v3/out/final/` (gitignored). They are 1080x1920, 30 fps, 12 to 18 s, normalized to -14 LUFS with a -1.5 dB true peak. Frame-review sheets are in `out/review/`.
+**Status: done.** 12 master videos plus 18 hook variants (30 files) are in `marketing/videos-v3/out/final/` (gitignored). They are 1080x1920, 30 fps, 12.8 to 18.0 s, normalized to -14.0 to -14.5 LUFS with a -1.5 dB true peak. Frame-review sheets are in `out/review/`.
 
 ## How to rebuild
 ```
@@ -46,6 +46,9 @@ Hook variants: B and C for the six strongest (v01, v02, v04, v06, v07, v12), plu
 - SFX are synthesized in `scripts/sfx.mjs` (whoosh, pop, tick, ding, error, notif, coins, riser, thud), so there's nothing to license.
 - Loudness: two-pass ffmpeg `loudnorm` to -14 LUFS integrated, -1.5 dB true peak.
 - Rishaan asked (mid-run) to post and schedule to Instagram, TikTok and YouTube and to delete the old videos. This overrides the original "never post" rule. Posts are scheduled (not posted instantly) so any can be cancelled before it goes live. Old videos are deleted only after Rishaan confirms the exact list, because deleting a post can't be undone.
+
+- Posting results (Dec 9): **Instagram**: 29 of 30 reels scheduled at 5:00 pm PT (Dec 9 to Jan 6). Instagram only schedules 29 days ahead, so day 30 (`v04-should-have-hookC`, Jan 7) has to be scheduled on or after Dec 10. **TikTok**: three tries to schedule day 1 returned success from TikTok but never showed up (the account's post list reports `is_limited`), so TikTok scheduling was stopped. If those uploads appear later, delete the extra copies. **YouTube**: not started; Studio is blocked on the school Google account in Chrome.
+- The old scheduled posts are still live in the queues (TikTok: 7 at 4:30 pm Dec 10 to 16; Instagram: 8 at 6:30 pm Dec 10 to 20). They are deleted only after Rishaan confirms.
 
 ## Trending sounds
 Snapshot from public charts on 2026-12-08: "Gonna Make You Sweat (Everybody Dance Now)" (most creators using it, revid.ai 2026-12-05), "All I Want for Christmas Is You" and "Last Christmas" (tokchart, 2026-12-01), "Whatcha Say" (Jason Derulo), a sped-up "You Spin Me Round", "Coming Up Roses" (Harry Styles), and "original sound - sweetdreams01.0" (virlo, week of 2026-12-07).
