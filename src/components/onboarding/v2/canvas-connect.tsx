@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Check, ClipboardPaste, Copy, ExternalLink, Loader2, Lock } from "@/components/icons";
+import { ArrowLeft, ArrowRight, Bookmark, Check, ClipboardPaste, Copy, ExternalLink, Loader2, Lock } from "@/components/icons";
 import { classifyPaste, pasteHint, type PasteKind } from "@/lib/canvas/feed-link";
 import { connectErrorText, connectWithExtension, isInstructureHost, pingExtension, tokenSettingsUrl, watchForExtension, type ConnectErrorReason, type ExtensionInfo } from "@/lib/canvas/extension-connect";
 import { bookmarkletHref } from "@/lib/canvas/bookmarklet";
@@ -132,12 +132,16 @@ export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensio
     setMode(style === "none" ? "manual" : "bookmark");
   }, [setMode, style]);
   const toManual = useCallback((why: ManualReason) => { setManualWhy(why); setMode("manual"); }, [setMode]);
+  // The student says their school blocks extensions: believe them and go
+  // straight to the bookmark (the "No problem" card is for when Docket had
+  // to work it out itself).
   const schoolBlocks = useCallback(() => {
     try { localStorage.setItem(BLOCKS_KEY, "1"); } catch { /* fine */ }
     cancel.current?.();
     setExt({ kind: "idle" });
-    setMode("blocked", "school");
-  }, [setMode]);
+    setBlocked("school");
+    setMode(style === "none" ? "manual" : "bookmark");
+  }, [setMode, style]);
 
   const start = useCallback(() => {
     cancel.current?.();
@@ -174,19 +178,30 @@ export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensio
   // Installing: notice the extension the moment it arrives, then carry on.
   // Back on this tab after the install step with no extension within the
   // bridge timeout: the Web Store or the extension is blocked here.
+  // The clock starts at the Add to Chrome click; once it's run out and the
+  // student is looking at this tab, one last check, then the card. (Chrome
+  // shows "Blocked by your administrator" on the Web Store tab, and an
+  // incognito window never runs the extension at all.) Still watched on
+  // the card, so a slow install carries on by itself.
+  const watching = mode === "install" || (mode === "blocked" && blocked === "install");
   useEffect(() => {
-    if (mode !== "install") return;
-    const wait = giveUpAfter(EXTENSION_BRIDGE_MS, () => setMode("blocked", "install"));
+    if (!watching) return;
+    let live = true;
+    let due = false;
+    const giveUp = () => { void pingExtension(window, 1200).then((info) => { if (live && !info && mode === "install") setMode("blocked", "install"); }); };
+    const wait = giveUpAfter(EXTENSION_BRIDGE_MS, () => { due = true; if (document.visibilityState === "visible") giveUp(); });
+    if (installing) wait.start();
+    const back = () => { if (due && document.visibilityState === "visible") giveUp(); };
+    document.addEventListener("visibilitychange", back);
     const stopWatch = watchForExtension(window, (info: ExtensionInfo) => {
+      live = false;
       wait.stop();
       if (!info.canConnect) { setMode("old"); return; }
       setMode("ext");
       if (installing) start();
     });
-    const back = () => { if (installing && document.visibilityState === "visible") wait.start(); };
-    document.addEventListener("visibilitychange", back);
-    return () => { stopWatch(); wait.stop(); document.removeEventListener("visibilitychange", back); };
-  }, [mode, installing, start, setMode]);
+    return () => { live = false; stopWatch(); wait.stop(); document.removeEventListener("visibilitychange", back); };
+  }, [watching, mode, installing, start, setMode]);
 
   const recheck = useCallback(() => {
     try { localStorage.removeItem(BLOCKS_KEY); } catch { /* fine */ }
@@ -281,6 +296,17 @@ export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensio
         </ol>
       )}
 
+      {mode === "install" && (
+        <div className="ob2-alt glass" data-attention={installing ? "" : undefined}>
+          <span className="ob2-alt-icon" aria-hidden><Bookmark className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <b>{installing ? "Chrome says it's blocked?" : "School blocks extensions?"}</b>
+            <span>{installing ? "That's your school, not you. Use the bookmark instead: 30 seconds, same everything." : "No problem. Use the bookmark instead: 30 seconds, same everything."}</span>
+          </div>
+          <button type="button" onClick={schoolBlocks} className="glass-control ob2-alt-btn">Use the bookmark <ArrowRight className="size-3.5" /></button>
+        </div>
+      )}
+
       {mode === "old" && (
         <div className="ob2-wait glass ob2-rise">
           <span className="ob2-pulse"><Check className="size-4" weight="bold" /></span>
@@ -326,7 +352,7 @@ export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensio
         </div>
       )}
 
-      {onExtensionStep && (
+      {(mode === "ext" || mode === "old") && (
         <div className="ob2-ways">
           <button type="button" onClick={schoolBlocks} className="ob2-link -ml-2 font-semibold text-foreground">My school blocks extensions <ArrowRight className="size-3.5" /></button>
         </div>

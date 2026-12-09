@@ -403,3 +403,14 @@ html[data-perf="lite"] .ob2-glow { animation: none; filter: none; opacity: .5; }
 .ob2-bd-card { position: absolute; right: 3cqw; top: 18cqh; width: 40cqw; display: flex; flex-direction: column; gap: 1.4cqh; padding: 2.6cqh 2.4cqw; border-radius: 2.4cqw; background: rgb(255 255 255 / .96); box-shadow: 0 0 0 1px rgb(12 19 32 / .1), 0 3cqh 8cqh -3cqh rgb(16 40 80 / .5); color: #0c1320; font-size: 2.3cqw; opacity: 0; transform: translateY(-2cqh) scale(.96); transform-origin: top right; transition: opacity 280ms var(--ob-ease), transform 360ms var(--ob-ease); }
 .ob2-bd[data-phase="4"] .ob2-bd-card, .ob2-bd[data-phase="5"] .ob2-bd-card { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .ob2-bd-chip, .ob2-bd-card, .ob2-bd-docket, .ob2-bd-canvas { transition: none; } }
+
+/* The way around a blocked extension, on the install step: a real choice,
+   not a footnote. Glows once the student has tried Add to Chrome. */
+.ob2-alt { display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 16px; border-radius: 20px; animation: ob2-rise 420ms var(--ob-ease) 120ms both; transition: box-shadow 300ms var(--ob-ease); }
+.ob2-alt b { display: block; font-size: 15.5px; font-weight: 650; color: var(--foreground); }
+.ob2-alt span:not(.ob2-alt-icon) { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.45; color: var(--foreground-muted); }
+.ob2-alt-icon { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 12px; background: rgb(27 118 208 / .12); color: var(--accent); }
+.ob2-alt-btn { display: inline-flex; flex: none; min-height: 40px; align-items: center; gap: 6px; border-radius: 999px; padding: 0 16px; font-size: 14px; font-weight: 600; color: var(--foreground); white-space: nowrap; }
+.ob2-alt[data-attention] { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent); }
+.ob2-alt[data-attention] .ob2-alt-btn { background: var(--accent); color: var(--accent-foreground); }
+@media (max-width: 520px) { .ob2-alt { flex-wrap: wrap; } .ob2-alt-btn { width: 100%; justify-content: center; } }
