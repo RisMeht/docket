@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Bookmark, ChevronRight, Circle, Clock, Flag, Flame, Footprints, Glasses, Heart, Layers, LayoutGrid, Mic, Palette, PartyPopper, PenLine, ScrollText, Star, Sun, Smile, Sunrise, TrendingUp, UserRound } from "@/components/icons";
 import { AvatarArt } from "@/components/rewards/avatar-art";
 import { Catalog, Grid, type Sec } from "@/components/rewards/catalog-shell";
+import { WeeklyDrop } from "@/components/rewards/weekly-drop";
 import { ItemCard, PieceArt, rarityOfItem, useItemState, isEarned, today, type R } from "@/components/rewards/item-card";
 import { SHOP, availability, itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { CUSTOM_COLLECTIONS, DEPARTMENTS, RARITY_RANK, SHELVES, collectionById, collectionItems, collectionStatus, featuredCollections, itemAvailability, newArrivals, shopVisible, weeklyPicks, type Collection, type Department } from "@/lib/rewards/shop";
@@ -111,9 +112,10 @@ export function ShopView({ r, onOpen, onCollection, browse }: { r: R; onOpen: (i
     const grid = (items: ShopItem[]) => <Grid>{items.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}</Grid>;
     if (!needle) {
       out.push({
-        id: "featured", label: "Featured", icon: Star, group: "Discover", line: "What's live now, and this week's picks", count: featured.length,
+        id: "featured", label: "Featured", icon: Star, group: "Discover", line: "This week's drop, what's live now, and this week's picks", count: featured.length,
         body: (
           <div className="flex flex-col gap-4">
+            <WeeklyDrop r={r} onOpen={onOpen} />
             {featured.length > 0 && (
               <div className="grid gap-3 @min-[52rem]/rw:grid-cols-[1.5fr_1fr]">
                 <Poster r={r} c={featured[0]} big onOpen={() => onCollection(featured[0].id)} />
