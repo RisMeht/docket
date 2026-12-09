@@ -61,6 +61,27 @@
 .ob2-choice-mark { display: grid; width: 20px; height: 20px; flex: none; place-items: center; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--lg-hairline-strong, rgb(11 18 32 / .2)); color: transparent; transition: background-color 200ms ease, box-shadow 200ms ease, color 200ms ease; }
 .ob2-choice[aria-pressed="true"] .ob2-choice-mark, .ob2-choice[aria-checked="true"] .ob2-choice-mark { background: var(--accent); box-shadow: none; color: var(--accent-foreground); }
 .ob2-monogram { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 17px; font-weight: 700; }
+/* The two Building questions: a big title and four glass answer cards. */
+.ob2-ask-title { font-size: clamp(24px, min(3vw, 4.2vh), 34px); font-weight: 650; line-height: 1.08; letter-spacing: -0.03em; color: var(--foreground); text-wrap: balance; }
+.ob2-ask-title em { font-family: ui-serif, "New York", "Iowan Old Style", Georgia, serif; font-style: italic; font-weight: 500; letter-spacing: -0.02em; }
+.ob2-ask-sub { margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--foreground-muted); }
+.ob2-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.4vh, 12px); margin-top: clamp(12px, 2.2vh, 20px); }
+.ob2-choice { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; min-height: clamp(84px, 13vh, 118px); padding: clamp(11px, 1.8vh, 16px) 14px; border-radius: 22px; text-align: left;
+  background: var(--lg-fill-control, rgb(255 255 255 / .62)); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: inset 0 0 0 1px var(--lg-hairline, rgb(11 18 32 / .08)), inset 0 1px 0 rgb(255 255 255 / .55), 0 8px 24px -16px rgb(12 30 60 / .35);
+  transition: background-color 200ms ease, box-shadow 240ms ease; }
+.ob2-choice:hover { background: var(--surface); }
+.ob2-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ob2-choice-icon { display: grid; place-items: center; width: clamp(34px, 5vh, 40px); height: clamp(34px, 5vh, 40px); margin-bottom: auto; border-radius: 12px; color: var(--tint); background: color-mix(in srgb, var(--tint) 13%, transparent); transition: color 200ms ease, background-color 200ms ease; }
+.ob2-choice-label { margin-top: 8px; font-size: 15px; font-weight: 600; line-height: 1.2; color: var(--foreground); }
+.ob2-choice-hint { overflow: hidden; max-width: 100%; font-size: 12.5px; color: var(--foreground-muted); white-space: nowrap; text-overflow: ellipsis; }
+.ob2-choice-check { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; color: #fff; background: var(--accent); opacity: 0; transform: scale(.4); transition: opacity 160ms ease, transform 320ms var(--ob-spring); }
+.ob2-choice[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent), 0 14px 34px -14px color-mix(in srgb, var(--accent) 60%, transparent); }
+.ob2-choice[aria-pressed="true"] .ob2-choice-icon { color: #fff; background: var(--accent); }
+.ob2-choice[aria-pressed="true"] .ob2-choice-check { opacity: 1; transform: scale(1); }
+.ob2-ask-skip { margin-top: clamp(6px, 1.2vh, 10px); margin-left: -8px; }
+@media (max-width: 1023px) { .ob2-ask-sub { display: none; } .ob2-choice { min-height: 74px; padding: 10px 12px; border-radius: 18px; } .ob2-choice-hint { display: none; } }
+@media (max-height: 760px) { .ob2-ask-sub { display: none; } .ob2-choice-hint { display: none; } }
 .ob2-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ob2-chip { min-height: 40px; border-radius: 999px; padding: 0 16px; font-size: 14px; font-weight: 500; color: var(--foreground); background: var(--lg-fill-control, rgb(255 255 255 / .6)); box-shadow: inset 0 0 0 1px var(--lg-hairline, rgb(11 18 32 / .08)); transition: background-color 180ms ease, box-shadow 180ms ease, color 180ms ease, scale 150ms var(--ob-ease); }
 .ob2-chip:hover { background: var(--surface); }
@@ -226,6 +247,7 @@ html[data-perf="lite"][data-theme="dark"] .ob2-card { background: rgb(22 30 46 /
 @keyframes ob2-confetti { 0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate3d(var(--drift), 320px, 0) rotate(var(--spin)); } }
 
 @media (prefers-reduced-motion: reduce) {
+  .ob2-choice-check { transition: opacity 160ms ease !important; transform: none !important; }
   .ob2-step, .ob2-rise, .ob2-stage-inner, .ob2-row, .ob2-error, .ob2-class, .ob2-pill { animation: ob2-fade 200ms ease both !important; }
   .ob2-float { animation: ob2-fade 200ms ease both; }
   .ob2-join-line::after, .ob2-skel, .ob2-caret, .ob2-ripple { animation: none; }
@@ -330,6 +352,7 @@ html[data-perf="lite"][data-theme="dark"] .ob2-card { background: rgb(22 30 46 /
 .ob2-note-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 0; }
 .ob2-note-chips:empty { display: none; }
 .ob2-note-chips span { padding: 4px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: var(--accent); background: rgb(27 118 208 / .1); }
+.ob2-note-chips span.is-ghost { color: var(--foreground-muted); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
 .ob2-note-text { margin-top: 8px; font-size: 14.5px; line-height: 1.5; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 /* Classes fly out of the orb; assignments drop into their days. */
 .ob2-stage .ob2-class { animation-name: ob2-fly-orb; }

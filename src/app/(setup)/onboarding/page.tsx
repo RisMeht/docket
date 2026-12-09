@@ -151,6 +151,7 @@ export default function OnboardingPage() {
   // Two tap-only questions while it works, then the first plan.
   const [study, setStudy] = useState<StudyTime | null | "skip">(null);
   const [goal, setGoal] = useState<Goal | null | "skip">(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [plan, setPlan] = useState<{ text: string; ai: boolean } | null>(null);
   const [planBusy, setPlanBusy] = useState(false);
   const asked = useRef(false);
@@ -299,7 +300,7 @@ export default function OnboardingPage() {
                   <div className="ob2-phone-visual">
                     <PlannerAssembly courses={courses} items={items} timezone={tz} loading={!loaded} compact />
                   </div>
-                  <BuildPanel phase={phase} classes={classCount} assignments={workCount} study={study} goal={goal} onStudy={setStudy} onGoal={setGoal} plan={plan?.text ?? null} planBusy={planBusy} onContinue={() => go(4)} />
+                  <BuildPanel phase={phase} classes={classCount} assignments={workCount} study={study} goal={goal} onStudy={setStudy} onGoal={setGoal} onPreview={setPreview} plan={plan?.text ?? null} planBusy={planBusy} onContinue={() => go(4)} />
                 </>
               )}
               {step === 4 && (
@@ -333,7 +334,7 @@ export default function OnboardingPage() {
           {step === 1 && <SchoolVisual school={school?.name ?? null} host={school?.host ?? null} />}
           {step === 2 && !more && (mode === "feed" ? <FeedDemo host={host || "yourschool.instructure.com"} /> : mode === "manual" ? <TokenDemo host={host || "yourschool.instructure.com"} /> : <ConsentDemo host={host || "yourschool.instructure.com"} />)}
           {step === 2 && more && <><TodayPreview name={first} subtitle="Grades and teacher messages too" /><FloatingTags /></>}
-          {step === 3 && <BuildStage thinking={!loaded || planBusy} study={study} goal={goal} plan={plan?.text ?? null} ready={loaded}><PlannerAssembly courses={courses} items={items} timezone={tz} loading={!loaded} /></BuildStage>}
+          {step === 3 && <BuildStage thinking={!loaded || planBusy} study={study} goal={goal} preview={preview} plan={plan?.text ?? null} ready={loaded}><PlannerAssembly courses={courses} items={items} timezone={tz} loading={!loaded} /></BuildStage>}
           {step === 4 && <TodayPreview name={first} rows={previewRows} plan={plan?.text} />}
         </div>
       </aside>

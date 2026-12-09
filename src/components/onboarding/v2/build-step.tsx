@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Check } from "@/components/icons";
+import { ArrowRight, Check, Flag, Heart, Moon, Star, Sun, Sunrise, Sunset, TrendingUp, type LucideIcon } from "@/components/icons";
 import { AskMark } from "@/components/ui/ask-mark";
 import { GOALS, STUDY_TIMES, type Goal, type StudyTime } from "@/lib/first-plan";
 
@@ -51,9 +51,21 @@ export function useTyped(text: string | null, cps = 42): string {
   return reduce ? text : text.slice(0, n);
 }
 
+/** Icon and a short line under each answer card. Labels live in first-plan.ts. */
+const CHOICE_LOOK: Record<string, { icon: LucideIcon; hint: string; tint: string }> = {
+  afternoon: { icon: Sunset, hint: "Right after the bell", tint: "#f59e0b" },
+  evening: { icon: Moon, hint: "After dinner", tint: "#6366f1" },
+  late: { icon: Star, hint: "When it's quiet", tint: "#8b5cf6" },
+  morning: { icon: Sunrise, hint: "Before school", tint: "#f97316" },
+  "on-time": { icon: Flag, hint: "Every due date, on time", tint: "#1b76d0" },
+  grades: { icon: TrendingUp, hint: "Raise a few scores", tint: "#16a34a" },
+  calm: { icon: Heart, hint: "A calmer week", tint: "#e11d48" },
+  ahead: { icon: Sun, hint: "Finish early", tint: "#eab308" },
+};
+
 export type BuildPhase = "reading" | "assembling" | "ready";
 
-export function BuildPanel({ phase, classes, assignments, study, goal, onStudy, onGoal, plan, planBusy, onContinue }: {
+export function BuildPanel({ phase, classes, assignments, study, goal, onStudy, onGoal, onPreview, plan, planBusy, onContinue }: {
   phase: BuildPhase;
   classes: number;
   assignments: number;
@@ -61,10 +73,13 @@ export function BuildPanel({ phase, classes, assignments, study, goal, onStudy, 
   goal: Goal | null | "skip";
   onStudy: (v: StudyTime | "skip") => void;
   onGoal: (v: Goal | "skip") => void;
+  /** The answer being pointed at or picked, so the preview can react. */
+  onPreview?: (id: string | null) => void;
   plan: string | null;
   planBusy: boolean;
   onContinue: () => void;
 }) {
+  const reduce = useReducedMotion();
   const c = useCountUp(classes);
   const a = useCountUp(assignments, 1200);
   const typed = useTyped(plan);
@@ -75,11 +90,13 @@ export function BuildPanel({ phase, classes, assignments, study, goal, onStudy, 
   const answer = (id: string) => {
     if (chosen) return;
     setChosen(id);
+    onPreview?.(id === "skip" ? null : id);
     setTimeout(() => {
       setChosen(null);
+      onPreview?.(null);
       if (asking === "study") onStudy(id as StudyTime | "skip");
       else onGoal(id as Goal | "skip");
-    }, id === "skip" ? 0 : 260);
+    }, id === "skip" ? 0 : 420);
   };
 
   return (
@@ -94,14 +111,40 @@ export function BuildPanel({ phase, classes, assignments, study, goal, onStudy, 
       </div>
 
       {asking && (
-        <fieldset key={asking} className="ob2-step min-w-0">
-          <legend className="mb-2.5 text-[15px] font-semibold text-foreground">{asking === "study" ? (phase === "ready" ? "Quick question: when do you like to study?" : "While that loads: when do you like to study?") : "What's your goal this semester?"}</legend>
-          <div className="ob2-chips">
-            {(asking === "study" ? STUDY_TIMES : GOALS).map((o) => (
-              <button key={o.id} type="button" aria-pressed={chosen === o.id} className="ob2-chip" onClick={() => answer(o.id)}>{o.label}</button>
-            ))}
+        <fieldset key={asking} className="ob2-step ob2-ask min-w-0">
+          <legend className="ob2-ask-title">
+            {asking === "study" ? <>When do you like to <em>study</em>?</> : <>What&apos;s your <em>goal</em> this semester?</>}
+          </legend>
+          <p className="ob2-ask-sub">{asking === "study" ? (phase === "ready" ? "Docket plans your week around it." : "While your Canvas loads. Docket plans your week around it.") : "Your first plan leans this way."}</p>
+          <div className="ob2-choices" onPointerLeave={() => { if (!chosen) onPreview?.(null); }}>
+            {(asking === "study" ? STUDY_TIMES : GOALS).map((o, i) => {
+              const look = CHOICE_LOOK[o.id];
+              const Icon = look?.icon ?? Check;
+              const on = chosen === o.id;
+              return (
+                <motion.button
+                  key={o.id}
+                  type="button"
+                  aria-pressed={on}
+                  className="ob2-choice"
+                  style={{ "--tint": look?.tint ?? "var(--accent)" } as CSSProperties}
+                  initial={reduce ? false : { opacity: 0, y: 10, scale: 0.97 }}
+                  animate={on && !reduce ? { opacity: 1, y: 0, scale: [1, 0.96, 1.03, 1] } : { opacity: 1, y: 0, scale: 1 }}
+                  transition={on ? { duration: 0.42, ease: [0.34, 1.36, 0.64, 1] } : { type: "spring", stiffness: 420, damping: 30, delay: reduce ? 0 : i * 0.045 }}
+                  whileTap={reduce ? undefined : { scale: 0.97 }}
+                  onPointerEnter={() => { if (!chosen) onPreview?.(o.id); }}
+                  onFocus={() => { if (!chosen) onPreview?.(o.id); }}
+                  onClick={() => answer(o.id)}
+                >
+                  <span className="ob2-choice-icon"><Icon className="size-[22px]" weight={on ? "bold" : undefined} /></span>
+                  <span className="ob2-choice-label">{o.label}</span>
+                  <span className="ob2-choice-hint">{look?.hint}</span>
+                  <span className="ob2-choice-check" aria-hidden><Check className="size-3.5" weight="bold" /></span>
+                </motion.button>
+              );
+            })}
           </div>
-          <button type="button" className="ob2-link mt-1.5 -ml-2" onClick={() => answer("skip")}>Skip</button>
+          <button type="button" className="ob2-link ob2-ask-skip" onClick={() => answer("skip")}>Skip for now</button>
         </fieldset>
       )}
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { FaqAccordion, PublicNav, Reveal } from "@/components/public/motion";
-import { ArrowRight, BookOpen, CalendarDays, Check, ClipboardPaste, Flame, GraduationCap, Inbox, Loader2, Megaphone, Search, Smartphone } from "@/components/icons";
+import { ArrowRight, BookOpen, CalendarDays, Check, Flame, GraduationCap, Inbox, Loader2, Megaphone, Search, Smartphone } from "@/components/icons";
 import { FilmPoster } from "@/components/landing/film-player";
 import { useLandingSequence } from "@/components/landing/landing-motion";
 import { AskMark } from "@/components/ui/ask-mark";
@@ -133,7 +133,7 @@ export function V2Steps() {
       <div className="v2-wrap">
         <Reveal className="v2-head is-center">
           <h2 id="v2-steps-h" className="v2-h2" style={r(0)}>Set up in three easy <em>steps</em>.</h2>
-          <p className="v2-sub" style={r(1)}>No password to share and nothing to install. Most students are done in about a minute.</p>
+          <p className="v2-sub" style={r(1)}>No password to share. Most students are done in about a minute.</p>
         </Reveal>
         <Reveal as="div" className="v2-step-grid">
           <ol className="contents">
@@ -147,17 +147,19 @@ export function V2Steps() {
             </li>
             <li className="v2-step glass" style={r(3)}>
               <span className="v2-step-n" aria-hidden>2</span>
-              <h3>Paste one link</h3>
-              <p>Copy the Calendar Feed link from Canvas and paste it in. Docket checks it as you paste.</p>
+              <h3>Connect with one click</h3>
+              <p>The Docket extension opens Canvas, you tap Allow, and you&apos;re back. No password shared.</p>
               <div className="v2-step-visual" aria-hidden>
-                <span className="v2-mini-paste"><ClipboardPaste className="size-4 shrink-0 opacity-60" /><span className="truncate">westview.instructure.com/feeds/calendars/user_…</span></span>
-                <span className="v2-mini-ok"><Check className="size-3.5" weight="bold" /> Calendar Feed link found</span>
+                <span className="v2-mini-allow">
+                  <span className="v2-mini-allow-top"><DocketMark size={24} /><span className="min-w-0"><b>Docket wants to connect</b><small>westview.instructure.com</small></span></span>
+                  <span className="v2-mini-allow-btns"><span>Not now</span><span className="is-allow"><Check className="size-3.5" weight="bold" /> Allow</span></span>
+                </span>
               </div>
             </li>
             <li className="v2-step glass" style={r(4)}>
               <span className="v2-step-n" aria-hidden>3</span>
               <h3>Watch it build itself</h3>
-              <p>Every class and due date drops into your week, with a first plan for tonight.</p>
+              <p>Classes, due dates, missing work and grades drop into your week, plus a first plan for tonight.</p>
               <div className="v2-step-visual v2-mini-week" aria-hidden>
                 {["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => (
                   <span key={d}><small>{d}</small>{[0, 1, 2].slice(0, (i % 3) + 1).map((k) => <i key={k} style={{ "--c": ["#2fa38f", "#e78276", "#c084fc", "#3f8fd8", "#f59e0b"][(i + k) % 5], "--k": i * 2 + k } as CSSProperties} />)}</span>
@@ -166,7 +168,6 @@ export function V2Steps() {
             </li>
           </ol>
         </Reveal>
-        <p className="v2-steps-note">Want grades and turning in from Docket too? Connect Canvas fully any time in Settings.</p>
       </div>
     </section>
   );
@@ -433,7 +434,7 @@ export function V2Close() {
         <div className="v2-close-card glass">
           <DocketMark size={52} className="mx-auto" />
           <h2 id="v2-close-h" className="v2-h2 mt-6" style={r(0)}>Start this <em>week</em>.</h2>
-          <p className="v2-sub mx-auto" style={r(1)}>Find your school, paste one link, and your planner builds itself.</p>
+          <p className="v2-sub mx-auto" style={r(1)}>Find your school, tap Allow in Canvas, and your planner builds itself.</p>
           <form className="v2-finder" style={r(2)} onSubmit={(e) => { e.preventDefault(); start(); }}>
             <span className="relative block flex-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 opacity-50" />
@@ -445,7 +446,7 @@ export function V2Close() {
             {picked ? <p className="v2-ok"><Check className="size-4" weight="bold" /> Docket works with {picked.domain}</p>
               : loading ? <p className="v2-muted"><Loader2 className="size-4 animate-spin" /> Looking…</p>
               : hits && hits.q === query ? (hits.list.length ? <ul>{hits.list.map((h) => <li key={h.domain}><button type="button" onClick={() => setPicked(h)}><b>{h.name}</b><span>{h.domain}</span></button></li>)}</ul>
-                : <p className="v2-muted">No match yet. You can paste any Canvas link after signing up.</p>)
+                : <p className="v2-muted">No match yet. You can type your school&apos;s Canvas address after signing up.</p>)
               : <p className="v2-muted">Free, and made by a student.</p>}
           </div>
         </div>
