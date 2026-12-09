@@ -46,6 +46,22 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.8.0",
+    date: "2026-12-08",
+    title: "Faster, fairer and clearer",
+    summary: "Stars and check-offs are instant, you can see what you turned in, quests always make sense, and Rewards and League play fair.",
+    items: [
+      "Starring, checking off, priority, snooze and the other quick actions now change the moment you tap. They save in the background, and if a save ever fails it quietly flips back and tells you.",
+      "The assignment window shows what you turned in, right under Turned in: each file with a preview (the first page of a PDF, a picture's thumbnail), links and text, the attempt, when you submitted and whether it was late. Once it's graded you see the score, a rubric summary and your teacher's comments. Tap a file to open it.",
+      "Daily quests are checked against your real work, so you never get one you can't do, like finishing an assignment on a day nothing's due. If one stops being possible during the day, it's swapped and your progress stays.",
+      "The Shop has a weekly drop: three pieces at 15% off for one week, with a countdown and a Last chance tag on the final day. Holiday items all have their real art now.",
+      "Rewards shows where XP comes from and every daily cap, and the level you're working toward has a name. Levels are a little easier to reach after the first few, and nobody loses XP, a level or gems.",
+      "Focus time only counts while you're actually working: Docket visible and you active in the last few minutes. A timer left in a background tab says paused. Up to 3 hours of focus a day count.",
+      "From December 14, League groups are about 20 students with similar activity. The top 5 move up and the bottom 5 move down, ties share a place, nobody drops on a tie, and you get a results screen when the week ends.",
+      "Setting up is one click: find your school, tap Allow in Canvas, and Docket builds your planner. No password or key to copy. The setup questions are bigger and easier to tap.",
+    ],
+  },
+  {
     version: "3.7.1",
     date: "2026-12-07",
     title: "Eight new student guides",
