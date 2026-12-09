@@ -1,5 +1,46 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Overnight log: big batch (2026-12-08, `web/big-batch`, merged into `test` after each phase, not on `main`)
+Seven phases, each one tsc + eslint (changed files) + vitest (895 tests pass), committed, merged into `test`, pushed. No schema changes, no `ios/`, no `main`, no emails sent, extension not published.
+
+**Done**
+1. Landing "three easy steps" is the real flow (Find your school, Connect with one click with an Allow card, Watch it build itself); new subtitle; Settings footnote gone; same wording fixed on FAQ, `/canvas-alternative` and the Connect Canvas handoff. Onboarding study-time and goal questions: big serif title, 2x2 glass cards with icons, blue glow + check + spring, the right-side preview reacts, Skip is a quiet link, no scroll.
+2. Speed: `lib/quick-action.ts` (afterPaint, quiet rollback toast, `useOptimisticValue`). Star, check-off, priority, snooze, estimate, plan and quest claim flip on the tap's frame and save in the background; no list refetch (`useTaskActions`, `useDeferredValue` on Today and rewards inputs). Measured with headless Chrome, 4x CPU, dev build, Event Timing: **star 652 ms → 36 ms**; **check-off first paint 60 → ~64 ms**, the freeze after it 647 → ~169 ms.
+3. Assignment window shows what you turned in (`components/assignment/submission-preview.tsx`): file cards with image thumbs and PDF first page (pdfjs, ≤8 MB, cached), link/text/media previews, attempt, time, Late, grade, rubric summary and teacher comments. Hidden when empty.
+4. Quests are checked against real data from Dec 9 (`RULES.questsCheckedFrom`), impossible ones swapped mid-day keeping progress, always-possible fallbacks; holiday art fixed (missing icons now use the SVG set); weekly featured drop (3 items, 15% off, countdown, Last chance on the final day).
+5. Rewards v2 (`docs/REWARDS_AUDIT.md`): level cost capped at 600 with named tiers (thresholds only go down, so nobody loses a level; XP and gems unchanged); "Where XP comes from" card with every cap; honest focus (active time only: visible tab + input in the last 5 min; server caps 120 per session and 180 a day in `prefs.focusLog`); leagues from the week of **Dec 14**: groups of 20 by last week's activity, top 5 up, bottom 5 down (a quarter in small groups), ties share a place, a tie at the drop line stays, 0 XP never promotes, zones from the server, a once-a-week results screen. Inactive students still aren't placed.
+6. Canvas emails (`lib/canvas-email/`), behind SiteFlag `canvas-emails`. With no row, only `ADMIN_EMAIL` (your account) gets them. Grades, announcements and due date changes instant; new work, assignment changes, teacher comments and missing in a 5 PM digest. Dedupe by change key, one email per burst, 15 min between instant emails, quiet hours 9 PM to 7 AM, at most 4 a day, Canvas-only one-click unsubscribe (header + footer). Sent via Resend from `noreply@docketplanner.me` when `RESEND_API_KEY` is set. Settings > Notifications > Canvas emails (only shown to flagged accounts). Held emails and digests go out on the 2-hour tick.
+7. Quick wins: league dividers and "XP to the promotion zone" follow tied zones; focus card says "paused" when it isn't counting and toasts only logged minutes; renamed or re-pointed assignments email as "updated"; unsubscribe page links to the site it's on; Calendar page lint error (state used before declared); calendar copy without an em dash.
+
+**Turn Canvas emails on for everyone:** in the Neon SQL editor (or Admin if you add a toggle), run
+`INSERT INTO "SiteFlag" (key, value, "updatedAt") VALUES ('canvas-emails', '{"everyone":true,"emails":[]}', now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = now();`
+To add a few testers first: `{"everyone":false,"emails":["a@school.org"]}`. Delete the row to go back to owner only. The flag is cached 60 s per server.
+
+**Decisions**
+- Weekly drop is 15% off. That breaks the old "same price for everyone every day" rule on purpose; it's the same for everyone, and it stays above the 80% sell-back, so buying and selling can't farm gems. The catalog test now skips drop items.
+- League v2 starts Dec 14 so the current week finishes on the old rules (groups of 100, top third up).
+- Level cap: some long-time students will level up once (thresholds only drop). Gifts for those levels are waiting as usual.
+- Quest checking starts Dec 9 so today's quests don't change under anyone.
+- The in-app bug reports and feature requests live only in the production database, which this machine can't read (local has 0 rows), so phase 7 used HANDOFF and a code scan. "Settings > Connections uses the old connect" was already fixed.
+- Local dev data was changed for timing: the perf user's assignments are `on_paper` in `prisma/dev.db`.
+
+**Skipped / still open**
+- Bug reports and feature requests in production: read them in Admin and pick the next batch.
+- Known edge: a quest swapped earlier in the day can switch back if a later Canvas sync makes the original possible again (progress is derived, nothing is lost, but the card changes).
+- Canvas email "assignment changed" only covers renames, points and excused (description edits aren't compared, to keep the sync light).
+- No admin toggle for the email flag yet (SQL above).
+- The iPhone app has none of tonight's web changes.
+
+**Check on test.docketplanner.me**
+- [ ] `/`: the three steps and the Allow card; FAQ answers mention the extension.
+- [ ] Onboarding questions: big cards, glow, preview reacts, no scroll at 1280x720 and 390x844.
+- [ ] Today: star and check-off feel instant; turn Wi-Fi off and star: it flips back with one quiet toast.
+- [ ] Open a turned-in assignment with a PDF: first page thumbnail, tap opens it; a graded one shows score, rubric and comments.
+- [ ] Rewards: quests make sense on a day with nothing due; Shop shows the weekly drop with a countdown; Progress shows "Where XP comes from".
+- [ ] Focus timer on a task: switch tabs for a minute, come back: it says paused and didn't count.
+- [ ] League (after Dec 14): groups of up to 20, green and red zones, results screen once on Monday.
+- [ ] Your account: Settings > Notifications > Canvas emails shows; on the next grade or announcement you get one calm email with a working deep link and Unsubscribe.
+
 ## Overnight log: site template, open test site, one-click Canvas connect, onboarding feel (2026-12-08, `web/site-connect`, merged into `test` after each phase, not on `main`)
 
 `main`, `ios/` and ios-native were not touched. No schema change. The extension was **not** published. Before each push: tsc clean, eslint clean on changed files, vitest passing (835 tests at the end, 103 → 106 files). No browser pane or screenshots were used, so nothing below has been looked at in a real browser: please run the checklist.
