@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in to Canvas · Docket</title>
+<link rel="icon" href="icons/icon48.png">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: grid; place-items: center; padding: 24px;
+    font: 500 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Inter, system-ui, sans-serif;
+    color: #fff;
+    background: radial-gradient(80% 60% at 20% 10%, #d9ecff 0%, transparent 60%), radial-gradient(70% 60% at 90% 90%, #c3defc 0%, transparent 60%), #eef6ff;
+  }
+  .p {
+    position: relative; width: min(440px, 100%); padding: 30px 28px 26px; border-radius: 34px;
+    background: linear-gradient(160deg, rgba(54,146,236,.92), rgba(22,98,182,.94));
+    -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.16), 0 40px 90px -30px rgba(10,50,110,.55), 0 0 0 .5px rgba(10,40,90,.3);
+    animation: in .5s cubic-bezier(.22,1,.36,1) both;
+  }
+  .p::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(120% 70% at 20% 0%, rgba(255,255,255,.32), transparent 60%); }
+  @keyframes in { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+  .h { position: relative; display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
+  h1 { position: relative; margin: 16px 0 4px; font-size: 36px; line-height: 1.05; font-weight: 750; letter-spacing: -.03em; }
+  .sub { position: relative; margin: 0 0 20px; font-size: 16px; opacity: .85; }
+  ol { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  li { display: flex; align-items: center; gap: 12px; padding: 11px 13px; border-radius: 20px; background: rgba(255,255,255,.1); font-size: 18px; font-weight: 600; }
+  li.on { background: rgba(255,255,255,.22); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); }
+  .i { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 15px; background: rgba(255,255,255,.2); }
+  li.on .i { background: #fff; color: #1b76d0; }
+  .n { min-width: 12px; font-weight: 750; opacity: .75; }
+  .arrow { position: relative; display: grid; place-items: center; height: 54px; color: #fff; }
+  .arrow svg { width: 40px; height: 40px; animation: nudge 1.4s cubic-bezier(.45,0,.55,1) infinite; filter: drop-shadow(0 4px 10px rgba(10,50,110,.35)); }
+  @keyframes nudge { 50% { transform: translateY(8px); } }
+  .go { position: relative; display: flex; width: 100%; min-height: 60px; align-items: center; justify-content: center; gap: 10px; border-radius: 999px; background: #fff; color: #1662b6; font-size: 20px; font-weight: 700; text-decoration: none; box-shadow: 0 14px 30px -12px rgba(10,40,90,.5); transition: transform .16s cubic-bezier(.22,1,.36,1); }
+  .go:hover { transform: translateY(-1px); }
+  .go:active { transform: scale(.98); }
+  .go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .school { position: relative; margin: 14px 0 0; text-align: center; font-size: 13.5px; opacity: .8; }
+  @media (prefers-reduced-motion: reduce) { .p, .arrow svg { animation: none; } }
+</style>
+</head>
+<body>
+  <main class="p" aria-labelledby="t">
+    <div class="h">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fff"/><path d="M9.5 16.6L13.8 20.8L22.5 11.4" stroke="#1b76d0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+      Docket
+    </div>
+    <h1 id="t">Log in to Canvas</h1>
+    <p class="sub">Docket is waiting for you.</p>
+    <ol aria-label="What happens">
+      <li class="on"><span class="i"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 9.5a4.5 4.5 0 1 1-1.3-3.2A4.5 4.5 0 0 1 14.5 9.5Zm-1.2 3.2L20 19.4M17.5 16.9l2-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="n">1</span>Log in like normal</li>
+      <li><span class="i"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="n">2</span>We&rsquo;ll ask to connect</li>
+      <li><span class="i"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M10 6l-6 6 6 6M4.5 12H15a5 5 0 0 1 5 5v1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="n">3</span>You&rsquo;ll come right back</li>
+    </ol>
+    <div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 6v24M8 20l12 12 12-12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <a class="go" id="go" href="#">Log in to Canvas
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <p class="school" id="school"></p>
+  </main>
+  <script src="login.js"></script>
+</body>
+</html>

@@ -195,7 +195,7 @@ describe("token hand-off (background.js)", () => {
     });
     (globalThis as unknown as { chrome: unknown }).chrome = {
       storage: { local: store(chromeFake.local), session: store(chromeFake.session) },
-      runtime: { onMessage: { addListener: (fn: Fn) => { chromeFake.listeners.message = fn; } }, onInstalled: { addListener: (fn: Fn) => { chromeFake.listeners.installed = fn; } } },
+      runtime: { getURL: (path: string) => `chrome-extension://docket/${path}`, onMessage: { addListener: (fn: Fn) => { chromeFake.listeners.message = fn; } }, onInstalled: { addListener: (fn: Fn) => { chromeFake.listeners.installed = fn; } } },
       tabs: {
         create: async () => ({ id: nextTab++ }),
         remove: async (id: number) => { chromeFake.removedTabs.push(id); },
@@ -235,7 +235,7 @@ describe("token hand-off (background.js)", () => {
 
     docketFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ canvasName: "Maya", sync: { assignmentsFound: 42 } }) });
     expect(await ask({ type: "CONNECT_TOKEN", nonce: pending.nonce, token: "12345~abc", expires: "2027-04-07" }, canvasTab)).toEqual({ ok: true });
-    const [url, init] = docketFetch.mock.calls[0] as [string, { body: string; credentials: string }];
+    const [url, init] = docketFetch.mock.calls.find(([u]) => String(u).includes("/api/canvas/connect")) as [string, { body: string; credentials: string }];
     expect(url).toBe("https://docketplanner.me/api/canvas/connect");
     expect(init.credentials).toBe("include");
     expect(JSON.parse(init.body)).toEqual({ baseUrl: "westview.instructure.com", token: "12345~abc", background: true, expiresOn: "2027-04-07" });
@@ -276,6 +276,23 @@ describe("token hand-off (background.js)", () => {
     expect(first[1].headers["X-Docket-Partial"]).toBe("1");
     expect(JSON.parse(first[1].body)).toMatchObject({ courses: [{ id: 1 }], assignmentsByCourse: {} });
     expect(chromeFake.sent.at(-1)).toMatchObject({ id: "req3", event: { stage: "done", via: "session" } });
+  });
+
+  it("starts on Docket's log-in page when the student is logged out of Canvas", async () => {
+    const tabs = (globalThis as unknown as { chrome: { tabs: { create: (o: { url: string }) => Promise<{ id: number }> } } }).chrome.tabs;
+    const real = tabs.create;
+    const urls: string[] = [];
+    tabs.create = async (o) => { urls.push(o.url); return real(o); };
+    docketFetch.mockReset();
+    docketFetch.mockImplementation(async (url: string) => (url.includes("/api/v1/users/self") ? { ok: false, status: 401 } : { ok: true, status: 200, json: async () => ({}) }));
+    expect(await ask({ type: "CONNECT_START", id: "reqL", host: "nuevaschool.instructure.com" }, docket)).toEqual({ stage: "signin" });
+    expect(urls.at(-1)).toBe("chrome-extension://docket/login.html?host=nuevaschool.instructure.com");
+    // Signed in: straight to Canvas, where the Allow card asks.
+    docketFetch.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({ id: 1 }) }));
+    expect(await ask({ type: "CONNECT_START", id: "reqM", host: "nuevaschool.instructure.com" }, docket)).toEqual({ stage: "opened" });
+    expect(urls.at(-1)).toBe("https://nuevaschool.instructure.com/");
+    tabs.create = real;
+    docketFetch.mockReset();
   });
 
   it("tells Docket when the student says Not now or closes the tab", async () => {

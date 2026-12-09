@@ -118,11 +118,14 @@
 
     var place = function () {
       if (!panel.isConnected) return;
-      var vw = window.innerWidth, vh = window.innerHeight, gap = 84;
-      var w = panel.offsetWidth, h = panel.offsetHeight;
+      var vw = window.innerWidth, vh = window.innerHeight, gap = 76;
       var t = loginTarget();
       var r = t && t.getBoundingClientRect();
       if (r && (r.width < 2 || r.bottom < 0 || r.top > vh)) r = null;
+      // Beside the form if a panel at least 300px wide fits there.
+      var room = r ? Math.max(r.left, vw - r.right) - gap - 16 : 0;
+      panel.style.width = room >= 300 ? Math.min(380, room) + "px" : "";
+      var w = panel.offsetWidth, h = panel.offsetHeight;
       var clampY = function (y) { return Math.max(16, Math.min(vh - h - 16, y)); };
       var rot = 0, ax, ay, px, py, show = !!r;
       var cy = r ? r.top + Math.min(r.height, vh) / 2 : vh / 2;
