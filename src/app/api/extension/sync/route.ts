@@ -37,6 +37,9 @@ export async function POST(request: NextRequest) {
     }
     const user = await requireUser();
     const body = await request.json();
+    // Connect sends the classes alone first (extension 1.1.1+), so Docket
+    // can show them while it reads every class's work: still "running".
+    const partial = request.headers.get("x-docket-partial") === "1";
 
     if (typeof body?.baseUrl !== "string" || !Array.isArray(body?.courses) || typeof body?.assignmentsByCourse !== "object") {
       return jsonError("Malformed sync payload", 422);
@@ -55,7 +58,8 @@ export async function POST(request: NextRequest) {
     await prisma.canvasConnection.upsert({
       where: { userId: user.id },
       create: { userId: user.id, baseUrl, connectionSource: "extension", lastSyncStatus: "running" },
-      update: { baseUrl, connectionSource: "extension", lastSyncStatus: "running", lastSyncError: null },
+      // Replacing a Calendar Feed connection drops its saved feed link.
+      update: { baseUrl, connectionSource: "extension", encryptedRefreshToken: null, tokenExpiresAt: null, lastSyncStatus: "running", lastSyncError: null },
     });
 
     const { created, updated, assignmentsFound, courseIdMap } = await upsertCoursesAndAssignments(user.id, courses, async (courseId) => {
@@ -85,11 +89,11 @@ export async function POST(request: NextRequest) {
 
     await prisma.canvasConnection.update({
       where: { userId: user.id },
-      data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
+      data: partial ? { lastSyncStatus: "running", lastSyncError: null } : { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
     });
 
     const res = NextResponse.json({ coursesFound: courses.length, assignmentsFound, created, updated });
-    res.cookies.set(LAST_COOKIE, `${user.id}.${Date.now()}.${courses.length}.${assignmentsFound}`, { httpOnly: true, secure: true, sameSite: "lax", path: "/api/extension", maxAge: 86400 });
+    if (!partial) res.cookies.set(LAST_COOKIE, `${user.id}.${Date.now()}.${courses.length}.${assignmentsFound}`, { httpOnly: true, secure: true, sameSite: "lax", path: "/api/extension", maxAge: 86400 });
     return res;
   } catch (err) {
     // Don't leave the connection stuck on "running" after a failed push.

@@ -7,7 +7,15 @@
 // host_permissions (see manifest.json) isn't bound by a page's CORS
 // policy the way a content script is.
 
-const DOCKET_URL = "https://docketplanner.me";
+// Where Docket lives. The test site works too; syncs go to whichever Docket
+// the student last used with this extension.
+const DOCKET_ORIGINS = ["https://docketplanner.me", "https://test.docketplanner.me"];
+const DOCKET_URL = DOCKET_ORIGINS[0];
+const CANVAS_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.instructure\.com$/;
+async function docketOrigin() {
+  const { docketOrigin: o } = await chrome.storage.local.get("docketOrigin");
+  return DOCKET_ORIGINS.includes(o) ? o : DOCKET_URL;
+}
 const SYNC_ALARM = "docket-periodic-sync";
 const COURSE_CONCURRENCY = 6;
 // Background syncs (the timer, opening a Canvas page) are kept rare so
@@ -120,7 +128,18 @@ async function mapWithConcurrency(items, limit, fn) {
   return results;
 }
 
-async function syncNow({ manual = false } = {}) {
+async function postSync(body, { manual, partial = false }) {
+  return fetch(`${await docketOrigin()}/api/extension/sync`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", "X-Docket-Sync": manual ? "manual" : "auto", ...(partial ? { "X-Docket-Partial": "1" } : {}) },
+    body: JSON.stringify(body),
+  });
+}
+
+/** `onClasses` (connect only): the class list goes to Docket first, on its
+ * own, so the student sees their classes while every class's work loads. */
+async function syncNow({ manual = false, onClasses = null } = {}) {
   const { canvasBaseUrl, lastSyncAt } = await chrome.storage.local.get(["canvasBaseUrl", "lastSyncAt"]);
   if (!manual && canvasBaseUrl && lastSyncAt && Date.now() - lastSyncAt < AUTO_GAP_MS) {
     return { ok: true, skipped: true };
@@ -131,6 +150,10 @@ async function syncNow({ manual = false } = {}) {
 
   try {
     const courses = await fetchCourses(canvasBaseUrl);
+    if (onClasses) {
+      const first = await postSync({ baseUrl: canvasBaseUrl, courses, assignmentsByCourse: {} }, { manual: true, partial: true }).catch(() => null);
+      onClasses(first);
+    }
     const profile = await fetch(`${canvasBaseUrl}/api/v1/users/self/profile`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
@@ -148,11 +171,7 @@ async function syncNow({ manual = false } = {}) {
     const contexts = [...courses.map((c) => `course_${c.id}`), ...(profile?.id ? [`user_${profile.id}`] : [])];
     const calendarEvents = await fetchEvents(canvasBaseUrl, contexts).catch(() => null);
 
-    const res = await fetch(`${DOCKET_URL}/api/extension/sync`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json", "X-Docket-Sync": manual ? "manual" : "auto" },
-      body: JSON.stringify({
+    const res = await postSync({
         baseUrl: canvasBaseUrl,
         courses,
         assignmentsByCourse,
@@ -162,8 +181,7 @@ async function syncNow({ manual = false } = {}) {
         conversations: inbox ? inbox.conversations : null,
         conversationDetails: inbox ? inbox.details : null,
         calendarEvents,
-      }),
-    });
+      }, { manual });
 
     if (res.status === 401) {
       return { ok: false, needsLogin: true, error: "Log into Docket in this browser, then sync again." };
@@ -183,9 +201,186 @@ async function syncNow({ manual = false } = {}) {
   }
 }
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+/* Connect Canvas ------------------------------------------------------------
+ * Docket asks (CONNECT_START, from docket-bridge.js) → open the student's
+ * Canvas in a new tab → content.js shows the consent card there → on Allow
+ * it makes a "Docket" key and sends it here (CONNECT_TOKEN) → this posts it
+ * to Docket's /api/canvas/connect with the student's Docket session, tells
+ * the Docket tab, and closes the Canvas tab. A school that blocks student
+ * keys gets the session-based sync instead (CONNECT_BLOCKED). Pending
+ * connects live in session storage, keyed by the Canvas tab's id. */
+
+const PENDING = "docket-connect-pending";
+async function pendingAll() {
+  const { [PENDING]: all } = await chrome.storage.session.get(PENDING);
+  return all ?? {};
+}
+async function setPending(tabId, value) {
+  const all = await pendingAll();
+  if (value) all[tabId] = value; else delete all[tabId];
+  await chrome.storage.session.set({ [PENDING]: all });
+}
+async function pendingByNonce(nonce) {
+  const all = await pendingAll();
+  const tabId = Object.keys(all).find((k) => all[k].nonce === nonce);
+  return tabId ? { tabId: Number(tabId), ...all[tabId] } : null;
+}
+
+function tellDocket(p, event) {
+  chrome.tabs.sendMessage(p.docketTabId, { type: "CONNECT_EVENT", id: p.id, event }).catch(() => {});
+}
+
+async function finish(p, event, { close = true } = {}) {
+  await setPending(p.tabId, null);
+  tellDocket(p, event);
+  if (close) {
+    chrome.tabs.update(p.docketTabId, { active: true }).catch(() => {});
+    setTimeout(() => chrome.tabs.remove(p.tabId).catch(() => {}), event.stage === "done" ? 900 : 1800);
+  }
+}
+
+const say = {
+  "docket-login": "Log into Docket in this browser, then try again.",
+  network: "Couldn't reach Docket. Check your connection and try again.",
+};
+
+async function startConnect(msg, sender) {
+  const origin = sender.origin ?? (sender.url ? new URL(sender.url).origin : "");
+  if (!DOCKET_ORIGINS.includes(origin) || !sender.tab?.id) return { stage: "error", reason: "origin", message: "Open Docket at docketplanner.me and try again." };
+  const host = String(msg.host ?? "").toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (!CANVAS_HOST.test(host)) return { stage: "error", reason: "unsupported-host", message: "The extension works with Canvas addresses ending in instructure.com." };
+  await chrome.storage.local.set({ docketOrigin: origin });
+  // One connect at a time: a second click replaces the first.
+  const all = await pendingAll();
+  for (const k of Object.keys(all)) if (all[k].docketTabId === sender.tab.id) { chrome.tabs.remove(Number(k)).catch(() => {}); delete all[k]; }
+  await chrome.storage.session.set({ [PENDING]: all });
+  // Logged out of Canvas? Many schools send that straight to their own
+  // sign-in site (Google, Microsoft, a school portal), where this extension
+  // can't show anything. So the tab starts on Docket's own "Log in to
+  // Canvas" page, whose button goes to the school's log-in; once Canvas
+  // lets them in, the Docket card asks there as usual.
+  const signedIn = await canvasSignedIn(host);
+  const url = signedIn === false ? chrome.runtime.getURL(`login.html?host=${encodeURIComponent(host)}`) : `https://${host}/`;
+  const tab = await chrome.tabs.create({ url, openerTabId: sender.tab.id, active: true });
+  const nonce = crypto.randomUUID();
+  await setPending(tab.id, { nonce, id: msg.id, host, origin, docketTabId: sender.tab.id, at: Date.now() });
+  return { stage: signedIn === false ? "signin" : "opened" };
+}
+
+/** true / false, or null when Canvas didn't answer (then just open it). */
+async function canvasSignedIn(host) {
+  try {
+    const r = await fetch(`https://${host}/api/v1/users/self`, { credentials: "include", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(4000) });
+    if (!r) return null;
+    if (r.ok) return true;
+    return r.status === 401 || r.status === 403 ? false : null;
+  } catch {
+    return null;
+  }
+}
+
+async function sendToken(p, token, expires) {
+  try {
+    const res = await fetch(`${p.origin}/api/canvas/connect`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      // background: Docket saves the key and answers at once, then syncs.
+      // (A long request here can outlive this service worker.)
+      body: JSON.stringify({ baseUrl: p.host, token, background: true, ...(expires ? { expiresOn: expires } : {}) }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) return { stage: "error", reason: "docket-login", message: say["docket-login"] };
+    if (!res.ok) return { stage: "error", reason: "connect", message: data.error ?? "Docket couldn't use that Canvas key. Try again." };
+    return { stage: "done", via: "token", data: { coursesFound: data.sync?.coursesFound ?? data.coursesFound ?? 0, assignmentsFound: data.sync?.assignmentsFound ?? 0 } };
+  } catch {
+    return { stage: "error", reason: "network", message: say.network };
+  }
+}
+
+// Done as soon as Docket has the classes; the rest of the sync carries on.
+async function sessionFallback(p) {
+  await chrome.storage.local.set({ canvasBaseUrl: `https://${p.host}`, docketOrigin: p.origin });
+  return new Promise((resolve) => {
+    let early = false;
+    const full = syncNow({
+      manual: true,
+      onClasses: (res) => {
+        if (res && res.ok) { early = true; resolve({ stage: "done", via: "session", data: {} }); }
+        else if (res && res.status === 401) { early = true; resolve({ stage: "error", reason: "docket-login", message: say["docket-login"] }); }
+      },
+    });
+    full.then((r) => {
+      if (early) return;
+      if (r.ok) resolve({ stage: "done", via: "session", data: r.data ?? {} });
+      else if (r.needsLogin) resolve({ stage: "error", reason: "docket-login", message: say["docket-login"] });
+      else resolve({ stage: "error", reason: "session-sync", message: r.error ?? "Canvas didn't share your classes. Try again." });
+    });
+  });
+}
+
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  const all = await pendingAll();
+  const p = all[tabId];
+  if (!p) return;
+  await setPending(tabId, null);
+  tellDocket(p, { stage: "error", reason: "closed", message: "The Canvas tab was closed before Docket connected." });
+});
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  const reply = (fn) => { fn().then(sendResponse, () => sendResponse({ stage: "error", reason: "extension", message: "Something went wrong in the extension. Try again." })); return true; };
+  switch (msg?.type) {
+    case "CONNECT_START":
+      return reply(() => startConnect(msg, sender));
+    case "CONNECT_CANCEL":
+      return reply(async () => {
+        const all = await pendingAll();
+        for (const k of Object.keys(all)) if (all[k].id === msg.id && all[k].docketTabId === sender.tab?.id) { await setPending(k, null); chrome.tabs.remove(Number(k)).catch(() => {}); }
+        return { ok: true };
+      });
+    case "CONNECT_PENDING":
+      return reply(async () => {
+        const all = await pendingAll();
+        const p = sender.tab?.id != null ? all[sender.tab.id] : null;
+        if (!p || Date.now() - p.at > 15 * 60_000) return null;
+        if (new URL(sender.url).host !== p.host) return null;
+        return { nonce: p.nonce };
+      });
+    case "CONNECT_STAGE":
+      return reply(async () => {
+        const p = await pendingByNonce(msg.nonce);
+        if (p && p.tabId === sender.tab?.id && ["signin", "ask", "allowed"].includes(msg.stage)) tellDocket(p, { stage: msg.stage });
+        return { ok: true };
+      });
+    case "CONNECT_TOKEN":
+    case "CONNECT_BLOCKED":
+      return reply(async () => {
+        const p = await pendingByNonce(msg.nonce);
+        if (!p || p.tabId !== sender.tab?.id) return { ok: false, message: "This connect expired. Start again from Docket." };
+        const event = msg.type === "CONNECT_TOKEN" ? await sendToken(p, msg.token, msg.expires) : await sessionFallback(p);
+        // Either way the Canvas tab closes and Docket takes over: on a
+        // failure the Docket page shows what went wrong and a Try again.
+        await finish(p, event);
+        return event.stage === "done" ? { ok: true } : { ok: false, message: event.message };
+      });
+    case "CONNECT_DECLINED":
+      return reply(async () => {
+        const p = await pendingByNonce(msg.nonce);
+        if (p && p.tabId === sender.tab?.id) await finish(p, { stage: "error", reason: "declined", message: "You chose Not now in Canvas. Connect whenever you're ready." });
+        return { ok: true };
+      });
+  }
+  return legacy(msg, sender, sendResponse);
+});
+
+function legacy(message, sender, sendResponse) {
   if (message?.type === "CANVAS_DETECTED") {
-    chrome.storage.local.set({ canvasBaseUrl: message.baseUrl }).then(() => syncNow().then(sendResponse));
+    chrome.storage.local.set({ canvasBaseUrl: message.baseUrl }).then(async () => {
+      // A tab Docket opened to connect: don't start a background sync there.
+      const all = await pendingAll();
+      if (sender.tab?.id != null && all[sender.tab.id]) return sendResponse({ ok: true, skipped: true });
+      syncNow().then(sendResponse);
+    });
     return true;
   }
   if (message?.type === "SYNC_NOW") {
@@ -197,10 +392,17 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   return false;
-});
+}
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
   chrome.alarms.create(SYNC_ALARM, { periodInMinutes: SYNC_EVERY_MINUTES });
+  // Docket tabs that were open during install don't have the bridge yet:
+  // add it now, so an onboarding page waiting for the extension continues
+  // without a reload.
+  const tabs = await chrome.tabs.query({ url: DOCKET_ORIGINS.map((o) => `${o}/*`) }).catch(() => []);
+  for (const t of tabs) {
+    if (t.id != null) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ["docket-bridge.js"] }).catch(() => {});
+  }
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {

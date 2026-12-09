@@ -6,6 +6,7 @@ import { openDocketTarget } from "@/components/docket-viewer";
 import { useCanvas } from "@/lib/use-canvas";
 import { useMe } from "@/lib/hooks";
 import type { AssignmentDTO } from "@/lib/types";
+import { canUseCanvasApi } from "@/lib/canvas/source";
 
 export type LiveAssignment = {
   id: number;
@@ -52,7 +53,7 @@ type LatePolicy = {
  * behind it is. */
 export function useLiveAssignment(a: AssignmentDTO, enabled: boolean) {
   const { data: me } = useMe();
-  const hasToken = me?.canvasConnection ? me.canvasConnection.connectionSource !== "extension" : false;
+  const hasToken = me?.canvasConnection ? canUseCanvasApi(me.canvasConnection.connectionSource) : false;
   const base = enabled && hasToken ? `/courses/${a.course.canvasId}` : null;
   const live = useCanvas<LiveAssignment>(base ? `${base}/assignments/${a.canvasId}` : null, { "include[]": ["submission"] });
   const policy = useCanvas<{ late_policy?: LatePolicy } | LatePolicy>(base ? `${base}/late_policy` : null);

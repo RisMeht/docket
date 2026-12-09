@@ -234,6 +234,13 @@ export async function syncCanvasAssignmentsLight(userId: string, { comments = tr
   // arrives via the extension pushing to /api/extension/sync instead, on
   // its own schedule, so there's nothing for this polling path to do.
   if (connection.connectionSource === "extension") return { status: "success", assignmentsFound: 0 };
+  // A Calendar Feed connection reads its .ics link instead of the API.
+  if (connection.connectionSource === "ical") {
+    const { syncCanvasFeedForUser } = await import("@/lib/canvas/ical-sync");
+    // Polled every ~30s: the feed is read at most every 5 minutes.
+    const r = await syncCanvasFeedForUser(userId, { minGapMs: 5 * 60_000 });
+    return { status: r.status, assignmentsFound: r.assignmentsFound, errorMessage: r.errorMessage };
+  }
 
   try {
     const token = await getFreshCanvasToken(connection);
@@ -276,6 +283,11 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
   // to pull with; its data arrives pushed from the extension instead.
   if (connection.connectionSource === "extension") {
     return { status: "success", coursesFound: 0, assignmentsFound: 0, created: 0, updated: 0 };
+  }
+  if (connection.connectionSource === "ical") {
+    const { syncCanvasFeedForUser } = await import("@/lib/canvas/ical-sync");
+    const r = await syncCanvasFeedForUser(userId);
+    return { status: r.status, coursesFound: r.coursesFound, assignmentsFound: r.assignmentsFound, created: 0, updated: 0, errorMessage: r.errorMessage };
   }
 
   const log = await prisma.syncLog.create({ data: { userId, status: "running" } });

@@ -374,3 +374,21 @@ export async function overviewGrades(classes: {
     return { summary: raw.replace(/[{}"]/g, "").slice(0, 400), focus: "", classes: [] };
   }
 }
+
+/** Onboarding's first plan, reworded warmly. The plan itself (what, how
+ * long, in what order) is decided in lib/first-plan; this only writes it. */
+export async function writeFirstPlan(input: { name: string | null; when: string; goal: string | null; plan: string; picks: { title: string; course: string | null; minutes: number; due: string }[] }): Promise<string> {
+  const system = [
+    "You write a student's first study plan in Docket, a calm homework planner. Plain text, no markdown, no emoji, no em dashes.",
+    "Two short sentences, under 40 words in all. The first says when, how many things, and about how long. The second says which one to start with and why, in a few words.",
+    "Use exactly the assignments, order and minutes given. Never invent work, dates or grades. Sound like a kind, organized friend, not a coach.",
+  ].join("\n");
+  const lines = [
+    input.name ? `Student's first name: ${input.name}` : "",
+    `Session: ${input.when}`,
+    input.goal ? `Their goal this semester: ${input.goal}` : "",
+    `Plan: ${input.plan}`,
+    ...input.picks.map((p, i) => `${i + 1}. ${p.title}${p.course ? ` (${p.course})` : ""}, about ${p.minutes} min, due ${p.due}`),
+  ].filter(Boolean);
+  return chat(system, lines.join("\n"), 120, [], 7000);
+}
