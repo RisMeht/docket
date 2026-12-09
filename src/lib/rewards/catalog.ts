@@ -1092,6 +1092,8 @@ export interface RewardPrefs {
   /** Which companion was out with you and since when (perks pay only while
    * one is out). Written by the server on equip; see lib/rewards/pets.ts. */
   petLog?: { id: string | null; at: string }[];
+  /** Focus minutes accepted per local day (server cap, see focus-cap.ts). */
+  focusLog?: Record<string, number>;
   /** Gem Rush windows. */
   boosts?: { start: string; end: string }[];
   /** Docket Pass progress for the current season. */

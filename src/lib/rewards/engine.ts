@@ -145,11 +145,26 @@ const FAIR_MS = Date.parse(RULES.fair.from);
 
 const LEVEL_CURVE = 60;
 const LEVEL_POWER = 1.6;
+/** No level ever costs more than this (Dec 2026): the old curve kept
+ * getting steeper, so long-time students levelled slower and slower. Below
+ * the cap the curve is unchanged, so `levelStart` only ever got smaller and
+ * nobody's level went down. */
+export const LEVEL_COST_CAP = 600;
+const oldStart = (level: number) => (level <= 1 ? 0 : Math.round(LEVEL_CURVE * Math.pow(level - 1, LEVEL_POWER)));
+const LEVEL_TABLE: number[] = (() => {
+  const t = [0, 0]; // t[level] = XP where it starts
+  for (let l = 2; l <= 400; l++) t[l] = t[l - 1] + Math.min(LEVEL_COST_CAP, oldStart(l) - oldStart(l - 1));
+  return t;
+})();
 
 /** Total XP at which `level` begins (level 1 starts at 0). */
 export function levelStart(level: number): number {
-  return level <= 1 ? 0 : Math.round(LEVEL_CURVE * Math.pow(level - 1, LEVEL_POWER));
+  if (level <= 1) return 0;
+  if (level < LEVEL_TABLE.length) return LEVEL_TABLE[level];
+  return LEVEL_TABLE[LEVEL_TABLE.length - 1] + (level - (LEVEL_TABLE.length - 1)) * LEVEL_COST_CAP;
 }
+/** The old curve, kept for the migration test (levels may only go up). */
+export const levelStartBefore = oldStart;
 
 export function levelFor(xp: number): number {
   let level = 1;
@@ -171,6 +186,14 @@ export function levelTitle(level: number): string {
   for (const t of TITLES) if (level >= t.from) name = t.name;
   return name;
 }
+/** The named tier a level is in, and the next one (null at the top). */
+export function levelTier(level: number): { name: string; from: number; next: { name: string; from: number } | null } {
+  let i = 0;
+  for (let k = 0; k < TITLES.length; k++) if (level >= TITLES[k].from) i = k;
+  const next = TITLES[i + 1] ?? null;
+  return { name: TITLES[i].name, from: TITLES[i].from, next: next ? { name: next.name, from: next.from } : null };
+}
+export const LEVEL_TIERS = TITLES;
 
 // ---------------------------------------------------------------- output
 
@@ -871,10 +894,42 @@ export const ALL_TIERS: number[] = LEAGUES.map((l) => l.id);
 /** How many move up and down from a group. `ladder` is the leagues in use,
  * lowest first (the owner can turn some off); the top one (always Diamond)
  * has nowhere to go up, and the bottom one nowhere to go down. */
-export function leagueMoves(size: number, tier: number, ladder: number[] = ALL_TIERS) {
+export function leagueMoves(size: number, tier: number, ladder: number[] = ALL_TIERS, week?: string) {
   const top = ladder[ladder.length - 1] ?? LEAGUES.length - 1;
   const bottom = ladder[0] ?? 0;
+  if (week && week >= LEAGUE_V2_WEEK) {
+    // League v2: groups of about 20, top 5 up and bottom 5 down; a quarter
+    // each way in smaller groups, nobody down in a group under 8.
+    const up = tier >= top || size < 2 ? 0 : size >= 15 ? 5 : Math.max(1, Math.ceil(size / 4));
+    const down = tier <= bottom || size < 8 ? 0 : size >= 15 ? 5 : Math.floor(size / 4);
+    return { up, down };
+  }
   const up = tier >= top ? 0 : Math.max(1, Math.min(10, Math.ceil(size * 0.33)));
   const down = tier <= bottom || size < 8 ? 0 : Math.min(5, Math.floor(size * 0.17));
   return { up, down };
+}
+
+/** The first league week on the v2 rules (groups of 20, top and bottom 5). */
+export const LEAGUE_V2_WEEK = "2026-12-14";
+export type LeagueZone = "up" | "down" | "stay";
+/**
+ * Shared ranks and zones for a group (League v2). Equal XP shares a rank.
+ * Everyone tied at the promotion line moves up; a tie that straddles the
+ * drop line stays (nobody is dropped by a coin flip); 0 XP never moves up,
+ * and 0 XP is always in the drop zone when there is one.
+ */
+export function leagueZones(group: { userId: string; xp: number }[], up: number, down: number): Map<string, { rank: number; zone: LeagueZone }> {
+  const out = new Map<string, { rank: number; zone: LeagueZone }>();
+  const xs = group.map((g) => g.xp);
+  for (const g of group) {
+    const more = xs.filter((x) => x > g.xp).length;
+    const less = xs.filter((x) => x < g.xp).length;
+    const tiedOrLess = xs.filter((x) => x <= g.xp).length;
+    const rank = more + 1;
+    let zone: LeagueZone = "stay";
+    if (g.xp > 0 && up > 0 && more < up) zone = "up";
+    else if (down > 0 && (g.xp <= 0 || (less < down && tiedOrLess <= down))) zone = "down";
+    out.set(g.userId, { rank, zone });
+  }
+  return out;
 }

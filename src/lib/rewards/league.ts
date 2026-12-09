@@ -3,8 +3,8 @@ import { DateTime } from "luxon";
 import { guideTierFromJson, type GuideTier } from "@/lib/guide";
 import { itemById } from "@/lib/rewards/catalog";
 import { prisma } from "@/lib/prisma";
-import { LEAGUES, leagueMoves, leagueXpForWeek } from "@/lib/rewards/engine";
-import { chooseGroup, displayName, prizeFor, settleWeek, snapTier, stepDown, stepUp, type LastWeek, type Prize } from "@/lib/rewards/league-rules";
+import { LEAGUES, LEAGUE_V2_WEEK, leagueMoves, leagueXpForWeek, leagueZones, type LeagueZone } from "@/lib/rewards/engine";
+import { chooseGroup, displayName, groupSizeFor, prizeFor, settleWeek, sortForGrouping, snapTier, stepDown, stepUp, type LastWeek, type Prize } from "@/lib/rewards/league-rules";
 import { grantFreezes, grantGems, grantItem, leagueOptOuts, readState, recordGlobalWin, serverProgress } from "@/lib/rewards/server";
 import { CHAMPION_COSMETICS, globalPrizes, rankGlobal, topThree, weekIsOver, type GlobalPrize } from "@/lib/rewards/global-board";
 import { readLeagueConfig } from "@/lib/rewards/league-config";
@@ -101,14 +101,14 @@ async function placeInWeek(pass: Pass, u: { id: string; name: string | null }, w
   let tier = prev ? snapTier(num(prev.tier), ladder) : ladder[0];
   let last: LastWeek | null = null;
   if (prev && prev.week === lastWeek) {
-    const settled = settleWeek({ tier: num(prev.tier), xp: num(prev.xp) }, await groupOf(pass, lastWeek, num(prev.tier), num(prev.grp)), u.id, ladder);
+    const settled = settleWeek({ tier: num(prev.tier), xp: num(prev.xp), week: lastWeek }, (await groupOf(pass, lastWeek, num(prev.tier), num(prev.grp))).map((r) => ({ userId: r.userId, xp: num(r.xp) })), u.id, ladder);
     tier = settled.tier;
     last = settled.last;
     // Weekly prizes, paid once per student per week (only when the owner has them on).
     if (config.prizes && last.prize) await payPrize(u.id, lastWeek, last.tier, last.rank, last.prize).catch(() => {});
     if (!config.prizes) last.prize = null;
   }
-  const grp = chooseGroup(await sizesFor(pass, week), tier);
+  const grp = chooseGroup(await sizesFor(pass, week), tier, groupSizeFor(week));
   // updatedAt starts at the epoch so their own XP is computed the first time they look.
   await prisma.$executeRawUnsafe(
     `INSERT INTO "RewardBoard" ("userId","week","name","tier","grp","xp","updatedAt") VALUES (${ph(1)},${ph(2)},${ph(3)},${ph(4)},${ph(5)},0,${ph(6)}) ON CONFLICT ("userId","week") DO NOTHING`,
@@ -154,6 +154,8 @@ export interface Standing {
   name: string;
   xp: number;
   rank: number;
+  /** Where they'd finish if the week ended now: moving up, down, or staying. */
+  zone?: LeagueZone;
   you: boolean;
   /** What they wear: shown on the board so the shop is worth something. */
   look?: { icon: string | null; frame: string | null; title: string | null; guide: boolean; tier?: GuideTier | null; banner?: string | null; namestyle?: string | null; avatar?: AvatarConfig | null };
@@ -233,8 +235,10 @@ export async function leagueView(userId: string, name: string | null, tz: string
   // How last week ended stays visible for the week.
   if (!last && prev) {
     const group = await rows(lastWeek, num(prev.tier), num(prev.grp));
-    const rank = group.findIndex((r) => r.userId === userId) + 1;
-    if (rank > 0) last = { tier: num(prev.tier), rank, size: group.length, result: num(me.tier) > num(prev.tier) ? "promoted" : num(me.tier) < num(prev.tier) ? "demoted" : "stayed", xp: num(prev.xp) };
+    const at = group.findIndex((r) => r.userId === userId) + 1;
+    // v2 weeks share ranks for ties.
+    const rank = at > 0 && lastWeek >= LEAGUE_V2_WEEK ? group.filter((r) => num(r.xp) > num(prev.xp)).length + 1 : at;
+    if (at > 0) last = { tier: num(prev.tier), rank, size: group.length, result: num(me.tier) > num(prev.tier) ? "promoted" : num(me.tier) < num(prev.tier) ? "demoted" : "stayed", xp: num(prev.xp) };
   }
   if (last && config.prizes) last.prize = (await paidPrize(userId, lastWeek)) ?? last.prize ?? null;
 
@@ -252,9 +256,18 @@ export async function leagueView(userId: string, name: string | null, tz: string
   }
 
   const group = await rows(week, num(me.tier), num(me.grp));
-  const { up, down } = leagueMoves(group.length, num(me.tier), ladder);
+  const { up, down } = leagueMoves(group.length, num(me.tier), ladder, week);
   const looks = await looksFor(group.map((r) => r.userId)).catch(() => new Map<string, NonNullable<Standing["look"]>>());
-  const standings = group.map((r, i) => ({ userId: r.userId, name: r.name, xp: num(r.xp), rank: i + 1, you: r.userId === userId, look: looks.get(r.userId) }));
+  // v2 weeks: shared ranks for ties and server-decided zones; older weeks
+  // keep their row order (first there wins), as they always did.
+  const v2 = week >= LEAGUE_V2_WEEK;
+  const zones = leagueZones(group.map((r) => ({ userId: r.userId, xp: num(r.xp) })), up, down);
+  const standings: Standing[] = group.map((r, i) => {
+    const z = zones.get(r.userId)!;
+    const rank = v2 ? z.rank : i + 1;
+    const zone: LeagueZone = v2 ? z.zone : up > 0 && rank <= up && num(r.xp) > 0 ? "up" : down > 0 && rank > group.length - down ? "down" : "stay";
+    return { userId: r.userId, name: r.name, xp: num(r.xp), rank, zone, you: r.userId === userId, look: looks.get(r.userId) };
+  });
   return {
     joined: true,
     week,
@@ -458,9 +471,19 @@ export async function syncLeagueMembers(opts: { force?: boolean } = {}): Promise
     boards.set(w, new Map(r.map((x) => [x.userId, x.name])));
   }
 
+  // League v2: place the most active first, so each tier's groups of 20 fill
+  // with students of similar activity (last week's league XP, then nothing).
+  const lastXp = new Map<string, number>();
+  for (const w of new Set(weekOfStudent.values())) {
+    const lw = DateTime.fromISO(w).minus({ weeks: 1 }).toISODate()!;
+    const r = await prisma.$queryRawUnsafe<{ userId: string; xp: number | bigint }[]>(`SELECT "userId", "xp" FROM "RewardBoard" WHERE "week" = ${ph(1)}`, lw);
+    for (const x of r) lastXp.set(x.userId, num(x.xp));
+  }
+  const ordered = sortForGrouping(students, lastXp);
+
   const pass = newPass();
   let added = 0;
-  for (const s of students) {
+  for (const s of ordered) {
     const week = weekOfStudent.get(s.id)!;
     const onBoard = boards.get(week)!.get(s.id);
     if (onBoard === undefined) {
@@ -522,7 +545,7 @@ export async function adminBoards(): Promise<{ config: Awaited<ReturnType<typeof
     if (!boards.has(k)) boards.set(k, { tier, tierName: LEAGUES[tier]?.name ?? `Tier ${tier}`, grp, up: 0, down: 0, members: [] });
     boards.get(k)!.members.push({ userId: r.userId, name: names.get(r.userId) ?? r.name, xp: num(r.xp), updatedAt: r.updatedAt });
   }
-  for (const b of boards.values()) Object.assign(b, leagueMoves(b.members.length, b.tier, config.tiers));
+  for (const b of boards.values()) Object.assign(b, leagueMoves(b.members.length, b.tier, config.tiers, week ?? undefined));
   return { config, week, boards: [...boards.values()] };
 }
 

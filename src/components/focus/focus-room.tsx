@@ -12,6 +12,7 @@ import { openAssignment, openTask } from "@/lib/open-item";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { cn } from "@/lib/utils";
 import { useUiEvent } from "@/lib/ui-bus";
+import { ensureTracker, isActiveNow } from "@/components/task/focus-timer";
 
 /*
  * Focus mode: one thing on screen, a timer, calm sound, and the two
@@ -134,8 +135,10 @@ function Room({ target, worked, onClose }: { target: Target; worked: React.Mutab
   // The clock.
   useEffect(() => {
     if (!running) return;
+    ensureTracker();
     const id = setInterval(() => {
-      if (!onBreak) worked.current += 1;
+      // Only seconds with the tab visible and someone at the keys count.
+      if (!onBreak && isActiveNow()) worked.current += 1;
       setLeft((s) => Math.max(0, s - 1));
     }, 1000);
     return () => clearInterval(id);

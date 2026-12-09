@@ -3,6 +3,7 @@ import { classifyAssignment } from "@/lib/status";
 import { serializeTask } from "@/lib/task-dto";
 import { computeProgress, levelFor, toRAssignment, toRTask, RULES, type Progress, type RState } from "@/lib/rewards/engine";
 import { DateTime } from "luxon";
+import { capFocus } from "@/lib/rewards/focus-cap";
 import { BUNDLE_LEVEL, SHOP, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, availability, bundlePrice, featuredSet, setPieces, itemById, maxFreezesFor, MYSTERY_POOL, pickWeighted, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { TIERS } from "@/lib/guide-tiers";
 import { SEASON, passState, seasonLive } from "@/lib/rewards/pass";
@@ -146,6 +147,16 @@ async function save(userId: string, patch: Partial<Pick<StoredState, "unlocked" 
     new Date().toISOString(),
     userId
   );
+}
+
+/** Accepts focus minutes up to the daily cap. Students without a rewards row
+ * get only the per-request cap (they have no XP to inflate). */
+export async function allowFocus(userId: string, timezone: string, minutes: number): Promise<number> {
+  const stored = await readState(userId);
+  const day = DateTime.now().setZone(timezone || "UTC").toISODate() ?? new Date().toISOString().slice(0, 10);
+  const { allowed, log } = capFocus(stored?.prefs.focusLog, day, minutes);
+  if (stored && allowed > 0) await save(userId, { prefs: { ...stored.prefs, focusLog: log } });
+  return allowed;
 }
 
 /** Recomputes earned XP from the database with the same engine the browser
