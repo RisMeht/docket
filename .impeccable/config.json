@@ -1,0 +1,41 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "lato",
+        "createdAt": "2026-12-08T18:30:35.318Z",
+        "reason": "Claude: the onboarding Calendar Feed demo mimics Canvas's own UI, which is set in Lato; intentional demo"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/components/onboarding/v2/onboarding.css"
+        ],
+        "createdAt": "2026-12-08T18:30:35.330Z",
+        "reason": "Claude: class-color bar on assignment pills mirrors Docket's real Today rows (see public/landing/today.jpg)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/components/landing/v2/landing-v2.css"
+        ],
+        "createdAt": "2026-12-08T18:30:35.342Z",
+        "reason": "Claude: class-color bars on landing list rows and mini-week pills mirror Docket's real Today rows (see public/landing/today.jpg)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "marketing/videos-v3/src/components/Chaos.tsx"
+        ],
+        "createdAt": "2026-12-09T07:48:53.569Z",
+        "reason": "Claude: L47 is a 1px gray divider between fake browser tabs in a deliberately cluttered generic LMS mock for the ad videos, not an accent bar"
+      }
+    ]
+  }
+}
