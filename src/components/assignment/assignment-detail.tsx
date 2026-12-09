@@ -24,6 +24,7 @@ import { SubmitPanel, docketSubmitTypes } from "@/components/assignment/submit-p
 import { LiveThread } from "@/components/discuss/live-thread";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionHistory, AssignmentComments } from "@/components/assignment/submission-history";
+import { SubmissionPreview } from "@/components/assignment/submission-preview";
 import { resolveAssignmentDescription } from "@/lib/assignment-instructions";
 import { useAssignmentDescription } from "@/lib/hooks";
 import { playEquippedFx } from "@/lib/rewards/fx";
@@ -546,6 +547,7 @@ export function AssignmentDetail({
                 />
               </div>
             ) : alreadySubmitted ? (
+              <>
               <div className="glass-control flex shrink-0 items-center gap-3.5 rounded-[var(--radius-xl)] p-4">
                 <span className="flex size-10 shrink-0 items-center justify-center text-success">
                   <CloudCheck className="size-5" />
@@ -566,6 +568,9 @@ export function AssignmentDetail({
                   </button>
                 )}
               </div>
+              {/* What you actually turned in, and the grade once it's back. */}
+              <SubmissionPreview assignmentId={assignment.id} timezone={timezone} score={assignment.score} grade={assignment.grade} pointsPossible={assignment.pointsPossible} />
+              </>
             ) : acceptsSubmission && !assignment.excused && locked ? (
               <div className="glass-control rounded-[var(--radius-xl)] p-5">
                 <p className="text-[15px] font-semibold text-foreground">{submissionWindow === "not_open" ? "Not open for submissions yet" : submissionWindow === "locked" ? "Closed for submissions" : "Submission unavailable"}</p>

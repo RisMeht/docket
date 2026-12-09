@@ -10,3 +10,22 @@ describe("recording submission history", () => {
     expect(toSubmissionView({ ...submission, media_comment: { url: "javascript:alert(1)" } }).attempts[0].media).toBeNull();
   });
 });
+
+describe("submission preview data", () => {
+  const base = { attempt: 2, submitted_at: "2026-12-01T18:00:00Z", submission_type: "online_upload", workflow_state: "graded", late: true, user_id: 7,
+    attachments: [{ id: 1, display_name: "Essay.pdf", url: "https://x/files/1", size: 2048, "content-type": "application/pdf" }] };
+  it("keeps files, attempt, late, and rubric notes", () => {
+    const v = toSubmissionView({ ...base, rubric_assessment: { a: { points: 4, comments: "Strong thesis" }, b: { points: 3, comments: "" }, c: { points: null } } } as never);
+    expect(v.attempts[0]).toMatchObject({ attempt: 2, late: true });
+    expect(v.attempts[0].files[0]).toMatchObject({ name: "Essay.pdf", size: 2048, contentType: "application/pdf" });
+    expect(v.rubricPoints).toBe(7);
+    expect(v.rubricRated).toBe(2);
+    expect(v.rubricNotes).toEqual(["Strong thesis"]);
+  });
+  it("is empty, not broken, when nothing was turned in", () => {
+    const v = toSubmissionView({ attempt: null, submitted_at: null, submission_type: null, workflow_state: "unsubmitted" } as never);
+    expect(v.attempts).toEqual([]);
+    expect(v.rubricRated).toBe(0);
+    expect(v.rubricNotes).toEqual([]);
+  });
+});

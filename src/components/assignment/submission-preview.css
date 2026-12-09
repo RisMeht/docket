@@ -1,0 +1,37 @@
+/* Your submission, under "Turned in" (submission-preview.tsx). Glass cards
+   on the window's side panel; motion is the panel's own fade-in. */
+.sub-preview { display: flex; flex-direction: column; gap: 10px; margin-top: -8px; }
+.sub-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 4px; font-size: 12.5px; color: var(--foreground-muted); }
+.sub-late { padding: 1px 8px; border-radius: 999px; font-weight: 600; color: var(--warning); background: color-mix(in srgb, var(--warning) 13%, transparent); }
+.sub-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.sub-file { display: flex; height: 100%; flex-direction: column; gap: 8px; padding: 6px 6px 9px; border-radius: 16px; background: var(--lg-fill-control, rgb(255 255 255 / .6)); box-shadow: inset 0 0 0 1px var(--lg-hairline, rgb(11 18 32 / .08)); transition: background-color 180ms ease, box-shadow 200ms ease, scale 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+.sub-file:hover { background: var(--surface); box-shadow: inset 0 0 0 1px var(--lg-hairline, rgb(11 18 32 / .08)), 0 10px 24px -16px rgb(0 0 0 / .4); }
+.sub-file:active { scale: .98; }
+.sub-file:focus-visible, .sub-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sub-file > span:last-child { display: flex; flex-direction: column; padding: 0 4px; }
+.sub-thumb { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 11px; background: var(--overlay-hover); }
+.sub-thumb[data-kind="pdf"] { background: #fff; }
+.sub-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.sub-thumb-icon { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--accent); }
+.sub-thumb-icon small { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--foreground-subtle); }
+.sub-file-name { display: block; overflow: hidden; font-size: 13.5px; font-weight: 600; color: var(--foreground); white-space: nowrap; text-overflow: ellipsis; }
+.sub-file-size { display: block; overflow: hidden; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--foreground-subtle); white-space: nowrap; text-overflow: ellipsis; }
+.sub-link { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 12px; border-radius: 14px; background: var(--lg-fill-control, rgb(255 255 255 / .6)); box-shadow: inset 0 0 0 1px var(--lg-hairline, rgb(11 18 32 / .08)); transition: background-color 180ms ease; }
+a.sub-link:hover { background: var(--surface); }
+.sub-link > span:last-child { display: flex; min-width: 0; flex-direction: column; }
+.sub-link-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); }
+.sub-text { padding: 10px 12px; border-radius: 14px; background: var(--lg-fill-control, rgb(255 255 255 / .6)); box-shadow: inset 0 0 0 1px var(--lg-hairline, rgb(11 18 32 / .08)); font-size: 14px; line-height: 1.55; color: var(--foreground); }
+.sub-text .is-clamped { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
+.sub-more { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--accent); }
+.sub-grade { padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--success) 9%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success) 22%, transparent); }
+.sub-score { display: flex; align-items: baseline; gap: 4px; font-size: 15px; color: var(--foreground-muted); }
+.sub-score b { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--foreground); }
+.sub-letter { margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.sub-rubric { margin-top: 4px; font-size: 13px; color: var(--foreground-muted); }
+.sub-rubric-note { margin-top: 4px; font-size: 13px; font-style: italic; line-height: 1.45; color: var(--foreground-muted); }
+.sub-comments { display: flex; flex-direction: column; gap: 8px; }
+.sub-comments li { display: flex; gap: 8px; padding: 9px 12px; border-radius: 14px; background: var(--lg-fill-control, rgb(255 255 255 / .6)); box-shadow: inset 0 0 0 1px var(--lg-hairline, rgb(11 18 32 / .08)); }
+.sub-comments li > svg { margin-top: 3px; }
+.sub-comment-who { display: block; font-size: 12px; font-weight: 600; color: var(--foreground-subtle); }
+.sub-comment-body { display: block; font-size: 13.5px; line-height: 1.45; color: var(--foreground); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .sub-file { transition: background-color 180ms ease; } .sub-file:active { scale: 1; } }

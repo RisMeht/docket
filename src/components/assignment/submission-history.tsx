@@ -27,7 +27,7 @@ const EASE = CALM_EASE;
  * app-wide preload (useAllSubmissions), so the window opens with them in
  * place; asks Canvas for just this one only if the preload failed.
  */
-function useSubmission(assignmentId: string): SubmissionView | undefined {
+export function useSubmission(assignmentId: string): SubmissionView | undefined {
   const all = useAllSubmissions();
   const single = useSWR<SubmissionView>(all.error ? `/api/assignments/${assignmentId}/submissions` : null, fetcher);
   if (all.data) return all.data.byAssignment[assignmentId] ?? { attempts: [], comments: [] };
@@ -42,7 +42,7 @@ async function refreshSubmission(assignmentId: string) {
   await globalMutate(
     "/api/submissions",
     (cur: { connected: boolean; byAssignment: Record<string, SubmissionView> } | undefined) =>
-      cur && { ...cur, byAssignment: { ...cur.byAssignment, [assignmentId]: { attempts: fresh.attempts, comments: fresh.comments } } },
+      cur && { ...cur, byAssignment: { ...cur.byAssignment, [assignmentId]: fresh } },
     { revalidate: false }
   );
   await globalMutate(`/api/assignments/${assignmentId}/submissions`, fresh, { revalidate: false });

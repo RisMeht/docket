@@ -705,7 +705,7 @@ export interface CanvasOwnSubmission extends CanvasSubmissionVersion {
   preview_url?: string | null;
   submission_history?: CanvasSubmissionVersion[];
   user_id?: number;
-  rubric_assessment?: Record<string, { points?: number | null }> | null;
+  rubric_assessment?: Record<string, { points?: number | null; comments?: string | null }> | null;
   submission_comments?: { id: number; author_id: number; author_name: string; comment: string; created_at: string }[];
 }
 

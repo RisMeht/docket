@@ -40,10 +40,10 @@ describe("quick actions", () => {
   });
 
   it("returns the saved body and sends keepalive", async () => {
-    const f = vi.fn(async (_u: string, _init?: RequestInit) => new Response(JSON.stringify({ next: null }), { status: 200 }));
+    const f = vi.fn(async () => new Response(JSON.stringify({ next: null }), { status: 200 }));
     vi.stubGlobal("fetch", f);
     await expect(saveJson("/api/tasks/x", "PATCH", { completed: true })).resolves.toEqual({ next: null });
-    expect(f.mock.calls[0][1]?.keepalive).toBe(true);
+    expect((f.mock.calls[0] as unknown as [string, RequestInit])[1].keepalive).toBe(true);
   });
 
   it("shows one quiet toast for a burst of failures", () => {
