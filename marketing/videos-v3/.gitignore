@@ -1,0 +1,10 @@
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.png
+*.jpg
+music/
+footage/
+out/
+node_modules/
