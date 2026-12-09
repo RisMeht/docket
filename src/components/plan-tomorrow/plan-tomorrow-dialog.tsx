@@ -11,7 +11,7 @@ import { saveDayPlan } from "@/lib/plan";
 import { TonightFlow, TONIGHT_STEPS } from "@/components/plan-tomorrow/plan-tonight";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AnimatedCheckToggle } from "@/components/motion/animated-icons";
-import { useAssignmentActions, useMe, useTasks } from "@/lib/hooks";
+import { useAssignmentActions, useMe, useTaskActions, useTasks } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 type Item = { kind: "assignment" | "task"; id: string; title: string; course: string | null; color: string; late?: boolean; time?: string | null; due?: DateTime | null; estimate?: number | null };
@@ -57,7 +57,8 @@ function PlanTomorrowDialog({ open, onOpenChange, initialMode }: { open: boolean
   const [mode, setMode] = useState<Mode>(initialMode);
   const [tonightStep, setTonightStep] = useState(0);
   const { assignments, timezone, toggleComplete, update } = useAssignmentActions({ excludeHidden: true });
-  const { tasks, mutate: mutateTasks } = useTasks();
+  const { tasks } = useTasks();
+  const taskActions = useTaskActions();
   const { data: me } = useMe();
   const [step, setStep] = useState<Step>("wrap-up");
   const [dir, setDir] = useState(1);
@@ -147,10 +148,7 @@ function PlanTomorrowDialog({ open, onOpenChange, initialMode }: { open: boolean
   async function markDone(item: Item) {
     setSessionDone((cur) => new Map(cur).set(keyOf(item), item));
     if (item.kind === "assignment") toggleComplete(item.id, true);
-    else {
-      await fetch(`/api/tasks/${item.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ completed: true }) });
-      mutateTasks();
-    }
+    else await taskActions.toggleComplete(item.id, true);
   }
 
   function togglePick(k: string) {
@@ -175,9 +173,8 @@ function PlanTomorrowDialog({ open, onOpenChange, initialMode }: { open: boolean
     for (const [k, minutes] of Object.entries(estimates)) {
       const [kind, id] = k.split(":");
       if (kind === "assignment") void update(id, { estimateMinutes: minutes });
-      else void fetch(`/api/tasks/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estimateMinutes: minutes }) });
+      else void taskActions.update(id, { estimateMinutes: minutes });
     }
-    mutateTasks();
     setSaving(false);
     go("done");
   }

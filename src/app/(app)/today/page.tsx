@@ -23,7 +23,7 @@ import { FirstRunTips } from "@/components/onboarding/first-run-tips";
 import { daysUntil, useChristmas } from "@/lib/use-christmas";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
-import { memo, startTransition, useCallback, useMemo, useState, useEffect } from "react";
+import { memo, startTransition, useCallback, useMemo, useState, useEffect, useDeferredValue } from "react";
 import { useLinger } from "@/lib/use-linger";
 import { AnimatePresence, motion } from "framer-motion";
 import { Clock, Star, Mail } from "@/components/icons";
@@ -38,7 +38,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SwapPanels } from "@/components/motion/swap-panels";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
-import { revalidateSoon, useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
+import { useAssignmentActions, useTaskActions, useTasks, useMe } from "@/lib/hooks";
 import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
@@ -339,11 +339,15 @@ function buildTodayLists({ listAssignments, listTasks, assignments, tasks, missi
 }
 
 export default function TodayPage() {
-  const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions({ excludeHidden: true });
+  const { assignments: currentAssignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions({ excludeHidden: true });
+  // The page's list math over every assignment runs in a background render
+  // after a quick action; the row already shows the tap on its own.
+  const assignments = useDeferredValue(currentAssignments);
   const { items: planEntries } = usePlan();
   const { items: inboxFeed } = useInboxFeed();
   const newFromTeachers = useMemo(() => inboxFeed.filter((i) => i.unread), [inboxFeed]);
-  const { tasks, mutate: mutateTasks } = useTasks();
+  const { tasks: currentTasks } = useTasks();
+  const tasks = useDeferredValue(currentTasks);
   const { data: me } = useMe();
   // Catch up mode: a snapshot of what's missing, gone through one at a time.
   const [focusItems, setFocusItems] = useState<CatchUpItem[] | null>(null);
@@ -432,63 +436,8 @@ export default function TodayPage() {
     setTimeout(() => document.getElementById(`todo-${iso}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
   }
 
-  const toggleTask = useCallback(async (id: string, completed: boolean) => {
-    function computeUpdated(current: { tasks: TaskDTO[] } | undefined) {
-      if (!current) return { tasks: [] };
-      // Mirrors the server: marking something done clears its flag/star
-      // immediately instead of waiting on revalidation to catch up.
-      const clears = completed ? { priority: null, starred: false } : {};
-      return { tasks: current.tasks.map((t) => (t.id === id ? { ...t, completed, ...clears } : t)) };
-    }
-    await mutateTasks(
-      async (current) => {
-        await fetch(`/api/tasks/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ completed }),
-        });
-        return computeUpdated(current);
-      },
-      { optimisticData: computeUpdated, rollbackOnError: true, revalidate: false }
-    );
-    revalidateSoon(mutateTasks);
-  }, [mutateTasks]);
-  const toggleTaskStar = useCallback(async (id: string, starred: boolean) => {
-    await fetch(`/api/tasks/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ starred }),
-    });
-    mutateTasks();
-  }, [mutateTasks]);
-  const deleteTask = useCallback(async (id: string) => {
-    // Optimistic, so the row starts leaving the instant you click.
-    await mutateTasks(
-      async (current) => {
-        await fetch(`/api/tasks/${id}`, { method: "DELETE" });
-        return current ? { tasks: current.tasks.filter((t) => t.id !== id) } : current;
-      },
-      { optimisticData: (current) => (current ? { tasks: current.tasks.filter((t) => t.id !== id) } : { tasks: [] }), rollbackOnError: true, revalidate: false }
-    );
-    revalidateSoon(mutateTasks);
-  }, [mutateTasks]);
-  const updateTask = useCallback(async (id: string, patch: Partial<TaskDTO>) => {
-    function computeUpdated(current: { tasks: TaskDTO[] } | undefined) {
-      return current ? { tasks: current.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) } : { tasks: [] };
-    }
-    await mutateTasks(
-      async (current) => {
-        await fetch(`/api/tasks/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(patch),
-        });
-        return computeUpdated(current);
-      },
-      { optimisticData: computeUpdated, rollbackOnError: true, revalidate: false }
-    );
-    revalidateSoon(mutateTasks);
-  }, [mutateTasks]);
+  // Optimistic, no refetch afterwards (useTaskActions in lib/hooks.ts).
+  const { toggleComplete: toggleTask, toggleStar: toggleTaskStar, remove: deleteTask, update: updateTask } = useTaskActions();
 
   const completeAssignment = useMemo(() => wrapAssignment(toggleComplete), [wrapAssignment, toggleComplete]);
   const completeTask = useMemo(() => wrapTask(toggleTask), [wrapTask, toggleTask]);

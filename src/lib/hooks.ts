@@ -6,6 +6,7 @@ import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO, type CourseModuleDTO, type CoursePageDTO } from "@/lib/types";
 import { classifyAssignment } from "@/lib/status";
+import { quietSaveFailed, saveJson } from "@/lib/quick-action";
 import type { SubmissionView } from "@/lib/canvas/submissions";
 import type { WorkspaceAppearance } from "@/lib/workspace-appearance";
 
@@ -177,12 +178,15 @@ export function useAssignmentActions(opts: { excludeHidden?: boolean } = {}) {
       };
     }
 
+    try {
     await mutate(
       async (current) => {
         const res = await fetch(`/api/assignments/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
+          // Notes saved as the window closes still arrive.
+          keepalive: true,
         });
         if (!res.ok) throw new Error("Update failed");
         const data = await res.json();
@@ -200,7 +204,14 @@ export function useAssignmentActions(opts: { excludeHidden?: boolean } = {}) {
         revalidate: false,
       }
     );
-    revalidateSoon(mutate);
+    } catch {
+      // SWR already rolled the list back; say so once, quietly.
+      quietSaveFailed();
+      return false;
+    }
+    // No re-read of the whole list: the optimistic row already matches what
+    // the server saved, and SWR still refreshes on focus and reconnect.
+    return true;
   }, [mutate]);
 
   const toggleComplete = useCallback((id: string, next: boolean) => patch(id, { completedOverride: next }), [patch]);
@@ -222,6 +233,40 @@ export function useAssignmentActions(opts: { excludeHidden?: boolean } = {}) {
 export function useTasks() {
   const { data, error, mutate } = useSWR<{ tasks: TaskDTO[] }>("/api/tasks", fetcher);
   return { tasks: data?.tasks ?? [], error, isLoading: data === undefined && !error, mutate };
+}
+
+type TaskSaved = { task?: TaskDTO; next?: TaskDTO | null } | null;
+/** Task quick actions, all optimistic: the list changes now, the save runs in
+ * the background, a failure rolls back with one quiet toast, and nothing
+ * re-reads the whole list afterwards (lib/quick-action.ts). */
+export function useTaskActions() {
+  const { mutate } = useSWR<{ tasks: TaskDTO[] }>("/api/tasks", fetcher);
+  const save = useCallback(async (id: string, body: Record<string, unknown> | null, apply: (tasks: TaskDTO[], saved?: TaskSaved) => TaskDTO[]) => {
+    const update = (current: { tasks: TaskDTO[] } | undefined, saved?: TaskSaved) => ({ tasks: apply(current?.tasks ?? [], saved) });
+    try {
+      await mutate(
+        async (current) => update(current, await saveJson<NonNullable<TaskSaved>>(`/api/tasks/${id}`, body ? "PATCH" : "DELETE", body ?? undefined)),
+        { optimisticData: (current) => update(current), rollbackOnError: true, revalidate: false }
+      );
+      return true;
+    } catch {
+      quietSaveFailed();
+      return false;
+    }
+  }, [mutate]);
+  const toggleComplete = useCallback((id: string, completed: boolean) => {
+    // Mirrors the server: done clears the flag and star, and a repeating
+    // task's next one comes back with the save.
+    const clears = completed ? { priority: null, starred: false } : {};
+    return save(id, { completed }, (tasks, saved) => {
+      const out = tasks.map((t) => (t.id === id ? { ...t, completed, ...clears } : t));
+      return saved?.next && !out.some((t) => t.id === saved.next!.id) ? [...out, saved.next] : out;
+    });
+  }, [save]);
+  const toggleStar = useCallback((id: string, starred: boolean) => save(id, { starred }, (tasks) => tasks.map((t) => (t.id === id ? { ...t, starred } : t))), [save]);
+  const remove = useCallback((id: string) => save(id, null, (tasks) => tasks.filter((t) => t.id !== id)), [save]);
+  const update = useCallback((id: string, patch: Partial<TaskDTO>) => save(id, patch, (tasks) => tasks.map((t) => (t.id === id ? { ...t, ...patch } : t))), [save]);
+  return { toggleComplete, toggleStar, remove, update };
 }
 
 export function useLists() {

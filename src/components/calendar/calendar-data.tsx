@@ -3,16 +3,16 @@ import { friendlyCourseName } from "@/lib/course-name";
 import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import useSWR from "swr";
 import { DateTime } from "luxon";
 import { MapPin, Check, ExternalLink } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { useIcsEvents } from "@/lib/ics-events";
-import { useCanvasEvents, useCourses, useDocketEvents, useIcsCalendars, useLists, useMe, useTasks } from "@/lib/hooks";
+import { useCanvasEvents, useCourses, useDocketEvents, useIcsCalendars, useLists, useMe, useTasks, useTaskActions } from "@/lib/hooks";
 import { openTask } from "@/lib/open-item";
 import { eventColorKey, matchCourse, useEventColors } from "@/lib/event-colors";
-import type { AssignmentDTO, TaskDTO } from "@/lib/types";
+import type { AssignmentDTO } from "@/lib/types";
 import type { TimelineItem } from "@/components/calendar/day-view";
 import { cn } from "@/lib/utils";
 import { titleKey } from "@/lib/hidden-events";
@@ -64,21 +64,11 @@ export function useCalendarItems({
   const { courses } = useCourses();
   const custom = useEventColors();
   const { hidden } = useHiddenEvents();
-  const { tasks, mutate: mutateTasks } = useTasks();
+  const { tasks } = useTasks();
   const { lists } = useLists();
 
   // Ticking a task off here, the same way Today does (shown at once, undone if it fails).
-  const toggleTask = useCallback(async (id: string, completed: boolean) => {
-    const apply = (current: { tasks: TaskDTO[] } | undefined) => ({ tasks: (current?.tasks ?? []).map((t) => (t.id === id ? { ...t, completed, ...(completed ? { priority: null, starred: false } : {}) } : t)) });
-    await mutateTasks(
-      async (current) => {
-        const res = await fetch(`/api/tasks/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ completed }) });
-        if (!res.ok) throw new Error("Couldn't update that task");
-        return apply(current);
-      },
-      { optimisticData: apply, rollbackOnError: true, revalidate: true }
-    ).catch(() => {});
-  }, [mutateTasks]);
+  const { toggleComplete: toggleTask } = useTaskActions();
 
   return useMemo(() => {
     // Events the student removed from their Docket calendar.

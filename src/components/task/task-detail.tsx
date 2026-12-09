@@ -76,7 +76,8 @@ function TaskDeepLinkInner() {
       {
         optimisticData: (cur) => (cur ? { tasks: cur.tasks.map((t) => (t.id === taskId ? ({ ...t, ...visible, subtasks: visible.subtasks ?? t.subtasks, links: visible.links ?? t.links } as TaskDTO) : t)) } : { tasks: [] }),
         rollbackOnError: true,
-        revalidate: "addFocusMinutes" in patch || patch.completed !== undefined,
+        // The server copy above is the truth; no re-read of every task.
+        revalidate: false,
       }
     ).catch((err) => toast.error(err instanceof Error ? err.message : "Couldn't save"));
   }
