@@ -5,7 +5,7 @@ import { InstallAppPanel } from "@/components/settings/install-app-panel";
 import { PushSettings } from "@/components/push/push-controls";
 import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";
-import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
+import { Suspense, useDeferredValue, useEffect, useRef, useState, type ComponentType } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
@@ -17,8 +17,7 @@ import { SlidingPill } from "@/components/motion/sliding-pill";
 import { SECTIONS, sectionFor, searchSettings, type SectionId } from "@/lib/settings-sections";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
-import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
-import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
+import { SettingsCanvasConnect } from "@/components/canvas/settings-canvas-connect";
 import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggle";
 import { cn } from "@/lib/utils";
 import { GuideDesk } from "@/components/settings/guide-desk";
@@ -52,23 +51,12 @@ function SettingsForm() {
   const [name, setName] = useState(me?.user?.name ?? "");
   const [savingProfile, setSavingProfile] = useState(false);
 
-  const [baseUrl, setBaseUrl] = useState("");
-  const [token, setToken] = useState("");
-  const [connecting, setConnecting] = useState(false);
   // Only a fresh (re)connect plays the "Connected" entrance, not every visit.
   const [justConnected, setJustConnected] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [gcalDisconnecting, setGcalDisconnecting] = useState(false);
   const [resendingVerification, setResendingVerification] = useState(false);
-
-  // Swapping the long connect form for the shorter progress view shrinks the
-  // page, which clamps the scroller to the bottom. Re-anchor on the card so
-  // the sync animation stays in view.
-  useLayoutEffect(() => {
-    if (!connecting) return;
-    document.getElementById("settings-canvas")?.scrollIntoView({ behavior: "auto", block: "center" });
-  }, [connecting]);
 
   useEffect(() => {
     const canvasError = searchParams.get("canvas_error");
@@ -147,36 +135,19 @@ function SettingsForm() {
     }
   }
 
-  const [tokenExpiresOn, setTokenExpiresOn] = useState<string | null>(null);
   // Replacing the token while still connected. Opens by itself when the
   // token stopped working or ends within 5 days, or from ?renew=1.
   const [renewOpen, setRenewOpen] = useState(() => searchParams.get("renew") === "1");
   const c0 = me?.canvasConnection;
   const tokenBroken = canvasTokenDead(c0);
   const tokenEnding = !tokenBroken && !!c0 && c0.connectionSource === "token" && !!c0.tokenExpiresAt && DateTime.fromISO(c0.tokenExpiresAt).diffNow("days").days <= 5;
-  const renewing = !connecting && (renewOpen || tokenBroken || tokenEnding);
-  async function connectCanvas() {
-    if (connecting) return;
-    setConnecting(true);
-    try {
-      const res = await fetch("/api/canvas/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baseUrl: baseUrl || me?.canvasConnection?.baseUrl || "", token, ...(tokenExpiresOn ? { expiresOn: tokenExpiresOn } : {}) }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Couldn't connect");
-      toast.success(`Connected as ${data.canvasName}. Synced ${data.sync.assignmentsFound} assignments.`);
-      setBaseUrl("");
-      setToken("");
-      setJustConnected(true);
-      setRenewOpen(false);
-      await mutate();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't connect to Canvas");
-    } finally {
-      setConnecting(false);
-    }
+  const renewing = renewOpen || tokenBroken || tokenEnding;
+  // The connect (and its first sync) runs in SettingsCanvasConnect.
+  async function canvasConnected() {
+    setJustConnected(true);
+    setRenewOpen(false);
+    toast.success("Canvas connected");
+    await mutate();
   }
 
   async function sync() {
@@ -452,8 +423,7 @@ function SettingsForm() {
                               <p className="text-[13px] leading-relaxed text-foreground-muted">Follow the steps below to make a new one. It takes about a minute, and your classes, notes and progress stay exactly as they are.</p>
                             </div>
                           </div>
-                          <CanvasConnectFields baseUrl={baseUrl || conn.baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onConnect={connectCanvas} onExpiresOnChange={setTokenExpiresOn} submitLabel="Save new token" />
-                          {!tokenBroken && <button type="button" onClick={() => setRenewOpen(false)} className="self-start text-[13px] font-semibold text-foreground-muted hover:text-foreground">Cancel</button>}
+                          <SettingsCanvasConnect currentBaseUrl={conn.baseUrl} email={me?.user?.email} onConnected={canvasConnected} onCancel={tokenBroken ? undefined : () => setRenewOpen(false)} />
                         </div>
                       ) : null}
                       <div className="flex flex-wrap gap-2">
@@ -471,13 +441,9 @@ function SettingsForm() {
                         </Button>
                       </div>
                     </motion.div>
-                  ) : connecting ? (
-                    <motion.div key="connecting" {...SWAP}>
-                      <CanvasSyncProgress />
-                    </motion.div>
                   ) : (
                     <motion.div key="connect" {...SWAP} className="flex flex-col gap-4">
-                      <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onConnect={connectCanvas} onExpiresOnChange={setTokenExpiresOn} />
+                      <SettingsCanvasConnect email={me?.user?.email} onConnected={canvasConnected} />
                     </motion.div>
                   )}
                 </AnimatePresence>

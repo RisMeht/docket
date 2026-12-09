@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Moon } from "@/components/icons";
-import { track } from "@/lib/marketing-analytics";
 import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { DocketWordmark } from "@/components/logo";
@@ -26,6 +25,7 @@ import { BuildPanel, type BuildPhase } from "@/components/onboarding/v2/build-st
 import { FloatingTags, PlannerAssembly, SchoolVisual, TodayPreview, classColor, type PreviewRow } from "@/components/onboarding/v2/visuals";
 import { FIRST_TIPS_KEY } from "@/components/onboarding/first-run-tips";
 import { BuildStage, OnboardingLight } from "@/components/onboarding/v2/feel";
+import { useCanvasBuild } from "@/components/onboarding/v2/use-canvas-build";
 import "@/components/onboarding/v2/onboarding.css";
 
 const STEPS = ["Welcome", "School", "Connect", "Build", "Done"] as const;
@@ -52,8 +52,6 @@ const CONFETTI = Array.from({ length: 22 }, (_, i) => ({
   spin: `${((i * 71) % 360) - 180}deg`,
   color: ["#1b76d0", "#5b9eff", "#9cc5f7", "#ffb340", "#22a35a"][i % 5],
 }));
-
-type Job = { via: "feed" | "token" | "extension"; state: "running" | "done" | "error"; classes: number; assignments: number; error?: string };
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -95,71 +93,60 @@ export default function OnboardingPage() {
   // Connect.
   const [more, setMore] = useState(false);
   const [mode, setMode] = useState<ConnectMode>("check");
-  const [connectError, setConnectError] = useState<string | null>(null);
-  const [job, setJob] = useState<Job | null>(null);
   const [token, setToken] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [expiresOn, setExpiresOn] = useState<string | null>(null);
-  const [startedAt, setStartedAt] = useState(0);
   const pickSchool = useCallback((s: { host: string; name: string } | null) => { setSchool(s); if (s) setBaseUrl(s.host); }, []);
 
-  const run = useCallback(async (via: Job["via"], request: () => Promise<Response>) => {
-    setConnectError(null);
-    setJob({ via, state: "running", classes: 0, assignments: 0 });
-    setStartedAt(Date.now());
-    if (via !== "extension") track("canvas_connect_started", { method: via });
-    setDir(1);
-    setStep(3);
-    try {
-      const res = await request();
-      const data = (await res.json().catch(() => ({}))) as { error?: string; coursesFound?: number; assignmentsFound?: number; sync?: { assignmentsFound?: number } };
-      if (!res.ok) throw new Error(data.error ?? "Couldn't connect to Canvas.");
-      setJob({ via, state: "done", classes: Number(data.coursesFound ?? 0), assignments: Number(data.assignmentsFound ?? data.sync?.assignmentsFound ?? 0) });
-      track("canvas_connect_success", { method: via });
-    } catch (err) {
-      setJob(null);
-      setConnectError(err instanceof Error ? err.message : "Couldn't connect to Canvas.");
-      setDir(-1);
-      setStep(2);
-    }
-  }, []);
+  // Connecting moves to Building at once; a failure (or 25 seconds with
+  // nothing from Canvas) comes back here with the error and other ways.
+  const build = useCanvasBuild({
+    onStart: () => { setDir(1); setStep(3); },
+    onFail: () => { setDir(-1); setStep(2); },
+  });
+  const { job, run, progress, outcome, startedAt } = build;
+  const connectError = build.error;
+  const setConnectError = build.setError;
   const connectFeed = useCallback((url: string, host: string) => {
     if (school?.host !== host) pickSchool({ host, name: host });
     void run("feed", () => fetch("/api/canvas/feed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feedUrl: url }) }));
   }, [run, school, pickSchool]);
   const connectToken = useCallback((value: string, host = school?.host ?? baseUrl) => {
-    void run("token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: value, ...(expiresOn ? { expiresOn } : {}) }) }));
+    void run("token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: value, background: true, ...(expiresOn ? { expiresOn } : {}) }) }));
   }, [run, school, baseUrl, expiresOn]);
-  const connectExtension = useCallback((result: Promise<Response>) => { void run("extension", () => result); }, [run]);
+  const connectExtension = useCallback((result: Promise<Response>, cancel: () => void) => { void run("extension", () => result, cancel); }, [run]);
   function submitToken(e: FormEvent) {
     e.preventDefault();
     if (!baseUrl || token.trim().length < 20 || job) return;
     connectToken(token.trim(), baseUrl);
   }
 
-  // Building: real classes and work, polled while the full sync finishes.
+  // Building: classes show the moment they're in, then their work, polled
+  // fast until the first sync is done (or 25 seconds pass).
   const building = step >= 3 && !!job;
-  const live = building && job?.state !== "error";
-  const { data: coursesData } = useSWR<{ courses: CourseDTO[] }>(live && job?.state === "done" ? "/api/courses" : null, fetcher, { refreshInterval: step === 3 ? 3000 : 0 });
-  const { data: workData } = useSWR<{ assignments: AssignmentDTO[]; timezone: string }>(live && job?.state === "done" ? "/api/assignments" : null, fetcher, { refreshInterval: step === 3 ? 3000 : 0 });
+  const watching = step === 3 && !outcome;
+  const { data: coursesData } = useSWR<{ courses: CourseDTO[] }>(building && (progress?.classes || outcome) ? "/api/courses" : null, fetcher, { refreshInterval: watching ? 1500 : 0 });
+  const { data: workData } = useSWR<{ assignments: AssignmentDTO[]; timezone: string }>(building && (progress?.assignments || outcome) ? "/api/assignments" : null, fetcher, { refreshInterval: watching ? 1500 : 0 });
   const courses = useMemo(() => (coursesData?.courses ?? []).filter((c) => c.isActive && !c.archived).map((c, i) => ({ id: c.id, name: friendlyCourseName(c.courseCode, c.name), color: classColor(c.color, i) })), [coursesData]);
   const colorOf = useMemo(() => new Map(courses.map((c) => [c.id, c.color])), [courses]);
   const open = useMemo(() => (workData?.assignments ?? []).filter((a) => !a.hidden && (a.status === "upcoming" || a.status === "due_today") && a.dueAt).sort((a, b) => Date.parse(a.dueAt!) - Date.parse(b.dueAt!)), [workData]);
   const items = useMemo(() => open.map((a) => ({ id: a.id, title: a.name, color: colorOf.get(a.courseId) ?? classColor(a.course.color, 0), due: a.dueAt })), [open, colorOf]);
   const tz = workData?.timezone ?? timezone;
   // The reading beat shows for a moment even when Canvas answers instantly.
-  const [held, setHeld] = useState(false);
+  const [heldFor, setHeldFor] = useState(0);
   useEffect(() => {
     if (!startedAt) return;
-    const t = setTimeout(() => setHeld(true), Math.max(0, 1600 - (Date.now() - startedAt)));
+    const t = setTimeout(() => setHeldFor(startedAt), Math.max(0, 1600 - (Date.now() - startedAt)));
     return () => clearTimeout(t);
   }, [startedAt]);
-  const loaded = job?.state === "done" && !!coursesData && !!workData && held;
-  const phase: BuildPhase = !loaded ? "reading" : "ready";
-  const classCount = loaded ? Math.max(courses.length, job?.classes ?? 0) : 0;
-  const workCount = loaded ? Math.max(workData?.assignments.length ?? 0, job?.assignments ?? 0) : 0;
+  const held = !!startedAt && heldFor === startedAt;
+  const loaded = !!outcome && held && (!!coursesData || !progress?.classes) && (!!workData || !progress?.assignments);
+  const classCount = Math.max(courses.length, progress?.classes ?? 0, job?.classes ?? 0);
+  const workCount = Math.max(workData?.assignments.length ?? 0, progress?.assignments ?? 0, job?.assignments ?? 0);
+  const phase: BuildPhase = loaded ? "ready" : classCount ? "assembling" : "reading";
   const empty = loaded && !classCount && !workCount;
-  const slow = job?.state === "running" && startedAt > 0 && held;
+  const partial = loaded && !!outcome?.partial;
+  const slow = !outcome && startedAt > 0 && held;
 
   // Two tap-only questions while it works, then the first plan.
   const [study, setStudy] = useState<StudyTime | null | "skip">(null);
@@ -233,7 +220,7 @@ export default function OnboardingPage() {
     "Every assignment from Canvas, in one calm place. Setup takes about a minute.",
     guess ? "We found it from your email. Tap to confirm, or search for yours." : "Type a few letters, or paste any link from your school's Canvas.",
     more ? "These also bring in grades, submissions and teacher messages." : mode === "feed" ? "Due dates only: no grades, missing or done work. Your Canvas Calendar Feed has every due date for every class." : mode === "manual" ? "Make a key in Canvas settings and paste it here. It brings in everything: missing work, what's done and grades." : mode === "install" ? "First, add the free Docket extension. This page carries on by itself." : "Docket brings in every assignment, what's missing, what's done and your grades.",
-    empty ? "Canvas has nothing due yet. New work shows up here as soon as teachers post it." : loaded ? "Every class and due date is in. Two quick taps and Docket writes your first plan." : slow ? "Still reading Canvas. Big schedules take a little longer." : "Docket is reading your classes and due dates from Canvas.",
+    empty ? "Canvas has nothing due yet. New work shows up here as soon as teachers post it." : partial ? "Your classes are in. The rest keeps arriving in the background while you look around." : loaded ? "Every class and due date is in. Two quick taps and Docket writes your first plan." : slow ? "Still reading Canvas. Big schedules take a little longer." : "Docket is reading your classes and due dates from Canvas.",
     empty ? "Nothing is due yet, so Today starts clear." : "Everything from Canvas is in. Here's your Today.",
   ][step];
 
@@ -310,7 +297,7 @@ export default function OnboardingPage() {
               {step === 3 && (
                 <>
                   <div className="ob2-phone-visual">
-                    <PlannerAssembly courses={loaded ? courses : []} items={loaded ? items : []} timezone={tz} loading={!loaded} compact />
+                    <PlannerAssembly courses={courses} items={items} timezone={tz} loading={!loaded} compact />
                   </div>
                   <BuildPanel phase={phase} classes={classCount} assignments={workCount} study={study} goal={goal} onStudy={setStudy} onGoal={setGoal} plan={plan?.text ?? null} planBusy={planBusy} onContinue={() => go(4)} />
                 </>
@@ -346,7 +333,7 @@ export default function OnboardingPage() {
           {step === 1 && <SchoolVisual school={school?.name ?? null} host={school?.host ?? null} />}
           {step === 2 && !more && (mode === "feed" ? <FeedDemo host={host || "yourschool.instructure.com"} /> : mode === "manual" ? <TokenDemo host={host || "yourschool.instructure.com"} /> : <ConsentDemo host={host || "yourschool.instructure.com"} />)}
           {step === 2 && more && <><TodayPreview name={first} subtitle="Grades and teacher messages too" /><FloatingTags /></>}
-          {step === 3 && <BuildStage thinking={!loaded || planBusy} study={study} goal={goal} plan={plan?.text ?? null} ready={loaded}><PlannerAssembly courses={loaded ? courses : []} items={loaded ? items : []} timezone={tz} loading={!loaded} /></BuildStage>}
+          {step === 3 && <BuildStage thinking={!loaded || planBusy} study={study} goal={goal} plan={plan?.text ?? null} ready={loaded}><PlannerAssembly courses={courses} items={items} timezone={tz} loading={!loaded} /></BuildStage>}
           {step === 4 && <TodayPreview name={first} rows={previewRows} plan={plan?.text} />}
         </div>
       </aside>

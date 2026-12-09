@@ -110,7 +110,7 @@ export function BuildPanel({ phase, classes, assignments, study, goal, onStudy, 
           <p className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-accent"><AskMark className="size-3.5" /> Your first plan</p>
           <p>
             {plan ? <>{typed}{typing && <span className="ob2-caret" />}</>
-              : <span className="ob2-status"><span className="ob2-spin" /> {phase === "ready" || planBusy ? "Writing your first plan…" : "Waiting for your classes…"}</span>}
+              : <span className="ob2-status"><span className="ob2-spin" /> {phase === "ready" || planBusy ? "Writing your first plan…" : phase === "assembling" ? "Bringing in your assignments…" : "Waiting for your classes…"}</span>}
           </p>
         </div>
       )}

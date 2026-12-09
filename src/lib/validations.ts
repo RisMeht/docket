@@ -23,6 +23,9 @@ export const canvasConnectSchema = z.object({
   /** The expiry date the student picked in Canvas (YYYY-MM-DD), so Docket
    * can warn before the token stops working. */
   expiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  /** Answer as soon as the key is saved and sync after the response (the
+   * extension and the new connect flow, which watch /api/canvas/progress). */
+  background: z.boolean().optional(),
 });
 
 export const workspaceCreateSchema = z.object({
