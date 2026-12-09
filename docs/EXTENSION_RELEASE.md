@@ -1,4 +1,23 @@
-# Releasing Docket for Canvas 1.1.0 (one-click Connect Canvas)
+# Releasing Docket for Canvas 1.1.2 (one-click Connect Canvas)
+
+**1.1.2 is the version to upload** (1.1.0 and 1.1.1 were never published).
+Same permissions as 1.1.0 below, nothing new to justify. On top of 1.1.0:
+
+- **Log in to Canvas.** If the student isn't logged in to Canvas, the tab
+  opens on the extension's own "Log in to Canvas" page (`login.html`: three
+  steps, a big button to the school's Canvas log-in). That works for schools
+  whose sign-in lives on Google, Microsoft or a school portal, where the
+  extension can't run. On Canvas's own log-in form, a Docket panel sits
+  beside the form with an arrow to it. After log-in, the Allow card asks.
+- **Fast first sync.** The key is posted with `background: true`: Docket saves
+  it and answers at once, then syncs. Where keys are blocked, the classes are
+  pushed first on their own, then everything else.
+- **Survives updates.** The bridge left in an open Docket tab after an update
+  steps aside instead of throwing "Extension context invalidated", and the
+  new copy takes over.
+
+Zip: `docket-for-canvas-1.1.2.zip` (command in step 3, with 1.1.2).
+
 
 The code is in `extension/`. Nothing has been published. Docket's web side
 already works with both the old (1.0.5) and the new extension: with 1.0.5 a
@@ -23,8 +42,7 @@ instead, so you can publish whenever you're ready.
 
 ## Steps
 
-1. Check the version in `extension/manifest.json` is **1.1.0** (already bumped
-   from 1.0.5). For any later fix, bump it again: the Web Store refuses an
+1. Check the version in `extension/manifest.json` is **1.1.2**. For any later fix, bump it again: the Web Store refuses an
    upload with a version it has seen.
 2. Optional, try it unpacked first: Chrome > `chrome://extensions` > turn on
    Developer mode > **Load unpacked** > pick the `extension/` folder. Remove the
@@ -34,14 +52,14 @@ instead, so you can publish whenever you're ready.
 3. Make the zip (from the repo root):
 
    ```bash
-   cd extension && rm -f ../docket-for-canvas-1.1.0.zip && zip -r ../docket-for-canvas-1.1.0.zip . -x ".*" && cd ..
+   cd extension && rm -f ../docket-for-canvas-1.1.2.zip && zip -r ../docket-for-canvas-1.1.2.zip . -x ".*" && cd ..
    ```
 
    The zip must have `manifest.json` at its top level (it does with the
    command above). Don't commit the zip.
 4. Open the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole),
    pick **Docket for Canvas**, then **Package > Upload new package**, and choose
-   `docket-for-canvas-1.1.0.zip`.
+   `docket-for-canvas-1.1.2.zip`.
 5. **Store listing:** update the short description to match the manifest:
    "Connect Canvas to Docket, the free student planner, in one click:
    assignments, missing work, what's done and grades." Optionally add a
