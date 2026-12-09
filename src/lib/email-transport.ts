@@ -117,8 +117,10 @@ async function sendResend(m: OutgoingMail): Promise<SendOutcome> {
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
-export async function deliver(m: OutgoingMail): Promise<SendOutcome> {
-  const p = activeProvider();
+/** `prefer` picks a provider when it's configured (Canvas emails go through
+ * Resend); otherwise the active one. */
+export async function deliver(m: OutgoingMail, prefer?: Provider): Promise<SendOutcome> {
+  const p = prefer === "resend" && has("RESEND_API_KEY") ? "resend" : activeProvider();
   if (!p) return { ok: false, error: "Email not configured" };
   try {
     if (p === "smtp") return await sendSmtp(m);

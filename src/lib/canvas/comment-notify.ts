@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { hasPush, sendPush } from "@/lib/push";
+import { queueCanvasEmails } from "@/lib/canvas-email/server";
 import { loadNotifyPrefs } from "@/lib/notify-prefs";
 import { fetchCanvasCourseSubmissions } from "@/lib/canvas/client";
 
@@ -61,6 +62,8 @@ export async function notifyNewSubmissionComments(
   const fresh = candidates.filter((c) => !done.has(c.batchId)).slice(0, MAX_PER_RUN);
   if (!fresh.length) return;
 
+  const at = new Date().toISOString();
+  await queueCanvasEmails(userId, fresh.map((c) => ({ key: c.batchId, kind: "comment" as const, title: `${c.author} commented on ${c.assignmentName}`, body: `${c.author}: ${c.text.slice(0, 240)}`, course: c.assignmentName, path: `/today?assignment=${c.assignmentId}&comment=${c.commentId}`, at })));
   await prisma.adminNotification.createMany({
     data: fresh.map((c) => ({
       userId,

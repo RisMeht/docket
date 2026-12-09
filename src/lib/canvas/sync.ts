@@ -4,6 +4,8 @@ import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
 import { notifyNewSubmissionComments } from "@/lib/canvas/comment-notify";
+import { queueCanvasEmails } from "@/lib/canvas-email/server";
+import { plainSnippet, type CanvasEmailItem } from "@/lib/canvas-email/rules";
 import { notifyAssignmentChanges } from "@/lib/canvas/change-notify";
 import { classBadgeLabels, courseCodeOverrides } from "@/lib/workspace-appearance";
 import { announcementPush, hasPush, sendPush, type PushPayload } from "@/lib/push";
@@ -553,6 +555,7 @@ export async function upsertDiscussionsAndAnnouncements(
     (await prisma.course.findMany({ where: { userId }, select: { id: true, name: true, courseCode: true } })).map((c) => [c.id, c.courseCode ?? c.name])
   );
   const fresh: PushPayload[] = [];
+  const emails: CanvasEmailItem[] = [];
   const recentCutoff = Date.now() - 6 * 3600_000;
   const rows: (ReturnType<typeof canvasDiscussionTopicToRow> & { userId: string; courseId: string; canvasId: string; deletedAt: Date | null })[] = [];
 
@@ -562,6 +565,8 @@ export async function upsertDiscussionsAndAnnouncements(
     const data = { ...canvasDiscussionTopicToRow(t), isAnnouncement };
     if (isAnnouncement && hadAny && !known.has(canvasId) && data.postedAt && data.postedAt.getTime() > recentCutoff) {
       fresh.push(announcementPush(courseNames.get(courseId) ?? "New announcement", t.title, t.message ?? null));
+      const course = courseNames.get(courseId) ?? "your class";
+      emails.push({ key: `ann:${canvasId}`, kind: "announcement", title: `${course}: ${t.title}`, body: plainSnippet(t.message ?? "", 280) || t.title, course, path: "/inbox", at: new Date().toISOString() });
     }
     known.add(canvasId);
     rows.push({ userId, courseId, canvasId, ...data, deletedAt: null });
@@ -611,6 +616,7 @@ export async function upsertDiscussionsAndAnnouncements(
   if (plan.creates.length) await prisma.discussionTopic.createMany({ data: plan.creates });
   await runBatched([...plan.updates.map(([id, data]) => prisma.discussionTopic.update({ where: { id }, data })), ...staleOps]);
 
+  await queueCanvasEmails(userId, emails);
   if (fresh.length && (await hasPush(userId))) {
     const batch = fresh.length > 3 ? [{ title: "📣 New announcements", body: `${fresh.length} new posts from your teachers`, url: "/inbox", tag: "ann-batch", kind: "announcements" as const }] : fresh;
     for (const p of batch) await sendPush(userId, p);

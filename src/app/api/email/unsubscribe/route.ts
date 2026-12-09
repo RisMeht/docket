@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { unsubscribeToken } from "@/lib/email";
+import { saveCanvasEmailPrefs } from "@/lib/canvas-email/server";
 
 function valid(u: string | null, t: string | null) {
   if (!u || !t) return false;
@@ -10,7 +11,12 @@ function valid(u: string | null, t: string | null) {
   return expected.length === got.length && timingSafeEqual(expected, got);
 }
 
-async function unsubscribe(u: string) {
+/** `s=canvas` unsubscribes from Canvas emails only (lib/canvas-email). */
+async function unsubscribe(u: string, scope: string | null) {
+  if (scope === "canvas") {
+    if (await prisma.user.count({ where: { id: u } })) await saveCanvasEmailPrefs(u, { off: true });
+    return;
+  }
   await prisma.user.updateMany({ where: { id: u }, data: { emailNotificationsEnabled: false, weeklySummaryEnabled: false } });
 }
 
@@ -19,7 +25,7 @@ export async function POST(request: NextRequest) {
   const u = request.nextUrl.searchParams.get("u");
   const t = request.nextUrl.searchParams.get("t");
   if (!valid(u, t)) return NextResponse.json({ error: "Invalid link" }, { status: 400 });
-  await unsubscribe(u!);
+  await unsubscribe(u!, request.nextUrl.searchParams.get("s"));
   return NextResponse.json({ ok: true });
 }
 
@@ -28,8 +34,11 @@ export async function GET(request: NextRequest) {
   const u = request.nextUrl.searchParams.get("u");
   const t = request.nextUrl.searchParams.get("t");
   const ok = valid(u, t);
-  if (ok) await unsubscribe(u!);
-  const body = ok
+  const canvas = request.nextUrl.searchParams.get("s") === "canvas";
+  if (ok) await unsubscribe(u!, canvas ? "canvas" : null);
+  const body = ok && canvas
+    ? "You won't get Canvas update emails from Docket anymore. You can turn them back on any time in Settings."
+    : ok
     ? "You're unsubscribed from Docket's daily and weekly emails. You can turn them back on any time in Settings."
     : "That unsubscribe link isn't valid. You can change email settings in Docket under Settings.";
   return new NextResponse(

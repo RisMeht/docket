@@ -2,6 +2,8 @@ import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { hasPush, sendPush } from "@/lib/push";
 import { loadNotifyPrefs, type NotifyKind } from "@/lib/notify-prefs";
+import { queueCanvasEmails } from "@/lib/canvas-email/server";
+import type { CanvasEmailKind } from "@/lib/canvas-email/rules";
 
 /* Notifications for what teachers do to a student's work: a grade posted
    or changed, a new assignment, a moved due date, excused, marked missing.
@@ -74,9 +76,13 @@ export async function notifyAssignmentChanges(userId: string, stored: Stored[], 
         body = r.name;
       }
       const pref: NotifyKind = c.kind === "new" ? "newWork" : c.kind === "due" ? "dueChanges" : "grades";
-      return { batchId: changeBatchId(c.kind, aid, c.token), assignmentId: aid, title, body, pref };
+      const email: CanvasEmailKind = c.kind === "new" ? "newWork" : c.kind === "due" ? "due" : c.kind === "excused" ? "updated" : c.kind === "missing" ? "missing" : "graded";
+      return { batchId: changeBatchId(c.kind, aid, c.token), assignmentId: aid, title, body, pref, email, course };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
+  // Emails have their own settings (and their own dedupe), so they see every change.
+  const at = new Date().toISOString();
+  await queueCanvasEmails(userId, items.map((i) => ({ key: i.batchId, kind: i.email, title: i.title, body: i.body, course: i.course, path: `/today?assignment=${i.assignmentId}`, at })));
   const { prefs } = await loadNotifyPrefs(userId);
   const wanted = items.filter((i) => prefs[i.pref]);
   if (!wanted.length) return;
