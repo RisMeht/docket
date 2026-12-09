@@ -77,18 +77,22 @@ export function watchForExtension(w: BridgeWindow & { document?: { addEventListe
 
 /** Starts "Connect Canvas" for `host` (e.g. westview.instructure.com). Events
  * arrive until "done" or "error". Returns a cancel function. */
-export function connectWithExtension(w: BridgeWindow, host: string, onEvent: (e: ConnectEvent) => void, { timeoutMs = 10 * 60_000 } = {}): () => void {
+export function connectWithExtension(w: BridgeWindow, host: string, onEvent: (e: ConnectEvent) => void, { timeoutMs = 10 * 60_000, ackMs = 6000 } = {}): () => void {
   const id = newId();
   let over = false;
-  const end = () => { over = true; w.removeEventListener("message", on); clearTimeout(timer); };
+  const end = () => { over = true; w.removeEventListener("message", on); clearTimeout(timer); clearTimeout(ack); };
   const on = (e: MessageEvent) => {
     if (over || !fromExtension(w, e)) return;
     const d = e.data as { type?: string; id?: string; event?: ConnectEvent };
     if (d.type !== "CONNECT_EVENT" || d.id !== id || !d.event) return;
+    clearTimeout(ack);
     if (d.event.stage === "done" || d.event.stage === "error") end();
     onEvent(d.event);
   };
   const timer = setTimeout(() => { if (over) return; end(); onEvent({ stage: "error", reason: "timeout", message: "Canvas took too long to answer." }); }, timeoutMs);
+  // The extension answers "opened" right away. Silence means a bridge left
+  // over from before an extension update: say so instead of waiting.
+  const ack = setTimeout(() => { if (over) return; end(); onEvent({ stage: "error", reason: "extension", message: "The Docket extension didn't answer. Reload this page and try again." }); }, ackMs);
   w.addEventListener("message", on);
   w.postMessage({ source: "docket-app", type: "CONNECT_CANVAS", id, host }, w.location.origin);
   return () => {
@@ -119,6 +123,7 @@ export function connectErrorText(e: { reason: ConnectErrorReason; message?: stri
     case "declined": return { title: "No problem", body: "You chose Not now in Canvas. Connect whenever you're ready." };
     case "closed": return { title: "The Canvas tab closed", body: "Docket didn't get to connect. Try again, and choose Allow on the Docket card in Canvas." };
     case "docket-login": return { title: "Log into Docket in this browser", body: "The extension uses your Docket sign-in here. Log in, then try again." };
+    case "extension": return { title: "The extension didn't answer", body: e.message || "Reload this page and try again." };
     case "network": return { title: "Couldn't reach Docket", body: "Check your connection and try again." };
     case "timeout": return { title: "Still waiting on Canvas", body: "Docket didn't hear back. Open Canvas again, or use an access key instead." };
     case "unsupported-host": return { title: "Use an access key for this school", body: "The extension works with Canvas addresses ending in instructure.com. An access key works everywhere." };

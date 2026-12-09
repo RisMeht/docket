@@ -254,10 +254,29 @@ async function startConnect(msg, sender) {
   const all = await pendingAll();
   for (const k of Object.keys(all)) if (all[k].docketTabId === sender.tab.id) { chrome.tabs.remove(Number(k)).catch(() => {}); delete all[k]; }
   await chrome.storage.session.set({ [PENDING]: all });
-  const tab = await chrome.tabs.create({ url: `https://${host}/`, openerTabId: sender.tab.id, active: true });
+  // Logged out of Canvas? Many schools send that straight to their own
+  // sign-in site (Google, Microsoft, a school portal), where this extension
+  // can't show anything. So the tab starts on Docket's own "Log in to
+  // Canvas" page, whose button goes to the school's log-in; once Canvas
+  // lets them in, the Docket card asks there as usual.
+  const signedIn = await canvasSignedIn(host);
+  const url = signedIn === false ? chrome.runtime.getURL(`login.html?host=${encodeURIComponent(host)}`) : `https://${host}/`;
+  const tab = await chrome.tabs.create({ url, openerTabId: sender.tab.id, active: true });
   const nonce = crypto.randomUUID();
   await setPending(tab.id, { nonce, id: msg.id, host, origin, docketTabId: sender.tab.id, at: Date.now() });
-  return { stage: "opened" };
+  return { stage: signedIn === false ? "signin" : "opened" };
+}
+
+/** true / false, or null when Canvas didn't answer (then just open it). */
+async function canvasSignedIn(host) {
+  try {
+    const r = await fetch(`https://${host}/api/v1/users/self`, { credentials: "include", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(4000) });
+    if (!r) return null;
+    if (r.ok) return true;
+    return r.status === 401 || r.status === 403 ? false : null;
+  } catch {
+    return null;
+  }
 }
 
 async function sendToken(p, token, expires) {
