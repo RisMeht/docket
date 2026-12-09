@@ -92,8 +92,8 @@
       "h2{position:relative;margin:14px 0 4px;font-size:30px;line-height:1.1;font-weight:750;letter-spacing:-.025em}" +
       ".sub{position:relative;margin:0 0 16px;font-size:15px}" +
       "ol{position:relative;list-style:none;margin:0;padding:0;display:grid;gap:10px}" +
-      "li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.1);font-size:17px;font-weight:600}" +
-      "li.on{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}" +
+      "li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.08);font-size:19px;font-weight:700}" +
+      "li.on{background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}" +
       ".i{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:14px;background:rgba(255,255,255,.2)}" +
       "li.on .i{background:#fff;color:#1b76d0;animation:glow 2s ease-in-out infinite}" +
       "@keyframes glow{50%{box-shadow:0 0 0 6px rgba(255,255,255,.22)}}" +
