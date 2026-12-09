@@ -1,6 +1,8 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
-## Connect ladder (2026-12-09, `web/onboarding-fallback`, merged into `test`, not on `main`)
+## Connect ladder (2026-12-09, `web/onboarding-fallback`, SHIPPED to production as 3.8.2, `fd7b2b0`)
+Rishaan said "push to production". `origin/test` merged into `main` (main's content matched test before this, so only the ladder shipped). tsc, eslint (changed files) and vitest (114 files, 916 tests) passed on the merge.
+
 Onboarding's Canvas step (and Settings > Connections, which renders the same `CanvasConnect`) is a 3-way ladder: **extension → bookmark → access key**, Calendar Feed still the hidden last resort. Rules in `lib/canvas/connect-ladder.ts` (tested in `src/test/connect-ladder.test.ts`). What's new 3.8.2.
 
 **How each way is reached**
