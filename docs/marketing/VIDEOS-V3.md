@@ -1,23 +1,91 @@
-# Videos v3: status and decisions (2026-12-08)
+# Videos v3: status, decisions and 30-day plan (2026-12-08)
 
-**Status: stopped partway (usage limit).** Done: phase 1 (ad research), phase 2 (music), most of phase 3 setup. Not done: footage recording, the 12 master videos, variants, loudness check, 30-day posting plan.
+**Status: done.** 12 master videos plus 18 hook variants (30 files) are in `marketing/videos-v3/out/final/` (gitignored). They are 1080x1920, 30 fps, 12 to 18 s, normalized to -14 LUFS with a -1.5 dB true peak. Frame-review sheets are in `out/review/`.
 
-## Done
-- `docs/marketing/AD-RESEARCH.md`: 15 ads watched with measured cuts per second, plus 12 formats to steal.
-- 11 Pixabay tracks in `marketing/videos-v3/music/` (gitignored), logged in `LICENSES.md`. `scripts/analyze-music.mjs` writes each track's bpm, beat phase and loudest 24 s window to `music/analysis.json`.
-- `scripts/seedtest-video.ts` now also adds past graded work, 3 announcements, 3 teacher messages, 3 calendar events, a pinned note, accepts Terms, and takes an optional `SEED_PASSWORD` and `SEED_KEEP_TODAY`.
-- `marketing/videos-v3/scripts/reseed.sh`: one step re-creates the demo student with Christmas mode off and the Bloom light theme (Rishaan: the Christmas lights look bad on phones).
-- `marketing/videos-v3/scripts/fake-ai.mjs`: local OpenAI-compatible stand-in so Ask Docket can answer during recording (no AI key on this Mac). The answers are written from the demo student's data.
-- Simulator: Docket added to the iPhone 17 Pro home screen as a web app (no Safari bars), status bar set to 9:41.
+## How to rebuild
+```
+cd marketing/videos-v3
+./scripts/reseed.sh            # demo student (needs SEED_PASSWORD, BASE)
+./scripts/rec.sh start <name>  # record the iPhone 17 Pro simulator, rec.sh stop to end
+./scripts/prep-footage.sh      # 30 fps clips + contact sheets, stages music/sfx/icon into public/
+node scripts/render.mjs [ids]  # render, normalize to -14 LUFS, review sheets
+node scripts/plan.mjs          # prints the posting plan table below
+```
+Edit cuts in `src/videos.ts` (shot lengths are in beats of each track, from `music/analysis.json`). Open the editor with `npx remotion studio src/index.ts`.
 
-## Decisions
-- TikTok Creative Center and its music library need a TikTok Ads login, so research used the public Meta Ad Library plus organic TikTok search.
-- Only tracks without Pixabay's "Content ID Registered" flag were kept, to avoid claims on Shorts and Reels.
-- Remotion chosen for the edit (installed in `marketing/videos-v3/`, not the app's package.json).
-- Recording uses a production build (`next start -p 3009`, launch config `docket-video-3009`) to hide the Next.js dev badge.
+## The 12 masters
+| File | Format (from AD-RESEARCH.md) | Canvas vs Docket? | Track |
+|---|---|---|---|
+| v01-pov-canvas | POV text over recreated Canvas-style chaos, then Docket | yes | viral-trend |
+| v02-race | Split screen race with timers: find tonight's homework | yes | trap-beat |
+| v03-not-bad-at-school | "you're not bad at school" reframe | yes | lucky-girl |
+| v04-should-have | "4 things Canvas should've done", numbered | yes | rise-and-shine |
+| v05-delete-the-app | Outcome-first "delete the Canvas app", feature per beat | yes | synth-trap |
+| v06-notification-hell | Notification pile, then calm Docket Today | yes | high-speed-phonk |
+| v07-missing | MISSING jump scare, then missing work first | yes | darkside |
+| v08-three-seconds | 3-2-1 countdown to the calendar | yes | indie-pop |
+| v09-speedrun | 8 features in 8 seconds, cut every 0.9 s | no | brazilian-phonk |
+| v10-planner-pays-you | Big type card + XP, streak, level up, league, shop | no | happy-hiphop |
+| v11-ask-docket | Ask Docket answers "what do I do tonight" | no | barcelona |
+| v12-finals | Timely finals hook, grades + flashcards + focus | yes | high-speed-phonk |
 
-## Blocker found (next step)
-The production server sets the session cookie with `Secure`, and Safari in the simulator drops Secure cookies on `http://localhost`, so the home screen web app can't stay logged in. Fix options: (1) record from the dev server with the Next dev indicator turned off, or (2) put an HTTPS proxy in front of port 3009 and add its root cert to the simulator (`xcrun simctl keychain booted add-root-cert`).
+Hook variants: B and C for the six strongest (v01, v02, v04, v06, v07, v12), plus a B for the other six, so the plan never reposts a file. Each variant replaces only the first shot's hook text (`hookVariants` / `extraHooks` in `src/videos.ts`).
 
-## Trending sounds (checked 2026-12-08, third-party trackers)
-"Huss huss" lip-sync, "Gonna Make You Sweat (Everybody Dance Now)", holiday songs (All I Want for Christmas Is You, Last Christmas). @docketplanner is a business account, so only sounds in TikTok's Commercial Music Library can be used; check there when posting.
+## Decisions (logged while running, no questions asked)
+- Footage: iPhone 17 Pro simulator, home-screen web app (no Safari bars), production build on :3009 behind an HTTPS proxy on :3443 (`scripts/https-proxy.mjs`) with a local CA added to the simulator keychain, because the session cookie is `Secure`.
+- Ask Docket footage uses `scripts/fake-ai.mjs` (no AI key on this Mac). Its answer is written from the demo student's real data, so it shows what the feature does, but the answer text is scripted.
+- The demo streak needed history: `reseed.sh` backdates `RewardState.startedAt` and the seed adds finished work on each of the last 12 days (the Dec 7 gap was filled with "Vocab: the Gilded Age", which had reset the streak to 1), and it marks the Canvas connection as synced so the "sync is failing" bar never shows (the demo school is fake).
+- Blue everywhere (Rishaan asked mid-run, after the first render was purple). App footage: Frost light theme with the #0a6cdc blue accent, set in Customize Docket (the look lives in the browser, so the account default alone doesn't change it). Video graphics: `src/theme.ts` accent, gradients, caption and phone shadows and the end card all moved from indigo to the same blue. Every clip was re-recorded and every cut in `src/videos.ts` re-timed to the new footage. The purple footage is kept locally in `footage-purple/` (gitignored).
+- The re-recorded inbox message shows one spotted to-do ("Notecards are due Thursday"), not two, so captions say "to-dos" without a count. The Ask Docket answer was updated to match the data: Problem set 7.3 was checked off on camera, so "tonight" leaves Gatsby annotations plus the missing lab report.
+- What-if grades and the submission preview need a live Canvas, so they were not filmed. Videos use "Where it's headed" (A- now, C- if missing stays at 0, A if you turn in 1) and the Turn it in panel instead. Nothing was actually submitted.
+- One-click Canvas setup was not filmed: the welcome flow only shows right after a fresh seed and login, and the setup sheet shows the demo school's domain. Copy says "signs in with your Canvas" (true: "Log in with Canvas" is on the login page).
+- Canvas-style scenes are drawn from scratch in `src/components/Chaos.tsx` (generic gray LMS, URL `lms.yourschool.edu`, a "School app" label on notifications). No Canvas or Instructure UI, screenshots or logos. Every end card says "Not affiliated with Instructure".
+- Claims kept to what the app does today. The speed-run hook says "8 things Docket does", not "things Canvas can't do", because Canvas features change and that would be hard to keep true.
+- Captions stay inside x 70 to 950 and y 200 to 1500 (clear of the TikTok right rail and the bottom 20%). The hook text is on screen at frame 0.
+- Cuts land on beats: each shot is 2 to 4 beats (0.7 to 1.6 s), with longer split-screen shots where timers move.
+- SFX are synthesized in `scripts/sfx.mjs` (whoosh, pop, tick, ding, error, notif, coins, riser, thud), so there's nothing to license.
+- Loudness: two-pass ffmpeg `loudnorm` to -14 LUFS integrated, -1.5 dB true peak.
+- Rishaan asked (mid-run) to post and schedule to Instagram, TikTok and YouTube and to delete the old videos. This overrides the original "never post" rule. Posts are scheduled (not posted instantly) so any can be cancelled before it goes live. Old videos are deleted only after Rishaan confirms the exact list, because deleting a post can't be undone.
+
+## Trending sounds
+Snapshot from public charts on 2026-12-08: "Gonna Make You Sweat (Everybody Dance Now)" (most creators using it, revid.ai 2026-12-05), "All I Want for Christmas Is You" and "Last Christmas" (tokchart, 2026-12-01), "Whatcha Say" (Jason Derulo), a sped-up "You Spin Me Round", "Coming Up Roses" (Harry Styles), and "original sound - sweetdreams01.0" (virlo, week of 2026-12-07).
+**Caveat:** @docketplanner is a business account, which can only use sounds in TikTok's Commercial Music Library, and most label songs above are not in it. Each video already carries a licensed Pixabay track (`LICENSES.md`), so the default is to post with that as original audio. Only add a trending sound if it shows up in the CML search when posting, at low volume under the existing track.
+
+## 30-day plan (from Wed Dec 9, 2026)
+One video a day: TikTok at 4:30 pm PT, then the same file on Instagram Reels at 5:00 pm and YouTube Shorts at 5:30 pm. Replace `SOURCE` in the link with `tiktok`, `instagram` or `youtube` (use it in the bio link for TikTok and IG, and in the Shorts description). Finals content goes first (most US finals are Dec 14 to 18); "back to school" hooks land on Jan 3 to 7.
+
+| # | Date | File (out/final) | Caption | Hashtags | Trending sounds to try | Shorts title | UTM link |
+|---|---|---|---|---|---|---|---|
+| 1 | Wed, Dec 9 | `v12-finals.mp4` | finals plan: see which class needs you, flashcards from your notes, focus timer. free | #finals #finalsweek #canvas #studytok #studytips | Last Christmas - Wham! (Dec only); Gonna Make You Sweat (Everybody Dance Now) | Finals in 2 weeks and Canvas still has 6 tabs | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v12-finals |
+| 2 | Thu, Dec 10 | `v07-missing.mp4` | the worst word on Canvas. Docket shows missing work first so it never sneaks up | #canvas #missingassignment #studytok #highschool #grades | original sound - sweetdreams01.0; Gonna Make You Sweat (Everybody Dance Now) | The worst word on Canvas | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v07-missing |
+| 3 | Fri, Dec 11 | `v02-race.mp4` | same homework, two apps. it wasn't close | #canvas #studytok #productivity #college #studyhacks | You Spin Me Round (sped up); Gonna Make You Sweat (Everybody Dance Now) | Canvas vs Docket: who finds tonight's homework first? | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v02-race |
+| 4 | Sat, Dec 12 | `v01-pov-canvas.mp4` | if your school uses Canvas you already know 😭 so I use Docket instead (free) | #canvas #studytok #highschool #homework #fyp | Gonna Make You Sweat (Everybody Dance Now); Whatcha Say - Jason Derulo | POV: your school uses Canvas | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v01-pov-canvas |
+| 5 | Sun, Dec 13 | `v06-notification-hell.mp4` | 14 notifications and none of them tell you what to do first | #canvas #studytok #finalsweek #highschool #college | You Spin Me Round (sped up); original sound - sweetdreams01.0 | Canvas notifications vs Docket | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v06-notification-hell |
+| 6 | Mon, Dec 14 | `v04-should-have.mp4` | 4 things Canvas should have done years ago. Docket does all 4 (free) | #canvas #studytok #highschool #college #studytips | Whatcha Say - Jason Derulo; You Spin Me Round (sped up) | 4 things Canvas should've done | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v04-should-have |
+| 7 | Tue, Dec 15 | `v11-ask-docket.mp4` | asked my planner what to do tonight and it knew my actual classes | #canvas #ai #studytok #homework #college | Coming Up Roses - Harry Styles; original sound - sweetdreams01.0 | I asked my planner what to do tonight | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v11-ask-docket |
+| 8 | Wed, Dec 16 | `v12-finals-hookB.mp4` | finals plan: see which class needs you, flashcards from your notes, focus timer. free | #finals #finalsweek #canvas #studytok #studytips | Last Christmas - Wham! (Dec only); Gonna Make You Sweat (Everybody Dance Now) | Finals in 2 weeks and Canvas still has 6 tabs | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v12-finals-hookB |
+| 9 | Thu, Dec 17 | `v09-speedrun.mp4` | 8 things my planner does in 8 seconds. free, works with your Canvas | #canvas #studytok #apps #productivity #highschool | You Spin Me Round (sped up); Gonna Make You Sweat (Everybody Dance Now) | 8 things Docket does in 8 seconds | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v09-speedrun |
+| 10 | Fri, Dec 18 | `v10-planner-pays-you.mp4` | homework but you get XP, streaks and a weekly league 💎 | #studytok #gamification #canvas #studymotivation #highschool | All I Want for Christmas Is You (Dec only); Whatcha Say - Jason Derulo | Your planner pays you | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v10-planner-pays-you |
+| 11 | Sat, Dec 19 | `v03-not-bad-at-school.mp4` | you're not bad at school. Canvas is just bad at showing you what's due | #canvas #studytok #highschool #studymotivation #adhd | Coming Up Roses - Harry Styles; original sound - sweetdreams01.0 | You're not bad at school, Canvas is just confusing | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v03-not-bad-at-school |
+| 12 | Sun, Dec 20 | `v08-three-seconds.mp4` | every due date this week, color coded, in one tap | #canvas #studytok #planner #college #organization | Whatcha Say - Jason Derulo; Coming Up Roses - Harry Styles | Everything due this week in 3 seconds | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v08-three-seconds |
+| 13 | Mon, Dec 21 | `v05-delete-the-app.mp4` | assignments, grades, messages, turn in, calendar. all in one free app | #canvas #studytok #college #highschool #apps | Gonna Make You Sweat (Everybody Dance Now); Whatcha Say - Jason Derulo | Delete the Canvas app. Use this instead. | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v05-delete-the-app |
+| 14 | Tue, Dec 22 | `v07-missing-hookB.mp4` | the worst word on Canvas. Docket shows missing work first so it never sneaks up | #canvas #missingassignment #studytok #highschool #grades | original sound - sweetdreams01.0; Gonna Make You Sweat (Everybody Dance Now) | The worst word on Canvas | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v07-missing-hookB |
+| 15 | Wed, Dec 23 | `v01-pov-canvas-hookB.mp4` | if your school uses Canvas you already know 😭 so I use Docket instead (free) | #canvas #studytok #highschool #homework #fyp | Gonna Make You Sweat (Everybody Dance Now); Whatcha Say - Jason Derulo | POV: your school uses Canvas | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v01-pov-canvas-hookB |
+| 16 | Thu, Dec 24 | `v10-planner-pays-you-hookB.mp4` | homework but you get XP, streaks and a weekly league 💎 | #studytok #gamification #canvas #studymotivation #highschool | All I Want for Christmas Is You (Dec only); Whatcha Say - Jason Derulo | Your planner pays you | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v10-planner-pays-you-hookB |
+| 17 | Fri, Dec 25 | `v06-notification-hell-hookB.mp4` | 14 notifications and none of them tell you what to do first | #canvas #studytok #finalsweek #highschool #college | You Spin Me Round (sped up); original sound - sweetdreams01.0 | Canvas notifications vs Docket | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v06-notification-hell-hookB |
+| 18 | Sat, Dec 26 | `v02-race-hookB.mp4` | same homework, two apps. it wasn't close | #canvas #studytok #productivity #college #studyhacks | You Spin Me Round (sped up); Gonna Make You Sweat (Everybody Dance Now) | Canvas vs Docket: who finds tonight's homework first? | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v02-race-hookB |
+| 19 | Sun, Dec 27 | `v04-should-have-hookB.mp4` | 4 things Canvas should have done years ago. Docket does all 4 (free) | #canvas #studytok #highschool #college #studytips | Whatcha Say - Jason Derulo; You Spin Me Round (sped up) | 4 things Canvas should've done | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v04-should-have-hookB |
+| 20 | Mon, Dec 28 | `v09-speedrun-hookB.mp4` | 8 things my planner does in 8 seconds. free, works with your Canvas | #canvas #studytok #apps #productivity #highschool | You Spin Me Round (sped up); Gonna Make You Sweat (Everybody Dance Now) | 8 things Docket does in 8 seconds | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v09-speedrun-hookB |
+| 21 | Tue, Dec 29 | `v11-ask-docket-hookB.mp4` | asked my planner what to do tonight and it knew my actual classes | #canvas #ai #studytok #homework #college | Coming Up Roses - Harry Styles; original sound - sweetdreams01.0 | I asked my planner what to do tonight | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v11-ask-docket-hookB |
+| 22 | Wed, Dec 30 | `v03-not-bad-at-school-hookB.mp4` | you're not bad at school. Canvas is just bad at showing you what's due | #canvas #studytok #highschool #studymotivation #adhd | Coming Up Roses - Harry Styles; original sound - sweetdreams01.0 | You're not bad at school, Canvas is just confusing | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v03-not-bad-at-school-hookB |
+| 23 | Thu, Dec 31 | `v05-delete-the-app-hookB.mp4` | assignments, grades, messages, turn in, calendar. all in one free app | #canvas #studytok #college #highschool #apps | Gonna Make You Sweat (Everybody Dance Now); Whatcha Say - Jason Derulo | Delete the Canvas app. Use this instead. | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v05-delete-the-app-hookB |
+| 24 | Fri, Jan 1 | `v12-finals-hookC.mp4` | finals plan: see which class needs you, flashcards from your notes, focus timer. free | #finals #finalsweek #canvas #studytok #studytips | Last Christmas - Wham! (Dec only); Gonna Make You Sweat (Everybody Dance Now) | Finals in 2 weeks and Canvas still has 6 tabs | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v12-finals-hookC |
+| 25 | Sat, Jan 2 | `v08-three-seconds-hookB.mp4` | every due date this week, color coded, in one tap | #canvas #studytok #planner #college #organization | Whatcha Say - Jason Derulo; Coming Up Roses - Harry Styles | Everything due this week in 3 seconds | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v08-three-seconds-hookB |
+| 26 | Sun, Jan 3 | `v01-pov-canvas-hookC.mp4` | if your school uses Canvas you already know 😭 so I use Docket instead (free) | #canvas #studytok #highschool #homework #fyp | Gonna Make You Sweat (Everybody Dance Now); Whatcha Say - Jason Derulo | POV: your school uses Canvas | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v01-pov-canvas-hookC |
+| 27 | Mon, Jan 4 | `v07-missing-hookC.mp4` | the worst word on Canvas. Docket shows missing work first so it never sneaks up | #canvas #missingassignment #studytok #highschool #grades | original sound - sweetdreams01.0; Gonna Make You Sweat (Everybody Dance Now) | The worst word on Canvas | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v07-missing-hookC |
+| 28 | Tue, Jan 5 | `v02-race-hookC.mp4` | same homework, two apps. it wasn't close | #canvas #studytok #productivity #college #studyhacks | You Spin Me Round (sped up); Gonna Make You Sweat (Everybody Dance Now) | Canvas vs Docket: who finds tonight's homework first? | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v02-race-hookC |
+| 29 | Wed, Jan 6 | `v06-notification-hell-hookC.mp4` | 14 notifications and none of them tell you what to do first | #canvas #studytok #finalsweek #highschool #college | You Spin Me Round (sped up); original sound - sweetdreams01.0 | Canvas notifications vs Docket | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v06-notification-hell-hookC |
+| 30 | Thu, Jan 7 | `v04-should-have-hookC.mp4` | 4 things Canvas should have done years ago. Docket does all 4 (free) | #canvas #studytok #highschool #college #studytips | Whatcha Say - Jason Derulo; You Spin Me Round (sped up) | 4 things Canvas should've done | docketplanner.me/?utm_source=SOURCE&utm_medium=social&utm_campaign=videos_v3&utm_content=v04-should-have-hookC |
+
+
+After 7 days, check which hook won (3-second hold and completion rate). Move the winner's other variants earlier and cut the weakest format.

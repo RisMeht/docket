@@ -69,11 +69,13 @@ async function main() {
     ["AP Biology", "Enzyme lab questions", -12, 20, 19], ["English 11", "Reading check: ch. 3", -11, 10, 9], ["Precalculus", "Problem set 7.1", -10, 20, 18],
     ["US History", "Map quiz: the West", -9, 15, 14], ["Spanish III", "Vocab practice 4", -8, 10, 10], ["Chemistry", "Moles worksheet", -7, 20, 17],
     ["AP Biology", "Mitosis diagram", -6, 10, 10], ["English 11", "Gatsby ch. 4 quote log", -5, 15, 14], ["Precalculus", "Quiz 7A", -4, 30, 27],
-    ["Chemistry", "Lab safety quiz", -3, 10, 10], ["Spanish III", "Diario #6", -1, 15, 15],
+    ["Chemistry", "Lab safety quiz", -3, 10, 10], ["US History", "Vocab: the Gilded Age", -2, 10, 10], ["Spanish III", "Diario #6", -1, 15, 15],
   ];
   for (const [i, [course, name, d, pts, sc]] of past.entries()) {
     await prisma.assignment.create({ data: { userId: user.id, courseId: ids[course], canvasId: `seedtest-p${i}`, name, dueAt: at(d, 23), pointsPossible: pts, submissionTypes: JSON.stringify(["online_upload"]), workflowState: "published", submissionStatus: "graded", submittedAt: at(d, 19), completedAt: at(d, 19), score: sc, grade: String(sc), htmlUrl: `https://seedtest.instructure.com/courses/p${i}/assignments/p${i}` } });
   }
+  const chores = ["Pack gym bag", "Print essay draft", "Email Ms. Patel", "Review notecards", "Finish lab graph", "Read ch. 4", "Charge calculator", "Study Spanish vocab", "Organize binder"];
+  for (const [d, title] of chores.entries()) await prisma.task.create({ data: { userId: user.id, title, completed: true, completedAt: at(-(d + 1), 18) } });
   for (let d = 0; d < 14; d++) { const day = new Date(Date.now() - d * 864e5).toISOString().slice(0, 10); await prisma.userActivityDay.create({ data: { userId: user.id, day, opens: 3, activeMinutes: 40 } }); }
   const ann: [string, string, string, string, number][] = [
     ["AP Biology", "Unit 4 test moved to Friday", "Hi all, the Unit 4 test is now on Friday so we have one more review day. Notecards are due Thursday.", "Ms. Patel", -0.1],

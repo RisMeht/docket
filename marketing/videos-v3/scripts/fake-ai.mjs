@@ -7,10 +7,10 @@ import http from "node:http";
 
 const ANSWERS = [
   [/tonight|today|what.*(do|due)|start/i,
-    "Tonight you have 2 things:\n\n1. **Problem set 7.3** (Precalculus), about 40 min\n2. **Gatsby chapter 5 annotations** (English 11), about 30 min\n\nYou're also missing **Cell respiration lab report** (AP Biology, 50 pts). Do that first: it's worth the most."],
+    "Tonight you have 1 thing left: **Gatsby chapter 5 annotations** (English 11), about 30 min. Problem set 7.3 is already done.\n\nYou're also missing **Cell respiration lab report** (AP Biology, 50 pts). Do that first: it's worth the most."],
   [/grade|bio|test|study/i,
     "Your AP Biology grade is **91.4% (A-)**. The **Unit 4 test** is Friday at 9 AM and counts for 100 points.\n\nI made you a deck from your notes: **Unit 4: cell respiration**, 6 cards. Want to study it now?"],
-  [/./, "You have **14 assignments** in the next week across 6 classes. The busiest day is **Friday**: Unit 4 test, Essay draft and the Spanish presentation."],
+  [/[\s\S]*/, "You have **14 assignments** in the next week across 6 classes. The busiest day is **Friday**: Unit 4 test, Essay draft and the Spanish presentation."],
 ];
 
 http.createServer(async (req, res) => {
@@ -22,7 +22,7 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify({ choices: [{ message: { content: "{}" }, finish_reason: "stop" }] }));
   }
-  const text = ANSWERS.find(([re]) => re.test(last))[1];
+  const text = (ANSWERS.find(([re]) => re.test(last)) ?? ANSWERS.at(-1))[1];
   if (!body.stream) {
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: text }, finish_reason: "stop" }], usage: { prompt_tokens: 1, completion_tokens: 1 } }));

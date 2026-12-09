@@ -35,7 +35,7 @@ License for every track: **Pixabay Content License** (https://pixabay.com/servic
 | synth-trap.mp3 | Synth Trap | NoodlezStudios | https://pixabay.com/music/trap-synth-trap-244216/ | Synth trap, 106 bpm |
 
 ## Other assets in v3
-- Footage: Docket's own UI, recorded from the local dev server with the temporary `seedtest-video@example.com` demo student (deleted afterwards). No real student data.
+- Footage: Docket's own UI (Frost theme, blue accent), recorded from a local production build (:3009, behind a local HTTPS proxy on :3443) with the temporary `seedtest-video@example.com` demo student (deleted afterwards). No real student data. The Ask Docket answer comes from a local stand-in (`scripts/fake-ai.mjs`), written from the demo data.
 - "Canvas-style" chaos scenes: drawn from scratch in Remotion (gray boxes, red MISSING labels, notification cards). No Canvas or Instructure UI, screenshots or logos.
 - Rendering: Remotion (free for individuals and companies of up to 3 people, which covers Docket; https://www.remotion.dev/license), ffmpeg-static (tool only). Inter font (OFL 1.1, `@fontsource/inter`).
 - Sound effects: synthesized in code (`scripts/sfx.mjs`), original, CC0.
