@@ -19,6 +19,7 @@ export interface ExtensionInfo { version: string; canConnect: boolean }
 export type ConnectEvent =
   | { stage: "opened" }
   | { stage: "signin" }
+  | { stage: "ask" }
   | { stage: "allowed" }
   | { stage: "done"; via: "token" | "session"; data?: { coursesFound?: number; assignmentsFound?: number } }
   | { stage: "error"; reason: ConnectErrorReason; message?: string };

@@ -238,7 +238,7 @@ describe("token hand-off (background.js)", () => {
     const [url, init] = docketFetch.mock.calls[0] as [string, { body: string; credentials: string }];
     expect(url).toBe("https://docketplanner.me/api/canvas/connect");
     expect(init.credentials).toBe("include");
-    expect(JSON.parse(init.body)).toEqual({ baseUrl: "westview.instructure.com", token: "12345~abc", expiresOn: "2027-04-07" });
+    expect(JSON.parse(init.body)).toEqual({ baseUrl: "westview.instructure.com", token: "12345~abc", background: true, expiresOn: "2027-04-07" });
     expect(chromeFake.sent.at(-1)).toMatchObject({ type: "CONNECT_EVENT", id: "req1", event: { stage: "done", via: "token" } });
     await vi.advanceTimersByTimeAsync(1000);
     expect(chromeFake.removedTabs).toContain(canvasTab.tab.id);
@@ -270,7 +270,12 @@ describe("token hand-off (background.js)", () => {
     expect(await ask({ type: "CONNECT_BLOCKED", nonce, reason: "403" }, canvasTab)).toEqual({ ok: true });
     expect(chromeFake.local.canvasBaseUrl).toBe("https://westview.instructure.com");
     expect(docketFetch.mock.calls.some(([u]) => String(u) === "https://docketplanner.me/api/extension/sync")).toBe(true);
-    expect(chromeFake.sent.at(-1)).toMatchObject({ id: "req3", event: { stage: "done", via: "session", data: { coursesFound: 5, assignmentsFound: 30 } } });
+    // Classes go first, on their own, and Docket hears "done" right then;
+    // the full sync carries on after.
+    const first = docketFetch.mock.calls.find(([u]) => String(u).endsWith("/api/extension/sync")) as [string, { headers: Record<string, string>; body: string }];
+    expect(first[1].headers["X-Docket-Partial"]).toBe("1");
+    expect(JSON.parse(first[1].body)).toMatchObject({ courses: [{ id: 1 }], assignmentsByCourse: {} });
+    expect(chromeFake.sent.at(-1)).toMatchObject({ id: "req3", event: { stage: "done", via: "session" } });
   });
 
   it("tells Docket when the student says Not now or closes the tab", async () => {

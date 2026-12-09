@@ -128,7 +128,18 @@ async function mapWithConcurrency(items, limit, fn) {
   return results;
 }
 
-async function syncNow({ manual = false } = {}) {
+async function postSync(body, { manual, partial = false }) {
+  return fetch(`${await docketOrigin()}/api/extension/sync`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", "X-Docket-Sync": manual ? "manual" : "auto", ...(partial ? { "X-Docket-Partial": "1" } : {}) },
+    body: JSON.stringify(body),
+  });
+}
+
+/** `onClasses` (connect only): the class list goes to Docket first, on its
+ * own, so the student sees their classes while every class's work loads. */
+async function syncNow({ manual = false, onClasses = null } = {}) {
   const { canvasBaseUrl, lastSyncAt } = await chrome.storage.local.get(["canvasBaseUrl", "lastSyncAt"]);
   if (!manual && canvasBaseUrl && lastSyncAt && Date.now() - lastSyncAt < AUTO_GAP_MS) {
     return { ok: true, skipped: true };
@@ -139,6 +150,10 @@ async function syncNow({ manual = false } = {}) {
 
   try {
     const courses = await fetchCourses(canvasBaseUrl);
+    if (onClasses) {
+      const first = await postSync({ baseUrl: canvasBaseUrl, courses, assignmentsByCourse: {} }, { manual: true, partial: true }).catch(() => null);
+      onClasses(first);
+    }
     const profile = await fetch(`${canvasBaseUrl}/api/v1/users/self/profile`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
@@ -156,11 +171,7 @@ async function syncNow({ manual = false } = {}) {
     const contexts = [...courses.map((c) => `course_${c.id}`), ...(profile?.id ? [`user_${profile.id}`] : [])];
     const calendarEvents = await fetchEvents(canvasBaseUrl, contexts).catch(() => null);
 
-    const res = await fetch(`${await docketOrigin()}/api/extension/sync`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json", "X-Docket-Sync": manual ? "manual" : "auto" },
-      body: JSON.stringify({
+    const res = await postSync({
         baseUrl: canvasBaseUrl,
         courses,
         assignmentsByCourse,
@@ -170,8 +181,7 @@ async function syncNow({ manual = false } = {}) {
         conversations: inbox ? inbox.conversations : null,
         conversationDetails: inbox ? inbox.details : null,
         calendarEvents,
-      }),
-    });
+      }, { manual });
 
     if (res.status === 401) {
       return { ok: false, needsLogin: true, error: "Log into Docket in this browser, then sync again." };
@@ -256,7 +266,9 @@ async function sendToken(p, token, expires) {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ baseUrl: p.host, token, ...(expires ? { expiresOn: expires } : {}) }),
+      // background: Docket saves the key and answers at once, then syncs.
+      // (A long request here can outlive this service worker.)
+      body: JSON.stringify({ baseUrl: p.host, token, background: true, ...(expires ? { expiresOn: expires } : {}) }),
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) return { stage: "error", reason: "docket-login", message: say["docket-login"] };
@@ -267,12 +279,25 @@ async function sendToken(p, token, expires) {
   }
 }
 
+// Done as soon as Docket has the classes; the rest of the sync carries on.
 async function sessionFallback(p) {
   await chrome.storage.local.set({ canvasBaseUrl: `https://${p.host}`, docketOrigin: p.origin });
-  const r = await syncNow({ manual: true });
-  if (r.ok) return { stage: "done", via: "session", data: r.data ?? {} };
-  if (r.needsLogin) return { stage: "error", reason: "docket-login", message: say["docket-login"] };
-  return { stage: "error", reason: "session-sync", message: r.error ?? "Canvas didn't share your classes. Try again." };
+  return new Promise((resolve) => {
+    let early = false;
+    const full = syncNow({
+      manual: true,
+      onClasses: (res) => {
+        if (res && res.ok) { early = true; resolve({ stage: "done", via: "session", data: {} }); }
+        else if (res && res.status === 401) { early = true; resolve({ stage: "error", reason: "docket-login", message: say["docket-login"] }); }
+      },
+    });
+    full.then((r) => {
+      if (early) return;
+      if (r.ok) resolve({ stage: "done", via: "session", data: r.data ?? {} });
+      else if (r.needsLogin) resolve({ stage: "error", reason: "docket-login", message: say["docket-login"] });
+      else resolve({ stage: "error", reason: "session-sync", message: r.error ?? "Canvas didn't share your classes. Try again." });
+    });
+  });
 }
 
 chrome.tabs.onRemoved.addListener(async (tabId) => {
@@ -305,7 +330,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     case "CONNECT_STAGE":
       return reply(async () => {
         const p = await pendingByNonce(msg.nonce);
-        if (p && p.tabId === sender.tab?.id && ["signin", "allowed"].includes(msg.stage)) tellDocket(p, { stage: msg.stage });
+        if (p && p.tabId === sender.tab?.id && ["signin", "ask", "allowed"].includes(msg.stage)) tellDocket(p, { stage: msg.stage });
         return { ok: true };
       });
     case "CONNECT_TOKEN":

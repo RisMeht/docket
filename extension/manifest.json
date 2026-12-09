@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Docket for Canvas",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Connect Canvas to Docket, the free student planner, in one click: assignments, missing work, what's done and grades.",
   "icons": {
     "16": "icons/icon16.png",

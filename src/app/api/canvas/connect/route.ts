@@ -34,6 +34,7 @@ export async function POST(request: NextRequest) {
         connectionSource: "token",
         canvasUserId: String(self.id),
         canvasName: self.name,
+        ...(body.background ? { lastSyncStatus: "running" } : {}),
       },
       update: {
         baseUrl,
@@ -44,11 +45,17 @@ export async function POST(request: NextRequest) {
         canvasUserId: String(self.id),
         canvasName: self.name,
         lastSyncError: null,
+        ...(body.background ? { lastSyncStatus: "running" } : {}),
       },
     });
 
-    const result = await syncCanvasAssignmentsLight(user.id, { comments: false });
-    after(() => syncCanvasForUser(user.id));
+    // Background: answer now (the extension's service worker can't wait on
+    // a long request) and sync right after; classes land first, then work.
+    const result = body.background ? null : await syncCanvasAssignmentsLight(user.id, { comments: false });
+    after(async () => {
+      if (body.background) await syncCanvasAssignmentsLight(user.id, { comments: false });
+      await syncCanvasForUser(user.id);
+    });
     if (previous?.connectionSource === "token" && previous.encryptedToken) {
       after(async () => {
         try {
@@ -59,7 +66,7 @@ export async function POST(request: NextRequest) {
         } catch { /* best effort: an expired key is already gone */ }
       });
     }
-    return NextResponse.json({ canvasName: self.name, sync: result });
+    return NextResponse.json({ canvasName: self.name, sync: result, background: !!body.background });
   } catch (err) {
     return handleApiError(err);
   }

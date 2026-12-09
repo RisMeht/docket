@@ -31,8 +31,9 @@ export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, o
   busy: boolean;
   error: string | null;
   onMode: (m: ConnectMode) => void;
-  /** The student chose Allow in Canvas: the page moves to Building and waits on this. */
-  onExtensionAllowed: (result: Promise<Response>) => void;
+  /** The student chose Allow in Canvas: the page moves to Building and waits
+   * on this. `cancel` stops the connect (Building gave up on it). */
+  onExtensionAllowed: (result: Promise<Response>, cancel: () => void) => void;
   onToken: (token: string) => void;
   onFeed: (url: string, host: string) => void;
   onOtherWays: () => void;
@@ -41,9 +42,13 @@ export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, o
   const extensionWorks = !!ua && connectPathFor(ua) === "extension" && isInstructureHost(host);
   const [mode, setModeState] = useState<ConnectMode>("check");
   const setMode = useCallback((m: ConnectMode) => { setModeState(m); onMode(m); }, [onMode]);
-  const [ext, setExt] = useState<{ kind: "idle" } | { kind: "waiting"; signin?: boolean } | { kind: "error"; reason: ConnectErrorReason; message?: string }>({ kind: "idle" });
+  const [ext, setExt] = useState<{ kind: "idle" } | { kind: "waiting"; stage?: "signin" | "ask" } | { kind: "error"; reason: ConnectErrorReason; message?: string }>({ kind: "idle" });
   const [installing, setInstalling] = useState(false);
   const cancel = useRef<(() => void) | null>(null);
+  // Set once Allow hands the connect to Building. This panel unmounts then,
+  // and must not cancel it: that used to close Canvas before the key was
+  // sent, leaving Building waiting forever.
+  const handedOff = useRef(false);
 
   // Which path: is the extension here (and new enough)?
   useEffect(() => {
@@ -62,21 +67,23 @@ export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, o
 
   const start = useCallback(() => {
     cancel.current?.();
+    handedOff.current = false;
     setExt({ kind: "waiting" });
     track("canvas_connect_started", { method: "extension" });
     let deferred: Deferred | null = null;
-    cancel.current = connectWithExtension(window, host, (e) => {
-      if (e.stage === "signin") setExt({ kind: "waiting", signin: true });
+    const stop = connectWithExtension(window, host, (e) => {
+      if (e.stage === "signin" || e.stage === "ask") setExt({ kind: "waiting", stage: e.stage });
       else if (e.stage === "opened") setExt({ kind: "waiting" });
       else if (e.stage === "allowed") {
         let resolve!: (r: Response) => void;
         const promise = new Promise<Response>((r) => { resolve = r; });
         deferred = { promise, resolve };
-        onExtensionAllowed(promise);
+        handedOff.current = true;
+        onExtensionAllowed(promise, stop);
       } else if (e.stage === "done") {
         const body = { coursesFound: e.data?.coursesFound ?? 0, assignmentsFound: e.data?.assignmentsFound ?? 0, via: e.via };
         if (deferred) deferred.resolve(json(200, body));
-        else onExtensionAllowed(Promise.resolve(json(200, body)));
+        else { handedOff.current = true; onExtensionAllowed(Promise.resolve(json(200, body)), stop); }
       } else if (e.stage === "error") {
         const words = connectErrorText(e);
         if (deferred) deferred.resolve(json(400, { error: `${words.title}. ${words.body}` }));
@@ -84,8 +91,9 @@ export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, o
         if (e.reason === "unsupported-host") setMode("manual");
       }
     });
+    cancel.current = stop;
   }, [host, onExtensionAllowed, setMode]);
-  useEffect(() => () => cancel.current?.(), []);
+  useEffect(() => () => { if (!handedOff.current) cancel.current?.(); }, []);
 
   // Installing: notice the extension the moment it arrives, then carry on.
   useEffect(() => {
@@ -123,8 +131,8 @@ export function CanvasConnect({ host, busy, error, onMode, onExtensionAllowed, o
         <div className="ob2-wait glass ob2-rise" role="status">
           <span className="ob2-pulse"><ExternalLink className="size-4" /></span>
           <div className="min-w-0 flex-1">
-            <b>{ext.signin ? "Sign in to Canvas in the new tab" : "Waiting for you in Canvas"}</b>
-            <small>{ext.signin ? "Once you're in, the Docket card asks there. Then this page carries on by itself." : "Choose Allow on the Docket card. The tab closes and this page carries on by itself."}</small>
+            <b>{ext.stage === "signin" ? "Waiting for you to log in to Canvas…" : ext.stage === "ask" ? "Choose Allow in Canvas…" : "Opening your Canvas…"}</b>
+            <small>{ext.stage === "signin" ? "Log in like normal in the Canvas tab. Docket asks to connect right after, then brings you back here." : ext.stage === "ask" ? "Choose Allow on the Docket card. The tab closes and this page carries on by itself." : "Log in if Canvas asks, then choose Allow on the Docket card. This page carries on by itself."}</small>
             <div className="mt-2.5 flex flex-wrap gap-2">
               <button type="button" onClick={start} className="glass-control inline-flex min-h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-foreground">Open Canvas again</button>
               <button type="button" onClick={() => { cancel.current?.(); setExt({ kind: "idle" }); }} className="ob2-link">Cancel</button>
