@@ -107,7 +107,9 @@ export async function proxy(request: NextRequest) {
     // Cross-site writes: a page on another website can't make a signed-in
     // student's browser change things here. (Browser extensions, mail
     // providers and server-to-server calls don't send a web Origin.)
-    if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+    // The one exception: the Connect Docket bookmark posts a key here from
+    // the school's Canvas, and that route checks Origin itself.
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method) && pathname !== "/api/canvas/bookmark") {
       const origin = request.headers.get("origin");
       if (origin && /^https?:/.test(origin)) {
         const host = request.headers.get("host") ?? "";
