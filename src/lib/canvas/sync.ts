@@ -200,7 +200,7 @@ export async function upsertCoursesAndAssignments(
     // Grades, new work, moved due dates and so on become notifications.
     await notifyAssignmentChanges(
       userId,
-      storedAssignments.map((x) => ({ id: x.id, canvasId: x.canvasId, score: x.score, grade: x.grade, dueAt: x.dueAt, excused: x.excused, missingFlag: x.missingFlag })),
+      storedAssignments.map((x) => ({ id: x.id, canvasId: x.canvasId, score: x.score, grade: x.grade, dueAt: x.dueAt, excused: x.excused, missingFlag: x.missingFlag, name: x.name, pointsPossible: x.pointsPossible })),
       assignmentRows
     ).catch(() => {});
 

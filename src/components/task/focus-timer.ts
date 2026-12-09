@@ -122,7 +122,8 @@ async function logMinutes(f: NonNullable<Focus>) {
   const minutes = Math.round((targetSec ? Math.min(secs, targetSec) : secs) / 60);
   if (minutes < 1) return 0;
   await fetch(`/api/tasks/${taskId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addFocusMinutes: Math.min(minutes, 120) }) }).catch(() => {});
-  return minutes;
+  // What the toast says matches what the server takes per session.
+  return Math.min(minutes, 120);
 }
 
 /** Starts focusing on a task (stopping and logging any other one first). */

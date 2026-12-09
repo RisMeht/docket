@@ -143,3 +143,17 @@ describe("canvas email flag and unsubscribe", () => {
     expect(html).toContain("https://docketplanner.me/today?assignment=a");
   });
 });
+
+describe("assignment edits", () => {
+  beforeEach(() => void (queued.length = 0));
+  it("emails a renamed or re-pointed assignment once, as an update", async () => {
+    const { notifyAssignmentChanges } = await import("@/lib/canvas/change-notify");
+    const stored = [{ id: "A1", canvasId: "1", score: null, grade: null, dueAt: null, excused: false, missingFlag: false, name: "Lab", pointsPossible: 10 }];
+    const row = { canvasId: "1", courseId: "c", name: "Lab 2", score: null, grade: null, dueAt: null, excused: false, missingFlag: false, pointsPossible: 20 };
+    await notifyAssignmentChanges("u", stored, [row]);
+    await notifyAssignmentChanges("u", stored, [row]);
+    const items = queued.flat();
+    expect(items[0]).toMatchObject({ kind: "updated", body: "Lab 2 · now 20 points" });
+    expect(items[0].key).toBe(items[1].key);
+  });
+});

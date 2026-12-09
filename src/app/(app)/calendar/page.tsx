@@ -52,6 +52,9 @@ export default function CalendarPage() {
   const prefs = useCalendarPrefs();
   const { data: meData } = useMe();
   const [chosenView, setChosenView] = useState<View | null>(linkedDay ? "day" : null);
+  // Which way the last date move went; 0 after a view switch, so a view
+  // that appears never replays a date slide from blank.
+  const [dir, setDir] = useState<1 | -1 | 0>(0);
   const setView = useCallback((v: View) => {
     setChosenView(v);
     setDir(0);
@@ -69,9 +72,6 @@ export default function CalendarPage() {
   const anchor = anchorKey ? DateTime.fromISO(anchorKey, { zone: tz }) : DateTime.now().setZone(tz).startOf("day");
   const setAnchor = (next: DateTime | ((a: DateTime) => DateTime)) =>
     setAnchorKey((key) => (typeof next === "function" ? next(key ? DateTime.fromISO(key, { zone: tz }) : DateTime.now().setZone(tz).startOf("day")) : next).toISODate()!);
-  // Which way the last date move went; 0 after a view switch, so a view
-  // that appears never replays a date slide from blank.
-  const [dir, setDir] = useState<1 | -1 | 0>(0);
   // The side panel opens when you pick a day or an item, and closes again —
   // the week gets the full width the rest of the time.
   const [panelOpen, setPanelOpen] = useState(true);
