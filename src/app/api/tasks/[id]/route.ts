@@ -6,6 +6,7 @@ import { serializeTask } from "@/lib/task-dto";
 import { spawnNextRepeat } from "@/lib/task-server";
 import { shiftedReminder } from "@/lib/task-repeat";
 import { serializeLinks } from "@/lib/task-links";
+import { allowFocus } from "@/lib/rewards/server";
 
 async function loadOwned(id: string, userId: string) {
   const task = await prisma.task.findUnique({ where: { id } });
@@ -38,7 +39,11 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/tasks/
         data.reminderPushedAt = null;
       }
     }
-    if (addFocusMinutes) data.focusMinutes = (existing.focusMinutes ?? 0) + addFocusMinutes;
+    if (addFocusMinutes) {
+      // Capped per request and per day on the server, whatever the client says.
+      const allowed = await allowFocus(user.id, user.timezone, addFocusMinutes);
+      if (allowed > 0) data.focusMinutes = (existing.focusMinutes ?? 0) + allowed;
+    }
     if (body.completed === true) {
       data.completedAt = new Date();
       // Marking something done clears its flag and star — they exist to

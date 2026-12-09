@@ -8,7 +8,7 @@ import { Gem } from "@/components/rewards/art";
 import { AvatarArt, bustFor, withPiece } from "@/components/rewards/avatar-art";
 import { ArtFit, ItemArt, fillsStage } from "@/components/rewards/item-art";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { RARITY, SLOT_KIND, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { RARITY, SLOT_KIND, priceFor, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { BADGES } from "@/lib/rewards/engine";
 import { DEFAULT_AVATAR, OPTIONAL, SUBJECTS, upgradeAvatar, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
 import { collectionById, collectionOf, isNew, itemAvailability, shelfOf } from "@/lib/rewards/shop";
@@ -120,7 +120,7 @@ export function ItemCard({ r, item, onOpen, dense = false, fresh = false }: { r:
       <button
         type="button"
         onClick={() => onOpen(item)}
-        aria-label={`${item.name}, ${RARITY[rar].label}${owned ? (on ? ", equipped" : ", owned") : isEarned(item) ? ", earn it" : `, ${item.price} gems`}`}
+        aria-label={`${item.name}, ${RARITY[rar].label}${owned ? (on ? ", equipped" : ", owned") : isEarned(item) ? ", earn it" : `, ${priceFor(item, day)} gems`}`}
         className={cn("sx-card group relative flex w-full flex-col text-left", `rarity-${rar}`, on && "sx-card-on", owned && "sx-card-owned")}
       >
         <span className={cn("sx-stage relative grid aspect-square w-full place-items-center overflow-hidden", item.kind === "avatar" || fillsStage(item) ? "p-0" : "p-2")}>
@@ -144,7 +144,10 @@ export function ItemCard({ r, item, onOpen, dense = false, fresh = false }: { r:
             ) : item.giftOnly ? (
               <Lock className="size-3 shrink-0 text-foreground-subtle" />
             ) : (
-              <span className="flex shrink-0 items-center gap-0.5 text-[12px] font-semibold tabular-nums text-foreground"><Gem className="size-3" />{item.price.toLocaleString()}</span>
+              <span className="flex shrink-0 items-center gap-0.5 text-[12px] font-semibold tabular-nums text-foreground">
+                {priceFor(item, day) < item.price && <s className="mr-0.5 font-medium text-foreground-subtle">{item.price.toLocaleString()}</s>}
+                <Gem className="size-3" />{priceFor(item, day).toLocaleString()}
+              </span>
             )}
           </span>
         </span>
@@ -180,7 +183,9 @@ export function ItemSheet({ r, item, onClose, onCollection, onCustomize }: { r: 
   const prog = earnProgress(r, i);
   const col = collectionOf(i);
   const colInfo = col ? collectionById(col) : null;
-  const short = i.price - r.balance;
+  // The Weekly drop price, when this piece is in this week's drop.
+  const cost = priceFor(i, day);
+  const short = cost - r.balance;
   const buyable = !owned && !isEarned(i) && !i.giftOnly && i.price > 0 && avail.tag !== "gone";
   const wished = r.wishlist.includes(i.id);
   const fresh = unlocked === i.id;
@@ -301,12 +306,12 @@ export function ItemSheet({ r, item, onClose, onCollection, onCustomize }: { r: 
             ) : buyable ? (
               short > 0 ? (
                 <span className="flex h-12 flex-1 flex-col items-center justify-center rounded-full bg-[var(--lg-fill-platter)] text-center leading-tight">
-                  <span className="flex items-center gap-1 text-[15px] font-semibold tabular-nums text-foreground"><Gem className="size-4" />{i.price.toLocaleString()}</span>
+                  <span className="flex items-center gap-1 text-[15px] font-semibold tabular-nums text-foreground"><Gem className="size-4" />{cost.toLocaleString()}</span>
                   <span className="text-[11px] font-semibold tabular-nums text-foreground-muted">{short.toLocaleString()} more to go</span>
                 </span>
               ) : (
                 <button type="button" onClick={() => void get()} disabled={busy} className="rw-btn h-12 flex-1 text-[15px]">
-                  {busy ? "Getting it" : <>Get <Gem className="size-4" /><span className="tabular-nums">{i.price.toLocaleString()}</span></>}
+                  {busy ? "Getting it" : <>Get <Gem className="size-4" /><span className="tabular-nums">{cost.toLocaleString()}</span>{cost < i.price && <s className="ml-1 text-[13px] font-medium opacity-60">{i.price.toLocaleString()}</s>}</>}
                 </button>
               )
             ) : (

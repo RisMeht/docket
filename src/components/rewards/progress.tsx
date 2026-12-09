@@ -15,7 +15,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useLastDefined } from "@/lib/use-last-defined";
 import { useMe } from "@/lib/hooks";
 import { openUi } from "@/lib/ui-bus";
-import { RULES } from "@/lib/rewards/engine";
+import { RULES, levelTier } from "@/lib/rewards/engine";
+import { DAILY_CEILING, xpSources } from "@/lib/rewards/xp-sources";
 import { todayCap } from "@/lib/rewards/today-cap";
 import { itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { giftGems, giftPieces } from "@/lib/rewards/gifts";
@@ -83,8 +84,30 @@ export function ProgressPage({ r, go, name }: { r: R; go: Go; name: string }) {
         <Streak r={r} />
       </div>
 
+      <XpSources level={p.level} />
+
       {r.holiday && <Holidays r={r} go={go} />}
     </div>
+  );
+}
+
+/** Where XP comes from, with every cap, so nobody has to guess. */
+function XpSources({ level }: { level: number }) {
+  const tier = levelTier(level);
+  return (
+    <Section title="Where XP comes from" detail={<>Most XP in a day: {DAILY_CEILING}. {tier.next ? <span className="whitespace-nowrap">{tier.next.name} at level {tier.next.from}.</span> : `You're in the top tier, ${tier.name}.`}</>}>
+      <ul className="grid gap-x-6 gap-y-2 @min-[40rem]/rw:grid-cols-2">
+        {xpSources().map((s) => (
+          <li key={s.id} className="flex items-baseline justify-between gap-3 border-b border-[var(--lg-hairline)] pb-2 last:border-0 @min-[40rem]/rw:[&:nth-last-child(2)]:border-0">
+            <span className="min-w-0">
+              <span className="block text-[14px] font-semibold text-foreground">{s.label}</span>
+              <span className="block text-[13px] text-foreground-muted">{s.earns}</span>
+            </span>
+            <span className="shrink-0 text-right text-[12px] font-medium tabular-nums text-foreground-muted">{s.cap}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 

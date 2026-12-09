@@ -13,8 +13,10 @@ export function Fluent({ name, className, style, alt = "" }: { name: string; cla
 
 /** Profile icons: the 3D object on each icon's gradient disc. */
 export const ICON_ART: Record<string, string> = {
-  "icon-folio": "notebook", "icon-candycane": "candy", "icon-gingerbread": "cookie", "icon-ornament": "christmas-tree", "icon-snowglobe": "snowman",
-  "icon-cocoa": "hot-beverage", "icon-snowman": "snowman", "icon-wreath": "christmas-tree", "icon-advent-star": "star", "icon-giftbox": "wrapped-gift",
+  // Candy cane, gingerbread, ornament, snow globe and wreath have no Fluent
+  // match, so they keep their own drawings (holiday-art.tsx).
+  "icon-folio": "notebook",
+  "icon-cocoa": "hot-beverage", "icon-snowman": "snowman", "icon-advent-star": "star", "icon-giftbox": "wrapped-gift",
   "icon-botanical": "potted-plant", "icon-aperture": "camera-with-flash", "icon-lantern": "red-paper-lantern", "icon-atlas": "compass", "icon-summit": "mountain",
   "icon-satellite": "satellite", "icon-spark": "sparkles", "icon-flame": "fire", "icon-bolt": "high-voltage", "icon-moon": "crescent-moon", "icon-sun": "sun",
   "icon-leaf": "herb", "icon-wave": "water-wave", "icon-bloom": "cherry-blossom", "icon-orbit": "ringed-planet", "icon-target": "bullseye", "icon-idea": "light-bulb",

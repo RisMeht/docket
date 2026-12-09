@@ -42,7 +42,7 @@ export default function CanvasAlternativePage() {
       <h2>Set it up in a minute</h2>
       <ol>
         <li>Sign up free at docketplanner.me.</li>
-        <li>Find your school and sign in to Canvas.</li>
+        <li>Find your school, then connect with one click: Canvas opens, you tap Allow, and you&apos;re back.</li>
         <li>Every class&apos;s work shows up in your Today list.</li>
       </ol>
     </GuidePage>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { SETS, bundlePrice, featuredSet, offersFor, setPieces, DROPS, FLAME_SKINS, GLOWS, GLOW_LIGHTS, ICON_STYLES, MYSTERY_POOL, PRICE_TIERS, SHOP, availability, collectionScore, forSale, inRotation, itemById, pickWeighted, priceFor, rarityOf, rotates } from "./catalog";
+import { weeklyDrop, SETS, bundlePrice, featuredSet, offersFor, setPieces, DROPS, FLAME_SKINS, GLOWS, GLOW_LIGHTS, ICON_STYLES, MYSTERY_POOL, PRICE_TIERS, SHOP, availability, collectionScore, forSale, inRotation, itemById, pickWeighted, priceFor, rarityOf, rotates } from "./catalog";
 
 const css = readFileSync("src/app/globals.css", "utf8");
 const sounds = readFileSync("src/lib/rewards/sounds.ts", "utf8");
@@ -23,7 +23,12 @@ describe("shop catalog", () => {
   it("keeps Guide and gift items out of the mystery box, and charges one price every day", () => {
     expect(MYSTERY_POOL().some((i) => i.guideOnly || i.giftOnly)).toBe(false);
     for (const d of ["2026-10-21", "2026-10-22", "2027-01-01"]) {
-      for (const item of SHOP.filter((i) => i.price > 0).slice(0, 40)) expect(priceFor(item, d, "user-a")).toBe(item.price);
+      // One price for everyone; only this week's drop pieces differ, and only that week.
+      const drop = new Set(weeklyDrop(d).items.map((i) => i.id));
+      for (const item of SHOP.filter((i) => i.price > 0).slice(0, 40)) {
+        expect(priceFor(item, d, "user-a")).toBe(priceFor(item, d, "user-b"));
+        if (!drop.has(item.id)) expect(priceFor(item, d, "user-a")).toBe(item.price);
+      }
     }
     expect(rarityOf(SHOP.find((i) => i.id === "title-guide")!)).toBe("guide");
   });

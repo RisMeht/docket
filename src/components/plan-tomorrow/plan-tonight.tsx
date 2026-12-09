@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, Clock, Sun } from "@/components/icons";
 import { DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useAssignmentActions, useTasks } from "@/lib/hooks";
+import { useAssignmentActions, useTaskActions, useTasks } from "@/lib/hooks";
 import { ESTIMATES, formatMinutes, saveDayPlan, usePlan } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +32,8 @@ const END_OPTIONS = [21, 22, 23, 24];
  */
 export function TonightFlow({ onStep, onClose }: { onStep: (i: number) => void; onClose: () => void }) {
   const { assignments, timezone, update } = useAssignmentActions({ excludeHidden: true });
-  const { tasks, mutate: mutateTasks } = useTasks();
+  const { tasks } = useTasks();
+  const taskActions = useTaskActions();
   const { items: planned } = usePlan();
   const tz = timezone ?? "America/New_York";
   const [now] = useState(() => DateTime.now().setZone(tz));
@@ -90,10 +91,7 @@ export function TonightFlow({ onStep, onClose }: { onStep: (i: number) => void; 
 
   async function setEstimate(item: Item, minutes: number) {
     if (item.kind === "assignment") await update(item.id, { estimateMinutes: minutes });
-    else {
-      await fetch(`/api/tasks/${item.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estimateMinutes: minutes }) });
-      mutateTasks();
-    }
+    else await taskActions.update(item.id, { estimateMinutes: minutes });
   }
 
   // The timeline: from now (rounded up to 5 minutes), one after another.

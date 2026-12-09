@@ -2,6 +2,8 @@ import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { hasPush, sendPush } from "@/lib/push";
 import { loadNotifyPrefs, type NotifyKind } from "@/lib/notify-prefs";
+import { queueCanvasEmails } from "@/lib/canvas-email/server";
+import type { CanvasEmailKind } from "@/lib/canvas-email/rules";
 
 /* Notifications for what teachers do to a student's work: a grade posted
    or changed, a new assignment, a moved due date, excused, marked missing.
@@ -11,8 +13,14 @@ import { loadNotifyPrefs, type NotifyKind } from "@/lib/notify-prefs";
 const MAX_PER_RUN = 8;
 const MAX_PUSH = 3;
 
-type Stored = { id: string; canvasId: string; score: number | null; grade: string | null; dueAt: Date | null; excused: boolean; missingFlag: boolean };
+type Stored = { id: string; canvasId: string; score: number | null; grade: string | null; dueAt: Date | null; excused: boolean; missingFlag: boolean; name?: string; pointsPossible?: number | null };
 type Row = { canvasId: string; courseId: string; name: string; score: number | null; grade: string | null; dueAt: Date | null; excused: boolean; missingFlag: boolean; pointsPossible: number | null };
+
+const shortHash = (t: string) => {
+  let h = 0;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+};
 
 export const changeBatchId = (kind: string, assignmentId: string, token: string | number) => `chg:${kind}:${assignmentId}:${token}`;
 
@@ -21,7 +29,7 @@ export async function notifyAssignmentChanges(userId: string, stored: Stored[], 
   if (!stored.length) return;
   const before = new Map(stored.map((s) => [s.canvasId, s]));
   const now = Date.now();
-  type Change = { kind: "grade" | "regrade" | "new" | "due" | "excused" | "missing"; row: Row; token: string | number };
+  type Change = { kind: "grade" | "regrade" | "new" | "due" | "excused" | "missing" | "edit"; row: Row; token: string | number };
   const changes: Change[] = [];
 
   for (const r of rows) {
@@ -35,6 +43,8 @@ export async function notifyAssignmentChanges(userId: string, stored: Stored[], 
     if (r.dueAt && s.dueAt && r.dueAt.getTime() !== s.dueAt.getTime() && r.dueAt.getTime() > now) changes.push({ kind: "due", row: r, token: r.dueAt.getTime() });
     if (r.excused && !s.excused) changes.push({ kind: "excused", row: r, token: "x" });
     if (r.missingFlag && !s.missingFlag) changes.push({ kind: "missing", row: r, token: "m" });
+    // A renamed assignment or new points (emails only, never a ping).
+    if ((s.name !== undefined && r.name !== s.name) || (s.pointsPossible !== undefined && r.pointsPossible !== s.pointsPossible)) changes.push({ kind: "edit", row: r, token: `${shortHash(r.name)}-${r.pointsPossible ?? ""}` });
   }
   if (!changes.length) return;
 
@@ -66,6 +76,9 @@ export async function notifyAssignmentChanges(userId: string, stored: Stored[], 
       } else if (c.kind === "due") {
         title = `Due date changed in ${course}`;
         body = `${r.name} is now due ${fmt(r.dueAt!)}`;
+      } else if (c.kind === "edit") {
+        title = `Assignment updated in ${course}`;
+        body = `${r.name}${r.pointsPossible ? ` · now ${r.pointsPossible} points` : ""}`;
       } else if (c.kind === "excused") {
         title = `Excused in ${course}`;
         body = `${r.name} won't count against you`;
@@ -74,11 +87,15 @@ export async function notifyAssignmentChanges(userId: string, stored: Stored[], 
         body = r.name;
       }
       const pref: NotifyKind = c.kind === "new" ? "newWork" : c.kind === "due" ? "dueChanges" : "grades";
-      return { batchId: changeBatchId(c.kind, aid, c.token), assignmentId: aid, title, body, pref };
+      const email: CanvasEmailKind = c.kind === "new" ? "newWork" : c.kind === "due" ? "due" : c.kind === "excused" || c.kind === "edit" ? "updated" : c.kind === "missing" ? "missing" : "graded";
+      return { batchId: changeBatchId(c.kind, aid, c.token), assignmentId: aid, title, body, pref, email, course };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
+  // Emails have their own settings (and their own dedupe), so they see every change.
+  const at = new Date().toISOString();
+  await queueCanvasEmails(userId, items.map((i) => ({ key: i.batchId, kind: i.email, title: i.title, body: i.body, course: i.course, path: `/today?assignment=${i.assignmentId}`, at })));
   const { prefs } = await loadNotifyPrefs(userId);
-  const wanted = items.filter((i) => prefs[i.pref]);
+  const wanted = items.filter((i) => prefs[i.pref] && !i.batchId.startsWith("chg:edit:"));
   if (!wanted.length) return;
 
   const existing = await prisma.adminNotification.findMany({ where: { userId, batchId: { in: wanted.map((i) => i.batchId) } }, select: { batchId: true } });

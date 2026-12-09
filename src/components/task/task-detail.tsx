@@ -21,7 +21,7 @@ import { useCourses, useLists, useMe, useTasks } from "@/lib/hooks";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { PRIORITY_META } from "@/components/status-badge";
 import { REPEAT_LABEL, type Repeat as RepeatRule } from "@/lib/task-repeat";
-import { formatClock, formatMinutes, startFocus, stopFocus, useFocus, useFocusElapsed } from "@/components/task/focus-timer";
+import { formatClock, formatMinutes, isActiveNow, startFocus, stopFocus, useFocus, useFocusElapsed } from "@/components/task/focus-timer";
 import { cn } from "@/lib/utils";
 import { reminderOptions } from "@/lib/task-reminders";
 import type { TaskDTO } from "@/lib/types";
@@ -76,7 +76,8 @@ function TaskDeepLinkInner() {
       {
         optimisticData: (cur) => (cur ? { tasks: cur.tasks.map((t) => (t.id === taskId ? ({ ...t, ...visible, subtasks: visible.subtasks ?? t.subtasks, links: visible.links ?? t.links } as TaskDTO) : t)) } : { tasks: [] }),
         rollbackOnError: true,
-        revalidate: "addFocusMinutes" in patch || patch.completed !== undefined,
+        // The server copy above is the truth; no re-read of every task.
+        revalidate: false,
       }
     ).catch((err) => toast.error(err instanceof Error ? err.message : "Couldn't save"));
   }
@@ -1028,7 +1029,8 @@ function FocusCard({ task, save }: { task: TaskDTO; save: Save }) {
     const m = await stopFocus();
     await save({ addFocusMinutes: undefined }); // pull in the logged total
     if (auto) {
-      toast.success(`Focus session done · logged ${formatMinutes(Math.max(1, m))}`);
+      // Idle time doesn't count, so a session can end with nothing logged.
+      toast.success(m ? `Focus session done · logged ${formatMinutes(m)}` : "Focus session done");
       try {
         if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) new Notification("Focus session done", { body: task.title });
       } catch {}
@@ -1053,7 +1055,9 @@ function FocusCard({ task, save }: { task: TaskDTO; save: Save }) {
   const c = 2 * Math.PI * r;
   const progress = running ? (target ? (elapsed ?? 0) / target : estimate ? (focused * 60 + (elapsed ?? 0)) / (estimate * 60) : 0) : estimate ? focused / estimate : 0;
   const centre = running ? formatClock(target ? Math.max(0, target - (elapsed ?? 0)) : (elapsed ?? 0)) : focused > 0 ? formatMinutes(focused) : "0m";
-  const caption = running ? (target ? "left" : "so far") : "focused";
+  // Honest focus: the clock holds while the tab is hidden or nobody's there.
+  const away = !!running && elapsed !== null && !isActiveNow();
+  const caption = running ? (away ? "paused" : target ? "left" : "so far") : "focused";
 
   return (
     <section className="glass-control rounded-[var(--radius-xl)] p-4">

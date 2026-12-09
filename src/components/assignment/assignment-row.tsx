@@ -1,6 +1,7 @@
 "use client";
 
 import { friendlyCourseName } from "@/lib/course-name";
+import { afterPaint, useOptimisticValue } from "@/lib/quick-action";
 import { preloadAssignmentDescription } from "@/lib/hooks";
 
 import { memo, useEffect, useRef, useState } from "react";
@@ -22,7 +23,7 @@ interface AssignmentRowProps {
   assignment: AssignmentDTO;
   timezone: string;
   onToggleComplete: (id: string, next: boolean) => void;
-  onToggleStar: (id: string, next: boolean) => void;
+  onToggleStar: (id: string, next: boolean) => unknown;
   onUpdated: (id: string, patch: Partial<AssignmentDTO>) => void;
   /** Drops secondary metadata (due date, points) that would otherwise crowd
    * out the name in a narrow container — viewport breakpoints alone can't
@@ -46,6 +47,13 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const committed = useRef(false);
   const rowRef = useRef<HTMLDivElement>(null);
+  // The star flips on the frame you tap; the shared list catches up after paint.
+  const [starred, setStarredNow, resetStar] = useOptimisticValue(assignment.starred);
+  const toggleStarNow = () => {
+    const next = !starred;
+    setStarredNow(next);
+    afterPaint(() => void Promise.resolve(onToggleStar(assignment.id, next)).then((ok) => { if (ok === false) resetStar(); }));
+  };
   // Removed by the list (another view, a filter): close up smoothly.
   useCollapseOnExit(rowRef, true, !animateLayout);
   // Added to a list that's already showing (starred, un-done…): slide in.
@@ -98,9 +106,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
     sweepTimer.current = setTimeout(
       () => {
         if (leavesOnToggle) setLeaving(next);
-        else {
-          onToggleComplete(assignment.id, next);
-        }
+        else afterPaint(() => onToggleComplete(assignment.id, next));
       },
       leavesOnToggle ? (next ? 200 : 60) : 0
     );
@@ -229,12 +235,12 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         )}
 
         <AnimatedStarToggle
-          starred={assignment.starred}
+          starred={starred}
           onClick={(e) => {
             e.stopPropagation();
-            onToggleStar(assignment.id, !assignment.starred);
+            toggleStarNow();
           }}
-          className={cn("relative z-10", !assignment.starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")}
+          className={cn("relative z-10", !starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")}
         />
       </div>
 

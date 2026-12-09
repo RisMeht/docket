@@ -113,6 +113,10 @@ export const RULES = {
   maxFreezes: 2,
   /** Most bonus gems one Gem Rush can pay. */
   boostCap: 300,
+  /** Quests from this day on are checked against what's actually open (see
+   * questsForDay): impossible ones never appear, and one that becomes
+   * impossible during the day is swapped, keeping what you already did. */
+  questsCheckedFrom: "2026-12-09T08:00:00Z",
   /** Fair XP: applies to work finished from `from` on. */
   fair: {
     from: "2026-11-23T08:00:00Z",
@@ -141,11 +145,26 @@ const FAIR_MS = Date.parse(RULES.fair.from);
 
 const LEVEL_CURVE = 60;
 const LEVEL_POWER = 1.6;
+/** No level ever costs more than this (Dec 2026): the old curve kept
+ * getting steeper, so long-time students levelled slower and slower. Below
+ * the cap the curve is unchanged, so `levelStart` only ever got smaller and
+ * nobody's level went down. */
+export const LEVEL_COST_CAP = 600;
+const oldStart = (level: number) => (level <= 1 ? 0 : Math.round(LEVEL_CURVE * Math.pow(level - 1, LEVEL_POWER)));
+const LEVEL_TABLE: number[] = (() => {
+  const t = [0, 0]; // t[level] = XP where it starts
+  for (let l = 2; l <= 400; l++) t[l] = t[l - 1] + Math.min(LEVEL_COST_CAP, oldStart(l) - oldStart(l - 1));
+  return t;
+})();
 
 /** Total XP at which `level` begins (level 1 starts at 0). */
 export function levelStart(level: number): number {
-  return level <= 1 ? 0 : Math.round(LEVEL_CURVE * Math.pow(level - 1, LEVEL_POWER));
+  if (level <= 1) return 0;
+  if (level < LEVEL_TABLE.length) return LEVEL_TABLE[level];
+  return LEVEL_TABLE[LEVEL_TABLE.length - 1] + (level - (LEVEL_TABLE.length - 1)) * LEVEL_COST_CAP;
 }
+/** The old curve, kept for the migration test (levels may only go up). */
+export const levelStartBefore = oldStart;
 
 export function levelFor(xp: number): number {
   let level = 1;
@@ -167,6 +186,14 @@ export function levelTitle(level: number): string {
   for (const t of TITLES) if (level >= t.from) name = t.name;
   return name;
 }
+/** The named tier a level is in, and the next one (null at the top). */
+export function levelTier(level: number): { name: string; from: number; next: { name: string; from: number } | null } {
+  let i = 0;
+  for (let k = 0; k < TITLES.length; k++) if (level >= TITLES[k].from) i = k;
+  const next = TITLES[i + 1] ?? null;
+  return { name: TITLES[i].name, from: TITLES[i].from, next: next ? { name: next.name, from: next.from } : null };
+}
+export const LEVEL_TIERS = TITLES;
 
 // ---------------------------------------------------------------- output
 
@@ -192,6 +219,8 @@ export interface Quest {
   /** 0..1 */
   progress: number;
   xp: number;
+  /** Swapped in during the day because the original became impossible. */
+  swapped?: boolean;
 }
 
 export interface BadgeStatus {
@@ -311,6 +340,79 @@ export function questsFor(day: string, seedKey: string, fair?: { dueToday: boole
   while (picked.length < 3) picked.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
   return picked;
 }
+
+/** What's still possible on a day, at a moment (for checked quests). */
+export interface QuestReality {
+  /** Assignments not done yet, due within two weeks either side (excused left out). */
+  openDueToday: number;
+  openDueLater: number;
+  openOther: number;
+  /** Tasks on the list and not finished. */
+  openTasks: number;
+  /** Tasks added to the list that day. */
+  addedToday: number;
+  /** Local hour of the moment checked (0..23). */
+  hour: number;
+  /** Minutes left in the day (a new task needs 15 to count when finished). */
+  minutesLeft: number;
+}
+
+type CheckedQuest = { id: string; title: string; hint: string; goal: number; measure: (c: Counted[], r: QuestReality) => number; possible: (r: QuestReality, c: Counted[]) => boolean };
+const openCount = (r: QuestReality) => r.openDueToday + r.openDueLater + r.openOther + r.openTasks;
+
+/** The day's pool, each with a check against real data. */
+const CHECKED_POOL: CheckedQuest[] = [
+  { id: "two", title: "Finish 2 things", hint: "Any assignments or tasks", goal: 2, measure: (c) => c.length, possible: (r, c) => c.length + openCount(r) >= 2 },
+  { id: "three", title: "Finish 3 things", hint: "A bigger day", goal: 3, measure: (c) => c.length, possible: (r, c) => c.length + openCount(r) >= 3 },
+  { id: "task", title: "Finish a task", hint: "One from your own list", goal: 1, measure: (c) => c.filter((x) => x.kind === "task").length, possible: (r) => r.openTasks > 0 },
+  { id: "today", title: "Do something due today", hint: "An assignment that's due today", goal: 1, measure: (c) => c.filter((x) => x.kind === "assignment" && x.dueDay === x.day).length, possible: (r) => r.openDueToday > 0 },
+  { id: "ahead", title: "Get ahead", hint: "Finish something due another day", goal: 1, measure: (c) => c.filter((x) => x.kind === "assignment" && x.dueDay && x.dueDay > x.day).length, possible: (r) => r.openDueLater > 0 },
+  { id: "evening", title: "Beat the evening", hint: "Finish something before 6pm", goal: 1, measure: (c) => c.filter((x) => x.hour < 18).length, possible: (r) => r.hour < 18 && openCount(r) > 0 },
+];
+/** Always possible, whatever the day holds: used when the pool runs dry. */
+const FALLBACK_QUESTS: CheckedQuest[] = [
+  { id: "one", title: "Finish 1 thing", hint: "Any assignment or task", goal: 1, measure: (c) => c.length, possible: (r) => openCount(r) > 0 },
+  { id: "add", title: "Add a task", hint: "Anything you need to do, big or small", goal: 1, measure: (_c, r) => r.addedToday, possible: () => true },
+  { id: "plan", title: "Plan ahead", hint: "Add 3 things to your list", goal: 3, measure: (_c, r) => r.addedToday, possible: () => true },
+  { id: "add-finish", title: "Add one and finish it", hint: "Add a task, then check it off later", goal: 1, measure: (c) => c.filter((x) => x.kind === "task").length, possible: (r) => r.minutesLeft > 20 },
+  { id: "week", title: "Map out your week", hint: "Add 5 things you need to do", goal: 5, measure: (_c, r) => r.addedToday, possible: () => true },
+];
+const CHECKED_BY_ID = new Map([...CHECKED_POOL, ...FALLBACK_QUESTS].map((q) => [q.id, q]));
+
+/**
+ * Three quests for a checked day. The base three are picked from the whole
+ * pool by date and student (so they don't shift when data changes), easy
+ * one first. Any that isn't done and can't be done any more (nothing left
+ * due today, it's past 6pm, no tasks on the list) is swapped for the next
+ * one that can, then for an always-possible one. Progress carries over:
+ * every quest is measured on what you already finished today.
+ */
+export function questsForDay(day: string, seedKey: string, reality: QuestReality, finished: Counted[] = []): { q: CheckedQuest; value: number; done: boolean; swapped: boolean }[] {
+  const rnd = mulberry32(hash(`${seedKey}:${day}:checked`));
+  const order = [...CHECKED_POOL];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  // An easy one first, so a quiet day still has something reachable.
+  const easyAt = order.findIndex((q) => q.id === "two" || q.id === "task");
+  if (easyAt > 0) order.unshift(order.splice(easyAt, 1)[0]);
+  const base = order.slice(0, 3);
+  const spare = [...order.slice(3), ...FALLBACK_QUESTS];
+  const used = new Set(base.map((q) => q.id));
+  const result = base.map((q) => {
+    const value = q.measure(finished, reality);
+    if (value >= q.goal || q.possible(reality, finished)) return { q, value, done: value >= q.goal, swapped: false };
+    // Prefer a stand-in that's already done (progress kept), then any possible one.
+    const pickFrom = (list: CheckedQuest[]) => list.find((s) => !used.has(s.id) && s.measure(finished, reality) >= s.goal) ?? list.find((s) => !used.has(s.id) && s.possible(reality, finished));
+    const stand = pickFrom(spare) ?? q;
+    used.add(stand.id);
+    const v = stand.measure(finished, reality);
+    return { q: stand, value: v, done: v >= stand.goal, swapped: stand !== q };
+  });
+  return result;
+}
+export const checkedQuestById = (id: string) => CHECKED_BY_ID.get(id) ?? null;
 
 // ---------------------------------------------------------------- badges
 
@@ -622,8 +724,37 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
   }
 
   // ---- 5. quests
+  const checkedDay = dayOf(RULES.questsCheckedFrom, tz);
+  /** What was still open on day `d`, as of `atIso` (now, or the day's end). */
+  const realityFor = (d: string, atIso: string): QuestReality => {
+    const at = DateTime.fromISO(atIso).setZone(tz);
+    const atMs = at.toMillis();
+    const lo = addDays(d, -14), hi = addDays(d, 14);
+    let openDueToday = 0, openDueLater = 0, openOther = 0;
+    for (const a of assignments) {
+      if (a.excused || !a.dueAt || doneBefore(a, atIso)) continue;
+      const due = dayOf(a.dueAt, tz);
+      if (due < lo || due > hi) continue;
+      if (due === d) openDueToday++;
+      else if (due > d) openDueLater++;
+      else openOther++;
+    }
+    let openTasks = 0, addedToday = 0;
+    for (const t of tasks) {
+      const created = new Date(t.createdAt).getTime();
+      if (created > atMs) continue;
+      if (created >= startedMs && dayOf(t.createdAt, tz) === d) addedToday++;
+      if (!(t.completed && t.completedAt && new Date(t.completedAt).getTime() <= atMs)) openTasks++;
+    }
+    const end = DateTime.fromISO(d, { zone: tz }).endOf("day");
+    return { openDueToday, openDueLater, openOther, openTasks, addedToday, hour: at.hour, minutesLeft: Math.max(0, Math.round(end.diff(at, "minutes").minutes)) };
+  };
   const questDayResult = (d: string) => {
     const c = (counted.get(d) ?? []) as Counted[];
+    if (d >= checkedDay) {
+      const at = d === today ? now.toISOString() : endOfDay(d);
+      return questsForDay(d, seed, realityFor(d, at), c);
+    }
     const fair =
       d >= fairDay
         ? {
@@ -648,6 +779,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
     done: r.done,
     progress: Math.min(1, r.value / r.q.goal),
     xp: RULES.questXp,
+    ...("swapped" in r && r.swapped ? { swapped: true } : {}),
   }));
 
   // ---- 6. gift + badges + totals
@@ -762,10 +894,42 @@ export const ALL_TIERS: number[] = LEAGUES.map((l) => l.id);
 /** How many move up and down from a group. `ladder` is the leagues in use,
  * lowest first (the owner can turn some off); the top one (always Diamond)
  * has nowhere to go up, and the bottom one nowhere to go down. */
-export function leagueMoves(size: number, tier: number, ladder: number[] = ALL_TIERS) {
+export function leagueMoves(size: number, tier: number, ladder: number[] = ALL_TIERS, week?: string) {
   const top = ladder[ladder.length - 1] ?? LEAGUES.length - 1;
   const bottom = ladder[0] ?? 0;
+  if (week && week >= LEAGUE_V2_WEEK) {
+    // League v2: groups of about 20, top 5 up and bottom 5 down; a quarter
+    // each way in smaller groups, nobody down in a group under 8.
+    const up = tier >= top || size < 2 ? 0 : size >= 15 ? 5 : Math.max(1, Math.ceil(size / 4));
+    const down = tier <= bottom || size < 8 ? 0 : size >= 15 ? 5 : Math.floor(size / 4);
+    return { up, down };
+  }
   const up = tier >= top ? 0 : Math.max(1, Math.min(10, Math.ceil(size * 0.33)));
   const down = tier <= bottom || size < 8 ? 0 : Math.min(5, Math.floor(size * 0.17));
   return { up, down };
+}
+
+/** The first league week on the v2 rules (groups of 20, top and bottom 5). */
+export const LEAGUE_V2_WEEK = "2026-12-14";
+export type LeagueZone = "up" | "down" | "stay";
+/**
+ * Shared ranks and zones for a group (League v2). Equal XP shares a rank.
+ * Everyone tied at the promotion line moves up; a tie that straddles the
+ * drop line stays (nobody is dropped by a coin flip); 0 XP never moves up,
+ * and 0 XP is always in the drop zone when there is one.
+ */
+export function leagueZones(group: { userId: string; xp: number }[], up: number, down: number): Map<string, { rank: number; zone: LeagueZone }> {
+  const out = new Map<string, { rank: number; zone: LeagueZone }>();
+  const xs = group.map((g) => g.xp);
+  for (const g of group) {
+    const more = xs.filter((x) => x > g.xp).length;
+    const less = xs.filter((x) => x < g.xp).length;
+    const tiedOrLess = xs.filter((x) => x <= g.xp).length;
+    const rank = more + 1;
+    let zone: LeagueZone = "stay";
+    if (g.xp > 0 && up > 0 && more < up) zone = "up";
+    else if (down > 0 && (g.xp <= 0 || (less < down && tiedOrLess <= down))) zone = "down";
+    out.set(g.userId, { rank, zone });
+  }
+  return out;
 }

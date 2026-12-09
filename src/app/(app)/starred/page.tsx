@@ -4,53 +4,20 @@ import { RowList } from "@/components/motion/presence";
 import { Star } from "@/components/icons";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
-import { useAssignmentActions, useTasks } from "@/lib/hooks";
-import type { TaskDTO } from "@/lib/types";
+import { useAssignmentActions, useTaskActions, useTasks } from "@/lib/hooks";
 import { Page } from "@/components/layout/page";
 import { PageHeading } from "@/components/page-heading";
 
 export default function StarredPage() {
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
-  const { tasks, mutate: mutateTasks } = useTasks();
+  const { tasks } = useTasks();
 
   const tz = timezone ?? "America/New_York";
   const starredAssignments = assignments.filter((a) => a.starred);
   const starredTasks = tasks.filter((t) => t.starred);
   const isEmpty = starredAssignments.length === 0 && starredTasks.length === 0;
 
-  async function toggleTask(id: string, completed: boolean) {
-    await fetch(`/api/tasks/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ completed }),
-    });
-    mutateTasks();
-  }
-  async function toggleTaskStar(id: string, starred: boolean) {
-    await fetch(`/api/tasks/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ starred }),
-    });
-    mutateTasks();
-  }
-  async function deleteTask(id: string) {
-    await mutateTasks(
-      async (current) => {
-        await fetch(`/api/tasks/${id}`, { method: "DELETE" });
-        return current ? { tasks: current.tasks.filter((t) => t.id !== id) } : current;
-      },
-      { optimisticData: (current) => (current ? { tasks: current.tasks.filter((t) => t.id !== id) } : { tasks: [] }), rollbackOnError: true, revalidate: true }
-    );
-  }
-  async function updateTask(id: string, patch: Partial<TaskDTO>) {
-    await fetch(`/api/tasks/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    });
-    mutateTasks();
-  }
+  const { toggleComplete: toggleTask, toggleStar: toggleTaskStar, remove: deleteTask, update: updateTask } = useTaskActions();
 
   if (isLoading) {
     return (

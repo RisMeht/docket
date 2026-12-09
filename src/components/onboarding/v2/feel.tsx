@@ -39,8 +39,10 @@ const labelOf = (list: readonly { id: string; label: string }[], id: string | nu
 
 /** The right side while Docket builds: the orb above the week, thinking
  * until the classes are in and the plan is written. */
-export function BuildStage({ thinking, study, goal, plan, ready, children }: {
+export function BuildStage({ thinking, study, goal, preview = null, plan, ready, children }: {
   thinking: boolean;
+  /** The answer being pointed at on the left: shown as a faint chip. */
+  preview?: string | null;
   study: StudyTime | null | "skip";
   goal: Goal | null | "skip";
   plan: string | null;
@@ -49,6 +51,8 @@ export function BuildStage({ thinking, study, goal, plan, ready, children }: {
 }) {
   const typed = useTyped(plan);
   const chips = [labelOf(STUDY_TIMES, study === "skip" ? null : study), labelOf(GOALS, goal === "skip" ? null : goal)].filter(Boolean) as string[];
+  const ghost = preview ? labelOf([...STUDY_TIMES, ...GOALS], preview) : null;
+  const ghostShown = ghost && !chips.includes(ghost) ? ghost : null;
   return (
     <div className="ob2-buildstage">
       <div className="ob2-orb-wrap" data-thinking={thinking ? "" : undefined}>
@@ -58,17 +62,20 @@ export function BuildStage({ thinking, study, goal, plan, ready, children }: {
       </div>
       <div className="relative">{children}</div>
       <AnimatePresence initial={false}>
-        {(chips.length > 0 || plan) && (
+        {(chips.length > 0 || plan || ghostShown) && (
           <motion.div key="note" className="ob2-card ob2-note" initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
             <p className="ob2-note-head"><AskMark className="size-3.5" /> Your first plan</p>
             <div className="ob2-note-chips">
               <AnimatePresence initial={false}>
                 {chips.map((c) => (
-                  <motion.span key={c} initial={{ opacity: 0, scale: 0.7, y: -8 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 500, damping: 26 }}>{c}</motion.span>
+                  <motion.span key={c} layout initial={{ opacity: 0, scale: 0.7, y: -8 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 500, damping: 26 }}>{c}</motion.span>
                 ))}
+                {ghostShown && (
+                  <motion.span key={`ghost-${ghostShown}`} layout className="is-ghost" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.12 } }} transition={{ type: "spring", stiffness: 520, damping: 30 }}>{ghostShown}</motion.span>
+                )}
               </AnimatePresence>
             </div>
-            <p className="ob2-note-text">{plan ? <>{typed}{typed.length < plan.length && <span className="ob2-caret" />}</> : <span className="opacity-55">Tap your answers on the left…</span>}</p>
+            <p className="ob2-note-text">{plan ? <>{typed}{typed.length < plan.length && <span className="ob2-caret" />}</> : <span className="opacity-55">{ghostShown ? `Planning around “${ghostShown.toLowerCase()}”…` : "Tap your answers on the left…"}</span>}</p>
           </motion.div>
         )}
       </AnimatePresence>

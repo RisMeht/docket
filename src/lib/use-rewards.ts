@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useDeferredValue } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { fetcher } from "@/lib/types";
@@ -54,8 +54,13 @@ function useMinute() {
  * (a tiny row on the server). See src/lib/rewards/engine.ts.
  */
 export function useRewards() {
-  const { assignments, timezone, isLoading: loadingA } = useAssignments();
-  const { tasks, isLoading: loadingT } = useTasks();
+  const { assignments: liveAssignments, timezone, isLoading: loadingA } = useAssignments();
+  const { tasks: liveTasks, isLoading: loadingT } = useTasks();
+  // Deferred: a star or check-off updates the lists first, and the XP math
+  // over every assignment re-runs in a background render that never holds
+  // up the frame showing the tap (lib/quick-action.ts).
+  const assignments = useDeferredValue(liveAssignments);
+  const tasks = useDeferredValue(liveTasks);
   const { data, error, mutate } = useSWR<Payload>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
   const minute = useMinute();
   const state = data?.state ?? null;

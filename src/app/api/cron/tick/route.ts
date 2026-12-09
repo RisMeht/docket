@@ -7,6 +7,7 @@ import { isPushConfigured, sendPush } from "@/lib/push";
 import { syncLeagueMembers } from "@/lib/rewards/league";
 import { readState } from "@/lib/rewards/server";
 import { settleMonthly, settleReferrals } from "@/lib/referral";
+import { flushCanvasEmails } from "@/lib/canvas-email/server";
 
 export const maxDuration = 300;
 
@@ -29,6 +30,8 @@ export async function GET(request: NextRequest) {
   await syncLeagueMembers({ force: true }).catch(() => 0);
   await settleReferrals().catch(() => 0);
   await settleMonthly().catch(() => null);
+  // Canvas emails held by quiet hours or the burst gap, and the daily digests.
+  await flushCanvasEmails().catch(() => 0);
   if (!isPushConfigured()) return NextResponse.json({ skipped: "push not configured" });
 
   const subs = await prisma.pushSubscription.findMany({ select: { userId: true }, distinct: ["userId"] });

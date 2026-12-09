@@ -210,9 +210,9 @@ export function NewEventDialog({ open, onOpenChange, at, tz }: { open: boolean; 
         <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pb-5">
           {error ? (
             <p className="rounded-[14px] bg-overlay-hover px-4 py-3 text-[13px] text-foreground-muted">
-              Connect Google Calendar to add events —{" "}
+              Connect Google Calendar to add events. You can do it in{" "}
               <Link href="/settings" onClick={() => onOpenChange(false)} className="font-semibold text-accent hover:underline">
-                open Settings
+                Settings
               </Link>
               .
             </p>

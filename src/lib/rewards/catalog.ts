@@ -1028,10 +1028,41 @@ export function dealOfDay(day: string): { id: string; price: number } | null {
 
 /** The price right now: the best of today's deal and your own offers. */
 /** What a piece costs. One price, every day (Rewards 3). */
-export function priceFor(item: ShopItem, _day?: string, _userId?: string | null): number {
-  void _day;
+/** What a piece costs today: its price, or its drop price in the week it's
+ * in the Weekly drop. The server charges this (rewards/server.ts). */
+export function priceFor(item: ShopItem, day?: string, _userId?: string | null): number {
   void _userId;
+  if (day && weeklyDrop(day).items.some((i) => i.id === item.id)) return dropPrice(item);
   return item.price;
+}
+
+/* ---------------------------------------------------- Weekly drop
+   Three pieces from the Shop each week at a drop price, Monday to Monday at
+   midnight Pacific, the same for everyone. The last day it says Last
+   chance, then the price goes back and three new pieces come in. 15% off
+   keeps the drop price above the most selling back pays (80%), so buying in
+   the drop and selling back can never make gems. */
+export const WEEKLY_DROP_OFF = 0.15;
+const DROP_KINDS = new Set(["icon", "frame", "effect", "flame", "glow", "sound", "banner", "namestyle", "title"]);
+export const dropPrice = (i: ShopItem) => round10(i.price * (1 - WEEKLY_DROP_OFF));
+const weeklyDropCache = new Map<string, ShopItem[]>();
+export function weeklyDrop(day: string, now = Date.now()): { week: string; startsAt: number; endsAt: number; lastChance: boolean; items: ShopItem[] } {
+  const week = weekOf(day);
+  const startsAt = new Date(`${week}T08:00:00Z`).getTime();
+  const endsAt = startsAt + 7 * 86_400_000;
+  let items = weeklyDropCache.get(week);
+  if (!items) {
+    const ok = (i: ShopItem) => forSale(i) && DROP_KINDS.has(i.kind) && i.price >= 200 && !i.hidden && !i.draft && !i.drop && !i.holiday && !i.pass && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !i.subject && !i.supply && !i.setReward;
+    const ranked = SHOP.filter(ok).map((i) => ({ i, h: hash(`drop:${week}:${i.id}`) })).sort((a, b) => a.h - b.h).map((x) => x.i);
+    const big = ranked.find((i) => i.rarity === "epic" || i.rarity === "legendary" || i.rarity === "mythic");
+    items = big ? [big] : [];
+    for (const i of ranked) {
+      if (items.length >= 3) break;
+      if (!items.includes(i) && !items.some((x) => x.kind === i.kind)) items.push(i);
+    }
+    weeklyDropCache.set(week, items);
+  }
+  return { week, startsAt, endsAt, lastChance: endsAt - now <= 86_400_000, items };
 }
 
 export const itemById = (id: string) => SHOP.find((i) => i.id === id);
@@ -1061,6 +1092,8 @@ export interface RewardPrefs {
   /** Which companion was out with you and since when (perks pay only while
    * one is out). Written by the server on equip; see lib/rewards/pets.ts. */
   petLog?: { id: string | null; at: string }[];
+  /** Focus minutes accepted per local day (server cap, see focus-cap.ts). */
+  focusLog?: Record<string, number>;
   /** Gem Rush windows. */
   boosts?: { start: string; end: string }[];
   /** Docket Pass progress for the current season. */

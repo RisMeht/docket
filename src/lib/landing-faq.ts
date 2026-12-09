@@ -6,11 +6,11 @@ export const LANDING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Does Docket work with my school's Canvas?",
-    a: "Almost certainly. Sign up, confirm your school and paste the Calendar Feed link from your Canvas Calendar. For grades and turning in work, you can also connect with one click on Canvas, the Chrome extension or a Canvas token.",
+    a: "Almost certainly. Sign up with your school email and Docket finds your Canvas. The Docket extension opens Canvas, you tap Allow, and your classes, due dates, missing work and grades come in. On Safari, phones or managed devices you can connect with a Canvas access key instead.",
   },
   {
     q: "Is it safe to connect my Canvas account?",
-    a: "Yes. The Calendar Feed link only lets Docket read your due dates, and it's encrypted on the server. If you connect with a Canvas token, that's encrypted too and never sent back to your browser. You can disconnect any time in Settings.",
+    a: "Yes. You never share your Canvas password. When you tap Allow, Canvas gives Docket its own key, which is encrypted on the server and never sent back to your browser. You can disconnect any time in Settings, or delete the key in Canvas.",
   },
   {
     q: "Can I submit assignments from Docket?",

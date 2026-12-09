@@ -32,8 +32,8 @@ export function CanvasHandoff() {
       try { sessionStorage.removeItem(KEY); } catch { /* fine */ }
       setState({ kind, text });
     };
-    if (params.get("error")) { finish("error", "Your school doesn't let Docket make a Canvas key automatically. The guided steps in Settings work instead."); return; }
-    if (!token || !host) { finish("error", "Nothing to connect. Click Connect Docket on your Canvas page."); return; }
+    if (params.get("error")) { finish("error", "Your school doesn't let Docket make a Canvas key by itself. Open Settings, choose Connect Canvas and use an access key instead."); return; }
+    if (!token || !host) { finish("error", "Nothing to connect yet. In Docket, choose Connect Canvas: Canvas opens, you tap Allow, and you're back."); return; }
     (async () => {
       const res = await fetch("/api/canvas/connect", {
         method: "POST",
@@ -45,7 +45,7 @@ export function CanvasHandoff() {
       if (!res.ok) { finish("error", data.error ?? "Couldn't connect to Canvas."); return; }
       finish("done", "Canvas is connected.");
       setTimeout(() => router.replace("/today"), 1400);
-    })().catch(() => finish("error", "Couldn't reach Docket. Check your connection and click Connect Docket again."));
+    })().catch(() => finish("error", "Couldn't reach Docket. Check your connection, then choose Connect Canvas in Docket again."));
   }, [router]);
 
   return (

@@ -1,8 +1,13 @@
-import { ALL_TIERS, LEAGUES, leagueMoves } from "@/lib/rewards/engine";
+import { ALL_TIERS, LEAGUES, LEAGUE_V2_WEEK, leagueMoves, leagueZones } from "@/lib/rewards/engine";
 
 /** Up to this many students share one group. It is high on purpose: everyone
  * in a league should be able to see everyone else in it. */
 export const GROUP_SIZE = 100;
+/** League v2 (weeks from LEAGUE_V2_WEEK): about 20 a group, formed from
+ * students of similar activity, so the race is close and the zones mean
+ * something. */
+export const GROUP_SIZE_V2 = 20;
+export const groupSizeFor = (week: string) => (week >= LEAGUE_V2_WEEK ? GROUP_SIZE_V2 : GROUP_SIZE);
 
 /** First name and last initial, nothing more. */
 export const displayName = (full: string | null) => {
@@ -64,9 +69,26 @@ export function prizeFor(tier: number, rank: number, ladder: number[]): Prize | 
 
 /** How a finished week moves one student: the tier they start next week in,
  * and how to describe last week. `group` is last week's group, best first. */
-export function settleWeek(prev: { tier: number; xp: number }, group: { userId: string }[], userId: string, ladder: number[] = ALL_TIERS): { tier: number; last: LastWeek } {
-  const rank = group.findIndex((r) => r.userId === userId) + 1;
+export function settleWeek(prev: { tier: number; xp: number; week?: string }, group: { userId: string; xp?: number }[], userId: string, ladder: number[] = ALL_TIERS): { tier: number; last: LastWeek } {
   const from = snapTier(prev.tier, ladder);
+  if (prev.week && prev.week >= LEAGUE_V2_WEEK) {
+    // v2: shared ranks for ties, and zones decide who moves (leagueZones).
+    const { up, down } = leagueMoves(group.length, from, ladder, prev.week);
+    const z = leagueZones(group.map((g) => ({ userId: g.userId, xp: g.userId === userId ? prev.xp : g.xp ?? 0 })), up, down).get(userId);
+    const rank = z?.rank ?? 0;
+    let tier = from;
+    let result: LastWeek["result"] = "stayed";
+    if (z?.zone === "up") {
+      tier = stepUp(from, ladder);
+      result = tier > from ? "promoted" : "stayed";
+    } else if (z?.zone === "down") {
+      tier = stepDown(from, ladder);
+      result = tier < from ? "demoted" : "stayed";
+    }
+    const prize = prev.xp > 0 && rank > 0 ? prizeFor(from, rank, ladder) : null;
+    return { tier, last: { tier: prev.tier, rank, size: group.length, result, xp: prev.xp, prize } };
+  }
+  const rank = group.findIndex((r) => r.userId === userId) + 1;
   const { up, down } = leagueMoves(group.length, from, ladder);
   let tier = from;
   let result: LastWeek["result"] = "stayed";
@@ -97,4 +119,11 @@ export function chooseGroup(sizes: Map<string, number>, tier: number, cap = GROU
   const key = `${tier}|${grp}`;
   sizes.set(key, (sizes.get(key) ?? 0) + 1);
   return grp;
+}
+
+/** Most active first (last week's league XP), ties by id so every server
+ * places a batch the same way. Placing in this order fills each tier's
+ * groups with students of similar activity. */
+export function sortForGrouping<T extends { id: string }>(students: T[], lastXp: Map<string, number>): T[] {
+  return [...students].sort((a, b) => (lastXp.get(b.id) ?? 0) - (lastXp.get(a.id) ?? 0) || a.id.localeCompare(b.id));
 }

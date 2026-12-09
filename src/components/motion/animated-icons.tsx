@@ -31,13 +31,15 @@ export function AnimatedCheckToggle({
           setBurst((n) => n + 1);
         }
         const dialogs = document.querySelectorAll("[role=dialog], [role=alertdialog]").length;
-        const r = e.currentTarget.getBoundingClientRect();
+        const el = e.currentTarget;
         onClick(e);
         // The equipped check-off effect, unless the tap opened a "hand it in
-        // first" prompt instead of finishing the item.
+        // first" prompt instead of finishing the item. Its position is read
+        // here, after the tap's frame, so the click never forces a layout.
         if (!done)
           setTimeout(() => {
             if (document.querySelectorAll("[role=dialog], [role=alertdialog]").length > dialogs) return;
+            const r = el.getBoundingClientRect();
             playFx(document.documentElement.getAttribute("data-fx"), r.left + r.width / 2, r.top + r.height / 2);
           }, 60);
       }}

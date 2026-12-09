@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
+import { afterPaint, useOptimisticValue } from "@/lib/quick-action";
 import { collapseRow, useCollapseOnExit, useExpandOnEnter, useFlipOnMove } from "@/components/motion/presence";
 import { Trash2 } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ interface Props {
   task: TaskDTO;
   timezone: string;
   onToggleComplete: (id: string, next: boolean) => void;
-  onToggleStar: (id: string, next: boolean) => void;
+  onToggleStar: (id: string, next: boolean) => unknown;
   onDelete: (id: string) => void;
   onUpdated?: (id: string, patch: Partial<TaskDTO>) => void;
   /** The row disappears from this list once toggled (e.g. To-do lists):
@@ -63,6 +64,13 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const committed = useRef(false);
   const rowRef = useRef<HTMLDivElement>(null);
+  // The star flips on the frame you tap; the shared list catches up after paint.
+  const [starred, setStarredNow, resetStar] = useOptimisticValue(task.starred);
+  const toggleStarNow = () => {
+    const next = !starred;
+    setStarredNow(next);
+    afterPaint(() => void Promise.resolve(onToggleStar(task.id, next)).then((ok) => { if (ok === false) resetStar(); }));
+  };
   // Removed by the list (another view, a filter): close up smoothly.
   useCollapseOnExit(rowRef, true, !animateLayout);
   // Added to a list that's already showing (starred, un-done…): slide in.
@@ -108,9 +116,7 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
     sweepTimer.current = setTimeout(
       () => {
         if (leavesOnToggle) setLeaving(next);
-        else {
-          onToggleComplete(task.id, next);
-        }
+        else afterPaint(() => onToggleComplete(task.id, next));
       },
       leavesOnToggle ? (next ? 200 : 60) : 0
     );
@@ -157,9 +163,9 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
       )}
 
       <AnimatedStarToggle
-        starred={task.starred}
-        onClick={(e) => { e.stopPropagation(); onToggleStar(task.id, !task.starred); }}
-        className={cn("relative z-10", compact && "-mt-0.5", !task.starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")}
+        starred={starred}
+        onClick={(e) => { e.stopPropagation(); toggleStarNow(); }}
+        className={cn("relative z-10", compact && "-mt-0.5", !starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")}
       />
 
       {!compact && (

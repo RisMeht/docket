@@ -24,6 +24,9 @@ export interface SubmissionView {
   comments: SubmissionCommentView[];
   /** Points a teacher gave on the rubric (null when not rubric-scored). */
   rubricPoints?: number | null;
+  /** How many rubric rows were scored, and the teacher's notes on them. */
+  rubricRated?: number;
+  rubricNotes?: string[];
 }
 
 /** Canvas's submission object, reshaped into what the assignment window shows. */
@@ -65,5 +68,6 @@ export function toSubmissionView(sub: CanvasOwnSubmission): SubmissionView {
 
   const rated = Object.values(sub.rubric_assessment ?? {}).filter((r) => typeof r?.points === "number");
   const rubricPoints = rated.length ? rated.reduce((n, r) => n + (r.points as number), 0) : null;
-  return { attempts, comments, rubricPoints };
+  const rubricNotes = Object.values(sub.rubric_assessment ?? {}).map((r) => (r?.comments ?? "").trim()).filter(Boolean);
+  return { attempts, comments, rubricPoints, rubricRated: rated.length, rubricNotes };
 }

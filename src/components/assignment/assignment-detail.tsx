@@ -1,5 +1,6 @@
 "use client";
 import { afterDialogExitMs, CALM_EASE, MOTION } from "@/lib/motion";
+import { afterPaint, useOptimisticValue } from "@/lib/quick-action";
 
 import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +24,7 @@ import { SubmitPanel, docketSubmitTypes } from "@/components/assignment/submit-p
 import { LiveThread } from "@/components/discuss/live-thread";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionHistory, AssignmentComments } from "@/components/assignment/submission-history";
+import { SubmissionPreview } from "@/components/assignment/submission-preview";
 import { resolveAssignmentDescription } from "@/lib/assignment-instructions";
 import { useAssignmentDescription } from "@/lib/hooks";
 import { playEquippedFx } from "@/lib/rewards/fx";
@@ -44,7 +46,7 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onToggleComplete: (id: string, next: boolean) => void;
-  onToggleStar: (id: string, next: boolean) => void;
+  onToggleStar: (id: string, next: boolean) => unknown;
   onUpdated: (id: string, patch: Partial<AssignmentDTO>) => void;
 }
 
@@ -258,26 +260,19 @@ export function AssignmentDetail({
     }
   }
 
+  // The star flips on the tap's frame; the list catches up after paint.
+  const [starredNow, setStarredNow, resetStar] = useOptimisticValue(assignment.starred);
+
   async function persistNotes(id: string, value: string) {
     if (value === savedNotes.current) return;
     savedNotes.current = value;
     setLastSaved(value);
+    // onUpdated saves it (optimistic, keepalive): one request, not two.
     onUpdated(id, { personalNotes: value });
-    await fetch(`/api/assignments/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ personalNotes: value }),
-      keepalive: true,
-    });
   }
 
   async function setPriority(priority: "low" | "medium" | "high" | null) {
     onUpdated(assignment.id, { priority });
-    await fetch(`/api/assignments/${assignment.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ priority }),
-    });
   }
 
   const color = assignment.course.color;
@@ -315,11 +310,15 @@ export function AssignmentDetail({
             </span>
             <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
               <IconButton
-                label={assignment.starred ? "Unstar" : "Star"}
-                onClick={() => onToggleStar(assignment.id, !assignment.starred)}
-                className={assignment.starred ? "text-warning" : undefined}
+                label={starredNow ? "Unstar" : "Star"}
+                onClick={() => {
+                  const next = !starredNow;
+                  setStarredNow(next);
+                  afterPaint(() => void Promise.resolve(onToggleStar(assignment.id, next)).then((ok) => { if (ok === false) resetStar(); }));
+                }}
+                className={starredNow ? "text-warning" : undefined}
               >
-                <Star className={cn("size-[17px] transition-transform duration-300", assignment.starred && "scale-110 fill-warning")} />
+                <Star className={cn("size-[17px] transition-transform duration-300", starredNow && "scale-110 fill-warning")} />
               </IconButton>
               <IconButton
                 label={assignment.hidden ? "Show on Today again" : "Hide from Today"}
@@ -548,6 +547,7 @@ export function AssignmentDetail({
                 />
               </div>
             ) : alreadySubmitted ? (
+              <>
               <div className="glass-control flex shrink-0 items-center gap-3.5 rounded-[var(--radius-xl)] p-4">
                 <span className="flex size-10 shrink-0 items-center justify-center text-success">
                   <CloudCheck className="size-5" />
@@ -568,6 +568,9 @@ export function AssignmentDetail({
                   </button>
                 )}
               </div>
+              {/* What you actually turned in, and the grade once it's back. */}
+              <SubmissionPreview assignmentId={assignment.id} timezone={timezone} score={assignment.score} grade={assignment.grade} pointsPossible={assignment.pointsPossible} />
+              </>
             ) : acceptsSubmission && !assignment.excused && locked ? (
               <div className="glass-control rounded-[var(--radius-xl)] p-5">
                 <p className="text-[15px] font-semibold text-foreground">{submissionWindow === "not_open" ? "Not open for submissions yet" : submissionWindow === "locked" ? "Closed for submissions" : "Submission unavailable"}</p>

@@ -30,6 +30,7 @@ import { WhatsNew } from "@/components/settings/whats-new";
 import { VERSION } from "@/lib/changelog";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
 import { NotifyPrefsPanel } from "@/components/settings/notify-prefs";
+import { CanvasEmailPanel, useCanvasEmail } from "@/components/settings/canvas-email-prefs";
 import { CalendarFeedPanel } from "@/components/settings/calendar-feed";
 import { FamilyPanel } from "@/components/settings/family-view";
 import { Panel, SettingRow } from "@/components/settings/panel";
@@ -375,6 +376,7 @@ function SettingsForm() {
               <Panel id="set-email" icon={Mail} title="Email" description="A morning heads-up and a Sunday recap.">
                 <EmailSettings />
               </Panel>
+              <CanvasEmailSection />
             </>
           )}
 
@@ -580,6 +582,17 @@ function SettingsForm() {
 }
 
 type Status = "ok" | "error" | "off" | "none";
+
+/** Canvas emails, only for students the canvas-emails flag lets in. */
+function CanvasEmailSection() {
+  const { data } = useCanvasEmail();
+  if (!data?.enabled) return null;
+  return (
+    <Panel id="set-canvas-email" icon={Mail} title="Canvas emails" description="Grades, announcements and changes from Canvas, by email.">
+      <CanvasEmailPanel />
+    </Panel>
+  );
+}
 
 const SECTION_LOOK: Record<SectionId, { icon: ComponentType<{ className?: string; weight?: IconWeight }>; color: string }> = {
   account: { icon: UserRound, color: "#64748B" },

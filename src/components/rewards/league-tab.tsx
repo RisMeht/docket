@@ -90,12 +90,16 @@ export function LeagueTab() {
   const demoteFrom = league.size - league.down;
   const me = league.standings.find((x) => x.you);
   const above = me ? league.standings.find((x) => x.rank === me.rank - 1) : null;
-  const zoneGap = me && league.up > 0 && me.rank > promoteLine ? Math.max(1, (league.standings.find((x) => x.rank === promoteLine)?.xp ?? 0) - me.xp + 1) : null;
+  // v2: tying the last student in the promotion zone is enough (ties move up together).
+  const lastUp = [...league.standings].reverse().find((x) => x.zone === "up");
+  const zoneGap = me && league.up > 0 && me.zone !== "up" && me.rank > promoteLine ? (lastUp && me.zone ? Math.max(1, lastUp.xp - me.xp) : Math.max(1, (league.standings.find((x) => x.rank === promoteLine)?.xp ?? 0) - me.xp + 1)) : null;
   const podium = league.standings.slice(0, 3);
-  const inPromo = league.up > 0 && league.rank <= promoteLine && league.xp > 0;
-  const inDemo = league.down > 0 && league.rank > demoteFrom;
+  // Zones come from the server (ties share a place, zero XP never promotes).
+  const inPromo = me?.zone ? me.zone === "up" : league.up > 0 && league.rank <= promoteLine && league.xp > 0;
+  const inDemo = me?.zone ? me.zone === "down" : league.down > 0 && league.rank > demoteFrom;
   return (
     <>
+      {league.last && <WeekResults week={league.week} last={league.last} tier={league.tier} />}
       {league.last && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn("flex items-center gap-3 rounded-[20px] px-4 py-3 text-[14px] font-semibold", league.last.result === "promoted" ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : league.last.result === "demoted" ? "bg-danger/10 text-danger" : "bg-overlay-hover text-foreground-muted")}>
           <span>{league.last.result === "promoted" ? "You moved up a league" : league.last.result === "demoted" ? "You moved down a league" : "You stayed in your league"} last week. You finished {league.last.rank} of {league.last.size} with {league.last.xp} XP{league.last.prize ? <> and won <b>{prizeText(league.last.prize)}</b></> : null}.</span>
@@ -183,8 +187,12 @@ export function LeagueTab() {
 
       <ol className="reward-glass overflow-hidden rounded-[26px]">
         {league.standings.map((s, i) => {
-          const promo = league.up > 0 && s.rank <= promoteLine && s.xp > 0;
-          const demo = league.down > 0 && s.rank > demoteFrom;
+          const promo = s.zone ? s.zone === "up" : league.up > 0 && s.rank <= promoteLine && s.xp > 0;
+          const demo = s.zone ? s.zone === "down" : league.down > 0 && s.rank > demoteFrom;
+          // Lines follow the zones, so ties that share a place sit on the right side.
+          const zoneOf = (x: Standing | undefined) => (x ? (x.zone ?? (league.up > 0 && x.rank <= promoteLine && x.xp > 0 ? "up" : league.down > 0 && x.rank > demoteFrom ? "down" : "stay")) : null);
+          const dropStart = demo && zoneOf(league.standings[i - 1]) !== "down";
+          const promoEnd = promo && i < league.standings.length - 1 && zoneOf(league.standings[i + 1]) !== "up";
           return (
             <motion.li
               key={s.rank + s.name}
@@ -194,8 +202,8 @@ export function LeagueTab() {
               className={cn("relative", s.you && "bg-accent-soft")}
             >
               {i === 0 && league.up > 0 && <p className="flex items-center gap-1.5 bg-emerald-500/10 px-4 py-1.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300"><ArrowUp className="size-3" weight="bold" /> Top {league.up} move up</p>}
-              {league.down > 0 && s.rank === demoteFrom + 1 && <p className="bg-danger/10 px-4 py-1.5 text-[12px] font-semibold text-danger">Bottom {league.down} move down</p>}
-              <div role={s.you ? undefined : "button"} tabIndex={s.you ? undefined : 0} onClick={s.you ? undefined : () => setPerson(s.userId)} onKeyDown={s.you ? undefined : (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setPerson(s.userId))} aria-label={s.you ? undefined : `Open ${s.name}'s profile`} className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", !s.you && "cursor-pointer hover:bg-overlay-hover", i > 0 && !(league.down > 0 && s.rank === demoteFrom + 1) && "border-t border-border")} style={s.look?.banner && BANNERS[s.look.banner] ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 70%, transparent) 38%, transparent 70%), ${BANNERS[s.look.banner]}` } : undefined}>
+              {dropStart && <p className="bg-danger/10 px-4 py-1.5 text-[12px] font-semibold text-danger">Bottom {league.down} move down</p>}
+              <div role={s.you ? undefined : "button"} tabIndex={s.you ? undefined : 0} onClick={s.you ? undefined : () => setPerson(s.userId)} onKeyDown={s.you ? undefined : (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setPerson(s.userId))} aria-label={s.you ? undefined : `Open ${s.name}'s profile`} className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", !s.you && "cursor-pointer hover:bg-overlay-hover", i > 0 && !dropStart && "border-t border-border")} style={s.look?.banner && BANNERS[s.look.banner] ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 70%, transparent) 38%, transparent 70%), ${BANNERS[s.look.banner]}` } : undefined}>
                 <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
                 <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
                 <span className="relative shrink-0">
@@ -211,7 +219,7 @@ export function LeagueTab() {
                 </span>
                 <span className={cn("w-16 rounded-full text-right font-bold tabular-nums text-foreground", s.look?.banner && "bg-surface/85 px-2 py-0.5")}>{s.xp}</span>
               </div>
-              {league.up > 0 && s.rank === promoteLine && i < league.standings.length - 1 && <span aria-hidden className="block h-0.5 bg-emerald-500/50" />}
+              {promoEnd && <span aria-hidden className="block h-0.5 bg-emerald-500/50" />}
             </motion.li>
           );
         })}
@@ -356,3 +364,44 @@ function GuideShouts() {
 
 const prizeText = (p: Prize) =>
   [p.gems ? `${p.gems} gems` : "", ...p.items.map((id) => itemById(id)?.name ?? ""), p.freezes ? `${p.freezes} streak freeze${p.freezes === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
+
+/** The end-of-week results screen: once per week, the first time they open
+ * the League after Monday's reset. */
+function WeekResults({ week, last, tier }: { week: string; last: NonNullable<LeaguePeekLast>; tier: number }) {
+  const key = `docket:league-results:${week}`;
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch {
+      return;
+    }
+    const id = setTimeout(() => setOpen(true), 400);
+    return () => clearTimeout(id);
+  }, [key]);
+  const from = LEAGUES[last.tier];
+  const title = last.result === "promoted" ? `Up to ${LEAGUES[tier]?.name ?? "a new league"}` : last.result === "demoted" ? `Back to ${LEAGUES[tier]?.name ?? "a new league"}` : "You held your league";
+  const line = last.result === "promoted" ? `A top finish in ${from?.name ?? "your league"}. On to the next one.` : last.result === "demoted" ? "New week, fresh board. A few turn-ins and you're back." : `Safe in ${from?.name ?? "your league"}. The top finishers move up next Monday.`;
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-w-sm text-center">
+        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 20 }} className="mx-auto mt-2 grid size-20 place-items-center">
+          <LeagueBadge from={LEAGUES[tier].from} to={LEAGUES[tier].to} size={80} />
+        </motion.div>
+        <DialogTitle className="mt-2 text-[22px] font-semibold tracking-[-0.02em]">{title}</DialogTitle>
+        <DialogDescription className="text-[14px] text-foreground-muted">{line}</DialogDescription>
+        <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+          {[["Place", `${last.rank} of ${last.size}`], ["League XP", last.xp.toLocaleString()], ["Prize", last.prize ? prizeText(last.prize) : "None"]].map(([k, v]) => (
+            <div key={k} className="rounded-[14px] bg-overlay-hover px-2 py-2.5">
+              <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-foreground-muted">{k}</dt>
+              <dd className="mt-0.5 truncate text-[14px] font-semibold tabular-nums text-foreground">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <button type="button" onClick={() => setOpen(false)} className="rw-btn mt-4 h-11 w-full text-[15px]">See this week</button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+type LeaguePeekLast = import("@/lib/rewards/league-rules").LastWeek;

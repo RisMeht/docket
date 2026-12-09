@@ -66,11 +66,11 @@ export function viaLinkHost(html: string): string {
  * unsubscribe. Account mail (verify, reset) is mail someone just asked
  * for, so it carries none: an unsubscribe link on a password reset is odd
  * and doesn't help it land. */
-function message(to: string, subject: string, html: string, kind: MailKind, userId?: string) {
+function message(to: string, subject: string, html: string, kind: MailKind, userId?: string, unsub?: string) {
   const headers: Record<string, string> = {};
   if (kind === "update") {
     if (userId && !userId.startsWith("extra:")) {
-      headers["List-Unsubscribe"] = `<${unsubscribeUrl(userId)}>`;
+      headers["List-Unsubscribe"] = `<${unsub ?? unsubscribeUrl(userId)}>`;
       headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
     } else if (REPLY_TO) {
       headers["List-Unsubscribe"] = `<mailto:${REPLY_TO}?subject=Unsubscribe>`;
@@ -103,6 +103,19 @@ export async function sendEmail({ to, subject, html, userId, kind = "update" }: 
   }
   const r = await deliver(message(to, subject, html, kind, userId));
   if (!r.ok) console.error(`[email] "${subject}" to ${to} failed:`, r.error);
+}
+
+/** An update email with its own unsubscribe link and sender, sent through
+ * Resend when it's configured. Says whether it went out. */
+export async function sendUpdateEmail({ to, subject, html, userId, unsubscribe, from }: { to: string; subject: string; html: string; userId: string; unsubscribe: string; from?: string }): Promise<boolean> {
+  if (!isEmailConfigured()) {
+    console.log(`[email] no provider configured, skipping "${subject}" to ${to}`);
+    return false;
+  }
+  const m = message(to, subject, html, "update", userId, unsubscribe);
+  const r = await deliver(from && process.env.RESEND_API_KEY ? { ...m, from } : m, "resend");
+  if (!r.ok) console.error(`[email] "${subject}" to ${to} failed:`, r.error);
+  return r.ok;
 }
 
 /* Account emails: short, plain, one button, and the link written out too
