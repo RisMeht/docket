@@ -339,9 +339,12 @@ export function useMyNotifications() {
 /** Every assignment's Canvas submission + comment thread, warmed in the
  * background (see SubmissionsWarmup) so assignment windows open complete. */
 export function useAllSubmissions() {
-  return useSWR<{ connected: boolean; byAssignment: Record<string, SubmissionView> }>("/api/submissions", fetcher, {
+  return useSWR<{ connected: boolean; restored?: boolean; byAssignment: Record<string, SubmissionView> }>("/api/submissions", fetcher, {
     refreshInterval: 15 * 60_000,
     revalidateOnFocus: false,
+    // The server just made this a key connection again: everything that
+    // reads the connection type (turn in, Grades, comments) should know.
+    onSuccess: (d) => { if (d.restored) void globalMutate("/api/auth/me"); },
   });
 }
 

@@ -6,6 +6,8 @@ import { upsertCoursesAndAssignments, upsertDiscussionsAndAnnouncements } from "
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
 import { normalizeCanvasBaseUrl } from "@/lib/canvas/client";
+import { extensionPushMode } from "@/lib/canvas/source";
+import { restoreKeyConnection } from "@/lib/canvas/key-restore";
 import type { CanvasCourse, CanvasAssignment, CanvasDiscussionTopic, CanvasConversation, CanvasConversationMessage, CanvasCalendarEvent } from "@/lib/canvas/client";
 
 export const maxDuration = 60;
@@ -55,12 +57,21 @@ export async function POST(request: NextRequest) {
     const discussionsByCourse = (body.discussionsByCourse ?? null) as Record<string, CanvasDiscussionTopic[] | null> | null;
     const announcements = Array.isArray(body.announcements) ? (body.announcements as CanvasDiscussionTopic[]) : null;
 
-    await prisma.canvasConnection.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, baseUrl, connectionSource: "extension", lastSyncStatus: "running" },
-      // Replacing a Calendar Feed connection drops its saved feed link.
-      update: { baseUrl, connectionSource: "extension", encryptedRefreshToken: null, tokenExpiresAt: null, lastSyncStatus: "running", lastSyncError: null },
-    });
+    // A push never takes the place of a Canvas key for the same school: it
+    // just brings in fresh data (see extensionPushMode).
+    const existing = await prisma.canvasConnection.findUnique({ where: { userId: user.id }, select: { connectionSource: true, encryptedToken: true, baseUrl: true } });
+    let mode = extensionPushMode(existing, baseUrl);
+    if (mode === "probe") mode = (await restoreKeyConnection(user.id, baseUrl, existing!.encryptedToken!)) ? "keep" : "extension";
+    if (mode === "keep") {
+      await prisma.canvasConnection.update({ where: { userId: user.id }, data: { lastSyncStatus: "running", lastSyncError: null } });
+    } else {
+      await prisma.canvasConnection.upsert({
+        where: { userId: user.id },
+        create: { userId: user.id, baseUrl, connectionSource: "extension", lastSyncStatus: "running" },
+        // Replacing a Calendar Feed connection drops its saved feed link.
+        update: { baseUrl, connectionSource: "extension", encryptedRefreshToken: null, tokenExpiresAt: null, lastSyncStatus: "running", lastSyncError: null },
+      });
+    }
 
     const { created, updated, assignmentsFound, courseIdMap } = await upsertCoursesAndAssignments(user.id, courses, async (courseId) => {
       const list = assignmentsByCourse[String(courseId)];

@@ -3,6 +3,7 @@ import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { openDocketTarget } from "@/components/docket-viewer";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWR, { mutate as globalMutate } from "swr";
@@ -204,6 +205,7 @@ function linkify(text: string) {
 
 export function AssignmentComments({ assignmentId, timezone, className }: { assignmentId: string; timezone: string; className?: string }) {
   const { data: me } = useMe();
+  const all = useAllSubmissions();
   const data = useSubmission(assignmentId);
   const [text, setText] = useState("");
   const [pending, setPending] = useState<string[]>([]);
@@ -231,7 +233,25 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
     };
   }, [ready]);
 
-  if (!me?.canvasConnection || !canUseCanvasApi(me.canvasConnection.connectionSource)) return null;
+  // The preload's own answer counts too: it can turn a connection back into
+  // a key connection (see restoreKeyConnection) before useMe hears of it.
+  const keyed = canUseCanvasApi(me?.canvasConnection?.connectionSource) || all.data?.connected === true;
+  if (!me?.canvasConnection) return null;
+  if (!keyed) {
+    // Only once the preload has answered, so it never flashes while loading.
+    if (all.data?.connected !== false) return null;
+    return (
+      <div className={cn("glass-control rounded-[var(--radius-xl)] p-5", className)}>
+        <p className="text-[15px] font-semibold tracking-tight text-foreground">Comments need a Canvas key</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-foreground-muted">
+          Docket is reading Canvas through the extension, which can&apos;t see comments or what you turned in. Connect with one click and they&apos;ll show up here.
+        </p>
+        <Link href="/settings?tab=canvas" className="mt-3 inline-flex h-9 items-center rounded-full bg-accent-soft px-4 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95">
+          Connect with one click
+        </Link>
+      </div>
+    );
+  }
 
   // Your own comments are keyed by their text, so the "Sending…" bubble and
   // the real one from Canvas are the same element — no flicker on swap.
