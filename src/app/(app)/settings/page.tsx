@@ -9,7 +9,7 @@ import { Suspense, useDeferredValue, useEffect, useRef, useState, type Component
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
-import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sun, CalendarRange, Users, Star, Palette, X, Flame, Megaphone, type IconWeight } from "@/components/icons";
+import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sun, CalendarRange, Users, Star, Palette, X, Flame, Megaphone, Heart, type IconWeight } from "@/components/icons";
 import { SettingsRow, IconTile } from "@/components/settings/grouped";
 import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
 import { Monogram } from "@/components/app-shell/monogram";
@@ -17,6 +17,7 @@ import { SlidingPill } from "@/components/motion/sliding-pill";
 import { SECTIONS, sectionFor, searchSettings, type SectionId } from "@/lib/settings-sections";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
+import { WellbeingPanel } from "@/components/settings/wellbeing-panel";
 import { SettingsCanvasConnect } from "@/components/canvas/settings-canvas-connect";
 import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggle";
 import { cn } from "@/lib/utils";
@@ -526,6 +527,8 @@ function SettingsForm() {
             </Panel>
           )}
 
+          {shownTab === "wellbeing" && <WellbeingPanel />}
+
           {shownTab === "rewards" && (
             <Panel
               id="settings-rewards"
@@ -601,6 +604,7 @@ const SECTION_LOOK: Record<SectionId, { icon: ComponentType<{ className?: string
   notifications: { icon: BellRing, color: "#FF8A00" },
   appearance: { icon: Palette, color: "#2F7CF6" },
   rewards: { icon: Flame, color: "#A855F7" },
+  wellbeing: { icon: Heart, color: "#F43F5E" },
   workspaces: { icon: Layers, color: "#14B8C9" },
   help: { icon: LifeBuoy, color: "#5B5BD6" },
   whatsnew: { icon: Megaphone, color: "#EC4899" },

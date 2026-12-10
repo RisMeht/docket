@@ -137,6 +137,7 @@
 }
 .sx-card.rarity-mythic::before { background: linear-gradient(135deg, #f0abfc, #e11d48 25%, #fde68a 50%, #67e8f9 75%, #a78bfa); }
 .sx-stage {
+  max-height: 160px;
   border-radius: 15px;
   background: radial-gradient(75% 60% at 50% 105%, color-mix(in srgb, var(--rar) 26%, transparent), transparent 75%), var(--lg-fill-well);
 }
@@ -236,3 +237,5 @@ button.sx-poster:active { transform: scale(.985); }
 button.sx-float:active { transform: scale(.92); }
 .sx-card-locked .sx-stage > [role="img"], .sx-card-locked .sx-stage > span > * { filter: saturate(.85); }
 .sx-side-list { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 18px), transparent); }
+
+@media (min-width: 640px) { .sx-stage { max-height: 220px; } }

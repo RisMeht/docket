@@ -6444,3 +6444,8 @@ html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width
   .auth-left { padding: 8px 10px 4px; }
   .auth-main { padding-top: clamp(8px, calc((100dvh - 620px) * .3), 60px); }
 }
+
+/* Daily quote on Today: a soft fade in, once. */
+.daily-quote { animation: daily-quote-in 700ms cubic-bezier(.2,.8,.2,1) 120ms both; }
+@keyframes daily-quote-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .daily-quote { animation: daily-quote-in 200ms linear both; } }

@@ -3,7 +3,7 @@
  * Pure data and logic so the page and tests share it.
  */
 
-export type SectionId = "account" | "canvas" | "calendars" | "notifications" | "appearance" | "rewards" | "workspaces" | "help" | "whatsnew";
+export type SectionId = "account" | "canvas" | "calendars" | "notifications" | "appearance" | "rewards" | "wellbeing" | "workspaces" | "help" | "whatsnew";
 
 export type SectionInfo = { id: SectionId; label: string; hint: string; group: 0 | 1 | 2 };
 
@@ -14,6 +14,7 @@ export const SECTIONS: SectionInfo[] = [
   { id: "notifications", label: "Notifications", hint: "Pings, the bell and email", group: 0 },
   { id: "appearance", label: "Appearance", hint: "Themes, background, glass", group: 1 },
   { id: "rewards", label: "Rewards", hint: "XP, streaks, gems and the shop", group: 1 },
+  { id: "wellbeing", label: "Wellbeing", hint: "Daily quote, gentle nudges, check-ins", group: 1 },
   { id: "workspaces", label: "Workspaces", hint: "Separate spaces and sharing", group: 1 },
   { id: "help", label: "Help", hint: "Tour, feedback, the app", group: 2 },
   { id: "whatsnew", label: "What's new", hint: "Recent updates", group: 2 },
@@ -44,6 +45,7 @@ export function sectionFor(tab: string | null | undefined): SectionId | null {
 export type SettingEntry = { label: string; section: SectionId; anchor?: string; keywords: string };
 
 export const SETTING_ENTRIES: SettingEntry[] = [
+  { label: "Daily quote", section: "wellbeing", anchor: "set-wellbeing", keywords: "quote inspiration motivation today greeting hide" },
   { label: "Name", section: "account", anchor: "set-profile", keywords: "profile display name rename" },
   { label: "Email address", section: "account", anchor: "set-profile", keywords: "sign in login verify verification" },
   { label: "Time zone", section: "account", anchor: "set-profile", keywords: "timezone clock due today missing" },
