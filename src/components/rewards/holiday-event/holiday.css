@@ -87,3 +87,7 @@
 .wb-mystery-art > * { max-width: 100%; max-height: 100%; }
 .wb-banner { min-height: 64px; background-size: cover; background-position: center 60%; }
 .wb-banner-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(8 15 40 / .92) 0%, rgb(8 15 40 / .7) 55%, rgb(8 15 40 / .25) 100%); }
+/* Compact previews everywhere: tiles never grow past 160px on a phone or
+   220px on a computer; the art is contained, full size lives in the sheet. */
+.wb-stage:not(.wb-stage-full) { max-height: 160px; }
+@media (min-width: 640px) { .wb-stage:not(.wb-stage-full) { max-height: 220px; } }

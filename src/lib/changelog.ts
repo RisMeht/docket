@@ -46,6 +46,16 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.10.0",
+    date: "2026-12-10",
+    title: "A quote a day, and a tidier Shop",
+    summary: "A short quote under your greeting every morning, and Shop pieces that fit on the screen.",
+    items: [
+      "Today has a daily quote under your greeting: a short line on effort, learning, rest or kindness, new each day and the same for everyone. Tap it to copy it. Hide it in Settings, Wellbeing.",
+      "Banners and scenes in the Shop and on the Holiday event page show as small previews that fit the grid, instead of filling the whole tile. Tap one to see it full size.",
+    ],
+  },
+  {
     version: "3.9.0",
     date: "2026-12-09",
     title: "The Holiday event",

@@ -93,6 +93,9 @@ export function PieceArt({ item, avatar, size = "md" }: { item: ShopItem; avatar
     return <AvatarArt config={withPiece(avatar, part, item.id)} bust={bustFor(part)} className="size-full" />;
   }
   if (item.kind === "title") return <span className="art-title-chip rounded-full px-3 py-1.5 text-center text-[13px] font-semibold leading-tight">{item.name}</span>;
+  // A banner on a tile is shown whole, as a small strip (like it sits on a
+  // profile), instead of a cropped close-up filling the tile. Full size on tap.
+  if (item.kind === "banner" && size === "md") return <span className="relative block aspect-[5/2] w-[92%] overflow-hidden rounded-[10px] shadow-[0_6px_16px_-8px_rgba(0,0,0,.45)]"><ItemArt still item={item} size="sm" /></span>;
   return fillsStage(item) ? <ItemArt still item={item} size={size} /> : <ArtFit still scale={size === "lg" ? "1" : String(CARD_SCALE[item.kind] ?? 0.8)} item={item} size={size} />;
 }
 
@@ -130,7 +133,7 @@ export function ItemCard({ r, item, onOpen, dense = false, fresh = false }: { r:
         aria-label={`${item.name}, ${RARITY[rar].label}${owned ? (on ? ", equipped" : ", owned") : isEarned(item) ? ", earn it" : `, ${priceFor(item, day)} gems`}`}
         className={cn("sx-card group relative flex w-full flex-col text-left", `rarity-${rar}`, on && "sx-card-on", owned && "sx-card-owned")}
       >
-        <span className={cn("sx-stage relative grid aspect-square w-full place-items-center overflow-hidden", item.kind === "avatar" || fillsStage(item) ? "p-0" : "p-2")}>
+        <span className={cn("sx-stage relative grid aspect-square w-full place-items-center overflow-hidden", item.kind === "avatar" || (fillsStage(item) && item.kind !== "banner") ? "p-0" : "p-2")}>
           <span className="sx-stage-art grid size-full place-items-center [&>*]:max-h-full [&>*]:max-w-full">
             <PieceArt item={item} avatar={s.avatar} />
           </span>
