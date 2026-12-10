@@ -1,6 +1,7 @@
 "use client";
 
 import { mutate as globalMutate } from "swr";
+import { noteCheckOff } from "@/lib/wellbeing-prefs";
 import useSWR, { preload } from "swr";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
@@ -214,7 +215,10 @@ export function useAssignmentActions(opts: { excludeHidden?: boolean } = {}) {
     return true;
   }, [mutate]);
 
-  const toggleComplete = useCallback((id: string, next: boolean) => patch(id, { completedOverride: next }), [patch]);
+  const toggleComplete = useCallback((id: string, next: boolean) => {
+    if (next) noteCheckOff();
+    return patch(id, { completedOverride: next });
+  }, [patch]);
   const toggleStar = useCallback((id: string, next: boolean) => patch(id, { starred: next }), [patch]);
   const update = useCallback((id: string, body: Record<string, unknown>) => patch(id, body), [patch]);
 
@@ -255,6 +259,7 @@ export function useTaskActions() {
     }
   }, [mutate]);
   const toggleComplete = useCallback((id: string, completed: boolean) => {
+    if (completed) noteCheckOff();
     // Mirrors the server: done clears the flag and star, and a repeating
     // task's next one comes back with the save.
     const clears = completed ? { priority: null, starred: false } : {};

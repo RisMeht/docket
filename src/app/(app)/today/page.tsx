@@ -1,4 +1,5 @@
 "use client";
+import { TodayWellbeing } from "@/components/wellbeing/today-wellbeing";
 import { friendlyCourseName } from "@/lib/course-name";
 import { CALM_EASE } from "@/lib/motion";
 
@@ -559,6 +560,8 @@ export default function TodayPage() {
         />
         {/* Holiday event (flagged): one dismissible line, nothing louder. */}
         <TodayEventBanner />
+        {/* Wellbeing: at most one gentle note a day, and the evening check-in. */}
+        <TodayWellbeing />
         {/* Plan tonight opens from the hero's menu and Up next; this only listens. */}
         <PlanTomorrowTrigger headless />
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />

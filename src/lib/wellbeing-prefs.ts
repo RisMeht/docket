@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { dayKey, lateSchoolNight } from "@/lib/wellbeing";
 
 /**
  * Wellbeing settings and the private bits that go with them (when the last
@@ -19,6 +20,8 @@ export type WellbeingPrefs = {
   mood: boolean;
   /** Day (YYYY-MM-DD) a nudge last showed, so there's at most one a day. */
   nudgeDay: string | null;
+  /** Today's nudge, kept so it stays put until dismissed. */
+  nudge: { kind: string; title: string; body: string; done: boolean } | null;
   /** Late check-offs (after 12:30 AM on a school night), by day, last 7 days. */
   lateDays: string[];
   /** Evening check-ins, last 7 days only. */
@@ -26,7 +29,7 @@ export type WellbeingPrefs = {
 };
 
 export const WELLBEING_KEY = "docket-wellbeing";
-export const DEFAULT_WELLBEING: WellbeingPrefs = { quote: true, focusBreak: true, lateNight: true, overload: true, lateWeek: true, mood: false, nudgeDay: null, lateDays: [], moods: [] };
+export const DEFAULT_WELLBEING: WellbeingPrefs = { quote: true, focusBreak: true, lateNight: true, overload: true, lateWeek: true, mood: false, nudgeDay: null, nudge: null, lateDays: [], moods: [] };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const KEEP_DAYS = 7;
@@ -52,6 +55,9 @@ export function parseWellbeing(raw: string | null): WellbeingPrefs {
     lateWeek: bool("lateWeek"),
     mood: bool("mood"),
     nudgeDay: typeof v.nudgeDay === "string" && DAY.test(v.nudgeDay) ? v.nudgeDay : null,
+    nudge: v.nudge && typeof v.nudge === "object" && typeof (v.nudge as { kind?: unknown }).kind === "string" && typeof (v.nudge as { title?: unknown }).title === "string" && typeof (v.nudge as { body?: unknown }).body === "string"
+      ? { kind: (v.nudge as { kind: string }).kind, title: (v.nudge as { title: string }).title, body: (v.nudge as { body: string }).body, done: (v.nudge as { done?: unknown }).done === true }
+      : null,
     lateDays: Array.isArray(v.lateDays) ? [...new Set(v.lateDays.filter((d): d is string => typeof d === "string" && DAY.test(d)))].slice(-14) : [],
     moods: Array.isArray(v.moods)
       ? v.moods.filter((m): m is { day: string; mood: Mood } => !!m && typeof m === "object" && typeof (m as { day?: unknown }).day === "string" && [1, 2, 3, 4, 5].includes((m as { mood?: unknown }).mood as number)).slice(-14)
@@ -95,3 +101,10 @@ export function useWellbeing(): [WellbeingPrefs, typeof setWellbeing] {
 
 /** Read outside React (event handlers). */
 export const wellbeingNow = read;
+
+/** Remember a check-off after 12:30 AM on a school night (private, 7 days). */
+export function noteCheckOff(at = new Date()) {
+  const eve = lateSchoolNight(at);
+  if (!eve) return;
+  setWellbeing((cur) => ({ lateDays: trimDays([...cur.lateDays.filter((d) => d !== eve), eve], (d) => d, dayKey(at)) }));
+}

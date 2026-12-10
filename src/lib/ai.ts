@@ -392,3 +392,25 @@ export async function writeFirstPlan(input: { name: string | null; when: string;
   ].filter(Boolean);
   return chat(system, lines.join("\n"), 120, [], 7000);
 }
+
+/** A short, polite email asking a teacher for a little more time. The
+ * student edits it before anything is sent; nothing is sent from here. */
+export async function draftExtensionEmail(input: { studentName: string | null; teacher: string | null; className: string; assignment: string; due: string; reason?: string | null }): Promise<{ subject: string; body: string }> {
+  const system = [
+    "You draft a short, polite email from a high school or college student to their teacher asking for a short extension.",
+    "Plain, sincere, specific, under 110 words. Thank the teacher, name the assignment and its due date, give the reason in one sentence if one is given (never invent one: if none is given, say they have several things due at once), propose a specific new time (one or two days later), and offer to turn in what they have so far.",
+    "No flattery, no exclamation marks, no em dashes. Never claim illness or emergencies that weren't given.",
+    "Reply exactly as:\nSubject: <subject>\n\n<body with greeting and sign-off>",
+  ].join("\n");
+  const lines = [
+    `Student: ${input.studentName || "the student"}`,
+    `Teacher: ${input.teacher || "(unknown, greet as 'Hi,')"}`,
+    `Class: ${input.className}`,
+    `Assignment: ${input.assignment}`,
+    `Due: ${input.due}`,
+  ];
+  if (input.reason) lines.push(`Their reason, in their words: ${input.reason.slice(0, 300)}`);
+  const raw = (await chat(system, lines.join("\n"), 320)).trim();
+  const m = raw.match(/^Subject:\s*(.+)\n+([\s\S]+)$/i);
+  return m ? { subject: m[1].trim().slice(0, 140), body: m[2].trim() } : { subject: `Extension request: ${input.assignment}`.slice(0, 140), body: raw };
+}
