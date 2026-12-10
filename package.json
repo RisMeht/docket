@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/copy-opencv.mjs && next dev",
-    "build": "node scripts/copy-opencv.mjs && node prisma/build-production-schema.mjs && prisma generate --schema=prisma/schema.production.prisma && next build",
+    "dev": "next dev",
+    "build": "node prisma/build-production-schema.mjs && prisma generate --schema=prisma/schema.production.prisma && next build",
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
@@ -39,7 +39,6 @@
     "@radix-ui/react-tabs": "^1.1.21",
     "@radix-ui/react-tooltip": "^1.2.16",
     "@solar-icons/react": "^2.3.2",
-    "@techstark/opencv-js": "5.0.0-release.1",
     "bcryptjs": "^3.0.3",
     "chrono-node": "^2.10.1",
     "class-variance-authority": "^0.7.1",

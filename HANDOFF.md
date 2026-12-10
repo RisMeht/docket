@@ -1,5 +1,23 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Overnight log: phone polish (2026-12-10, `web/phone-polish`, merged into `test` after each phase, not on `main`)
+In progress; updated after each phase. No `ios/`, no `main`.
+
+**Phase 1: Canvas emails never arrived (fixed)**
+- Root cause: Canvas emails were the only mail forced through Resend from `noreply@docketplanner.me` (`deliver(..., "resend")` + a hard-coded FROM). School filters spam that domain; every other Docket email already goes through Gmail SMTP as `docketplanner@gmail.com` (`EMAIL_PROVIDER=smtp` on production). Rishaan confirmed: send from docketplanner@gmail.com.
+- Also broken: (a) the tick sent back to back and hit Resend's 10/s limit; every send in the Dec 9 8:47 PM run failed with 429 (9 students); (b) a failed send still used up the daily cap, the 15-min gap and the day's digest, so items sat until they expired; (c) GitHub ran only 3 of 16 scheduled ticks on Dec 8-9, and the digest needs a tick between 5 and 9 PM; (d) the test site (Preview, branch `test`) had no email provider at all (`RESEND_API_KEY` is Production only; the SMTP vars were scoped to the `redesign` preview).
+- Fix: Canvas emails use the active provider and its sender; `undoFailed()` gives a failed send its slot back (tests); no provider = queue left alone; sends paced (Gmail: one at a time, 350 ms); `flushCanvasEmailsFor(user)` runs after every app sync (`/api/canvas/sync-light`) and extension push (`/api/extension/sync`) via `after()`; new Vercel cron `/api/cron/canvas-emails` at 01:30 UTC (5:30 PM PST) for digests; logs carry user ids and counts only (no subjects, addresses redacted from errors).
+- Vercel env added (Preview, branch `test` only): `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=docketplanner@gmail.com` (`SMTP_PASS` was already on all Previews). Side effect: the test site now also sends verify/reset emails.
+- Admin only: Settings > Notifications > Canvas emails > "Send test email of each type to me" (`POST /api/admin/canvas-email-test`): 7 kinds + a digest from your real data, to your address only, shows Accepted / error per email.
+- `RESEND_API_KEY` is now unused by Canvas emails (still the fallback provider if SMTP is ever removed).
+
+**Phase 2: scanner**
+- iPhone/iPad: "Scan with iPhone" opens the system picker (`accept="application/pdf,image/*"`); a 2-step hint the first time ("Tap Choose File, then Browse" / "Tap ••• at the top, then Scan Documents"), with "Not there? Scan in the Files app, then pick the PDF here". The returned PDF is used as is (rename, then Add to my turn-in or Save to notes). "Take a photo instead" goes to our crop.
+- Android/computers: Take a photo (`capture=environment`) or choose photos/PDF; several photos are cropped one by one; drag corners, flatten, Auto/B&W/Color/Original, rotate, reorder, delete; rename; one PDF under 10 MB.
+- Removed: live camera, OpenCV.js (`@techstark/opencv-js`, `public/vendor/opencv-*.js`, `scripts/copy-opencv.mjs`, `lib/scan/detect.ts`). Nothing third-party is used by the scanner now, so no LICENSES.md entry.
+- Verified on the iOS 26.5 simulator: the menu is Photo Library / Take Photo / Choose File, and Choose File opens Files (Recents / Shared / Browse). Scan Documents did NOT show in the simulator's ••• menus (Browse root has only Edit), most likely because VisionKit needs a camera. **Needs a real-iPhone check**; if it isn't in Safari's picker on a device, the hint's fallback line (scan in Files first) still works.
+- `docs/SCANNER_OPTIONS.md`: Scanbot (quote-only) and Dynamsoft (from ~$1,299/yr) are paid; not integrated.
+
 ## Overnight log: big batch 2 (2026-12-09/10, `web/big-batch-2`, merged into `test` after each phase, not on `main`)
 Five phases, each one tsc + eslint (changed files) + vitest (last run 118 files, 962 tests pass), committed, merged into `test`, pushed. No `ios/`, no `main`. What's new **3.10.0** in RELEASES (VERSION 3.10.0) covers phases 1-4; phase 5 is flag-only so it has no release (house rule: leave flag-only features out). Screenshots used: 2 of 10.
 

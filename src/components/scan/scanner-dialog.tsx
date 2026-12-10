@@ -1,14 +1,13 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Camera, Check, ChevronLeft, ChevronRight, Plus, RotateCcw, Trash2, X } from "@/components/icons";
-import { applyFilter, flatSize, insetQuad, rotate, scanFileName, steady, warp, type Filter, type Pixels, type Quad } from "@/lib/scan/geometry";
-import { detectQuad, loadCv } from "@/lib/scan/detect";
+import { Camera, ChevronLeft, ChevronRight, FileText, Plus, RotateCcw, Trash2, X } from "@/components/icons";
+import { applyFilter, flatSize, insetQuad, rotate, scanFileName, warp, type Filter, type Pixels, type Quad } from "@/lib/scan/geometry";
 import { cn } from "@/lib/utils";
 
 type Page = { flat: Pixels; rot: number; filter: Filter; thumb: string };
-type Step = "camera" | "crop" | "pages";
+type Step = "start" | "crop" | "pages" | "pdf";
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "auto", label: "Auto" },
   { id: "bw", label: "B&W" },
@@ -34,19 +33,31 @@ function thumbOf(p: Page): string {
   return toCanvas(applyFilter(rotate(small, p.rot), p.filter)).toDataURL("image/jpeg", 0.8);
 }
 
+/** iPhone and iPad (iPadOS reports itself as a Mac, but with touch). */
+export function isIOS(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+const HINT_KEY = "docket.scanHintSeen";
+const baseName = (assignment: string) => scanFileName(assignment).replace(/\.pdf$/i, "");
+const withPdf = (name: string, fallback: string) => `${(name.trim() || fallback).replace(/[\\/:*?"<>|]+/g, " ").replace(/\.pdf$/i, "").slice(0, 120)}.pdf`;
+
 /**
- * The homework scanner: live camera with the page outlined, auto-capture
- * when it holds still, a shutter and the torch; then drag the corners,
- * flatten, pick a filter, rotate, add more pages, reorder or delete, and
- * get one compressed PDF ("<assignment> - scan.pdf", under 10 MB).
- * If the camera is blocked, it takes a photo from the file picker instead.
+ * The homework scanner. It uses the best scanner the phone already has
+ * instead of our own live camera:
+ * - iPhone/iPad: the system file picker, whose Files view has Apple's
+ *   document scanner (Scan Documents: edges, auto-capture, multi-page PDF).
+ *   The PDF it returns is used as is.
+ * - Android and computers: take a photo (or pick one), drag the corners,
+ *   flatten, filter, add pages; one PDF under 10 MB.
+ * Then rename, and turn in (the caller confirms) or save to notes.
  */
 export function ScannerDialog({ open, onOpenChange, assignmentName, onDone, doneLabel = "Use this PDF", onSave }: { open: boolean; onOpenChange: (v: boolean) => void; assignmentName: string; onDone: (pdf: File) => void; doneLabel?: string; onSave?: (pdf: File) => Promise<void> }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent phone="full" className="flex h-[min(860px,92dvh)] max-w-[720px] flex-col overflow-hidden rounded-[28px] p-0">
         <DialogTitle className="sr-only">Scan homework</DialogTitle>
-        <DialogDescription className="sr-only">Point your camera at the page. Docket finds the edges, flattens it and makes a PDF.</DialogDescription>
+        <DialogDescription className="sr-only">Scan your pages into one PDF, then turn it in or save it to notes.</DialogDescription>
         {open && <Scanner assignmentName={assignmentName} doneLabel={doneLabel} onClose={() => onOpenChange(false)} onDone={(f) => { onDone(f); onOpenChange(false); }} onSave={onSave ? async (f) => { await onSave(f); onOpenChange(false); } : undefined} />}
       </DialogContent>
     </Dialog>
@@ -54,50 +65,83 @@ export function ScannerDialog({ open, onOpenChange, assignmentName, onDone, done
 }
 
 function Scanner({ assignmentName, doneLabel, onClose, onDone, onSave }: { assignmentName: string; doneLabel: string; onClose: () => void; onDone: (pdf: File) => void; onSave?: (pdf: File) => Promise<void> }) {
-  const [step, setStep] = useState<Step>("camera");
+  const [step, setStep] = useState<Step>("start");
   const [pages, setPages] = useState<Page[]>([]);
   const [sel, setSel] = useState(0);
   const [shot, setShot] = useState<{ canvas: HTMLCanvasElement; quad: Quad; url: string } | null>(null);
+  const [queue, setQueue] = useState<File[]>([]);
+  const [pdf, setPdf] = useState<File | null>(null);
+  const [name, setName] = useState(() => baseName(assignmentName));
   const [busy, setBusy] = useState(false);
 
-  const capture = useCallback((canvas: HTMLCanvasElement, quad: Quad | null) => {
-    setShot({ canvas, quad: quad ?? insetQuad(canvas.width, canvas.height), url: canvas.toDataURL("image/jpeg", 0.85) });
-    setStep("crop");
+  const openImage = useCallback(async (f: File) => {
+    try {
+      const bmp = await createImageBitmap(f, { imageOrientation: "from-image" } as ImageBitmapOptions);
+      const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+      setShot({ canvas: c, quad: insetQuad(c.width, c.height), url: c.toDataURL("image/jpeg", 0.85) });
+      setStep("crop");
+    } catch {
+      toast.error("Couldn't open that photo. Try another.");
+    }
   }, []);
+
+  /** Whatever the picker returned: a PDF (the iPhone scanner) is used as
+   * is; photos go through the crop one by one. */
+  const take = useCallback((files: File[]) => {
+    const pdfs = files.filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
+    if (pdfs.length) {
+      if (pdfs[0].size > MAX_PDF) return void toast.error("That PDF is over 10 MB. Scan fewer pages or in black and white.");
+      setPdf(pdfs[0]);
+      setStep("pdf");
+      return;
+    }
+    const imgs = files.filter((f) => f.type.startsWith("image/"));
+    if (!imgs.length) return;
+    setQueue(imgs.slice(1));
+    void openImage(imgs[0]);
+  }, [openImage]);
 
   const addPage = (quad: Quad) => {
     if (!shot) return;
     const { w, h } = flatSize(quad, 2000);
-    const flat = warp(toPixels(shot.canvas), quad, w, h);
-    const page: Page = { flat, rot: 0, filter: "auto", thumb: "" };
+    const page: Page = { flat: warp(toPixels(shot.canvas), quad, w, h), rot: 0, filter: "auto", thumb: "" };
     page.thumb = thumbOf(page);
     setPages((cur) => { setSel(cur.length); return [...cur, page]; });
     setShot(null);
-    setStep("pages");
+    if (queue.length) { const [next, ...rest] = queue; setQueue(rest); void openImage(next); }
+    else setStep("pages");
   };
   const update = (i: number, patch: Partial<Page>) => setPages((cur) => cur.map((p, k) => { if (k !== i) return p; const n = { ...p, ...patch }; n.thumb = thumbOf(n); return n; }));
   const move = (i: number, d: -1 | 1) => setPages((cur) => { const j = i + d; if (j < 0 || j >= cur.length) return cur; const n = [...cur]; [n[i], n[j]] = [n[j], n[i]]; setSel(j); return n; });
-  const remove = (i: number) => setPages((cur) => { const n = cur.filter((_, k) => k !== i); setSel(Math.max(0, Math.min(i, n.length - 1))); if (!n.length) setStep("camera"); return n; });
+  const remove = (i: number) => setPages((cur) => { const n = cur.filter((_, k) => k !== i); setSel(Math.max(0, Math.min(i, n.length - 1))); if (!n.length) setStep("start"); return n; });
 
-  async function exportPdf(save = false) {
+  async function finish(save: boolean) {
     setBusy(true);
     try {
-      const { imagesToPdf } = await import("@/lib/images-to-pdf");
-      let side = 1800, quality = 0.82, pdf: File | null = null;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const files = await Promise.all(pages.map(async (p, i) => {
-          const c = toCanvas(applyFilter(rotate(toPixels(toCanvas(p.flat, side)), p.rot), p.filter));
-          const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), "image/jpeg", quality));
-          return new File([blob], `page-${i + 1}.jpg`, { type: "image/jpeg" });
-        }));
-        const made = await imagesToPdf(files, assignmentName);
-        pdf = new File([made], scanFileName(assignmentName), { type: "application/pdf" });
-        if (pdf.size <= MAX_PDF) break;
-        side = Math.round(side * 0.75); quality = Math.max(0.55, quality - 0.1);
+      let out: File | null = null;
+      const fileName = withPdf(name, baseName(assignmentName));
+      if (step === "pdf" && pdf) {
+        out = new File([pdf], fileName, { type: "application/pdf" });
+      } else {
+        const { imagesToPdf } = await import("@/lib/images-to-pdf");
+        let side = 1800, quality = 0.82;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const files = await Promise.all(pages.map(async (p, i) => {
+            const c = toCanvas(applyFilter(rotate(toPixels(toCanvas(p.flat, side)), p.rot), p.filter));
+            const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), "image/jpeg", quality));
+            return new File([blob], `page-${i + 1}.jpg`, { type: "image/jpeg" });
+          }));
+          out = new File([await imagesToPdf(files, assignmentName)], fileName, { type: "application/pdf" });
+          if (out.size <= MAX_PDF) break;
+          side = Math.round(side * 0.75); quality = Math.max(0.55, quality - 0.1);
+        }
       }
-      if (!pdf || pdf.size > MAX_PDF) throw new Error("too big");
-      if (save && onSave) await onSave(pdf);
-      else onDone(pdf);
+      if (!out || out.size > MAX_PDF) throw new Error("too big");
+      if (save && onSave) await onSave(out);
+      else onDone(out);
     } catch {
       toast.error("Couldn't make the PDF. Try fewer pages.");
     } finally {
@@ -105,17 +149,30 @@ function Scanner({ assignmentName, doneLabel, onClose, onDone, onSave }: { assig
     }
   }
 
+  const back = step === "crop" ? () => { setShot(null); setQueue([]); setStep(pages.length ? "pages" : "start"); } : step === "pdf" ? () => { setPdf(null); setStep("start"); } : onClose;
+  const title = step === "start" ? (pages.length ? `Add page ${pages.length + 1}` : "Scan homework") : step === "crop" ? "Drag the corners" : step === "pdf" ? "Your scan" : `${pages.length} page${pages.length === 1 ? "" : "s"}`;
+  const ready = (step === "pages" && pages.length > 0) || (step === "pdf" && pdf);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-black text-white">
       <header className="flex items-center justify-between gap-2 px-3 pb-2 pt-[max(12px,var(--sat,0px))]">
-        <button type="button" onClick={step === "crop" ? () => { setShot(null); setStep(pages.length ? "pages" : "camera"); } : onClose} className="grid size-11 place-items-center rounded-full bg-white/10" aria-label={step === "crop" ? "Retake" : "Close scanner"}>
-          {step === "crop" ? <ChevronLeft className="size-5" /> : <X className="size-5" />}
+        <button type="button" onClick={back} className="grid size-11 place-items-center rounded-full bg-white/10" aria-label={step === "crop" ? "Retake" : step === "pdf" ? "Scan again" : "Close scanner"}>
+          {step === "crop" || step === "pdf" ? <ChevronLeft className="size-5" /> : <X className="size-5" />}
         </button>
-        <p className="min-w-0 truncate text-[15px] font-semibold">{step === "camera" ? `Scan page ${pages.length + 1}` : step === "crop" ? "Drag the corners" : `${pages.length} page${pages.length === 1 ? "" : "s"}`}</p>
+        <p className="min-w-0 truncate text-[15px] font-semibold">{title}</p>
         <span className="size-11" />
       </header>
-      {step === "camera" && <CameraStep onCapture={capture} pagesCount={pages.length} onReview={() => setStep("pages")} />}
-      {step === "crop" && shot && <CropStep shot={shot} onUse={addPage} />}
+      {step === "start" && <StartStep onFiles={take} pagesCount={pages.length} onReview={() => setStep("pages")} />}
+      {step === "crop" && shot && <CropStep key={shot.url.length + queue.length} shot={shot} onUse={addPage} />}
+      {step === "pdf" && pdf && (
+        <div className="grid min-h-0 flex-1 place-items-center p-6">
+          <div className="flex w-full max-w-[320px] flex-col items-center gap-3 rounded-[22px] bg-white/8 p-6 text-center">
+            <FileText className="size-10 text-white/80" />
+            <p className="text-[15px] font-semibold">PDF from your scanner</p>
+            <p className="text-[13px] text-white/60">{(pdf.size / 1024 / 1024).toFixed(1)} MB</p>
+          </div>
+        </div>
+      )}
       {step === "pages" && pages.length > 0 && (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="grid min-h-0 flex-1 place-items-center p-3">
@@ -140,13 +197,20 @@ function Scanner({ assignmentName, doneLabel, onClose, onDone, onSave }: { assig
                 <button type="button" onClick={() => setSel(i)} aria-label={`Page ${i + 1}`} className={cn("block h-16 w-12 overflow-hidden rounded-md ring-2", i === sel ? "ring-white" : "ring-transparent")}><img src={p.thumb} alt="" className="size-full object-cover" /></button>
               </li>
             ))}
-            <li className="shrink-0"><button type="button" onClick={() => setStep("camera")} aria-label="Add a page" className="grid h-16 w-12 place-items-center rounded-md bg-white/12"><Plus className="size-5" /></button></li>
+            <li className="shrink-0"><button type="button" onClick={() => setStep("start")} aria-label="Add a page" className="grid h-16 w-12 place-items-center rounded-md bg-white/12"><Plus className="size-5" /></button></li>
           </ul>
-          <div className="px-3 pb-[max(12px,var(--sab,0px))]">
-            <div className="flex gap-2">
-              {onSave && <button type="button" disabled={busy} onClick={() => void exportPdf(true)} className="h-12 flex-1 rounded-full bg-white/12 text-[15px] font-semibold disabled:opacity-60">Save to notes</button>}
-              <button type="button" disabled={busy} onClick={() => void exportPdf()} className="h-12 flex-[2] rounded-full bg-accent text-[16px] font-semibold text-accent-foreground disabled:opacity-60">{busy ? "Making the PDF…" : doneLabel}</button>
-            </div>
+        </div>
+      )}
+      {ready && (
+        <div className="flex flex-col gap-2 px-3 pb-[max(12px,var(--sab,0px))] pt-1">
+          <label className="flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-[14px]">
+            <span className="shrink-0 text-white/60">Name</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} aria-label="File name" className="min-w-0 flex-1 bg-transparent text-[16px] text-white outline-none" />
+            <span className="shrink-0 text-white/50">.pdf</span>
+          </label>
+          <div className="flex gap-2">
+            {onSave && <button type="button" disabled={busy} onClick={() => void finish(true)} className="h-12 flex-1 rounded-full bg-white/12 text-[15px] font-semibold disabled:opacity-60">Save to notes</button>}
+            <button type="button" disabled={busy} onClick={() => void finish(false)} className="h-12 flex-[2] rounded-full bg-accent text-[16px] font-semibold text-accent-foreground disabled:opacity-60">{busy ? "Making the PDF…" : doneLabel}</button>
           </div>
         </div>
       )}
@@ -158,137 +222,59 @@ const IconBtn = ({ label, onClick, disabled, children }: { label: string; onClic
   <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className="grid size-11 place-items-center rounded-full bg-white/12 disabled:opacity-35">{children}</button>
 );
 
-function CameraStep({ onCapture, pagesCount, onReview }: { onCapture: (c: HTMLCanvasElement, q: Quad | null) => void; pagesCount: number; onReview: () => void }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const [state, setState] = useState<"starting" | "live" | "blocked">("starting");
-  const [found, setFound] = useState<{ q: Quad; w: number; h: number } | null>(null);
-  const quad = found?.q ?? null;
-  const [torch, setTorch] = useState<boolean | null>(null);
-  const [auto, setAuto] = useState(true);
-  const stream = useRef<MediaStream | null>(null);
-  const file = useRef<HTMLInputElement>(null);
-  const holdRef = useRef({ last: null as Quad | null, still: 0 });
-  const small = useRef<HTMLCanvasElement | null>(null);
-
-  const grab = useCallback((q: Quad | null) => {
-    const v = video.current;
-    if (!v || !v.videoWidth) return;
-    const c = document.createElement("canvas");
-    c.width = v.videoWidth; c.height = v.videoHeight;
-    c.getContext("2d")!.drawImage(v, 0, 0);
-    const s = small.current ? c.width / small.current.width : 1;
-    navigator.vibrate?.(12);
-    onCapture(c, q ? (q.map((p) => ({ x: p.x * s, y: p.y * s })) as Quad) : null);
-  }, [onCapture]);
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
-        if (!alive) { s.getTracks().forEach((t) => t.stop()); return; }
-        stream.current = s;
-        if (video.current) { video.current.srcObject = s; await video.current.play().catch(() => {}); }
-        const caps = s.getVideoTracks()[0]?.getCapabilities?.() as (MediaTrackCapabilities & { torch?: boolean }) | undefined;
-        if (caps?.torch) setTorch(false);
-        setState("live");
-      } catch {
-        if (alive) setState("blocked");
-      }
-    })();
-    return () => { alive = false; stream.current?.getTracks().forEach((t) => t.stop()); };
-  }, []);
-
-  // Look for the page a few times a second.
-  useEffect(() => {
-    if (state !== "live") return;
-    let stop = false;
-    let cv: Awaited<ReturnType<typeof loadCv>> = null;
-    void loadCv().then((m) => { cv = m; });
-    const id = setInterval(() => {
-      const v = video.current;
-      if (stop || !cv || !v || !v.videoWidth) return;
-      const w = 360, h = Math.round((v.videoHeight / v.videoWidth) * w);
-      const c = (small.current ??= document.createElement("canvas"));
-      c.width = w; c.height = h;
-      c.getContext("2d", { willReadFrequently: true })!.drawImage(v, 0, 0, w, h);
-      const q = detectQuad(cv, c);
-      setFound(q ? { q, w, h } : null);
-      const hold = holdRef.current;
-      hold.still = q && steady(hold.last, q, w) ? hold.still + 1 : 0;
-      hold.last = q;
-      if (auto && q && hold.still >= 5) { hold.still = 0; stop = true; grab(q); }
-    }, 220);
-    return () => { stop = true; clearInterval(id); };
-  }, [state, auto, grab]);
-
-  const toggleTorch = async () => {
-    const t = stream.current?.getVideoTracks()[0];
-    if (!t) return;
-    try { await t.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] }); setTorch(!torch); } catch { setTorch(null); }
+/** Where the pages come from. On iPhone/iPad, the system picker (with
+ * Apple's scanner inside); a two-step hint shows the first time. */
+function StartStep({ onFiles, pagesCount, onReview }: { onFiles: (f: File[]) => void; pagesCount: number; onReview: () => void }) {
+  // Only rendered once the dialog is open, so this runs in the browser.
+  const [ios] = useState(isIOS);
+  const picker = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const [hint, setHint] = useState(() => {
+    try { return ios && !pagesCount && !localStorage.getItem(HINT_KEY); } catch { return false; }
+  });
+  const openPicker = () => {
+    try { localStorage.setItem(HINT_KEY, "1"); } catch {}
+    setHint(false);
+    picker.current?.click();
   };
-  const fromFile = async (f: File | undefined) => {
-    if (!f) return;
-    const bmp = await createImageBitmap(f);
-    const s = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const cv = await loadCv();
-    let q: Quad | null = null;
-    if (cv) {
-      const k = 480 / Math.max(c.width, c.height);
-      const sm = document.createElement("canvas");
-      sm.width = Math.round(c.width * k); sm.height = Math.round(c.height * k);
-      sm.getContext("2d")!.drawImage(c, 0, 0, sm.width, sm.height);
-      const d = detectQuad(cv, sm);
-      q = d ? (d.map((p) => ({ x: p.x / k, y: p.y / k })) as Quad) : null;
-    }
-    onCapture(c, q);
-  };
-
+  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => { const files = Array.from(e.target.files ?? []); e.target.value = ""; if (files.length) onFiles(files); };
+  const primary = "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-white text-[16px] font-semibold text-black transition-transform active:scale-[.97]";
+  const secondary = "flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white/12 text-[15px] font-semibold transition-transform active:scale-[.97]";
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="relative min-h-0 flex-1 overflow-hidden">
-        {state !== "blocked" ? (
-          <>
-            <video ref={video} playsInline muted className="absolute inset-0 size-full object-contain" />
-            {found && (
-              <svg viewBox={`0 0 ${found.w} ${found.h}`} preserveAspectRatio="xMidYMid meet" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
-                <polygon points={found.q.map((p) => `${p.x},${p.y}`).join(" ")} fill="rgb(56 189 248 / .18)" stroke="#38bdf8" strokeWidth={2.5} strokeLinejoin="round" />
-              </svg>
-            )}
-            {state === "starting" && <p className="absolute inset-x-0 top-1/2 text-center text-[15px] text-white/70">Starting the camera…</p>}
-            {state === "live" && <p className="absolute inset-x-0 top-3 text-center text-[13px] text-white/80">{quad ? (auto ? "Hold still…" : "Page found") : "Fit the page in view, on a dark surface"}</p>}
-          </>
+    <div className="flex min-h-0 flex-1 flex-col justify-end gap-3 px-5 pb-[max(20px,var(--sab,0px))]">
+      <input ref={picker} type="file" accept="application/pdf,image/*" multiple={!ios || undefined} className="hidden" onChange={onChange} />
+      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={onChange} />
+      <div className="grid flex-1 place-items-center">
+        {hint ? (
+          <div className="w-full max-w-[340px] rounded-[22px] bg-white/8 p-5" role="note">
+            <p className="text-[17px] font-semibold">Use your iPhone&apos;s scanner</p>
+            <p className="mt-1 text-[13px] text-white/60">It finds the page edges and snaps each page for you.</p>
+            <ol className="mt-4 grid gap-3 text-[15px]">
+              <li className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-[13px] font-bold text-black">1</span><span>Tap <b>Choose File</b>, then <b>Browse</b>.</span></li>
+              <li className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-[13px] font-bold text-black">2</span><span>Tap <b>•••</b> at the top, then <b>Scan Documents</b>. Tap <b>Save</b> when done.</span></li>
+            </ol>
+            <p className="mt-4 text-[12px] leading-snug text-white/50">Not there? Scan in the Files app the same way, then pick the PDF here.</p>
+          </div>
         ) : (
-          <div className="grid h-full place-items-center p-6 text-center">
-            <div className="flex max-w-[300px] flex-col items-center gap-3">
-              <Camera className="size-10 text-white/70" />
-              <p className="text-[16px] font-semibold">Camera not available</p>
-              <p className="text-[14px] text-white/70">Docket can&apos;t use the camera here. Take a photo instead and you can still crop, flatten and filter it.</p>
-              <button type="button" onClick={() => file.current?.click()} className="h-11 rounded-full bg-white px-5 text-[15px] font-semibold text-black">Take or choose a photo</button>
-            </div>
+          <div className="flex max-w-[300px] flex-col items-center gap-3 text-center">
+            <Camera className="size-10 text-white/70" />
+            <p className="text-[16px] font-semibold">{pagesCount ? "Add another page" : "Scan your pages"}</p>
+            <p className="text-[14px] text-white/60">{ios ? "Your iPhone's scanner makes a clean PDF. Or take a photo and crop it here." : "Take a photo of each page on a dark surface. You'll drag the corners to crop it."}</p>
           </div>
         )}
-        <input ref={file} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
-      <div className="flex items-center justify-between px-6 pb-[max(16px,var(--sab,0px))] pt-3">
-        <div className="flex w-24 gap-2">
-          <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className={cn("h-11 rounded-full px-3 text-[13px] font-semibold", auto ? "bg-white text-black" : "bg-white/12")}>Auto</button>
-          {torch !== null && <button type="button" onClick={() => void toggleTorch()} aria-pressed={torch} aria-label="Flashlight" className={cn("grid size-11 place-items-center rounded-full text-[18px]", torch ? "bg-amber-300 text-black" : "bg-white/12")}>⚡︎</button>}
-        </div>
-        <button type="button" onClick={() => (state === "live" ? grab(quad) : file.current?.click())} aria-label="Take picture" className="grid size-[72px] place-items-center rounded-full border-4 border-white/90 transition-transform active:scale-90">
-          <span className="block size-[56px] rounded-full bg-white" />
-        </button>
-        <div className="flex w-24 justify-end">
-          {pagesCount > 0 ? (
-            <button type="button" onClick={onReview} className="flex h-11 items-center gap-1 rounded-full bg-white/12 px-3 text-[13px] font-semibold"><Check className="size-4" />Done</button>
-          ) : (
-            <button type="button" onClick={() => file.current?.click()} className="h-11 rounded-full bg-white/12 px-3 text-[13px] font-semibold">Photo</button>
-          )}
-        </div>
-      </div>
+      {ios ? (
+        <>
+          <button type="button" onClick={openPicker} className={primary}><FileText className="size-5" />{hint ? "Got it, open the scanner" : "Scan with iPhone"}</button>
+          <button type="button" onClick={() => camera.current?.click()} className={secondary}><Camera className="size-5" />Take a photo instead</button>
+        </>
+      ) : (
+        <>
+          <button type="button" onClick={() => camera.current?.click()} className={primary}><Camera className="size-5" />Take a photo</button>
+          <button type="button" onClick={() => picker.current?.click()} className={secondary}><FileText className="size-5" />Choose a photo or PDF</button>
+        </>
+      )}
+      {pagesCount > 0 && <button type="button" onClick={onReview} className="h-11 text-[14px] font-semibold text-white/70">Back to {pagesCount} page{pagesCount === 1 ? "" : "s"}</button>}
     </div>
   );
 }
