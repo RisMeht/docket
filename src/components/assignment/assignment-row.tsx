@@ -1,5 +1,6 @@
 "use client";
 
+import { SwipeRow } from "@/components/motion/swipe-row";
 import { friendlyCourseName } from "@/lib/course-name";
 import { afterPaint, useOptimisticValue } from "@/lib/quick-action";
 import { preloadAssignmentDescription } from "@/lib/hooks";
@@ -135,6 +136,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
 
   return (
     <>
+      <SwipeRow onRight={() => handleToggle({ stopPropagation() {} } as React.MouseEvent)} onLeft={toggleStarNow} done={isDone} starred={starred}>
       <div
         ref={rowRef}
         data-row
@@ -243,6 +245,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
           className={cn("relative z-10", !starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")}
         />
       </div>
+      </SwipeRow>
 
       {confirmMounted && (
         <SubmissionRequiredDialog

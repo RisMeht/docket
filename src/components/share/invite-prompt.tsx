@@ -87,7 +87,7 @@ export function InvitePrompt() {
               <Button size="sm" className="shrink-0" onClick={invite} disabled={busy}>
                 Invite
               </Button>
-              <button onClick={snooze} aria-label="Dismiss" className="shrink-0 rounded-full p-1.5 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <button onClick={snooze} aria-label="Dismiss" className="hit-44 shrink-0 rounded-full p-1.5 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
                 <X className="size-4" />
               </button>
             </motion.div>

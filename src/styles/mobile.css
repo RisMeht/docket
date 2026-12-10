@@ -419,3 +419,11 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
   92% { --x-fade-l: 28px; --x-fade-r: 28px; }
   100% { --x-fade-l: 28px; --x-fade-r: 0px; }
 }
+
+/* Touch: small controls get an invisible 44px hit area (Apple's minimum)
+   without changing how they look. Switches use ::after (::before is their
+   track). */
+@media (pointer: coarse) {
+  .hit-44, .dk-switch { position: relative; }
+  .hit-44::after, .dk-switch::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+}
