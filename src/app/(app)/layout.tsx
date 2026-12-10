@@ -81,7 +81,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         downloading, so lists paint as soon as the app boots. */}
     <script dangerouslySetInnerHTML={{ __html: EARLY_DATA_SCRIPT }} />
     <TourProvider>
-      <div className="app-frame app-veil flex h-dvh w-full overflow-hidden">
+      <div data-vaul-drawer-wrapper="" className="app-frame app-veil flex h-dvh w-full overflow-hidden">
       <RootFlag name="app" />
       <ActivityPing />
       <ReferralClaim />

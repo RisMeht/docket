@@ -1,10 +1,14 @@
 "use client";
 import { useRef, type ReactNode } from "react";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { toast } from "sonner";
 import { Check, Star } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
-const COMMIT = 84; // px to pass before letting go does the action
+const COMMIT = 64; // px to pass before letting go does the action
+const FLICK = 0.55; // px/ms: a quick flick commits from FLICK_MIN on
+const FLICK_MIN = 28;
+const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch {} };
 const EDGE = 24; // px from the screen edge reserved for swipe-back
 
 /**
@@ -15,7 +19,7 @@ const EDGE = 24; // px from the screen edge reserved for swipe-back
  */
 export function SwipeRow({ children, onRight, onLeft, done, starred, className }: { children: ReactNode; onRight: () => void; onLeft: () => void; done: boolean; starred: boolean; className?: string }) {
   const x = useMotionValue(0);
-  const g = useRef<{ id: number; x0: number; y0: number; axis: "x" | "y" | null; passed: boolean } | null>(null);
+  const g = useRef<{ id: number; x0: number; y0: number; axis: "x" | "y" | null; passed: boolean; t: number; px: number; vx: number } | null>(null);
   const swallowClick = useRef(false);
   // Each color only fills the gap the row leaves behind, never under it.
   const rightW = useTransform(x, (v) => Math.max(0, v));
@@ -28,7 +32,7 @@ export function SwipeRow({ children, onRight, onLeft, done, starred, className }
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType !== "touch") return;
     if (e.clientX < EDGE || e.clientX > window.innerWidth - EDGE) return;
-    g.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, axis: null, passed: false };
+    g.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, axis: null, passed: false, t: e.timeStamp, px: e.clientX, vx: 0 };
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const s = g.current;
@@ -41,13 +45,18 @@ export function SwipeRow({ children, onRight, onLeft, done, starred, className }
       if (s.axis === "x") (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     }
     if (s.axis !== "x") return;
+    // Smoothed horizontal speed, for flicks.
+    const dt = Math.max(1, e.timeStamp - s.t);
+    s.vx = s.vx * 0.6 + ((e.clientX - s.px) / dt) * 0.4;
+    s.t = e.timeStamp;
+    s.px = e.clientX;
     // Rubber band past the commit point.
     const v = Math.abs(dx) > COMMIT ? Math.sign(dx) * (COMMIT + (Math.abs(dx) - COMMIT) * 0.35) : dx;
     x.set(v);
     const passed = Math.abs(dx) >= COMMIT;
     if (passed !== s.passed) {
       s.passed = passed;
-      if (passed) navigator.vibrate?.(8);
+      if (passed) buzz(8);
     }
   };
   const end = (e: React.PointerEvent, cancel: boolean) => {
@@ -58,10 +67,20 @@ export function SwipeRow({ children, onRight, onLeft, done, starred, className }
       swallowClick.current = true;
       setTimeout(() => { swallowClick.current = false; }, 350);
       const v = x.get();
-      if (!cancel && v >= COMMIT) onRight();
-      else if (!cancel && v <= -COMMIT) onLeft();
+      const flick = Math.abs(s.vx) >= FLICK && Math.abs(v) >= FLICK_MIN && Math.sign(s.vx) === Math.sign(v);
+      const dir = cancel ? 0 : v >= COMMIT || (flick && v > 0) ? 1 : v <= -COMMIT || (flick && v < 0) ? -1 : 0;
+      if (dir) {
+        buzz(12);
+        const act = dir > 0 ? onRight : onLeft;
+        act();
+        const label = dir > 0 ? (done ? "Marked not done" : "Marked done") : starred ? "Unstarred" : "Starred";
+        toast(label, { duration: 3500, action: { label: "Undo", onClick: () => act() } });
+      }
+      // Spring home, carrying the finger's speed (px/s) so it doesn't stall.
+      animate(x, 0, { type: "spring", stiffness: 520, damping: 38, velocity: s.vx * 1000 });
+      return;
     }
-    animate(x, 0, { type: "spring", duration: 0.38, bounce: 0.12 });
+    animate(x, 0, { type: "spring", stiffness: 520, damping: 38 });
   };
 
   return (

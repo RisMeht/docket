@@ -37,6 +37,7 @@ html[data-keyboard] { --sheet-lift: 8px; }
   /* ---------- Sheet: rises from the bottom edge ---------- */
   .dialog-surface[data-phone="sheet"] {
     top: auto !important;
+    margin-top: 0 !important;
     bottom: calc(var(--kb) + var(--sheet-lift)) !important;
     left: max(var(--sheet-x), var(--sal)) !important;
     right: max(var(--sheet-x), var(--sar)) !important;
@@ -67,7 +68,7 @@ html[data-keyboard] { --sheet-lift: 8px; }
 
   /* Windows slide up and back down, solid the whole way (a fade showed the
      page through the glass). Panels keep their own keyframes. */
-  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"] {
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="open"] {
     opacity: 1 !important;
     scale: 1 !important;
     transform: none;
@@ -75,17 +76,35 @@ html[data-keyboard] { --sheet-lift: 8px; }
     transition: transform var(--m-sheet) var(--m-spring), bottom 250ms var(--m-ease-out), max-height 250ms var(--m-ease-out) !important;
   }
   @starting-style {
-    .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"] {
+    .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="open"] {
       transform: translate3d(0, calc(100% + 24px), 0);
     }
   }
-  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="closed"] {
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="closed"] {
     opacity: 1 !important;
     scale: 1 !important;
     transform: translate3d(0, calc(100% + 24px), 0);
     transition: transform 240ms cubic-bezier(.3, 0, .8, .15) !important;
     animation: dialog-retain 240ms linear both !important;
   }
+
+  /* ---------- vaul sheets (ui/dialog.tsx) ----------
+     vaul owns transform and transition (drag, springs, velocity). These
+     only set the shape. With detents the sheet is full height and vaul
+     slides it so the medium detent shows; content scrolls at large. */
+  .dialog-surface.vaul-sheet[data-vaul-drawer] {
+    transition-property: transform;
+    will-change: transform;
+    touch-action: pan-y;
+  }
+  .dialog-surface.vaul-sheet[data-detents] {
+    height: calc(var(--app-h) - var(--sat) - 10px - var(--sheet-lift)) !important;
+    max-height: none !important;
+  }
+  .vaul-overlay { background: rgb(0 0 0 / .32); }
+  /* The page behind a sheet scales back like iOS (vaul sets the transform
+     on [data-vaul-drawer-wrapper]); round its corners while it does. */
+  [data-vaul-drawer-wrapper] { transform-origin: 50% 0; }
 
   /* ---------- Full: the whole screen, content inside the safe areas ---------- */
   .dialog-surface[data-phone="full"] {
@@ -118,13 +137,13 @@ html[data-keyboard] { --sheet-lift: 8px; }
 
 /* Reduced motion: sheets cross-fade in place instead of travelling. */
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"],
-  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="closed"] {
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="open"],
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="closed"] {
     transition: opacity 160ms ease !important;
   }
-  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="closed"] { opacity: 0 !important; }
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="closed"] { opacity: 0 !important; }
   @starting-style {
-    .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"] { opacity: 0 !important; }
+    .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="open"] { opacity: 0 !important; }
   }
 }
 
