@@ -11,7 +11,13 @@ In progress; updated after each phase. No `ios/`, no `main`.
 - Admin only: Settings > Notifications > Canvas emails > "Send test email of each type to me" (`POST /api/admin/canvas-email-test`): 7 kinds + a digest from your real data, to your address only, shows Accepted / error per email.
 - `RESEND_API_KEY` is now unused by Canvas emails (still the fallback provider if SMTP is ever removed).
 
-**Phase 2: scanner**
+**Phase 2b: scanner rebuilt like Google ML Kit (Rishaan: "still sucks, way too complicated")**
+- ML Kit Document Scanner is Android-only (Play services, launched by an Intent); a web page can't call it. So the website copies its flow: one tap on Scan homework opens the camera inside the tap (hidden `capture=environment` input in the submit panel), the photo is auto-cropped (`lib/scan/auto-crop.ts`, tested), flattened and auto-enhanced, then the review screen: page, thumbnails, + (camera again), Crop (corner editor), Rotate, Filter (Auto > B&W > Color > Original), Delete; name; Add to my turn-in / Save to notes. Entry from Today or the + window opens on a single shutter button (one more tap; iOS only opens the camera inside a tap). Import photos or a PDF from that screen.
+- Removed: the iPhone Files/Scan Documents path and its hint, reorder arrows.
+- Checked at 390x844 with a synthetic photo (dark desk, tilted page): found, flattened, 1-page review.
+- Native option for later: `mobile/` (Expo) + `react-native-document-scanner-plugin` gives real ML Kit on Android and VisionKit on iOS.
+
+**Phase 2 (first pass, replaced by 2b)**
 - iPhone/iPad: "Scan with iPhone" opens the system picker (`accept="application/pdf,image/*"`); a 2-step hint the first time ("Tap Choose File, then Browse" / "Tap ••• at the top, then Scan Documents"), with "Not there? Scan in the Files app, then pick the PDF here". The returned PDF is used as is (rename, then Add to my turn-in or Save to notes). "Take a photo instead" goes to our crop.
 - Android/computers: Take a photo (`capture=environment`) or choose photos/PDF; several photos are cropped one by one; drag corners, flatten, Auto/B&W/Color/Original, rotate, reorder, delete; rename; one PDF under 10 MB.
 - Removed: live camera, OpenCV.js (`@techstark/opencv-js`, `public/vendor/opencv-*.js`, `scripts/copy-opencv.mjs`, `lib/scan/detect.ts`). Nothing third-party is used by the scanner now, so no LICENSES.md entry.
