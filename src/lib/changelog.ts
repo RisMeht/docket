@@ -46,6 +46,25 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.9.0",
+    date: "2026-12-09",
+    title: "The Holiday event",
+    summary: "Gift Rush, event quests and a new limited drop every Monday until January 4, all paid in gems. And profile pictures are back.",
+    highlights: [
+      { icon: "sparkles", title: "Gift Rush", text: "A 30 second game: steer a sleigh, catch gifts and candy canes, grab the golden stars and dodge the coal. Up to 40 gems a day, and a weekly board with your friends." },
+      { icon: "palette", title: "A limited drop every Monday", text: "Four new pieces each week: First Snow, Fireside, Holiday Eve and Midnight. Banners, backdrops, name colors and a streak flame, drawn for the event and gone after a week." },
+      { icon: "rewards", title: "Profile pictures are back", text: "Wear any picture you own instead of your character. Pick it in Edit look, Picture, or buy new ones in the Shop." },
+    ],
+    items: [
+      "One currency for everything: every holiday reward is gems, straight into your balance. The Holidays card on Progress now shows the gems you’ve earned from it instead of candy canes.",
+      "Every day you finish something still pays a holiday bonus, up to 120 gems, and advent doors still open until the 24th.",
+      "Three event quests a day, 15 gems each and 20 more for all three. They're picked so they always fit your day, even with nothing due.",
+      "Gift Rush: one free play a day, another for every two things you finish, up to four. Every 60 points is a gem. It has a calmer version when your device asks for reduced motion.",
+      "The holiday collection: 12 pieces sold all event, from a Holidays 2026 picture to a Northern lights banner. Fixed prices, no random rolls, and everything stays yours.",
+      "Find it all on the Holiday event page in Rewards, from the banner on Today, or the Holiday event tab in the Shop.",
+    ],
+  },
+  {
     version: "3.8.2",
     date: "2026-12-09",
     title: "Connecting works even where extensions are blocked",

@@ -12,7 +12,7 @@
  * things: nothing on it is cheaper and nothing off it is missing.
  */
 import { HOLIDAY } from "@/lib/rewards/holiday";
-import { DROPS, SETS, SHOP, availability, dropById, dropEnd, dropStart, forSale, setById, weekOf, type Rarity, type ShopItem } from "@/lib/rewards/catalog";
+import { DROPS, SETS, SHOP, availability, dropById, holidayDropOf, dropEnd, dropStart, forSale, setById, weekOf, type Rarity, type ShopItem } from "@/lib/rewards/catalog";
 
 export type CollectionKind = "limited" | "seasonal" | "core" | "earned";
 export type Collection = { id: string; name: string; tagline: string; kind: CollectionKind; color: string; color2: string; starts?: string; ends?: string; reward?: string; custom?: boolean };
@@ -58,6 +58,8 @@ export function shopVisible(i: ShopItem, admin = false): boolean {
   if (i.draft && !admin) return false;
   if (i.pass || i.guideOnly || i.referral || i.kind === "theme" || i.kind === "freeze") return false;
   if (i.giftOnly) return false;
+  // Holiday event pieces live in the event's own shop (event accounts only).
+  if (i.event) return false;
   return true;
 }
 export const collectionItems = (id: string, admin = false) => SHOP.filter((i) => collectionOf(i) === id && shopVisible(i, admin) && !i.setReward);
@@ -137,6 +139,7 @@ export const SHELVES: Shelf[] = [
   { id: "face", label: "Faces", dept: "avatar", match: (i) => i.kind === "avatar" && (i.part === "face" || i.part === "beard") },
   { id: "acc", label: "Glasses", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "acc" },
   { id: "bg", label: "Backdrops", dept: "avatar", match: (i) => i.kind === "avatar" && i.part === "bg" },
+  { id: "icon", label: "Profile pictures", dept: "profile", match: (i) => i.kind === "icon" },
   { id: "frame", label: "Frames", dept: "profile", match: (i) => i.kind === "frame" },
   { id: "banner", label: "Banners", dept: "profile", match: (i) => i.kind === "banner" },
   { id: "namestyle", label: "Name colors", dept: "profile", match: (i) => i.kind === "namestyle" },
@@ -164,6 +167,13 @@ export const RARITY_RANK: Record<Rarity, number> = { common: 0, uncommon: 1, rar
 export function itemAvailability(i: ShopItem, day: string, now = Date.now()): { tag: "limited" | "seasonal" | "earned" | "gone" | null; text: string } {
   if (i.price === 0 && (i.badge || i.subject)) return { tag: "earned", text: i.desc };
   const open = availability(i, day, { now });
+  if (i.event) {
+    const d = holidayDropOf(i.week);
+    if (!open.ok) return now < new Date(`${i.starts}T08:00:00Z`).getTime() ? { tag: "limited", text: `Comes out with the ${d?.name ?? "next"} drop` } : { tag: "gone", text: d ? `From the ${d.name} drop. It won't be sold again` : "From the Holiday event 2026" };
+    const days = Math.ceil((new Date(`${i.ends}T08:00:00Z`).getTime() - now) / 86_400_000);
+    const left = days <= 1 ? "Last day to get it" : `Leaves in ${days} days`;
+    return { tag: "limited", text: d ? `${d.name} drop. ${left} and won't come back` : `Holiday event. ${left}` };
+  }
   if (i.drop) {
     const d = dropById(i.drop);
     if (!d) return { tag: "gone", text: "No longer sold" };

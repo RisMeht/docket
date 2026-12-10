@@ -5,7 +5,8 @@ import useSWR from "swr";
 import { toast } from "sonner";
 import { fetcher } from "@/lib/types";
 import { useAssignments, useMe, useTasks } from "@/lib/hooks";
-import { adventDoors, canes as canesFor, holidayDaysLeft, holidayGems, holidayOn, holidayOver } from "@/lib/rewards/holiday";
+import { HOLIDAY, adventDoors, adventGems, canes as canesFor, holidayDaysLeft, holidayOn, holidayOver, holidayGems } from "@/lib/rewards/holiday";
+import { HOLIDAY_EVENT, eventDay, eventDaysLeft, eventExtraGems, eventOn, gamePaid, nextPlayIn, playsAllowed, playsLeft, playsUsed, seasonGems, type RunReport } from "@/lib/rewards/holiday-event";
 import { giftsWaiting } from "@/lib/rewards/gifts";
 import { holidayPreviewHost } from "@/lib/holiday-preview-client";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
@@ -26,7 +27,7 @@ export interface RewardsState {
   celebratedLevel: number;
 }
 
-type Payload = { state: RewardsState | null; shared: boolean; shop?: ShopConfig; popular?: string[] };
+type Payload = { state: RewardsState | null; shared: boolean; shop?: ShopConfig; popular?: string[]; event?: boolean };
 
 async function post(body: unknown) {
   const res = await fetch("/api/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -97,7 +98,7 @@ export function useRewards() {
     });
     // Advent gem doors, and leftover canes once the season is over (the
     // server adds the same, see serverProgress).
-    p.bonus += holidayGems(p.events, p.today, state.prefs.holiday);
+    p.bonus += seasonGems(p.events, p.eventQuests, p.today, state.prefs.holiday, state.prefs.winter);
     // Companion perks (serverProgress adds the same).
     p.bonus += companionGems(p.events, { log: state.prefs.petLog, equipped: state.equipped.pet, adopted: state.prefs.pets, earned: p.earned, today: p.today }).total;
     return p;
@@ -129,12 +130,39 @@ export function useRewards() {
     const wallet = canesFor(progress.events, progress.today, state.prefs.holiday, preview);
     return {
       ...wallet,
+      /** Extra gems the season paid so far (finished days and advent doors), already in the balance. */
+      gems: wallet.balance * HOLIDAY.rate + adventGems(state.prefs.holiday?.advent ?? []),
+      gemsToday: wallet.today * HOLIDAY.rate,
       daysLeft: holidayDaysLeft(progress.today),
       over: holidayOver(progress.today),
       preview: preview && progress.today < "2026-12-01",
       doors: adventDoors(progress.today, new Set(progress.activeDays), state.prefs.holiday?.advent ?? [], preview),
     };
   }, [state, progress, preview]);
+
+  // The Holiday event (lib/rewards/holiday-event.ts): on for accounts the
+  // "holiday-event" flag lets in, once the server has started their log.
+  // Everything is gems.
+  const event = useMemo(() => {
+    const w = state?.prefs.winter;
+    if (!data?.event || !w || !progress || !eventOn(progress.today)) return null;
+    const t = progress.today;
+    const bonus = holidayGems(progress.events, t, state.prefs.holiday);
+    const extra = eventExtraGems(progress.eventQuests, t, w);
+    return {
+      /** Gems the event paid so far (holiday bonus, advent, event quests, Gift Rush). */
+      earned: bonus + extra,
+      today: eventDay(t, progress.events, progress.eventQuests, w, state.prefs.holiday),
+      daysLeft: eventDaysLeft(t),
+      quests: progress.eventQuests[t] ?? [],
+      plays: { left: playsLeft(w.game, t, progress.todayDone), allowed: playsAllowed(progress.todayDone), used: playsUsed(w.game, t), next: nextPlayIn(progress.todayDone) },
+      game: w.game,
+      gameToday: gamePaid(w.game, t),
+      caps: { bonus: HOLIDAY_EVENT.bonusCap, quests: 3 * HOLIDAY_EVENT.perEventQuest + HOLIDAY_EVENT.allEventQuests, game: HOLIDAY_EVENT.gameCap },
+      bannerHidden: !!w.bannerHidden,
+      welcomed: !!w.welcomed,
+    };
+  }, [data?.event, state, progress]);
 
   // Streak freezes cover a missed weekday on their own.
   const freezing = useRef("");
@@ -280,6 +308,39 @@ export function useRewards() {
     holiday,
     holidayBuy: (id: string, name: string) => run({ type: "holiday-buy", id }, `${name} is yours`),
     openDoor: (door: number) => run({ type: "advent", door }),
+    /** The Holiday event: gems so far, today's caps, event quests and Gift Rush, or null. */
+    event,
+    /** Starts a Gift Rush run on the server (uses a play). Resolves to its id. */
+    eventStart: async (): Promise<string | null> => {
+      try {
+        const s = await post({ type: "event-start" });
+        await mutate((cur) => ({ ...cur, state: s, shared: false }), { revalidate: false });
+        return s.prefs.winter?.game.pending?.id ?? null;
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "That didn't work");
+        return null;
+      }
+    },
+    /** Sends a finished run. Resolves to the gems it paid (null if refused). */
+    eventFinish: async (id: string, report: RunReport): Promise<{ gems: number; best: number } | null> => {
+      const day = progress?.today ?? "";
+      const g0 = state?.prefs.winter?.game;
+      const before = g0 ? gamePaid(g0, day) : 0;
+      try {
+        const s = await post({ type: "event-finish", id, ...report });
+        await mutate((cur) => ({ ...cur, state: s, shared: false }), { revalidate: false });
+        const g = s.prefs.winter?.game;
+        return { gems: Math.max(0, (g ? gamePaid(g, day) : before) - before), best: g?.best ?? report.score };
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "That run didn't count");
+        void mutate();
+        return null;
+      }
+    },
+    eventSeen: (what: { welcomed?: boolean; banner?: boolean }) => {
+      void ahead((s) => (s.prefs.winter ? { ...s, prefs: { ...s.prefs, winter: { ...s.prefs.winter, ...(what.welcomed ? { welcomed: true } : {}), ...(what.banner ? { bannerHidden: true } : {}) } } } : s));
+      return run({ type: "event-seen", ...what });
+    },
     /** The break you're on or have coming up, if any. */
     breakNow: (state?.prefs.breaks ?? []).filter((b) => !progress || b.end >= progress.today).at(-1) ?? null,
     setBreak: (start: string | null, end: string | null) => run({ type: "break", start, end }, start ? "Break mode is set" : "Break mode is off"),

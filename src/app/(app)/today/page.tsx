@@ -4,6 +4,7 @@ import { CALM_EASE } from "@/lib/motion";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { TodayHero, type HeroFigure } from "@/components/today/today-hero";
+import { TodayEventBanner } from "@/components/rewards/holiday-event/event-banner";
 import { WhatsNext } from "@/components/today/whats-next";
 import { formatMinutes, usePlan } from "@/lib/plan";
 import { openUi } from "@/lib/ui-bus";
@@ -556,6 +557,8 @@ export default function TodayPage() {
           plan={planRows.length ? { count: planRows.length, time: `about ${formatMinutes(planMinutes)}` } : null}
           hour={now.hour}
         />
+        {/* Holiday event (flagged): one dismissible line, nothing louder. */}
+        <TodayEventBanner />
         {/* Plan tonight opens from the hero's menu and Up next; this only listens. */}
         <PlanTomorrowTrigger headless />
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />

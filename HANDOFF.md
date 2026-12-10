@@ -1,6 +1,38 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
-## Connect ladder (2026-12-09, `web/onboarding-fallback`, merged into `test`, not on `main`)
+## Holiday event v2 (2026-12-09, `web/holiday-event`, merged into `test`, NOT on `main`, behind a flag)
+Rishaan's feedback on v1 ("Winter Break"): the separate candy-cane currency was confusing and the Holidays card was wrong ("canes worth N gems"), bought profile pictures couldn't be worn, rename it "Holiday event", far more and better items, and 4 new limited items every week. All done. No schema change (rewards prefs `winter` JSON + SiteFlag), no `ios/`, no `main`. tsc, eslint (changed files) and vitest (115 files, 934 tests) pass. What's new **3.9.0 "The Holiday event" is published in RELEASES** and VERSION is 3.9.0 (it reaches production only when test is merged into main).
+
+**One currency: gems** (`lib/rewards/holiday-event.ts`, tests `src/test/holiday-event.test.ts`)
+- The old holiday bonus (`lib/rewards/holiday.ts`, everyone since Dec 1) is unchanged: 20 gems for a day you finish something + 4 per 10 XP, max 120/day, plus advent doors. Internally still counted in canes x 4; the UI only ever says gems (Progress Holidays card, advent hero, advent door rewards, welcome popup).
+- Event accounts add: 3 event quests a day, 15 gems each + 20 for all three; Gift Rush 1 gem per 60 points, max 20 a run, max 40 a day (under 1/5 of the best day, 225). All derived in `seasonGems` → `p.bonus` on client and server.
+- v1 accounts (only test/admin): their old cane fields are read so nothing changes value: Gift Rush canes count 4 gems each, canes spent in the v1 shop cost 2 gems each. The v1 `carry`/cane wallet/cane counter/`winter-buy` are gone. Pieces bought in v1 stay owned.
+
+**Shop**: `HOLIDAY_EVENT_ITEMS` in `catalog.ts` (27 sold + the hidden v1 "Winter Break 2026" title), `event: "holiday-26"`, priced in gems on PRICE_TIERS, bought with the normal `buy` action (server refuses `item.event` unless the account has the event). Hidden from the shared Shop (`shopVisible`), excluded from weekly drop, rotations, offers and gifts. 12 core pieces sold Dec 9 to Jan 4. **Weekly limited drops** (`HOLIDAY_DROPS`, 4 pieces each, Monday 00:00 PT to next Monday, enforced by `starts`/`ends` in `availability`): wk1 First Snow (Dec 7), wk2 Fireside (Dec 14), wk3 Holiday Eve (Dec 21), wk4 Midnight (Dec 28 to Jan 5). Each has a banner, an avatar backdrop, a name color or streak flame, and a picture. New drawn art: `public/shop-art/first-snow.svg`, `fireside.svg`, `holiday-eve.svg`, `midnight.svg` (banners/backdrops and the scene behind the event page). New name styles `name-hd-*`, flame `flame-hd-hearth`.
+
+**Profile pictures are back for everyone**: `icon` is no longer in `RETIRED_KINDS`, so the 70+ icons are sold again (Shop shelf "Profile pictures"). Edit look > Picture lists owned icons next to Character and initials; picking one equips it and turns off "use character as picture". Wearing an icon from a shop sheet does the same (`useItemState.wear`), taking it off brings the character back.
+
+**Where it shows**: Rewards > Holiday event (`?tab=event`, old `?tab=winter` maps there): scene hero with countdown, holiday gems, today's three meters; Gift Rush / Advent / this week's drop cards; event quests; friends board (`/api/rewards/holiday`); event shop (this week's drop with Limited ribbons and a leaves-in clock, blurred teaser of next week's drop, the collection with a progress bar, past drops). Shop tab "Holiday event" first. Dismissible banner on Today and Progress (scene background). Announcement popup once per account for event accounts (`prefs.winter.welcomed`), the season's gem-only popup for everyone else. Gift Rush gained a rare golden star (25 points, faster, gold flash).
+
+**Flag**: SiteFlag **`holiday-event`** (renamed from `winter-break`), value `{"everyone":false,"emails":[]}`. Always on for the test site, localhost and `isAdminEmail` accounts. Turn on for everyone:
+`INSERT INTO "SiteFlag" (key, value, "updatedAt") VALUES ('holiday-event', '{"everyone":true,"emails":[]}', now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = now();` (cached 60 s). Ship = merge test into main + that SQL, together.
+
+**Decisions**
+- Prefs key stays `winter` (no migration of stored JSON needed); names everywhere else are Holiday event.
+- Event pieces stay out of the shared Shop even after shipping: they're sold on the event page and the Shop's Holiday event tab, which only event accounts see.
+- The What's New release is published (not drafted) because Rishaan asked for it; it's only visible on production once main gets it, which is the same moment the flag should flip.
+- Not done: no browser check (the pane wouldn't take a local session cookie in v1; skipped here to stay within the screenshot budget). Scenes were checked as rendered PNGs. No iPhone app changes.
+
+**Check on test.docketplanner.me**
+- [ ] Progress: Holidays card says "N holiday gems so far", no canes anywhere; Rewards header has no cane counter.
+- [ ] Rewards > Holiday event: hero scene + meters; Gift Rush pays gems (try to catch a golden star); event quests pay 15.
+- [ ] This week's drop (First Snow) shows 4 Limited pieces and the Fireside teaser; buy one with gems and wear it.
+- [ ] Buy a picture in Shop > Profile pictures, then Edit look > Picture: pick it, Save; it shows in the top bar and on your profile.
+- [ ] Announcement popup shows once; Today banner hides with X.
+
+## Connect ladder (2026-12-09, `web/onboarding-fallback`, SHIPPED to production as 3.8.2, `fd7b2b0`)
+Rishaan said "push to production". `origin/test` merged into `main` (main's content matched test before this, so only the ladder shipped). tsc, eslint (changed files) and vitest (114 files, 916 tests) passed on the merge.
+
 Onboarding's Canvas step (and Settings > Connections, which renders the same `CanvasConnect`) is a 3-way ladder: **extension → bookmark → access key**, Calendar Feed still the hidden last resort. Rules in `lib/canvas/connect-ladder.ts` (tested in `src/test/connect-ladder.test.ts`). What's new 3.8.2.
 
 **How each way is reached**

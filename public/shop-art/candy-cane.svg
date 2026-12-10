@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Candy cane, drawn for Docket's Winter Break 2026 (original art).
+       Soft 3D in the spirit of the Fluent emoji set: a rounded body,
+       diagonal peppermint stripes, a glossy highlight and a soft shadow. -->
+  <defs>
+    <linearGradient id="cc-body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f4eef0"/>
+      <stop offset=".45" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d9cfd3"/>
+    </linearGradient>
+    <linearGradient id="cc-red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff5a6e"/>
+      <stop offset=".55" stop-color="#e5163a"/>
+      <stop offset="1" stop-color="#b10b2b"/>
+    </linearGradient>
+    <pattern id="cc-stripes" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+      <rect width="30" height="30" fill="none"/>
+      <rect x="0" y="0" width="13" height="30" fill="url(#cc-red)"/>
+      <rect x="16" y="0" width="3" height="30" fill="#ff8a98" opacity=".55"/>
+    </pattern>
+    <linearGradient id="cc-shade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5b0718" stop-opacity=".22"/>
+      <stop offset=".35" stop-color="#5b0718" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#5b0718" stop-opacity="0"/>
+      <stop offset="1" stop-color="#5b0718" stop-opacity=".28"/>
+    </linearGradient>
+    <radialGradient id="cc-floor" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#3a0a16" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#3a0a16" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="cc-soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.2"/>
+    </filter>
+  </defs>
+
+  <!-- soft floor shadow -->
+  <ellipse cx="150" cy="232" rx="34" ry="8" fill="url(#cc-floor)"/>
+
+  <!-- rim (gives the body an edge) -->
+  <path d="M152 222 V96 A44 44 0 0 0 64 96 V114" fill="none" stroke="#b9a7ad" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- body -->
+  <path d="M152 222 V96 A44 44 0 0 0 64 96 V114" fill="none" stroke="url(#cc-body)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- peppermint stripes -->
+  <path d="M152 222 V96 A44 44 0 0 0 64 96 V114" fill="none" stroke="url(#cc-stripes)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- roundness: darker toward each edge of the shaft -->
+  <path d="M152 222 V100" fill="none" stroke="url(#cc-shade)" stroke-width="36" stroke-linecap="round"/>
+  <!-- inner shadow along the hook's underside -->
+  <path d="M136 98 A28 28 0 0 0 80 98" fill="none" stroke="#5b0718" stroke-opacity=".16" stroke-width="6" stroke-linecap="round" filter="url(#cc-soft)"/>
+
+  <!-- gloss -->
+  <path d="M143 212 V97 A35 35 0 0 0 82 76" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="7" stroke-linecap="round" filter="url(#cc-soft)"/>
+  <path d="M143 200 V120" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".95"/>
+  <circle cx="98" cy="66" r="4.5" fill="#ffffff" opacity=".95"/>
+
+  <!-- a little green bow where the hook starts -->
+  <g transform="translate(152 136)">
+    <path d="M0 0 C-22 -16 -30 4 -12 10 Z" fill="#16a34a"/>
+    <path d="M0 0 C22 -16 30 4 12 10 Z" fill="#15803d"/>
+    <path d="M-2 2 L-12 26 L-4 22 L0 30 Z" fill="#16a34a"/>
+    <path d="M2 2 L12 26 L4 22 L0 30 Z" fill="#166534"/>
+    <circle r="6.5" fill="#22c55e"/>
+    <path d="M-18 -6 C-14 -10 -9 -9 -7 -6" fill="none" stroke="#bbf7d0" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+    <circle cx="-2" cy="-2" r="2" fill="#dcfce7"/>
+  </g>
+</svg>

@@ -256,6 +256,10 @@ export interface Progress {
    * streak without adding to it. Fair-XP days only. */
   heldDays: string[];
   quests: Quest[];
+  /** Holiday event: three extra quests a day inside EVENT_QUEST_WINDOW (none
+   * of them the day's own three), always possible, by day. They pay
+   * gems, not XP (lib/rewards/holiday-event.ts). */
+  eventQuests: Record<string, EventQuest[]>;
   badges: BadgeStatus[];
   events: XpEvent[];
   /** Weekdays that broke the streak and could still be covered by freezes. */
@@ -387,9 +391,10 @@ const CHECKED_BY_ID = new Map([...CHECKED_POOL, ...FALLBACK_QUESTS].map((q) => [
  * one that can, then for an always-possible one. Progress carries over:
  * every quest is measured on what you already finished today.
  */
-export function questsForDay(day: string, seedKey: string, reality: QuestReality, finished: Counted[] = []): { q: CheckedQuest; value: number; done: boolean; swapped: boolean }[] {
+export function questsForDay(day: string, seedKey: string, reality: QuestReality, finished: Counted[] = [], avoid: string[] = []): { q: CheckedQuest; value: number; done: boolean; swapped: boolean }[] {
   const rnd = mulberry32(hash(`${seedKey}:${day}:checked`));
-  const order = [...CHECKED_POOL];
+  // `avoid`: quests already on the board that day (event quests skip the daily three).
+  const order = CHECKED_POOL.filter((q) => !avoid.includes(q.id));
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
@@ -397,9 +402,9 @@ export function questsForDay(day: string, seedKey: string, reality: QuestReality
   // An easy one first, so a quiet day still has something reachable.
   const easyAt = order.findIndex((q) => q.id === "two" || q.id === "task");
   if (easyAt > 0) order.unshift(order.splice(easyAt, 1)[0]);
-  const base = order.slice(0, 3);
-  const spare = [...order.slice(3), ...FALLBACK_QUESTS];
-  const used = new Set(base.map((q) => q.id));
+  const spare = [...order.slice(3), ...FALLBACK_QUESTS.filter((q) => !avoid.includes(q.id))];
+  const base = order.length >= 3 ? order.slice(0, 3) : [...order, ...spare.splice(0, 3 - order.length)];
+  const used = new Set([...avoid, ...base.map((q) => q.id)]);
   const result = base.map((q) => {
     const value = q.measure(finished, reality);
     if (value >= q.goal || q.possible(reality, finished)) return { q, value, done: value >= q.goal, swapped: false };
@@ -448,6 +453,10 @@ export const BADGES: BadgeDef[] = [
 ];
 
 // ---------------------------------------------------------------- the engine
+
+/** Days that get Holiday event quests (lib/rewards/holiday-event.ts). */
+export const EVENT_QUEST_WINDOW = { from: "2026-12-09", to: "2027-01-04" } as const;
+export type EventQuest = { id: string; title: string; hint: string; goal: number; value: number; done: boolean };
 
 export interface ComputeInput {
   assignments: RAssignment[];
@@ -782,6 +791,17 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
     ...("swapped" in r && r.swapped ? { swapped: true } : {}),
   }));
 
+  const eventQuests: Record<string, EventQuest[]> = {};
+  const evFrom = startDay > EVENT_QUEST_WINDOW.from ? startDay : EVENT_QUEST_WINDOW.from;
+  const evTo = today < EVENT_QUEST_WINDOW.to ? today : EVENT_QUEST_WINDOW.to;
+  if (evFrom <= evTo && evFrom >= checkedDay) {
+    for (const d of eachDay(evFrom, evTo)) {
+      const daily = questDayResult(d).map((r) => r.q.id);
+      const at = d === today ? now.toISOString() : endOfDay(d);
+      eventQuests[d] = questsForDay(d, `${seed}:winter`, realityFor(d, at), (counted.get(d) ?? []) as Counted[], daily).map((r) => ({ id: r.q.id, title: r.q.title, hint: r.q.hint, goal: r.q.goal, value: Math.min(r.value, r.q.goal), done: r.done }));
+    }
+  }
+
   // ---- 6. gift + badges + totals
   events.push({ at: state.startedAt, day: startDay, label: "Welcome gift", xp: RULES.welcomeGift, kind: "gift" });
   const baseXp = events.reduce((n, e) => n + e.xp, 0);
@@ -830,6 +850,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
     activeDays: [...active].sort(),
     heldDays: [...held].sort(),
     quests: todayQuests,
+    eventQuests,
     badges,
     events,
     uncovered,

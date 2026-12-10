@@ -10,6 +10,7 @@ import { AvatarArt, bustFor, withPiece } from "@/components/rewards/avatar-art";
 import { PieceArt, RarityPill, rarityOfItem, useItemState, type R } from "@/components/rewards/item-card";
 import { ProfileCard } from "@/components/rewards/profile-card";
 import { MonoPic } from "@/components/rewards/mono-pic";
+import { IconTile } from "@/components/rewards/parts";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
 import { SHOP, SLOT_KIND, itemById, type Equipped, type ShopItem, type Slot } from "@/lib/rewards/catalog";
@@ -70,7 +71,14 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
   const [draft, setDraftRaw] = useState<AvatarConfig>(saved);
   // Initials instead of the character (a color), kept apart from the
   // character so switching back puts the same character on again.
-  const [mono, setMono] = useState<string | null>(r.mono);
+  const [mono, setMonoRaw] = useState<string | null>(r.mono);
+  // A profile picture (an icon you own) instead of the character.
+  const savedIcon = !r.mono && (!r.avatar || !r.avatarPic) && r.equipped.icon ? r.equipped.icon : null;
+  const [iconPic, setIconPic] = useState<string | null>(savedIcon);
+  const setMono = (v: string | null) => {
+    setIconPic(null);
+    setMonoRaw(v);
+  };
   // Changing the character means you want to see it: back to the character.
   const setDraft: typeof setDraftRaw = (v) => {
     setMono(null);
@@ -89,7 +97,9 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
   const avatarChanged = JSON.stringify(draft) !== JSON.stringify(saved) || !r.avatar;
   const slotChanges = (Object.keys(eq) as Slot[]).filter((k) => eq[k] !== r.equipped[k]);
   const monoChanged = mono !== r.mono;
-  const changed = avatarChanged || monoChanged || slotChanges.length > 0;
+  const iconChanged = iconPic !== savedIcon;
+  const changed = avatarChanged || monoChanged || iconChanged || slotChanges.length > 0;
+  const myIcons = useMemo(() => SHOP.filter((i) => i.kind === "icon" && owned(i)).sort(byRarity), [r.state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const avatarChoices = (p: AvatarPart): Choice[] => {
     const none = OPTIONAL[p] ? [{ id: NONE, label: "None", item: null }] : [];
@@ -125,6 +135,12 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
       if (avatarChanged) ok = await r.saveAvatar(draft, r.avatar ? undefined : true);
       if (ok && monoChanged) ok = await r.setMono(mono);
       for (const slot of slotChanges) if (ok) ok = await r.equip(slot, eq[slot] ?? null);
+      if (ok && iconChanged) {
+        if (iconPic) {
+          if (r.equipped.icon !== iconPic && !slotChanges.includes("icon")) ok = await r.equip("icon", iconPic);
+          if (ok && r.avatarPic) ok = await r.setAvatarPic(false);
+        } else if (!mono && !r.avatarPic) ok = await r.setAvatarPic(true);
+      }
       if (ok) {
         setEq({});
         toast.success("Saved. It shows everywhere you do.");
@@ -135,7 +151,8 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
   }
   const undo = () => {
     setDraftRaw(saved);
-    setMono(r.mono);
+    setMonoRaw(r.mono);
+    setIconPic(savedIcon);
     setEq({});
   };
   const takeOff = (i: ShopItem) => setDraft((d) => ({ ...d, [i.part!]: OPTIONAL[i.part!] ? null : DEFAULT_AVATAR[i.part!] }));
@@ -151,7 +168,7 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
   const saveLook = () => void r.saveLooks([...looks, { id: Math.random().toString(36).slice(2, 10), name: `Outfit ${looks.length + 1}`, avatar: draft } as SavedLook], "Outfit saved");
 
   const secs = GROUPS[group];
-  const showAvatar = mono ? { ...draft, mono } : r.avatarPic || !r.avatar ? draft : null;
+  const showAvatar = iconPic ? null : mono ? { ...draft, mono } : r.avatarPic || !r.avatar || iconChanged ? draft : null;
   // A piece you can only earn says how; a piece you can buy says Get.
   const earnOnly = trying.length === 1 && trying[0].price <= 0;
   const label = trying.length ? (earnOnly ? `How to earn ${trying[0].name}` : `Get ${trying.length === 1 ? trying[0].name : `${trying.length} pieces`}`) : busy ? "Saving" : changed ? "Save" : "Saved";
@@ -163,8 +180,8 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
         {group === "character" ? (
           <div className="sx-stage-figure relative overflow-hidden rounded-[26px]" style={stageBg(draft.bg)}>
             {backdropOf(draft.bg).dots && <span aria-hidden className="sx-bd-dots absolute inset-0" style={{ ["--dot" as string]: backdropOf(draft.bg).dots }} />}
-            <motion.div key={mono ?? pop} initial={{ scale: 0.95, y: 6 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 520, damping: 26 }} className="relative mx-auto aspect-square w-full max-w-[360px] @max-[58rem]/rw:max-w-[220px]">
-              {mono ? <span className="grid size-full place-items-center"><MonoPic color={mono} initials={initials} className="size-[62%] shadow-[var(--lg-shadow-2)]" /></span> : <AvatarArt config={draft} plain className="size-full" />}
+            <motion.div key={iconPic ?? mono ?? pop} initial={{ scale: 0.95, y: 6 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 520, damping: 26 }} className="relative mx-auto aspect-square w-full max-w-[360px] @max-[58rem]/rw:max-w-[220px]">
+              {iconPic ? <span className="grid size-full place-items-center"><span className="block size-[62%] rounded-full shadow-[var(--lg-shadow-2)]"><IconTile id={iconPic} /></span></span> : mono ? <span className="grid size-full place-items-center"><MonoPic color={mono} initials={initials} className="size-[62%] shadow-[var(--lg-shadow-2)]" /></span> : <AvatarArt config={draft} plain className="size-full" />}
             </motion.div>
             <div className="absolute right-2.5 top-2.5 flex gap-1.5">
               <button type="button" onClick={shuffle} aria-label="Shuffle" title="Shuffle" className="sx-float grid size-10 place-items-center rounded-full"><RefreshCw className="size-[18px]" /></button>
@@ -184,7 +201,7 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
             </AnimatePresence>
           </div>
         ) : (
-          <ProfileCard r={r} name={name} initials={initials} avatar={showAvatar} eq={equipped} className="-mx-3 -mt-3 w-[calc(100%+24px)]" />
+          <ProfileCard r={r} name={name} initials={initials} avatar={showAvatar} eq={iconPic ? { ...equipped, icon: iconPic } : equipped} className="-mx-3 -mt-3 w-[calc(100%+24px)]" />
         )}
         <button type="button" onClick={() => void save()} disabled={busy || (!changed && !trying.length)} className={cn("rw-btn h-12 w-full text-[15px]", !changed && !busy && "rw-btn-ghost")}>
           {earnOnly ? <Lock className="size-4" /> : trying.length ? <Gem className="size-[18px]" /> : <Check className="size-4" weight="bold" />} {label}
@@ -217,7 +234,7 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
           </div>
         )}
 
-        {r.avatar && !mono && group === "character" && (
+        {r.avatar && !mono && !iconPic && group === "character" && (
           <label className="flex items-center justify-between gap-3 rounded-[16px] bg-[var(--lg-fill-platter)] px-3.5 py-2.5 text-[14px] font-semibold text-foreground">
             <span>
               Use as my picture
@@ -249,10 +266,10 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
             {sec.picture ? (
               <Grid>
                 <li className="min-w-0">
-                  <button type="button" onClick={() => setMono(null)} aria-pressed={!mono} className={cn("sx-card sx-card-mini flex w-full flex-col text-left", !mono && "sx-card-on")}>
+                  <button type="button" onClick={() => setMono(null)} aria-pressed={!mono && !iconPic} className={cn("sx-card sx-card-mini flex w-full flex-col text-left", !mono && !iconPic && "sx-card-on")}>
                     <span className="sx-stage relative grid aspect-square place-items-center overflow-hidden p-0">
                       <span className="block size-[64%] overflow-hidden rounded-full"><AvatarArt config={draft} round bust className="size-full" /></span>
-                      {!mono && <OnMark />}
+                      {!mono && !iconPic && <OnMark />}
                     </span>
                     <TileLabel c={{ id: "character", label: "Character", item: null }} />
                   </button>
@@ -268,6 +285,18 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
                     </button>
                   </li>
                 ))}
+                {myIcons.map((i) => (
+                  <li key={i.id} className="min-w-0">
+                    <button type="button" onClick={() => { setMonoRaw(null); setIconPic(i.id); }} aria-pressed={iconPic === i.id} className={cn("sx-card sx-card-mini flex w-full flex-col text-left", `rarity-${rarityOfItem(i)}`, iconPic === i.id && "sx-card-on")}>
+                      <span className="sx-stage relative grid aspect-square place-items-center overflow-hidden p-0">
+                        <span className="block size-[64%]"><IconTile id={i.id} /></span>
+                        {iconPic === i.id && <OnMark />}
+                      </span>
+                      <TileLabel c={{ id: i.id, label: i.name, item: i }} />
+                    </button>
+                  </li>
+                ))}
+                <MoreTile onClick={() => onShop("icon")} />
               </Grid>
             ) : sec.colors ? (
               <div className="flex flex-col gap-2.5">

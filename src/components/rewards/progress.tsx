@@ -8,7 +8,6 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem } from "@/components/rewards/art";
 import { AvatarArt, bustFor, withPiece } from "@/components/rewards/avatar-art";
 import { Fluent } from "@/components/rewards/fluent";
-import { Cane } from "@/components/rewards/holiday-tab";
 import { ArtFit } from "@/components/rewards/item-art";
 import { Bar, QuestRing, hoursLeft, type Go } from "@/components/rewards/home";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -20,7 +19,6 @@ import { DAILY_CEILING, xpSources } from "@/lib/rewards/xp-sources";
 import { todayCap } from "@/lib/rewards/today-cap";
 import { itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { giftGems, giftPieces } from "@/lib/rewards/gifts";
-import { HOLIDAY } from "@/lib/rewards/holiday";
 import type { useRewards } from "@/lib/use-rewards";
 import { CALM_EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -362,23 +360,35 @@ function StreakHow({ open, onOpenChange, freezes, best }: { open: boolean; onOpe
 
 function Holidays({ r, go }: { r: R; go: Go }) {
   const h = r.holiday!;
+  const e = r.event;
   const doors = h.doors.filter((d) => d.state === "ready").length;
   return (
-    <Section title="Holidays" detail={`Here until January 4. Holiday pieces are in Style, and every candy cane you earn counts as ${HOLIDAY.rate} gems.`}>
+    <Section title={e ? "Holiday event" : "Holidays"} detail="Here until January 4. Every holiday reward is paid in gems, straight into your balance.">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2 @min-[44rem]/rw:grid-cols-2">
+        {e ? (
+          <button type="button" onClick={() => go("event")} className="rw-quest group flex items-center gap-3 px-3 py-3 text-left">
+            <span className="grid size-10 shrink-0 place-items-center"><Fluent name="christmas-tree" className="size-8" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold text-foreground">{e.earned.toLocaleString()} gems earned from the event</span>
+              <span className="block truncate text-[13px] text-foreground-muted">{e.plays.left ? `Gift Rush ready · ${e.quests.filter((q) => !q.done).length} event quests left` : "Event quests, Gift Rush and this week's drop"}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
+          </button>
+        ) : (
+          <button type="button" onClick={() => go("style")} className="rw-quest group flex items-center gap-3 px-3 py-3 text-left">
+            <span className="grid size-10 shrink-0 place-items-center"><Gem className="size-8" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold text-foreground">{h.gems.toLocaleString()} extra gems over the holidays</span>
+              <span className="block truncate text-[13px] text-foreground-muted">{h.gemsToday ? `+${h.gemsToday} today, already in your balance` : "Finish something today for more"}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
+          </button>
+        )}
         <button type="button" onClick={() => go("advent")} className="rw-quest group flex items-center gap-3 px-3 py-3 text-left">
           <span className="grid size-10 shrink-0 place-items-center"><Fluent name="wrapped-gift" className="size-8" /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold text-foreground">Advent calendar</span>
             <span className="block truncate text-[13px] text-foreground-muted">{doors ? `${doors} ${doors === 1 ? "door" : "doors"} ready to open` : "A new door every day you finish something"}</span>
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
-        </button>
-        <button type="button" onClick={() => go("style")} className="rw-quest group flex items-center gap-3 px-3 py-3 text-left">
-          <span className="grid size-10 shrink-0 place-items-center"><Cane className="size-8" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold text-foreground">{h.balance.toLocaleString()} candy canes</span>
-            <span className="block truncate text-[13px] text-foreground-muted">Worth {(h.balance * HOLIDAY.rate).toLocaleString()} gems, already in your balance</span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
         </button>
