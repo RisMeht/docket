@@ -35,7 +35,8 @@ export type OutgoingMail = {
   kind: MailKind;
 };
 
-export type SendOutcome = { ok: true } | { ok: false; error: string };
+/** `id` is the provider's message id: proof the provider accepted it. */
+export type SendOutcome = { ok: true; id?: string } | { ok: false; error: string };
 
 const has = (...keys: string[]) => keys.every((k) => Boolean(process.env[k]));
 
@@ -79,8 +80,9 @@ async function smtpTransport(): Promise<Transporter> {
 
 async function sendSmtp(m: OutgoingMail): Promise<SendOutcome> {
   const t = await smtpTransport();
-  await t.sendMail({ from: m.from, to: m.to, subject: m.subject, html: m.html, text: m.text, headers: m.headers, replyTo: m.replyTo });
-  return { ok: true };
+  const info = await t.sendMail({ from: m.from, to: m.to, subject: m.subject, html: m.html, text: m.text, headers: m.headers, replyTo: m.replyTo });
+  if (info.rejected?.length && !info.accepted?.length) return { ok: false, error: `Rejected by ${process.env.SMTP_HOST}` };
+  return { ok: true, id: info.messageId };
 }
 
 /* ------------------------------------------------------------- Postmark */
@@ -103,8 +105,8 @@ async function sendPostmark(m: OutgoingMail): Promise<SendOutcome> {
       TrackLinks: "None",
     }),
   });
-  if (res.ok) return { ok: true };
-  const body = (await res.json().catch(() => ({}))) as { Message?: string };
+  const body = (await res.json().catch(() => ({}))) as { Message?: string; MessageID?: string };
+  if (res.ok) return { ok: true, id: body.MessageID };
   return { ok: false, error: body.Message ?? `Postmark said ${res.status}` };
 }
 
@@ -113,14 +115,16 @@ async function sendPostmark(m: OutgoingMail): Promise<SendOutcome> {
 async function sendResend(m: OutgoingMail): Promise<SendOutcome> {
   const { Resend } = await import("resend");
   const client = new Resend(process.env.RESEND_API_KEY);
-  const { error } = await client.emails.send({ from: m.from, to: m.to, subject: m.subject, html: m.html, text: m.text, headers: m.headers, ...(m.replyTo ? { replyTo: m.replyTo } : {}) });
-  return error ? { ok: false, error: error.message } : { ok: true };
+  const { data, error } = await client.emails.send({ from: m.from, to: m.to, subject: m.subject, html: m.html, text: m.text, headers: m.headers, ...(m.replyTo ? { replyTo: m.replyTo } : {}) });
+  return error ? { ok: false, error: error.message } : { ok: true, id: data?.id };
 }
 
-/** `prefer` picks a provider when it's configured (Canvas emails go through
- * Resend); otherwise the active one. */
-export async function deliver(m: OutgoingMail, prefer?: Provider): Promise<SendOutcome> {
-  const p = prefer === "resend" && has("RESEND_API_KEY") ? "resend" : activeProvider();
+/** Sends through the active provider. Every kind of mail, Canvas emails
+ * included, goes the same way: on production that's Gmail SMTP as
+ * docketplanner@gmail.com, which lands in school inboxes where a
+ * docketplanner.me sender went to spam. */
+export async function deliver(m: OutgoingMail): Promise<SendOutcome> {
+  const p = activeProvider();
   if (!p) return { ok: false, error: "Email not configured" };
   try {
     if (p === "smtp") return await sendSmtp(m);
