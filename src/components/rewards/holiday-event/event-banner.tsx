@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { preload } from "react-dom";
 import useSWR from "swr";
 import { X } from "@/components/icons";
 import { Fluent } from "@/components/rewards/fluent";
@@ -15,6 +16,8 @@ import "./holiday.css";
 export function EventBanner({ earned, onOpen, onHide }: { earned?: number; onOpen: () => void; onHide: () => void }) {
   const now = useNow();
   const drop = liveHolidayDrop(now);
+  // The art is the largest thing on Today: fetch it with the page, not after the CSS.
+  preload(dropScene(drop), { as: "image", fetchPriority: "high" });
   return (
     <div className="wb-banner" style={{ backgroundImage: `url(${dropScene(drop)})` }}>
       <span aria-hidden className="wb-banner-shade" />
