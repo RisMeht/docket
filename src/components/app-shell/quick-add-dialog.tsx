@@ -8,7 +8,7 @@ import { signal } from "@/lib/ui-bus";
 import { AnimatePresence, motion } from "framer-motion";
 import { DateTime } from "luxon";
 import { usePathname } from "next/navigation";
-import { CalendarClock, Flag, X, Loader2, AlignLeft, CornerDownLeft, Sun, Sunrise, CalendarRange, CalendarDays, Circle, ListChecks, Link2, BookOpen, Bell, Repeat, Check, Plus } from "@/components/icons";
+import { Layers, Clock, Paperclip, CalendarClock, Flag, X, Loader2, AlignLeft, CornerDownLeft, Sun, Sunrise, CalendarRange, CalendarDays, Circle, ListChecks, Link2, BookOpen, Bell, Repeat, Check, Plus } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { LinksEditor } from "@/components/task/task-links";
@@ -20,7 +20,8 @@ import type { TaskLink } from "@/lib/task-links";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PRIORITY_META } from "@/components/status-badge";
 import { useCourses, useTasks } from "@/lib/hooks";
-import { parseTask, describeDue, type Priority } from "@/lib/parse-task";
+import { parseTask, describeDue, matchCourse, type Priority } from "@/lib/parse-task";
+import { ScanIcon } from "@/components/scan/scan-icon";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -75,6 +76,11 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
   const [dueOverride, setDueOverride] = useState<Override<DateTime>>(undefined);
   const [priorityOverride, setPriorityOverride] = useState<Override<Priority>>(undefined);
   const [submitting, setSubmitting] = useState(false);
+  const [estimate, setEstimate] = useState<number | null>(null);
+  const [keepOpen, setKeepOpen] = useState(() => { try { return localStorage.getItem(KEEP_KEY) === "1"; } catch { return false; } });
+  const [scanList, setScanList] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const added = useRef(false);
   const pickerRef = useRef<HTMLInputElement>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [now] = useState(() => DateTime.now());
@@ -86,6 +92,19 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
     }
   }, [open]);
   useEffect(() => () => { if (resetTimer.current) clearTimeout(resetTimer.current); }, []);
+  // A sheet swiped away keeps what was typed: it's back next time.
+  useEffect(() => {
+    if (!open) return;
+    added.current = false;
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null") as { text?: string; notes?: string; at?: number } | null;
+      if (d?.text && Date.now() - (d.at ?? 0) < 7 * 86_400_000) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- restores the saved draft once on open
+        setText((cur) => cur || d.text!);
+        setNotes((cur) => cur || d.notes || "");
+      }
+    } catch {}
+  }, [open]);
 
   const parsed = useMemo(() => parseTask(text), [text]);
   const due = dueOverride === undefined ? parsed.due : dueOverride;
@@ -97,7 +116,9 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
   // On a class page, a new task belongs to that class unless you say not.
   const activeCourses = courses.filter((c) => c.isActive && !c.archived);
   const pageCourse = /^\/courses\/([^/?#]+)/.exec(pathname ?? "")?.[1];
-  const courseId = courseOverride === undefined ? (activeCourses.some((c) => c.id === pageCourse) ? pageCourse! : null) : courseOverride;
+  // Or the class the text names ("bio lab friday").
+  const named = useMemo(() => matchCourse(text, activeCourses), [text, activeCourses]);
+  const courseId = courseOverride === undefined ? (activeCourses.some((c) => c.id === pageCourse) ? pageCourse! : named?.id ?? null) : courseOverride;
   const course = courseId ? courses.find((c) => c.id === courseId) : undefined;
   // A reminder is kept as "1 day before" etc, so it follows the date you pick.
   const reminders = reminderOptions(due, DateTime.now());
@@ -117,7 +138,11 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
     setRepeat(null);
     setDueOverride(undefined);
     setPriorityOverride(undefined);
+    setEstimate(null);
+    setScanList(false);
   }
+
+  const saveDraft = () => storeDraft(added.current, text, notes);
 
   function resetAfterClose() {
     if (resetTimer.current) clearTimeout(resetTimer.current);
@@ -144,6 +169,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
           links,
           reminderAt: reminder ? reminder.at.set({ second: 0, millisecond: 0 }).toUTC().toISO() : null,
           repeat,
+          estimateMinutes: estimate,
         }),
       });
       if (!res.ok) throw new Error();
@@ -152,8 +178,23 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
       void mutate();
       const id = made?.task?.id as string | undefined;
       toast.success(due ? `Added, ${describeDue(due).toLowerCase()}` : "Task added", id ? { action: { label: "Open", onClick: () => openTask(id) } } : undefined);
-      onOpenChange(false);
-      resetAfterClose();
+      try { localStorage.removeItem(DRAFT_KEY); } catch {}
+      if (keepOpen) {
+        // Add several in a row: the sheet stays, the class stays, the rest clears.
+        setText("");
+        setNotes("");
+        setSteps([]);
+        setStepDraft("");
+        setLinks([]);
+        setEstimate(null);
+        setDueOverride(undefined);
+        setPriorityOverride(undefined);
+        inputRef.current?.focus();
+      } else {
+        added.current = true;
+        onOpenChange(false);
+        resetAfterClose();
+      }
     } catch {
       toast.error("Couldn't add that task");
     } finally {
@@ -166,7 +207,10 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
       open={open}
       onOpenChange={(v) => {
         onOpenChange(v);
-        if (!v) resetAfterClose();
+        if (!v) {
+          saveDraft();
+          resetAfterClose();
+        }
       }}
     >
       <DialogContent showClose={false} className="max-w-xl gap-0 overflow-hidden p-0">
@@ -182,7 +226,10 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
             <div className="flex items-start gap-3">
               <Circle className="mt-[7px] size-[22px] shrink-0 text-foreground-subtle" strokeWidth={1.75} />
               <input
+                ref={inputRef}
                 autoFocus
+                enterKeyHint={keepOpen ? "next" : "done"}
+                autoCapitalize="sentences"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
@@ -215,6 +262,11 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
                 {course && (
                   <Chip key="course" onClear={() => setCourseOverride(null)} icon={<span className="size-2 rounded-full" style={{ background: course.color }} />} tone={course.color}>
                     {friendlyCourseName(course.courseCode, course.name)}
+                  </Chip>
+                )}
+                {estimate && (
+                  <Chip key="estimate" onClear={() => setEstimate(null)} icon={<Clock className="size-3.5" />} tone="var(--foreground-muted)">
+                    {estimateLabel(estimate)}
                   </Chip>
                 )}
                 {reminder && (
@@ -302,7 +354,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
           </div>
 
           {/* When + how important, one tap each. */}
-          <div className="flex flex-col gap-3 border-t border-border bg-overlay-hover/40 px-5 py-4 sm:px-6">
+          <div className="flex flex-col gap-3 border-t border-border bg-overlay-hover/40 px-5 py-4 max-sm:hidden sm:px-6">
             <div className="flex flex-wrap items-center gap-1.5">
               {presets.map((p) => (
                 <button
@@ -354,7 +406,37 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
             />
           </div>
 
-          <footer className="flex items-center gap-2 border-t border-border px-5 py-3 max-sm:gap-1 max-sm:px-3 sm:px-6">
+          {/* Phones: one row of quick settings right above the keyboard. */}
+          <div className="quick-accessory flex items-center gap-1.5 border-t border-border px-2 py-2 sm:hidden" role="toolbar" aria-label="Task details">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
+              <AccessoryButton label={due ? describeDue(due) : "Due"} on={!!due} onClick={() => { pickerRef.current?.showPicker?.(); pickerRef.current?.focus(); }}><CalendarClock className="size-[17px]" /></AccessoryButton>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <AccessoryButton label={course ? friendlyCourseName(course.courseCode, course.name) : "Class"} on={!!course}>{course ? <span className="size-2.5 rounded-full" style={{ background: course.color }} /> : <BookOpen className="size-[17px]" />}</AccessoryButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="max-h-[320px] overflow-y-auto">
+                  <DropdownMenuItem onSelect={() => setCourseOverride(null)}>No class{!course && <Check className="ml-auto size-3.5" />}</DropdownMenuItem>
+                  {activeCourses.map((c) => (
+                    <DropdownMenuItem key={c.id} onSelect={() => setCourseOverride(c.id)}>
+                      <span className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />
+                      <span className="truncate">{friendlyCourseName(c.courseCode, c.name)}</span>
+                      {c.id === courseId && <Check className="ml-auto size-3.5" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <AccessoryButton label={priority ? priority[0].toUpperCase() + priority.slice(1) : "Priority"} on={!!priority} tone={priority ? PRIORITY_META[priority].color : undefined} onClick={() => setPriorityOverride(nextPriority(priority))}><Flag className="size-[17px]" /></AccessoryButton>
+              <AccessoryButton label={estimate ? estimateLabel(estimate) : "Time"} on={!!estimate} onClick={() => setEstimate(nextEstimate(estimate))}><Clock className="size-[17px]" /></AccessoryButton>
+              <AccessoryButton label="Attach" on={open_.links || links.length > 0} onClick={() => toggleSection("links")}><Paperclip className="size-[17px]" /></AccessoryButton>
+              <AccessoryButton label="Scan" on={scanList} onClick={() => setScanList((v) => !v)}><ScanIcon className="size-[17px]" /></AccessoryButton>
+              <AccessoryButton label="Keep open" on={keepOpen} onClick={() => { const v = !keepOpen; setKeepOpen(v); try { localStorage.setItem(KEEP_KEY, v ? "1" : "0"); } catch {} }}><Layers className="size-[17px]" /></AccessoryButton>
+            </div>
+            <button type="submit" disabled={!title || submitting} aria-label="Add task" className={cn("grid size-11 shrink-0 place-items-center rounded-full transition-[scale,opacity] active:scale-90", title ? "glass-tint text-accent-foreground" : "glass-control text-foreground-subtle")}>
+              {submitting ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-5" strokeWidth={2.4} />}
+            </button>
+          </div>
+
+          <footer className="flex items-center gap-2 border-t border-border px-5 py-3 max-sm:hidden sm:px-6">
             <div className="-ml-2 flex items-center gap-0.5" role="toolbar" aria-label="Add details">
               <ToolButton label="Notes" on={open_.notes} set={!!notes.trim()} onClick={() => toggleSection("notes")}>
                 <AlignLeft className="size-[18px]" />
@@ -446,7 +528,9 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
             </button>
           </footer>
         </form>
-        <ScanPicker onPick={() => { onOpenChange(false); resetAfterClose(); }} />
+        <div className={cn(!scanList && "max-sm:hidden")}>
+          <ScanPicker onPick={() => { onOpenChange(false); resetAfterClose(); }} />
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -510,6 +594,36 @@ function ToolButton({ label, on = false, set = false, count, children, ...rest }
     >
       {children}
       {count ? <span>{count}</span> : null}
+    </button>
+  );
+}
+
+const DRAFT_KEY = "docket.newTaskDraft";
+/** Keeps what was typed when the sheet closes without adding it. */
+function storeDraft(wasAdded: boolean, text: string, notes: string) {
+  try {
+    if (!wasAdded && text.trim()) localStorage.setItem(DRAFT_KEY, JSON.stringify({ text, notes, at: Date.now() }));
+    else localStorage.removeItem(DRAFT_KEY);
+  } catch {}
+}
+const KEEP_KEY = "docket.newTaskKeepOpen";
+const ESTIMATES = [15, 30, 60, 90, 120];
+const estimateLabel = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
+const nextEstimate = (m: number | null) => (m === null ? ESTIMATES[0] : ESTIMATES[ESTIMATES.indexOf(m) + 1] ?? null);
+const nextPriority = (p: Priority | null): Priority | null => (p === null ? "high" : p === "high" ? "medium" : p === "medium" ? "low" : null);
+
+/** A pill in the phone's accessory row: icon, and its value once set. */
+function AccessoryButton({ label, on, tone, children, ...rest }: { label: string; on: boolean; tone?: string; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...rest}
+      aria-pressed={on}
+      className={cn("flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-[scale,background-color,color] active:scale-95", on ? "glass-tint text-accent-foreground" : "glass-control text-foreground-muted")}
+      style={on && tone ? { background: `color-mix(in srgb, ${tone} 16%, transparent)`, color: tone } : undefined}
+    >
+      {children}
+      <span className={cn(!on && label.length > 6 && "max-[360px]:sr-only")}>{label}</span>
     </button>
   );
 }

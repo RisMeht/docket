@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { usePathname, useRouter } from "next/navigation";
 import { animate, motion, useMotionValue, useTransform, useVelocity } from "framer-motion";
 import { navTransition } from "@/lib/view-transition";
+import { primeKeyboard } from "@/lib/prime-keyboard";
 import { Sun, Mail, CalendarRange, LayoutGrid, Plus } from "@/components/icons";
 import { openUi } from "@/lib/ui-bus";
 import { NAVIGATE_EVENT } from "@/components/motion/page-transition";
@@ -122,6 +123,8 @@ export function MobileNav() {
   function go(idx: number) {
     if (isAction(idx)) {
       animate(x, routeIdx * itemW.current, SETTLE);
+      // Inside the tap, so iOS raises the keyboard for the sheet's title.
+      primeKeyboard();
       openUi("new-task");
       return;
     }
