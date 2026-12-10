@@ -9,16 +9,20 @@ const localDay = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+// The page's first paint already has a quote (so nothing jumps in later);
+// the student's own date takes over right after, which only differs late
+// in the evening in the Americas.
+const serverDay = () => new Date().toISOString().slice(0, 10);
 
 /**
  * One quiet line under the greeting: a new quote each day, the same for
  * everyone that date. Tap to copy. Hidden from Settings > Wellbeing.
- * Drawn only after mount so the date is the student's own.
+ * Rendered with the page so it never shifts what's below it.
  */
 export function DailyQuote() {
   const [prefs] = useWellbeing();
-  const day = useSyncExternalStore(noop, localDay, () => null);
-  if (!day || !prefs.quote) return null;
+  const day = useSyncExternalStore(noop, localDay, serverDay);
+  if (!prefs.quote) return null;
   const q = quoteFor(day);
   const copy = async () => {
     try {

@@ -3,20 +3,23 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { Sun, Mail, CalendarRange, BookOpen, LayoutGrid, Plus } from "@/components/icons";
+import { Sun, Mail, CalendarRange, LayoutGrid, Plus } from "@/components/icons";
 import { openUi } from "@/lib/ui-bus";
 import { NAVIGATE_EVENT } from "@/components/motion/page-transition";
 import { warmRoute } from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
 import { useInboxFeed } from "@/lib/inbox-feed";
 
-const ITEMS = [
+// The middle slot is the big + (New), an action rather than a tab: the lens
+// never rests on it. Classes moved into More.
+const ITEMS: { href: string; label: string; icon: typeof Sun; action?: true }[] = [
   { href: "/today", label: "Today", icon: Sun },
   { href: "/calendar", label: "Calendar", icon: CalendarRange },
+  { href: "#new", label: "New", icon: Plus, action: true },
   { href: "/inbox", label: "Inbox", icon: Mail },
-  { href: "/courses", label: "Classes", icon: BookOpen },
   { href: "/more", label: "More", icon: LayoutGrid },
 ];
+const isAction = (i: number) => !!ITEMS[i]?.action;
 
 // The lens settles like a drop of liquid: quick, no wobble.
 const SETTLE = { type: "spring", duration: 0.42, bounce: 0 } as const;
@@ -85,6 +88,11 @@ export function MobileNav() {
   const localX = (clientX: number) => clientX - trackRef.current!.getBoundingClientRect().left;
 
   function go(idx: number) {
+    if (isAction(idx)) {
+      animate(x, routeIdx * itemW.current, SETTLE);
+      openUi("new-task");
+      return;
+    }
     if (idx !== routeIdx) {
       setPending({ idx, from: pathname });
       window.dispatchEvent(new Event(NAVIGATE_EVENT));
@@ -108,6 +116,8 @@ export function MobileNav() {
     e.currentTarget.setPointerCapture(e.pointerId);
     const lx = localX(e.clientX);
     const idx = Math.min(ITEMS.length - 1, Math.max(0, Math.floor(lx / itemW.current)));
+    // The + is a plain button: tapping it never grabs the lens.
+    if (isAction(idx)) return;
     drag.current = { id: e.pointerId, startX: e.clientX, moved: false, over: idx };
     setOver(idx);
     warmRoute(router, ITEMS[idx].href);
@@ -129,7 +139,7 @@ export function MobileNav() {
     if (idx !== d.over) {
       d.over = idx;
       setOver(idx);
-      warmRoute(router, ITEMS[idx].href);
+      if (!isAction(idx)) warmRoute(router, ITEMS[idx].href);
     }
   }
 
@@ -138,7 +148,8 @@ export function MobileNav() {
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
     animate(grab, 0, SETTLE);
-    const idx = cancelled ? routeIdx : d.over;
+    // Let go over the +: settle back on the current tab, nothing opens.
+    const idx = cancelled || isAction(d.over) ? routeIdx : d.over;
     setOver(null);
     // Land exactly on the tab, even if the route (and so `shown`) is
     // unchanged and the effect above won't run.
@@ -176,6 +187,15 @@ export function MobileNav() {
         <div className="relative z-10 flex h-full items-stretch">
           {ITEMS.map((item, i) => {
             const active = i === shown;
+            if (item.action) {
+              return (
+                <div key={item.href} className="flex flex-1 items-center justify-center">
+                  <button type="button" onClick={() => go(i)} aria-label="New task" data-tour="new-task" className="dock-plus grid size-12 place-items-center rounded-full bg-accent text-accent-foreground shadow-[0_8px_20px_-8px_var(--accent)] transition-transform active:scale-90">
+                    <Plus className="size-[26px]" strokeWidth={2.4} />
+                  </button>
+                </div>
+              );
+            }
             return (
               <div
                 key={item.href}
@@ -199,9 +219,6 @@ export function MobileNav() {
         </div>
       </div>
     </nav>
-    <button type="button" onClick={() => openUi("new-task")} aria-label="New task" data-tour="new-task" className="dock-action">
-      <Plus className="size-[26px]" strokeWidth={2.4} />
-    </button>
     </div>
   );
 }

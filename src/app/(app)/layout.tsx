@@ -31,6 +31,7 @@ import { isCurrentUserAdmin } from "@/lib/admin";
 import { getCurrentUser, getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { SwrProvider } from "@/components/swr-provider";
+import { EARLY_DATA_SCRIPT } from "@/lib/batch-fetch";
 import { DocketViewer } from "@/components/docket-viewer";
 import { DeepLinks } from "@/components/deep-links";
 import { PrivatePreview } from "@/components/private-preview";
@@ -76,6 +77,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <SwrProvider>
+    {/* Starts the page's first data read while the scripts are still
+        downloading, so lists paint as soon as the app boots. */}
+    <script dangerouslySetInnerHTML={{ __html: EARLY_DATA_SCRIPT }} />
     <TourProvider>
       <div className="app-frame app-veil flex h-dvh w-full overflow-hidden">
       <RootFlag name="app" />

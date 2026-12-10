@@ -57,6 +57,10 @@ export const RELEASES: Release[] = [
     items: [
       "Ask Docket now answers with care if you're going through something really hard, and shows real help: call or text 988, or text HOME to 741741.",
       "Settings has a new Wellbeing section where every nudge can be turned off.",
+      "On your phone, the + to add something now sits in the middle of the tab bar, between Calendar and Inbox. Classes moved into More.",
+      "Swipe a task or assignment right to check it off, or left to star it, like in Mail.",
+      "Today loads its lists sooner: your work starts downloading the moment the page opens, instead of after the app starts up.",
+      "Small buttons are easier to tap on a phone, and the Canvas help video only downloads when you actually open it.",
       "Today has a daily quote under your greeting: a short line on effort, learning, rest or kindness, new each day and the same for everyone. Tap it to copy it. Hide it in Settings, Wellbeing.",
       "Banners and scenes in the Shop and on the Holiday event page show as small previews that fit the grid, instead of filling the whole tile. Tap one to see it full size.",
     ],

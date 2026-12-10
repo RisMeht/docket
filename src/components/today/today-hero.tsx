@@ -102,7 +102,7 @@ export function TodayHero({
             <span key={f.key} className="contents">
               {i > 0 && <span aria-hidden className="text-foreground-subtle">·</span>}
               {f.onClick ? (
-                <button type="button" onClick={f.onClick} title={f.title} className="-mx-1 whitespace-nowrap rounded-md px-1 transition-colors hover:bg-overlay-hover hover:text-foreground">
+                <button type="button" onClick={f.onClick} title={f.title} className="hit-44 -mx-1 whitespace-nowrap rounded-md px-1 transition-colors hover:bg-overlay-hover hover:text-foreground">
                   {f.label}
                 </button>
               ) : (

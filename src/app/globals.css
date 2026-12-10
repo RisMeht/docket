@@ -4033,8 +4033,8 @@ html[data-app] body {
 
 /* Today: a row you just checked off stays put (see `linger` on the Today
    page), softly tinted, until the list lets finished rows go together. */
-.today-row[data-lingering] > [data-row],
-.linger-row[data-lingering] > [data-row] {
+.today-row[data-lingering] [data-row],
+.linger-row[data-lingering] [data-row] {
   background: color-mix(in srgb, var(--success) 7%, transparent);
   animation: row-done-glow 600ms var(--motion-ease);
 }
