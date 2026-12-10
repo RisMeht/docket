@@ -392,3 +392,51 @@ export async function writeFirstPlan(input: { name: string | null; when: string;
   ].filter(Boolean);
   return chat(system, lines.join("\n"), 120, [], 7000);
 }
+
+/** A short, polite email asking a teacher for a little more time. The
+ * student edits it before anything is sent; nothing is sent from here. */
+export async function draftExtensionEmail(input: { studentName: string | null; teacher: string | null; className: string; assignment: string; due: string; reason?: string | null }): Promise<{ subject: string; body: string }> {
+  const system = [
+    "You draft a short, polite email from a high school or college student to their teacher asking for a short extension.",
+    "Plain, sincere, specific, under 110 words. Thank the teacher, name the assignment and its due date, give the reason in one sentence if one is given (never invent one: if none is given, say they have several things due at once), propose a specific new time (one or two days later), and offer to turn in what they have so far.",
+    "No flattery, no exclamation marks, no em dashes. Never claim illness or emergencies that weren't given.",
+    "Reply exactly as:\nSubject: <subject>\n\n<body with greeting and sign-off>",
+  ].join("\n");
+  const lines = [
+    `Student: ${input.studentName || "the student"}`,
+    `Teacher: ${input.teacher || "(unknown, greet as 'Hi,')"}`,
+    `Class: ${input.className}`,
+    `Assignment: ${input.assignment}`,
+    `Due: ${input.due}`,
+  ];
+  if (input.reason) lines.push(`Their reason, in their words: ${input.reason.slice(0, 300)}`);
+  const raw = (await chat(system, lines.join("\n"), 320)).trim();
+  const m = raw.match(/^Subject:\s*(.+)\n+([\s\S]+)$/i);
+  return m ? { subject: m[1].trim().slice(0, 140), body: m[2].trim() } : { subject: `Extension request: ${input.assignment}`.slice(0, 140), body: raw };
+}
+
+/** "Split the work" for a group project: a short list of tasks, each with a
+ * suggested person (by first name) so the work is shared fairly. The owner
+ * edits and assigns before anything is saved. */
+export async function splitWork(input: { title: string; notes: string; due: string | null; people: string[] }): Promise<{ title: string; who: string | null }[]> {
+  const system = [
+    "You split a high school or college group project into clear tasks for the group.",
+    "Return 4 to 10 tasks. Each is one concrete, checkable step under 70 characters, starting with a verb.",
+    "Spread the work evenly across the people listed and order the tasks the way the group should do them; a final 'review and turn in' step goes to the first person.",
+    "Reply with one task per line exactly as: <task> | <first name>",
+    "No numbering, no headings, no extra text, no em dashes.",
+  ].join("\n");
+  const user = [`Project: ${input.title}`, input.due ? `Due: ${input.due}` : "", input.notes ? `Notes: ${input.notes.slice(0, 1200)}` : "", `People: ${input.people.join(", ")}`].filter(Boolean).join("\n");
+  const raw = await chat(system, user, 500);
+  const names = new Map(input.people.map((p) => [p.toLowerCase(), p]));
+  return raw
+    .split("\n")
+    .map((l) => l.replace(/^[-*\d.)\s]+/, "").trim())
+    .filter(Boolean)
+    .map((l) => {
+      const [t, w] = l.split("|").map((s) => s.trim());
+      return { title: (t || "").slice(0, 120), who: w ? names.get(w.toLowerCase()) ?? null : null };
+    })
+    .filter((t) => t.title.length > 2)
+    .slice(0, 10);
+}

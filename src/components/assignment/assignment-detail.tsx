@@ -5,7 +5,8 @@ import { afterPaint, useOptimisticValue } from "@/lib/quick-action";
 import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
 import { mutate as globalMutate } from "swr";
-import { X, ExternalLink, Eye, EyeOff, Star, CloudCheck, Flag, NotebookPen, Clock, CalendarClock, AlignLeft, Layers } from "@/components/icons";
+import { X, ExternalLink, Eye, EyeOff, Star, CloudCheck, Flag, NotebookPen, Clock, CalendarClock, AlignLeft, Layers, Users } from "@/components/icons";
+import { sharedPost, useSharedList } from "@/components/shared/use-shared";
 import { useRouter } from "next/navigation";
 import { AskMark } from "@/components/ui/ask-mark";
 import { CompleteButton, DialogClose, IconButton, SectionLabel, SmoothHeight } from "@/components/detail/parts";
@@ -75,6 +76,7 @@ export function AssignmentDetail({
   const [summarizing, setSummarizing] = useState(false);
   const [makingCards, setMakingCards] = useState(false);
   const router = useRouter();
+  const shared = useSharedList();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [completing, setCompleting] = useState(false);
   const completeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -281,6 +283,7 @@ export function AssignmentDetail({
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        detents
         className={cn(
           "assignment-detail-window flex max-h-[90dvh] w-full max-w-2xl flex-col gap-0 overflow-y-auto p-0 lg:h-[86dvh] lg:max-w-[1120px] lg:overflow-hidden",
           completing && "done-closing"
@@ -328,6 +331,20 @@ export function AssignmentDetail({
               >
                 {assignment.hidden ? <Eye className="size-[17px]" /> : <EyeOff className="size-[17px]" />}
               </IconButton>
+              {shared.data && (
+                <IconButton
+                  label="Share as a group project"
+                  onClick={async () => {
+                    const existing = shared.data?.projects.find((p) => p.title === assignment.name && p.myRole === "owner" && !p.doneAt);
+                    try {
+                      const id = existing?.id ?? (await sharedPost<{ id: string }>("/api/shared", { action: "create", kind: "project", assignmentId: assignment.id })).id;
+                      router.push(`/projects?p=${id}`);
+                    } catch (e) { toast.error((e as Error).message); }
+                  }}
+                >
+                  <Users className="size-[17px]" />
+                </IconButton>
+              )}
               {assignment.htmlUrl && (
                 <IconButton label="Open in Canvas" href={assignment.htmlUrl}>
                   <ExternalLink className="size-[17px]" />

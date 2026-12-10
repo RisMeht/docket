@@ -746,3 +746,75 @@ model SiteFlag {
   value     String
   updatedAt DateTime @updatedAt
 }
+
+// Shared tasks and group projects (flag "shared-projects"). New tables only;
+// created on first use by src/lib/shared/db.ts. No foreign keys to User.
+model SharedProject {
+  id           String          @id @default(cuid())
+  ownerId      String
+  kind         String          @default("project") // task | project
+  title        String
+  notes        String          @default("")
+  dueAt        DateTime?
+  assignmentId String?
+  courseName   String?
+  doneAt       DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  members      SharedMember[]
+  items        SharedItem[]
+  comments     SharedComment[]
+
+  @@index([ownerId])
+}
+
+model SharedMember {
+  id           String        @id @default(cuid())
+  projectId    String
+  project      SharedProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId       String
+  role         String        @default("member") // owner | member
+  status       String        @default("invited") // invited | active | declined
+  doneForMe    Boolean       @default(false)
+  invitedBy    String?
+  lastNudgedAt DateTime?
+  createdAt    DateTime      @default(now())
+
+  @@unique([projectId, userId])
+  @@index([userId])
+}
+
+model SharedItem {
+  id         String        @id @default(cuid())
+  projectId  String
+  project    SharedProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title      String
+  status     String        @default("todo") // todo | doing | done
+  assigneeId String?
+  dueAt      DateTime?
+  position   Int           @default(0)
+  createdBy  String
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([projectId])
+  @@index([assigneeId])
+}
+
+model SharedComment {
+  id        String        @id @default(cuid())
+  projectId String
+  project   SharedProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  body      String
+  link      String?
+  createdAt DateTime      @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+model SharedSetting {
+  userId     String   @id
+  searchable Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+}

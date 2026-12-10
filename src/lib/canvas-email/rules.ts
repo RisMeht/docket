@@ -154,6 +154,22 @@ export function plan(state: CanvasEmailState, prefs: CanvasEmailPrefs, now: Date
   return { send, state: s };
 }
 
+/** A send that failed gives back what plan() charged for it: its items go
+ * back to the front of the queue, and it doesn't count toward the daily
+ * cap, the burst gap or today's digest. Without this, one provider error
+ * (a rate limit, no provider on that server) used up the day and the
+ * items sat behind the cap until they expired. */
+export function undoFailed(before: CanvasEmailState, after: CanvasEmailState, failed: Outgoing[]): CanvasEmailState {
+  if (!failed.length) return after;
+  let s = { ...after, queue: [...failed.flatMap((o) => o.items), ...after.queue] };
+  for (const o of failed) {
+    s = { ...s, sentCount: Math.max(0, s.sentCount - 1) };
+    if (o.type === "instant") s = { ...s, lastInstantAt: before.lastInstantAt };
+    else s = { ...s, lastDigestDay: before.lastDigestDay };
+  }
+  return s;
+}
+
 /** Subject lines: specific for one change, a count for several. */
 export function subjectFor(o: Outgoing): string {
   if (o.type === "digest") return `Your Canvas updates today: ${o.items.length} ${o.items.length === 1 ? "change" : "changes"}`;

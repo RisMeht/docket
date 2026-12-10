@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
 import { AlertTriangle, ArrowRight, Bell, Users, CalendarClock, CheckCheck, CheckCircle2, GraduationCap, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Plus, Settings, ShieldCheck } from "@/components/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogTitle, usePhone } from "@/components/ui/dialog";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { openAssignment } from "@/lib/open-item";
 import { openUi } from "@/lib/ui-bus";
@@ -110,6 +111,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
   const { tasks } = useTasks();
   const { items: feed, refreshThreads } = useInboxFeed();
   const [open, setOpen] = useState(false);
+  const phone = usePhone();
   const openedAt = useRef(0);
   // "Now" is taken when the menu opens, so times are stable while you read.
   const [now, setNow] = useState(() => Date.now());
@@ -234,10 +236,8 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
   }
 
   const badge = unread.length;
-  return (
-    <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>
-        <button aria-label={badge ? `${badge} unread notifications` : "Notifications"} className="grid size-8 place-items-center rounded-full text-foreground-muted max-lg:size-11 max-lg:text-foreground max-lg:[&_svg]:size-[21px] transition-colors hover:bg-overlay-hover hover:text-foreground data-[state=open]:bg-overlay-hover data-[state=open]:text-foreground">
+  const bell = (
+    <button onClick={phone ? () => onOpenChange(true) : undefined} aria-label={badge ? `${badge} unread notifications` : "Notifications"} className="grid size-8 place-items-center rounded-full text-foreground-muted max-lg:size-11 max-lg:text-foreground max-lg:[&_svg]:size-[21px] transition-colors hover:bg-overlay-hover hover:text-foreground data-[state=open]:bg-overlay-hover data-[state=open]:text-foreground">
           {/* The badge hangs off the bell's corner, so the bell always shows. */}
           <span className="relative grid place-items-center">
             <Bell className="size-[17px]" weight={badge ? "bold" : undefined} />
@@ -250,8 +250,9 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
             ) : null}
           </span>
         </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={10} className="notification-popover flex max-h-[min(72dvh,640px)] w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden p-0">
+  );
+  const body = (
+    <>
         <div className="flex shrink-0 items-center gap-2 px-4 pb-3 pt-4">
           <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">Notifications</h2>
           <span className="flex-1" />
@@ -313,6 +314,27 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
         <Link href="/inbox" onClick={() => setOpen(false)} className="flex h-11 shrink-0 items-center justify-center gap-1.5 border-t border-[var(--hairline)] text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
           <Inbox className="size-3.5" /> All messages and posts in Inbox
         </Link>
+      </>
+  );
+  // On a phone the list is a bottom sheet (swipe down to close).
+  if (phone) {
+    return (
+      <>
+        {bell}
+        <Dialog open={open} onOpenChange={onOpenChange}>
+          <DialogContent showClose={false} className="notification-popover flex max-h-[80dvh] flex-col overflow-hidden p-0 pt-2">
+            <DialogTitle className="sr-only">Notifications</DialogTitle>
+            {body}
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>{bell}</PopoverTrigger>
+      <PopoverContent align="end" sideOffset={10} className="notification-popover flex max-h-[min(72dvh,640px)] w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden p-0">
+        {body}
       </PopoverContent>
     </Popover>
   );

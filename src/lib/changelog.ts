@@ -46,6 +46,44 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.11.0",
+    date: "2026-12-10",
+    title: "A real scanner, smoother sheets and a faster Today",
+    summary: "Scan homework with a live camera that finds the page and snaps it for you, pop-ups that move like an iPhone's, a quicker way to add tasks, and Today that shows up right away.",
+    highlights: [
+      { icon: "file", title: "Scan homework, for real", text: "Point your camera at a page: Docket outlines it as you aim and takes the photo on its own once you hold still. Keep going for more pages, then crop, rotate or change the look of any page and add one PDF to your turn-in. Everything happens on your phone." },
+      { icon: "sparkles", title: "Pop-ups that feel like an iPhone", text: "On your phone, windows slide up as sheets: drag them taller or shorter, flick them down to close, and the page behind tucks back. Swiping a row to finish or star it is lighter too, with Undo if you didn't mean it." },
+      { icon: "companion", title: "Add a task in one line", text: "Type something like bio lab friday 3pm high and Docket picks out the class, day, time and priority. The buttons above your keyboard set the due date, class, priority and how long it'll take." },
+    ],
+    items: [
+      "Today shows your work as soon as the page opens, instead of after a loading screen.",
+      "The tab bar hides while you scroll down and comes back when you scroll up, and switching tabs or opening something slides like an app.",
+      "Notifications open as a sheet on your phone.",
+      "New task keeps what you typed if you close it by mistake, and can stay open for adding several in a row.",
+    ],
+  },
+  {
+    version: "3.10.0",
+    date: "2026-12-10",
+    title: "Wellbeing, a quote a day, and a tidier Shop",
+    summary: "Gentle nudges when you've been at it a while, an optional evening check-in, a short quote every morning, and Shop pieces that fit on the screen.",
+    highlights: [
+      { icon: "sparkles", title: "Gentle nudges", text: "After a long focus run, a late school night, a pile of work due at once or a week of late nights, Today shows one calm note with something useful: a 10-minute break with a breathing circle, a plan, or a draft asking your teacher for more time. Never more than one a day." },
+      { icon: "file", title: "Scan your homework", text: "Point your camera at a worksheet: Docket finds the page, flattens it, cleans it up and makes one PDF. Add more pages, rotate, reorder, then add it to your turn-in or save it to your notes. Find it on any assignment that takes a file, in the + window, and on Today next to work due soon." },
+      { icon: "companion", title: "Evening check-in", text: "Turn it on in Settings, Wellbeing: after 7 PM, pick a face for how today went. It stays on your device for 7 days and nobody else sees it." },
+    ],
+    items: [
+      "Ask Docket now answers with care if you're going through something really hard, and shows real help: call or text 988, or text HOME to 741741.",
+      "Settings has a new Wellbeing section where every nudge can be turned off.",
+      "On your phone, the + to add something now sits in the middle of the tab bar, between Calendar and Inbox. Classes moved into More.",
+      "Swipe a task or assignment right to check it off, or left to star it, like in Mail.",
+      "Today loads its lists sooner: your work starts downloading the moment the page opens, instead of after the app starts up.",
+      "Small buttons are easier to tap on a phone, and the Canvas help video only downloads when you actually open it.",
+      "Today has a daily quote under your greeting: a short line on effort, learning, rest or kindness, new each day and the same for everyone. Tap it to copy it. Hide it in Settings, Wellbeing.",
+      "Banners and scenes in the Shop and on the Holiday event page show as small previews that fit the grid, instead of filling the whole tile. Tap one to see it full size.",
+    ],
+  },
+  {
     version: "3.9.0",
     date: "2026-12-09",
     title: "The Holiday event",

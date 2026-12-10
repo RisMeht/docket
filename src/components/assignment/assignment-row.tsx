@@ -1,5 +1,8 @@
 "use client";
 
+import { openScan, scannable } from "@/components/scan/scan-picker";
+import { ScanIcon } from "@/components/scan/scan-icon";
+import { SwipeRow } from "@/components/motion/swipe-row";
 import { friendlyCourseName } from "@/lib/course-name";
 import { afterPaint, useOptimisticValue } from "@/lib/quick-action";
 import { preloadAssignmentDescription } from "@/lib/hooks";
@@ -130,11 +133,14 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
 
 
   const dueLabel = useDueLabel();
+  // File-upload work due in the next 3 days gets a scan button.
+  const canScan = !isDone && scannable([assignment], Date.now(), 3).length > 0;
   // How it gets turned in (upload, quiz, on paper, nothing…) at a glance.
   const kind = primarySubmissionType(assignment.submissionTypes);
 
   return (
     <>
+      <SwipeRow onRight={() => handleToggle({ stopPropagation() {} } as React.MouseEvent)} onLeft={toggleStarNow} done={isDone} starred={starred}>
       <div
         ref={rowRef}
         data-row
@@ -234,6 +240,12 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
           </button>
         )}
 
+        {canScan && (
+          <button type="button" onClick={(e) => { e.stopPropagation(); openScan(assignment.id); }} title="Scan homework" aria-label={`Scan homework for ${assignment.name}`} className="hit-44 relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-accent">
+            <ScanIcon className="size-[18px]" />
+          </button>
+        )}
+
         <AnimatedStarToggle
           starred={starred}
           onClick={(e) => {
@@ -243,6 +255,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
           className={cn("relative z-10", !starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")}
         />
       </div>
+      </SwipeRow>
 
       {confirmMounted && (
         <SubmissionRequiredDialog

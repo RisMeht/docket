@@ -1,5 +1,6 @@
 "use client";
 
+import { DailyQuote } from "@/components/today/daily-quote";
 import { useState, type ReactNode } from "react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { AlertCircle, ChevronRight, Clock, Moon, MoreHorizontal, Share, SlidersHorizontal, Target } from "@/components/icons";
@@ -93,6 +94,7 @@ export function TodayHero({
       </div>
 
       <h1 className="mt-1 text-balance text-[30px] font-semibold leading-[1.1] tracking-[-0.032em] text-foreground [overflow-wrap:anywhere] sm:text-[36px]">{greeting}</h1>
+      <DailyQuote />
 
       {figures.length > 0 && (
         <p className="t-num mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] text-foreground-muted">
@@ -100,7 +102,7 @@ export function TodayHero({
             <span key={f.key} className="contents">
               {i > 0 && <span aria-hidden className="text-foreground-subtle">·</span>}
               {f.onClick ? (
-                <button type="button" onClick={f.onClick} title={f.title} className="-mx-1 whitespace-nowrap rounded-md px-1 transition-colors hover:bg-overlay-hover hover:text-foreground">
+                <button type="button" onClick={f.onClick} title={f.title} className="hit-44 -mx-1 whitespace-nowrap rounded-md px-1 transition-colors hover:bg-overlay-hover hover:text-foreground">
                   {f.label}
                 </button>
               ) : (

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { revealAndWatch } from "@/components/motion/reveal";
+import { navCommitted, navTransition } from "@/lib/view-transition";
 
 export const NAVIGATE_EVENT = "docket:navigate";
 const SHOW_AFTER_MS = 140;
@@ -22,6 +23,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
     clearTimeout(timer.current);
     clearTimeout(giveUp.current);
     delete document.documentElement.dataset.navigating;
+    navCommitted();
     const el = ref.current;
     if (!el) return;
     const initial = !first.current;
@@ -55,7 +57,11 @@ export function PageTransition({ children }: { children: ReactNode }) {
       const a = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
       const url = new URL(a.href, location.href);
-      if (url.origin === location.origin && url.pathname !== location.pathname) waiting();
+      if (url.origin === location.origin && url.pathname !== location.pathname) {
+        waiting();
+        // Next's Link starts the navigation itself, right after this.
+        navTransition(location.pathname, url.pathname, () => {});
+      }
     };
     document.addEventListener("click", onClick, true);
     window.addEventListener(NAVIGATE_EVENT, waiting);

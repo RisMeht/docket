@@ -1,26 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
-import { BATCHABLE } from "@/lib/batch-paths";
 import { withSharedUser } from "@/lib/auth";
-import { GET as me } from "@/app/api/auth/me/route";
-import { GET as assignments } from "@/app/api/assignments/route";
-import { GET as courses } from "@/app/api/courses/route";
-import { GET as tasks } from "@/app/api/tasks/route";
-import { GET as inbox } from "@/app/api/inbox/route";
-import { GET as discussions } from "@/app/api/discussions/route";
-import { GET as announcement } from "@/app/api/announcement/route";
-import { GET as broadcasts } from "@/app/api/broadcasts/route";
-import { GET as notifications } from "@/app/api/notifications/route";
-import { GET as workspaces } from "@/app/api/workspaces/route";
-import { GET as readState } from "@/app/api/feed/read-state/route";
-import { GET as icsCalendars } from "@/app/api/ics-calendars/route";
-import { GET as rewards } from "@/app/api/rewards/route";
-import { GET as league } from "@/app/api/rewards/league/route";
-import { GET as plan } from "@/app/api/plan/route";
-import { GET as notes } from "@/app/api/notes/route";
-import { GET as lists } from "@/app/api/lists/route";
-import { GET as events } from "@/app/api/events/route";
-import { GET as messages } from "@/app/api/messages/route";
+import { BATCH_ROUTES as ROUTES } from "@/lib/batch-routes";
 
 /*
  * Several reads in one request. Opening a page used to send about 18
@@ -31,13 +12,6 @@ import { GET as messages } from "@/app/api/messages/route";
  * route exactly as before. Only quick database reads are allowed (see
  * lib/batch-paths); anything that waits on Canvas stays separate.
  */
-type Handler = (request: NextRequest) => Promise<Response> | Response;
-const ROUTES: Record<(typeof BATCHABLE)[number], Handler> = {
-  "/api/auth/me": me, "/api/assignments": assignments, "/api/courses": courses, "/api/tasks": tasks, "/api/inbox": inbox,
-  "/api/discussions": discussions, "/api/announcement": announcement, "/api/broadcasts": broadcasts, "/api/notifications": notifications,
-  "/api/workspaces": workspaces, "/api/feed/read-state": readState, "/api/ics-calendars": icsCalendars, "/api/rewards": rewards,
-  "/api/rewards/league": league, "/api/plan": plan, "/api/notes": notes, "/api/lists": lists, "/api/events": events, "/api/messages": messages,
-};
 
 export async function POST(request: NextRequest) {
   return withSharedUser(() => answer(request));

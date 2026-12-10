@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { siteUrl } from "@/lib/site-url";
 import { shell, p, button, small, esc } from "@/lib/email-templates";
-import { activeProvider, deliver, pacing, PROVIDER_NAMES, type MailKind } from "@/lib/email-transport";
+import { activeProvider, deliver, pacing, PROVIDER_NAMES, type MailKind, type SendOutcome } from "@/lib/email-transport";
 
 /** A real, monitored address reads better to filters than "noreply".
  * Gmail SMTP only sends as its own login, so that always wins there;
@@ -98,24 +98,24 @@ export function emailProviderLabel(): string | null {
  */
 export async function sendEmail({ to, subject, html, userId, kind = "update" }: { to: string; subject: string; html: string; userId?: string; kind?: MailKind }): Promise<void> {
   if (!isEmailConfigured()) {
-    console.log(`[email] no provider configured, skipping "${subject}" to ${to}`);
+    console.log(`[email] no provider configured, skipping a ${kind} email${userId ? ` for user ${userId}` : ""}`);
     return;
   }
   const r = await deliver(message(to, subject, html, kind, userId));
-  if (!r.ok) console.error(`[email] "${subject}" to ${to} failed:`, r.error);
+  if (!r.ok) console.error(`[email] ${kind} email${userId ? ` for user ${userId}` : ""} failed: ${safeError(r.error)}`);
 }
 
-/** An update email with its own unsubscribe link and sender, sent through
- * Resend when it's configured. Says whether it went out. */
-export async function sendUpdateEmail({ to, subject, html, userId, unsubscribe, from }: { to: string; subject: string; html: string; userId: string; unsubscribe: string; from?: string }): Promise<boolean> {
-  if (!isEmailConfigured()) {
-    console.log(`[email] no provider configured, skipping "${subject}" to ${to}`);
-    return false;
-  }
-  const m = message(to, subject, html, "update", userId, unsubscribe);
-  const r = await deliver(from && process.env.RESEND_API_KEY ? { ...m, from } : m, "resend");
-  if (!r.ok) console.error(`[email] "${subject}" to ${to} failed:`, r.error);
-  return r.ok;
+/** Error text safe for logs: no addresses. */
+export const safeError = (e: string) => e.replace(/[^\s<>"']+@[^\s<>"']+/g, "<address>").slice(0, 200);
+
+/** An update email with its own unsubscribe link, sent the same way as
+ * every other Docket email (the active provider and its sender). Logs
+ * carry the user id only, never the subject (it holds class names). */
+export async function sendUpdateEmail({ to, subject, html, userId, unsubscribe }: { to: string; subject: string; html: string; userId: string; unsubscribe: string }): Promise<SendOutcome> {
+  if (!isEmailConfigured()) return { ok: false, error: "Email not configured" };
+  const r = await deliver(message(to, subject, html, "update", userId, unsubscribe));
+  if (!r.ok) console.error(`[email] update for user ${userId} failed: ${safeError(r.error)}`);
+  return r;
 }
 
 /* Account emails: short, plain, one button, and the link written out too

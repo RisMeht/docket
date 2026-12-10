@@ -325,7 +325,7 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
                   return (
                     <li key={c.id} className="min-w-0">
                       <button type="button" onClick={(e) => setSlot(sec.slot!, c, e)} aria-pressed={on} className={cn("sx-card sx-card-mini flex w-full flex-col text-left", c.item && `rarity-${rarityOfItem(c.item)}`, on && "sx-card-on", c.locked && "sx-card-locked")}>
-                        <span className={cn("sx-stage relative grid aspect-square place-items-center overflow-hidden", c.item?.kind === "banner" ? "p-0" : "p-2")}>
+                        <span className={cn("sx-stage relative grid aspect-square place-items-center overflow-hidden", "p-2")}>
                           <span className="grid size-full place-items-center [&>*]:max-h-full [&>*]:max-w-full">{c.item ? <PieceArt item={c.item} avatar={draft} /> : <NoneMark />}</span>
                           {on && <OnMark />}
                           {c.locked && <LockMark />}

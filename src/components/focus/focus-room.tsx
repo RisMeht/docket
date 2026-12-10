@@ -1,5 +1,6 @@
 "use client";
 
+import { noteFocusSecond } from "@/lib/focus-run";
 import { useEffect, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
@@ -138,7 +139,10 @@ function Room({ target, worked, onClose }: { target: Target; worked: React.Mutab
     ensureTracker();
     const id = setInterval(() => {
       // Only seconds with the tab visible and someone at the keys count.
-      if (!onBreak && isActiveNow()) worked.current += 1;
+      if (!onBreak && isActiveNow()) {
+        worked.current += 1;
+        noteFocusSecond();
+      }
       setLeft((s) => Math.max(0, s - 1));
     }, 1000);
     return () => clearInterval(id);

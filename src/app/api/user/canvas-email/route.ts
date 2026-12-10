@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { canvasEmailAccess, saveCanvasEmailPrefs } from "@/lib/canvas-email/server";
+import { isAdminEmail } from "@/lib/admin";
 
 const delivery = z.enum(["instant", "digest", "off"]);
 const hour = z.number().int().min(0).max(23);
@@ -20,7 +21,7 @@ export async function GET() {
   try {
     const user = await requireUser();
     const a = await canvasEmailAccess(user.id);
-    return NextResponse.json({ enabled: a.enabled, prefs: a.prefs, to: a.to });
+    return NextResponse.json({ enabled: a.enabled, prefs: a.prefs, to: a.to, admin: isAdminEmail(user.email) });
   } catch (err) {
     return handleApiError(err);
   }

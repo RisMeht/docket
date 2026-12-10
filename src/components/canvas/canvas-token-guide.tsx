@@ -20,20 +20,28 @@ const STEPS = [
  * sound, so the student sees exactly what to click while they read. */
 function StepClip({ chapter, label }: { chapter: number; label: string }) {
   const ref = useRef<HTMLVideoElement>(null);
+  // The clip is 2 MB: only fetch it once it's actually on screen (this guide
+  // can be mounted, folded away, in the Canvas bar on every page).
+  const [seen, setSeen] = useState(false);
   const start = chapters[chapter]?.start ?? 0;
   const end = chapters[chapter + 1]?.start ?? start + 10;
   useEffect(() => {
     const v = ref.current;
-    if (!v) return;
+    if (!v || seen) return;
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting && e.intersectionRect.height > 0)) { setSeen(true); io.disconnect(); } });
+    io.observe(v);
+    return () => io.disconnect();
+  }, [seen]);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !seen) return;
     const seek = () => { v.currentTime = start; void v.play().catch(() => {}); };
     if (v.readyState >= 1) seek(); else v.addEventListener("loadedmetadata", seek, { once: true });
-  }, [start]);
+  }, [start, seen]);
   return (
     <div className="relative mt-3 overflow-hidden rounded-[var(--radius-md)] bg-black">
-      <video ref={ref} muted playsInline autoPlay preload="auto" aria-label={label} className="aspect-[16/10] w-full object-cover"
-        onTimeUpdate={(e) => { const v = e.currentTarget; if (v.currentTime >= end - 0.15) { v.currentTime = start; void v.play().catch(() => {}); } }}>
-        <source src="/help/canvas-connect.mp4" type="video/mp4" />
-      </video>
+      <video ref={ref} muted playsInline autoPlay={seen} preload={seen ? "auto" : "none"} src={seen ? "/help/canvas-connect.mp4" : undefined} aria-label={label} className="aspect-[16/10] w-full object-cover"
+        onTimeUpdate={(e) => { const v = e.currentTarget; if (v.currentTime >= end - 0.15) { v.currentTime = start; void v.play().catch(() => {}); } }} />
       <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-medium text-white">Playing this step</span>
     </div>
   );

@@ -205,7 +205,7 @@ export function PushPrompt() {
           <Button size="sm" className="shrink-0" onClick={() => turnOn(setState)}>
             Turn on
           </Button>
-          <button onClick={dismiss} aria-label="Dismiss" className="shrink-0 rounded-full p-1.5 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+          <button onClick={dismiss} aria-label="Dismiss" className="hit-44 shrink-0 rounded-full p-1.5 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
             <X className="size-4" />
           </button>
         </motion.div>

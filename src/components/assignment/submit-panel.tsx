@@ -1,4 +1,6 @@
 "use client";
+import { ScannerDialog } from "@/components/scan/scanner-dialog";
+import { ScanIcon } from "@/components/scan/scan-icon";
 import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useRef, useState } from "react";
@@ -248,6 +250,23 @@ function send(
 
 type Phase = "idle" | "uploading" | "sending" | "done";
 
+/** "Save to notes": the scan goes to the student's Canvas files (folder
+ * "Docket scans") and a note in the class says where it is. */
+async function saveScanToNotes(pdf: File, assignment: AssignmentDTO) {
+  const id = toast.loading("Saving your scan…");
+  try {
+    const { uploadUserFile } = await import("@/lib/upload-user-file");
+    await uploadUserFile(pdf, { folderPath: "Docket scans" });
+    const res = await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: `Scan: ${assignment.name}`.slice(0, 200), body: `Scanned ${new Date().toLocaleDateString()}. Saved to your Canvas files, folder "Docket scans": ${pdf.name}`, courseId: assignment.courseId }) });
+    if (!res.ok) throw new Error();
+    void globalMutate("/api/notes");
+    toast.success("Saved to your notes and Canvas files", { id });
+  } catch {
+    toast.error("Couldn't save the scan. Try again.", { id });
+    throw new Error("save failed");
+  }
+}
+
 export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { assignment: AssignmentDTO; allowedExtensions?: string[] | null; onSubmitted?: () => void }) {
   const supported = docketSubmitTypes(assignment.submissionTypes);
   const canUpload = supported.includes("online_upload");
@@ -266,6 +285,16 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
     initial.mode && supported.includes(initial.mode as DocketSubmitType) ? (initial.mode as DocketSubmitType) : (supported[0] ?? null)
   );
   const [files, setFiles] = useState<File[]>([]);
+  // The scanner, also opened straight from Today or the + menu (?scan=1).
+  const [scanOpen, setScanOpen] = useState(false);
+  // One tap: the camera opens inside the tap, the scanner opens with that photo.
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get("scan") !== "1") return;
+    u.searchParams.delete("scan");
+    window.history.replaceState(window.history.state, "", u.toString());
+    queueMicrotask(() => setScanOpen(true));
+  }, []);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const mediaLoaded = useRef(false);
   const [text, setText] = useState(initial.text ?? "");
@@ -668,6 +697,12 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                     </span>
                     {exts && <span className="hidden text-[12px] font-medium text-foreground-subtle md:inline">{formatExtensions(exts)} files only</span>}
                   </button>
+                  {/* Scan: flattened, cleaned-up pages as one PDF. */}
+                  {pdfAllowed && (
+                    <button type="button" onClick={() => setScanOpen(true)} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
+                      <ScanIcon className="size-4 text-accent" /> Scan homework
+                    </button>
+                  )}
                   {/* Phones: snap a worksheet straight into the submission. */}
                   {photosAllowed && <button
                     type="button"
@@ -719,6 +754,7 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                   </p>
                 </>
               )}
+              {scanOpen && <ScannerDialog open={scanOpen} onOpenChange={setScanOpen} assignmentName={assignment.name} doneLabel="Add to my turn-in" onDone={(pdf) => { void addFiles([pdf]); toast.success(`Added ${pdf.name}. Check it, then Turn in.`); }} onSave={(pdf) => saveScanToNotes(pdf, assignment)} />}
               <input
                 ref={cameraInputRef}
                 type="file"

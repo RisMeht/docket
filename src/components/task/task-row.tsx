@@ -1,5 +1,6 @@
 "use client";
 
+import { SwipeRow } from "@/components/motion/swipe-row";
 import { memo, useEffect, useRef, useState } from "react";
 import { afterPaint, useOptimisticValue } from "@/lib/quick-action";
 import { collapseRow, useCollapseOnExit, useExpandOnEnter, useFlipOnMove } from "@/components/motion/presence";
@@ -126,7 +127,9 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
 
   return (
     // The whole row opens the task (like assignment rows); the check, star,
-    // flag and delete keep their own clicks.
+    // flag and delete keep their own clicks. Phones: swipe right = done,
+    // left = star.
+    <SwipeRow onRight={handleToggle} onLeft={toggleStarNow} done={done} starred={starred}>
     <div
       ref={rowRef}
       data-row
@@ -179,5 +182,6 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
         </button>
       )}
     </div>
+    </SwipeRow>
   );
 });

@@ -2,11 +2,66 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Drawer } from "vaul";
 import { X } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useSheetDrag } from "@/components/ui/use-sheet-drag";
 
-export const Dialog = DialogPrimitive.Root;
+const PHONE = "(max-width: 767px)";
+const subscribePhone = (cb: () => void) => {
+  const m = window.matchMedia(PHONE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+export function usePhone(): boolean {
+  return React.useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
+}
+
+type SheetSpec = { phone: PhonePresentation; panel: boolean; instant: boolean; detents: boolean; found: boolean };
+/** Reads how the window wants to show from its DialogContent (a direct
+ * child, possibly inside a fragment), since the root has to be picked
+ * before the content renders. */
+function sheetSpec(children: React.ReactNode): SheetSpec {
+  let spec: SheetSpec = { phone: "sheet", panel: false, instant: false, detents: false, found: false };
+  const walk = (node: React.ReactNode) => {
+    React.Children.forEach(node, (c) => {
+      if (spec.found || !React.isValidElement(c)) return;
+      if (c.type === React.Fragment) return walk((c.props as { children?: React.ReactNode }).children);
+      if (c.type === DialogContent) {
+        const p = c.props as { phone?: PhonePresentation; variant?: string; instant?: boolean; detents?: boolean };
+        spec = { phone: p.phone ?? "sheet", panel: p.variant === "panel", instant: !!p.instant, detents: !!p.detents, found: true };
+      }
+    });
+  };
+  walk(children);
+  return spec;
+}
+
+/** True when this window is a vaul sheet (phone, "sheet" presentation). */
+const VaulSheet = React.createContext(false);
+/** Medium and large detents, as fractions of the screen height. */
+const DETENTS: (number | string)[] = [0.62, 1];
+
+/**
+ * A window. On a phone, sheet windows are vaul drawers (MIT): they follow
+ * the finger, rubber-band, dismiss on a fast or long swipe, only drag when
+ * their content is scrolled to the top, scale the page back like iOS, and
+ * (with `detents`) rest at medium or large. Everything else, and every
+ * window on wider screens, is the Radix dialog it always was.
+ */
+export function Dialog({ children, ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  const phone = usePhone();
+  const spec = sheetSpec(children);
+  const vaul = phone && spec.phone === "sheet" && !spec.panel && !spec.instant;
+  if (!vaul) return <DialogPrimitive.Root {...props}>{children}</DialogPrimitive.Root>;
+  // The keyboard is handled by the app's own --kb (sheets sit on it).
+  const common = { ...props, shouldScaleBackground: spec.found, setBackgroundColorOnScale: false, repositionInputs: false };
+  return (
+    <VaulSheet.Provider value>
+      {spec.detents ? <Drawer.Root {...common} snapPoints={DETENTS} fadeFromIndex={0}>{children}</Drawer.Root> : <Drawer.Root {...common}>{children}</Drawer.Root>}
+    </VaulSheet.Provider>
+  );
+}
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
@@ -67,9 +122,12 @@ export function DialogContent({
   onInteractOutside,
   variant = "window",
   phone = "sheet",
+  detents = false,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   phone?: PhonePresentation;
+  /** Phone sheets rest at medium and can be pulled to large (long content). */
+  detents?: boolean;
   showClose?: boolean;
   instant?: boolean;
   /** "panel": a side panel (a bottom sheet on phones) with no blur behind it,
@@ -77,6 +135,39 @@ export function DialogContent({
   variant?: "window" | "panel";
 }) {
   const panel = variant === "panel";
+  const vaul = React.useContext(VaulSheet) && phone === "sheet" && !panel && !instant;
+  if (vaul) {
+    return (
+      <Drawer.Portal>
+        <Drawer.Overlay className="dialog-overlay vaul-overlay fixed inset-0 z-50" />
+        <Drawer.Content
+          data-phone="sheet"
+          data-detents={detents ? "" : undefined}
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            const el = e.currentTarget as HTMLElement | null;
+            if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+          }}
+          className={cn("glass dialog-surface vaul-sheet fixed z-50 overflow-y-auto overscroll-contain p-6 outline-none", className)}
+          onInteractOutside={(e) => {
+            if ((e.target as Element | null)?.closest?.("[data-tour-ui]")) e.preventDefault();
+            onInteractOutside?.(e);
+          }}
+          {...(props as React.ComponentPropsWithoutRef<typeof Drawer.Content>)}
+        >
+          <DialogOpenMarker />
+          <span data-sheet-grabber="" aria-hidden="true" />
+          {children}
+          {showClose && (
+            <DialogPrimitive.Close style={{ position: "absolute" }} className="glass-control right-4 top-4 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-[color,scale] duration-150 hover:text-foreground active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]">
+              <X className="size-3.5" /><span className="sr-only">Close</span>
+            </DialogPrimitive.Close>
+          )}
+        </Drawer.Content>
+      </Drawer.Portal>
+    );
+  }
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay data-instant={instant ? "" : undefined} className={cn("fixed inset-0 z-50", panel ? "bg-transparent" : "dialog-overlay", !instant && "data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out")} />

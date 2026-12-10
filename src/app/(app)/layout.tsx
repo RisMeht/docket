@@ -1,10 +1,9 @@
 import { ChristmasMode } from "@/components/christmas-mode";
-import { SnowLayer } from "@/components/rewards/snow-layer";
 import { CanvasTokenBar } from "@/components/canvas-token-bar";
 import { FocusRoom } from "@/components/focus/focus-room";
 import type { ReactNode } from "react";
-import { PullToRefresh } from "@/components/pull-to-refresh";
 import { AppRuntime } from "@/components/app-runtime";
+import { IdleExtras } from "@/components/app-shell/idle-extras";
 import { DeferredOverlays } from "@/components/app-shell/deferred-overlays";
 import { RootFlag } from "@/components/app-shell/root-flag";
 import { redirect } from "next/navigation";
@@ -15,12 +14,6 @@ import { EdgeSwipeBack } from "@/components/app-shell/edge-swipe-back";
 import { PageTransition } from "@/components/motion/page-transition";
 import { TourProvider } from "@/components/onboarding/tour-context";
 import { LazyAgentLauncher } from "@/components/agent/lazy-agent-launcher";
-import { XpWatcher } from "@/components/rewards/xp-watcher";
-import { ActivityPing } from "@/components/activity-ping";
-import { ReferralClaim } from "@/components/referral-claim";
-import { FxLayer } from "@/components/rewards/fx-layer";
-import { IcsWarmup } from "@/components/calendar/ics-warmup";
-import { SubmissionsWarmup } from "@/components/assignment/submissions-warmup";
 import { TestSiteBadge } from "@/components/test-site-badge";
 import { AppearanceSync } from "@/components/appearance-sync";
 import { LookSync } from "@/components/look-sync";
@@ -31,6 +24,7 @@ import { isCurrentUserAdmin } from "@/lib/admin";
 import { getCurrentUser, getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { SwrProvider } from "@/components/swr-provider";
+import { EARLY_DATA_SCRIPT } from "@/lib/batch-fetch";
 import { DocketViewer } from "@/components/docket-viewer";
 import { DeepLinks } from "@/components/deep-links";
 import { PrivatePreview } from "@/components/private-preview";
@@ -76,13 +70,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <SwrProvider>
+    {/* Starts the page's first data read while the scripts are still
+        downloading, so lists paint as soon as the app boots. */}
+    <script dangerouslySetInnerHTML={{ __html: EARLY_DATA_SCRIPT }} />
     <TourProvider>
-      <div className="app-frame app-veil flex h-dvh w-full overflow-hidden">
+      <div data-vaul-drawer-wrapper="" className="app-frame app-veil flex h-dvh w-full overflow-hidden">
       <RootFlag name="app" />
-      <ActivityPing />
-      <ReferralClaim />
-      <FxLayer />
-      <SnowLayer />
       <ChristmasMode />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -102,17 +95,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           pop-up: launch tours and announcements wait behind it. */}
       {needsTermsAcceptance(user.workspaceEmoji) ? <TermsGate returning={isReturning(user.createdAt)} /> : <DeferredOverlays />}
       <FocusRoom />
-      <XpWatcher />
       <DocketViewer />
       <DeepLinks />
-      <IcsWarmup />
-      <SubmissionsWarmup />
       <TestSiteBadge />
       <AppearanceSync />
       <LookSync />
       <WorkspaceThemeSync />
       <AppRuntime />
-      <PullToRefresh />
+      <IdleExtras />
     </TourProvider>
     </SwrProvider>
   );

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
+import { flushCanvasEmailsFor } from "@/lib/canvas-email/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth";
@@ -103,6 +104,9 @@ export async function POST(request: NextRequest) {
       data: partial ? { lastSyncStatus: "running", lastSyncError: null } : { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
     });
 
+    // Extension connections never go through the server's own sync, so
+    // held Canvas emails (quiet hours, digest) go out from here.
+    after(() => flushCanvasEmailsFor(user.id));
     const res = NextResponse.json({ coursesFound: courses.length, assignmentsFound, created, updated });
     if (!partial) res.cookies.set(LAST_COOKIE, `${user.id}.${Date.now()}.${courses.length}.${assignmentsFound}`, { httpOnly: true, secure: true, sameSite: "lax", path: "/api/extension", maxAge: 86400 });
     return res;

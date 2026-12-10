@@ -37,6 +37,7 @@ html[data-keyboard] { --sheet-lift: 8px; }
   /* ---------- Sheet: rises from the bottom edge ---------- */
   .dialog-surface[data-phone="sheet"] {
     top: auto !important;
+    margin-top: 0 !important;
     bottom: calc(var(--kb) + var(--sheet-lift)) !important;
     left: max(var(--sheet-x), var(--sal)) !important;
     right: max(var(--sheet-x), var(--sar)) !important;
@@ -67,7 +68,7 @@ html[data-keyboard] { --sheet-lift: 8px; }
 
   /* Windows slide up and back down, solid the whole way (a fade showed the
      page through the glass). Panels keep their own keyframes. */
-  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"] {
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="open"] {
     opacity: 1 !important;
     scale: 1 !important;
     transform: none;
@@ -75,17 +76,35 @@ html[data-keyboard] { --sheet-lift: 8px; }
     transition: transform var(--m-sheet) var(--m-spring), bottom 250ms var(--m-ease-out), max-height 250ms var(--m-ease-out) !important;
   }
   @starting-style {
-    .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"] {
+    .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="open"] {
       transform: translate3d(0, calc(100% + 24px), 0);
     }
   }
-  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="closed"] {
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="closed"] {
     opacity: 1 !important;
     scale: 1 !important;
     transform: translate3d(0, calc(100% + 24px), 0);
     transition: transform 240ms cubic-bezier(.3, 0, .8, .15) !important;
     animation: dialog-retain 240ms linear both !important;
   }
+
+  /* ---------- vaul sheets (ui/dialog.tsx) ----------
+     vaul owns transform and transition (drag, springs, velocity). These
+     only set the shape. With detents the sheet is full height and vaul
+     slides it so the medium detent shows; content scrolls at large. */
+  .dialog-surface.vaul-sheet[data-vaul-drawer] {
+    transition-property: transform;
+    will-change: transform;
+    touch-action: pan-y;
+  }
+  .dialog-surface.vaul-sheet[data-detents] {
+    height: calc(var(--app-h) - var(--sat) - 10px - var(--sheet-lift)) !important;
+    max-height: none !important;
+  }
+  .vaul-overlay { background: rgb(0 0 0 / .32); }
+  /* The page behind a sheet scales back like iOS (vaul sets the transform
+     on [data-vaul-drawer-wrapper]); round its corners while it does. */
+  [data-vaul-drawer-wrapper] { transform-origin: 50% 0; }
 
   /* ---------- Full: the whole screen, content inside the safe areas ---------- */
   .dialog-surface[data-phone="full"] {
@@ -118,13 +137,13 @@ html[data-keyboard] { --sheet-lift: 8px; }
 
 /* Reduced motion: sheets cross-fade in place instead of travelling. */
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"],
-  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="closed"] {
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="open"],
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="closed"] {
     transition: opacity 160ms ease !important;
   }
-  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="closed"] { opacity: 0 !important; }
+  .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="closed"] { opacity: 0 !important; }
   @starting-style {
-    .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant])[data-state="open"] { opacity: 0 !important; }
+    .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="open"] { opacity: 0 !important; }
   }
 }
 
@@ -184,6 +203,42 @@ html[data-keyboard] { --sheet-lift: 8px; }
 }
 .dock-action:active { scale: 0.92; filter: brightness(0.94); }
 .dock-action:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 3px; }
+/* Tucked away while scrolling down (mobile-nav.tsx). */
+html[data-dock-hidden] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 12px); transition: translate 340ms cubic-bezier(.32, .72, 0, 1); }
+html:not([data-dock-hidden]) .mobile-dock { transition: translate 420ms cubic-bezier(.34, 1.36, .64, 1), opacity 200ms var(--m-ease-out); }
+/* A tab shrinks a little under the finger, and its icon gives one small
+   bounce when it becomes the current tab. */
+.mobile-tabbar .tab-item { transition: scale 160ms var(--m-ease-out); }
+.mobile-tabbar .tab-item.is-pressed { scale: 0.92; }
+.tab-icon-bounce { animation: tab-icon-bounce 420ms cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes tab-icon-bounce { 0% { scale: 0.8; } 45% { scale: 1.14; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .tab-icon-bounce { animation: none; }
+  html[data-dock-hidden] .mobile-dock { translate: none; }
+}
+
+/* ---------- Page changes (lib/view-transition.ts) ----------
+   Only the page moves; the dock and top bar stay where they are. */
+.app-main { view-transition-name: page; }
+.mobile-dock { view-transition-name: dock; }
+::view-transition-old(dock), ::view-transition-new(dock) { animation: none; }
+::view-transition-group(page) { animation-duration: 380ms; }
+html[data-vt="tab"]::view-transition-old(page) { animation: vt-fade-out 150ms ease-out both; }
+html[data-vt="tab"]::view-transition-new(page) { animation: vt-tab-in 280ms cubic-bezier(.2, .8, .2, 1) both; }
+html[data-vt="push"]::view-transition-old(page) { animation: vt-under-out 380ms cubic-bezier(.32, .72, 0, 1) both; }
+html[data-vt="push"]::view-transition-new(page) { animation: vt-from-right 380ms cubic-bezier(.32, .72, 0, 1) both; box-shadow: -10px 0 30px rgb(0 0 0 / .12); }
+html[data-vt="pop"]::view-transition-old(page) { z-index: 2; animation: vt-to-right 340ms cubic-bezier(.32, .72, 0, 1) both; box-shadow: -10px 0 30px rgb(0 0 0 / .12); }
+html[data-vt="pop"]::view-transition-new(page) { animation: vt-under-in 340ms cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-tab-in { from { opacity: 0; transform: translateX(calc(var(--vt-dir, 1) * 14px)); } }
+@keyframes vt-from-right { from { transform: translateX(100%); } }
+@keyframes vt-to-right { to { transform: translateX(100%); } }
+@keyframes vt-under-out { to { transform: translateX(-28%); opacity: 0.55; } }
+@keyframes vt-under-in { from { transform: translateX(-28%); opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
 html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 8px); opacity: 0; pointer-events: none; }
 
 /* Phones: the assistant lives in the search bar, so its floating orb no
@@ -419,3 +474,16 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
   92% { --x-fade-l: 28px; --x-fade-r: 28px; }
   100% { --x-fade-l: 28px; --x-fade-r: 0px; }
 }
+
+/* Touch: small controls get an invisible 44px hit area (Apple's minimum)
+   without changing how they look. Switches use ::after (::before is their
+   track). */
+@media (pointer: coarse) {
+  .hit-44, .dk-switch { position: relative; }
+  .hit-44::after, .dk-switch::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+}
+
+/* Scanner: the shutter flash when a page is taken. */
+.scan-flash { animation: scan-flash 260ms ease-out forwards; }
+@keyframes scan-flash { from { opacity: .7; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scan-flash { animation-duration: 1ms; } }
