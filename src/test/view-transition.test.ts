@@ -16,3 +16,27 @@ describe("page change direction", () => {
     expect(navKind("/grades", "/projects")).toEqual({ kind: "tab", dir: 1 });
   });
 });
+
+import { matchCourse, parseTask } from "@/lib/parse-task";
+const courses = [
+  { id: "bio", name: "Biology Honors - Block 2", courseCode: "BIO201" },
+  { id: "his", name: "History 9 - World to 1500 A - Block 4", courseCode: "HIST101A" },
+  { id: "spa", name: "Spanish 3A - Block 1", courseCode: "SPAN301A" },
+];
+describe("quick add finds the class", () => {
+  it("matches a short or full word of one class", () => {
+    expect(matchCourse("bio lab friday 3pm high", courses)?.id).toBe("bio");
+    expect(matchCourse("history essay", courses)?.id).toBe("his");
+    expect(matchCourse("span vocab", courses)?.id).toBe("spa");
+  });
+  it("ignores task words and course-name noise", () => {
+    expect(matchCourse("lab report block", courses)).toBeNull();
+    expect(matchCourse("read chapter 4", courses)).toBeNull();
+  });
+  it("still pulls date, time and priority", () => {
+    const p = parseTask("bio lab friday 3pm high");
+    expect(p.priority).toBe("high");
+    expect(p.hasTime).toBe(true);
+    expect(p.due?.weekday).toBe(5);
+  });
+});
