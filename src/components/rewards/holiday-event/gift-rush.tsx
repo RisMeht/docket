@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { X } from "@/components/icons";
-import { CaneIcon } from "@/components/rewards/winter/cane";
-import { WINTER, type RunReport } from "@/lib/rewards/winter";
+import { Gem } from "@/components/rewards/art";
+import { HOLIDAY_EVENT, type RunReport } from "@/lib/rewards/holiday-event";
 import { cn } from "@/lib/utils";
 
 /*
@@ -11,16 +11,16 @@ import { cn } from "@/lib/utils";
  * dodge. Canvas 2D with every sprite drawn once to an offscreen canvas, so a
  * school Chromebook holds 60 fps. Reduced motion: no shake or squash, fewer
  * particles, gentler snow. The server starts the clock and checks the score
- * (lib/rewards/winter.ts checkRun); this file only plays.
+ * (lib/rewards/holiday-event.ts checkRun); this file only plays.
  */
 
-type Kind = 0 | 1 | 2; // gift, cane, coal
+type Kind = 0 | 1 | 2 | 3; // gift, cane, coal, star
 type Obj = { x: number; y: number; vy: number; kind: Kind; r: number; rot: number; vr: number };
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number };
 type Floater = { x: number; y: number; text: string; life: number; color: string };
 type Flake = { x: number; y: number; r: number; vy: number; drift: number; phase: number };
 
-const SECONDS = WINTER.game.seconds;
+const SECONDS = HOLIDAY_EVENT.game.seconds;
 const SPAWN_CAP = 64;
 const MUTE_KEY = "docket-giftrush-muted";
 
@@ -176,6 +176,42 @@ function coalSprite() {
   });
 }
 
+function starSprite() {
+  return sprite(48, 48, (c) => {
+    const g = c.createLinearGradient(0, 4, 0, 44);
+    g.addColorStop(0, "#fff7c2");
+    g.addColorStop(0.5, "#facc15");
+    g.addColorStop(1, "#d97706");
+    c.fillStyle = g;
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 ? 9 : 21;
+      c.lineTo(24 + Math.cos(a) * rr, 25 + Math.sin(a) * rr);
+    }
+    c.closePath();
+    c.fill();
+    c.strokeStyle = "rgba(146,64,14,.55)";
+    c.lineWidth = 1.5;
+    c.lineJoin = "round";
+    c.stroke();
+    c.fillStyle = "rgba(255,255,255,.7)";
+    c.beginPath();
+    c.ellipse(19, 17, 4, 2.2, -0.6, 0, Math.PI * 2);
+    c.fill();
+  });
+}
+
+function glowSprite() {
+  return sprite(64, 64, (c) => {
+    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(253,224,71,.85)");
+    g.addColorStop(1, "rgba(253,224,71,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+  });
+}
+
 function loadImage(src: string) {
   const img = new Image();
   img.decoding = "async";
@@ -191,7 +227,7 @@ export type GiftRushProps = {
   nextPlayIn: number | null;
   best: number;
   onStart: () => Promise<string | null>;
-  onFinish: (id: string, report: RunReport) => Promise<{ canes: number; best: number } | null>;
+  onFinish: (id: string, report: RunReport) => Promise<{ gems: number; best: number } | null>;
   onClose: () => void;
 };
 
@@ -200,7 +236,7 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
   const canvas = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>("ready");
   const [count, setCount] = useState(3);
-  const [result, setResult] = useState<{ report: RunReport; canes: number | null; best: number } | null>(null);
+  const [result, setResult] = useState<{ report: RunReport; gems: number | null; best: number } | null>(null);
   const { wake, sfx, muted, toggle } = useSynth();
   // Stable (memoized on a stable tone), so the loop can hold it.
   const sfxRef = useRef(sfx);
@@ -214,14 +250,14 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
     w: 360, h: 600, t: 0, spawnIn: 0.6, spawned: 0, x: 180, target: 180, keys: 0,
     score: 0, combo: 0, maxCombo: 0, caught: 0, coal: 0,
     objs: [] as Obj[], parts: [] as Particle[], floats: [] as Floater[], flakes: [] as Flake[],
-    shake: 0, squash: 0, flash: 0,
+    shake: 0, squash: 0, flash: 0, gold: 0,
   });
-  const art = useRef<{ sleigh: HTMLCanvasElement; coal: HTMLCanvasElement; gift: HTMLImageElement; cane: HTMLImageElement } | null>(null);
+  const art = useRef<{ sleigh: HTMLCanvasElement; coal: HTMLCanvasElement; star: HTMLCanvasElement; glow: HTMLCanvasElement; gift: HTMLImageElement; cane: HTMLImageElement } | null>(null);
 
   // Size the canvas to its box, at up to 2x for sharpness.
   useEffect(() => {
     reduce.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    art.current = { sleigh: sleighSprite(), coal: coalSprite(), gift: loadImage("/shop-art/wrapped-gift.png"), cane: loadImage("/shop-art/candy-cane.svg") };
+    art.current = { sleigh: sleighSprite(), coal: coalSprite(), star: starSprite(), glow: glowSprite(), gift: loadImage("/shop-art/wrapped-gift.png"), cane: loadImage("/shop-art/candy-cane.svg") };
     const el = wrap.current;
     const cv = canvas.current;
     if (!el || !cv) return;
@@ -277,7 +313,7 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
     sfxRef.current.end();
     const id = runId.current;
     const res = id ? await onFinish(id, report) : null;
-    setResult({ report, canes: res ? res.canes : null, best: Math.max(res?.best ?? best, best) });
+    setResult({ report, gems: res ? res.gems : null, best: Math.max(res?.best ?? best, best) });
     setPhase("done");
   }, [onFinish, best]);
 
@@ -315,9 +351,11 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
           g.spawned++;
           g.spawnIn = 0.62 - 0.26 * p;
           const roll = Math.random();
-          const kind: Kind = roll < 0.16 + 0.1 * p ? 2 : roll < 0.42 ? 1 : 0;
-          const r = kind === 2 ? 19 : kind === 1 ? 22 : 24;
-          g.objs.push({ x: r + Math.random() * (w - 2 * r), y: -r, vy: h * (0.36 + 0.3 * p) * (0.9 + Math.random() * 0.2), kind, r, rot: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 2 });
+          // A golden star now and then: rarer, quicker, worth the most.
+          const kind: Kind = roll < 0.16 + 0.1 * p ? 2 : roll > 0.955 ? 3 : roll < 0.42 ? 1 : 0;
+          const r = kind === 2 ? 19 : kind === 3 ? 20 : kind === 1 ? 22 : 24;
+          const fast = kind === 3 ? 1.25 : 1;
+          g.objs.push({ x: r + Math.random() * (w - 2 * r), y: -r, vy: h * (0.36 + 0.3 * p) * (0.9 + Math.random() * 0.2) * fast, kind, r, rot: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * (kind === 3 ? 5 : 2) });
         }
         if (g.keys & 1) g.target -= 560 * dt;
         if (g.keys & 2) g.target += 560 * dt;
@@ -347,22 +385,23 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
               g.floats.push({ x: o.x, y: o.y - 10, text: "Coal!", life: 0, color: "#cbd5e1" });
               sfxRef.current.coal();
             } else {
-              const mult = 1 + Math.min(WINTER.game.maxMultiplier - 1, Math.floor(g.combo / 5));
-              const pts = (o.kind === 1 ? WINTER.game.cane : WINTER.game.gift) * mult;
+              const mult = 1 + Math.min(HOLIDAY_EVENT.game.maxMultiplier - 1, Math.floor(g.combo / 5));
+              const pts = (o.kind === 3 ? HOLIDAY_EVENT.game.star : o.kind === 1 ? HOLIDAY_EVENT.game.cane : HOLIDAY_EVENT.game.gift) * mult;
               g.score += pts;
               g.caught++;
               g.combo++;
               g.maxCombo = Math.max(g.maxCombo, g.combo);
               if (!reduce.current) g.squash = 1;
-              burst(o.x, sleighY + 10, o.kind === 1 ? ["#ff4d64", "#ffffff", "#ffd1d8"] : ["#facc15", "#fb7185", "#ffffff", "#60a5fa"], 14);
+              burst(o.x, sleighY + 10, o.kind === 3 ? ["#fde047", "#facc15", "#ffffff", "#fef3c7"] : o.kind === 1 ? ["#ff4d64", "#ffffff", "#ffd1d8"] : ["#facc15", "#fb7185", "#ffffff", "#60a5fa"], o.kind === 3 ? 24 : 14);
+              if (o.kind === 3) g.gold = reduce.current ? 0.15 : 0.35;
               g.floats.push({ x: o.x, y: sleighY - 6, text: `+${pts}`, life: 0, color: mult > 1 ? "#fde047" : "#ffffff" });
-              if (o.kind === 1) sfxRef.current.cane(g.combo);
+              if (o.kind === 1 || o.kind === 3) sfxRef.current.cane(g.combo + (o.kind === 3 ? 4 : 0));
               else sfxRef.current.catch(g.combo);
             }
             return false;
           }
           if (o.y - o.r > h) {
-            if (o.kind !== 2) g.combo = 0;
+            if (o.kind !== 2 && o.kind !== 3) g.combo = 0;
             return false;
           }
           return true;
@@ -391,6 +430,7 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
       g.shake = Math.max(0, g.shake - dt * 40);
       g.squash = Math.max(0, g.squash - dt * 6);
       g.flash = Math.max(0, g.flash - dt);
+      g.gold = Math.max(0, g.gold - dt);
 
       // ---- draw
       c.save();
@@ -428,7 +468,12 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
         c.rotate(o.rot);
         const s = o.r * 2.1;
         if (o.kind === 2 && a) c.drawImage(a.coal, -o.r * 1.15, -o.r * 1.15, o.r * 2.3, o.r * 2.3);
-        else if (a) {
+        else if (o.kind === 3 && a) {
+          c.globalAlpha = 0.45 + 0.25 * Math.sin(g.t * 12);
+          c.drawImage(a.glow, -o.r * 2, -o.r * 2, o.r * 4, o.r * 4);
+          c.globalAlpha = 1;
+          c.drawImage(a.star, -o.r * 1.2, -o.r * 1.2, o.r * 2.4, o.r * 2.4);
+        } else if (a) {
           const img = o.kind === 1 ? a.cane : a.gift;
           if (img.complete && img.naturalWidth) c.drawImage(img, -s / 2, -s / 2, s, s);
           else {
@@ -467,6 +512,10 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
         c.fillText(f.text, f.x, f.y);
       }
       c.globalAlpha = 1;
+      if (g.gold > 0) {
+        c.fillStyle = `rgba(253,224,71,${g.gold * 0.5})`;
+        c.fillRect(0, 0, w, h);
+      }
       if (g.flash > 0) {
         c.fillStyle = `rgba(15,23,42,${g.flash})`;
         c.fillRect(-12, -12, w + 24, h + 24);
@@ -487,7 +536,7 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
         c.textAlign = "right";
         c.font = "700 18px ui-sans-serif, system-ui, -apple-system, sans-serif";
         c.fillText(`${Math.ceil(left)}s`, w - 16, 40);
-        const mult = 1 + Math.min(WINTER.game.maxMultiplier - 1, Math.floor(g.combo / 5));
+        const mult = 1 + Math.min(HOLIDAY_EVENT.game.maxMultiplier - 1, Math.floor(g.combo / 5));
         if (g.combo >= 2) {
           c.textAlign = "left";
           c.font = "700 14px ui-sans-serif, system-ui, -apple-system, sans-serif";
@@ -548,12 +597,13 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
             <div className="gr-card rounded-[24px] border border-white/20 bg-white/12 p-5 text-white shadow-[0_20px_60px_-20px_rgba(0,0,0,.5)] backdrop-blur-xl">
               {phase === "ready" ? (
                 <>
-                  <p className="text-[13px] font-semibold text-sky-200">Winter Break</p>
+                  <p className="text-[13px] font-semibold text-sky-200">Holiday event</p>
                   <h2 className="mt-0.5 text-[30px] font-bold leading-none tracking-[-0.03em]">Gift Rush</h2>
-                  <p className="mt-2 text-[14px] leading-snug text-white/80">Catch gifts and candy canes, dodge the coal. Five in a row raises your multiplier, up to x5. Drag, use the mouse or the arrow keys.</p>
+                  <p className="mt-2 text-[14px] leading-snug text-white/80">Catch gifts and candy canes, grab the golden stars, dodge the coal. Five in a row raises your multiplier, up to x5. Drag, use the mouse or the arrow keys.</p>
                   <div className="mt-3 flex flex-wrap gap-2 text-[12px] font-semibold">
-                    <span className="rounded-full bg-white/15 px-2.5 py-1">Gift {WINTER.game.gift}</span>
-                    <span className="rounded-full bg-white/15 px-2.5 py-1">Cane {WINTER.game.cane}</span>
+                    <span className="rounded-full bg-white/15 px-2.5 py-1">Gift {HOLIDAY_EVENT.game.gift}</span>
+                    <span className="rounded-full bg-white/15 px-2.5 py-1">Cane {HOLIDAY_EVENT.game.cane}</span>
+                    <span className="rounded-full bg-amber-300/30 px-2.5 py-1">Star {HOLIDAY_EVENT.game.star}</span>
                     <span className="rounded-full bg-white/15 px-2.5 py-1">Best {best.toLocaleString()}</span>
                   </div>
                 </>
@@ -570,8 +620,8 @@ export function GiftRush({ playsLeft, nextPlayIn, best, onStart, onFinish, onClo
                       <Stat label="Best score" value={result.best} />
                     </div>
                     <p className="mt-3 flex items-center gap-1.5 text-[15px] font-semibold">
-                      <CaneIcon className="size-5" />
-                      {result.canes == null ? "This run didn't count" : result.canes > 0 ? `+${result.canes} candy ${result.canes === 1 ? "cane" : "canes"}` : `No canes this time. ${WINTER.game.scorePerCane} points makes one, and Gift Rush pays up to ${WINTER.gameCap} a day.`}
+                      <Gem className="size-5 text-sky-200" />
+                      {result.gems == null ? "This run didn't count" : result.gems > 0 ? `+${result.gems} gems` : `No gems this time. Every ${HOLIDAY_EVENT.game.scorePerGem} points is a gem, up to ${HOLIDAY_EVENT.gameCap} a day from Gift Rush.`}
                     </p>
                   </>
                 )

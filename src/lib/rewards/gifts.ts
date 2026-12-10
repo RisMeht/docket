@@ -40,7 +40,7 @@ const hash = (s: string) => {
   return h >>> 0;
 };
 /** Pieces a gift can be: things you'd otherwise buy for 300 or 800. */
-const GIFTABLE = () => SHOP.filter((i) => forSale(i) && (i.price === 300 || i.price === 800) && i.kind !== "freeze" && !i.holiday && !i.pass && !i.guideOnly && !i.giftOnly && !i.referral);
+const GIFTABLE = () => SHOP.filter((i) => forSale(i) && (i.price === 300 || i.price === 800) && i.kind !== "freeze" && !i.holiday && !i.event && !i.pass && !i.guideOnly && !i.giftOnly && !i.referral);
 
 /** The piece offered for a level: stable for that level, never one you own.
  * Returns a short list so a piece bought in the meantime doesn't break it;

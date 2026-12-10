@@ -5,9 +5,9 @@ import { ArrowLeft, Bookmark, Gift, ChevronRight, Circle, Clock, Flag, Flame, Fo
 import { AvatarArt } from "@/components/rewards/avatar-art";
 import { Catalog, Grid, type Sec } from "@/components/rewards/catalog-shell";
 import { WeeklyDrop } from "@/components/rewards/weekly-drop";
-import { WinterShop } from "@/components/rewards/winter/winter-shop";
+import { EventShop } from "@/components/rewards/holiday-event/event-shop";
 import { ItemCard, PieceArt, rarityOfItem, useItemState, isEarned, today, type R } from "@/components/rewards/item-card";
-import { SHOP, WINTER_ITEMS, availability, itemById, type ShopItem } from "@/lib/rewards/catalog";
+import { HOLIDAY_EVENT_ITEMS, SHOP, availability, itemById, type ShopItem } from "@/lib/rewards/catalog";
 import { CUSTOM_COLLECTIONS, DEPARTMENTS, RARITY_RANK, SHELVES, collectionById, collectionItems, collectionStatus, featuredCollections, itemAvailability, newArrivals, shopVisible, weeklyPicks, type Collection, type Department } from "@/lib/rewards/shop";
 import { upgradeAvatar, type AvatarConfig } from "@/lib/rewards/avatar";
 import { openUi } from "@/lib/ui-bus";
@@ -111,8 +111,8 @@ export function ShopView({ r, onOpen, onCollection, browse }: { r: R; onOpen: (i
   const sections = useMemo<Sec[]>(() => {
     const out: Sec[] = [];
     const grid = (items: ShopItem[]) => <Grid>{items.map((i) => <ItemCard key={i.id} r={r} item={i} onOpen={onOpen} />)}</Grid>;
-    // Winter Break: the event shop is its own tab, first while it's on.
-    if (!needle && r.winter) out.push({ id: "winter", label: "Winter Break", unit: "pieces", icon: Gift, group: "Discover", line: "Limited pieces, priced only in candy canes", count: WINTER_ITEMS.length, body: <WinterShop r={r} /> });
+    // The Holiday event: its shop is its own tab, first while it's on.
+    if (!needle && r.event) out.push({ id: "event", label: "Holiday event", unit: "pieces", icon: Gift, group: "Discover", line: "This week's limited drop and the holiday collection", count: HOLIDAY_EVENT_ITEMS.filter((i) => !i.hidden).length, body: <EventShop r={r} /> });
     if (!needle) {
       out.push({
         id: "featured", label: "Featured", icon: Star, group: "Discover", line: "This week's drop, what's live now, and this week's picks", count: featured.length,
@@ -166,7 +166,7 @@ export function ShopView({ r, onOpen, onCollection, browse }: { r: R; onOpen: (i
       out.push({ id: "collections", label: "Collections", icon: LayoutGrid, group: "Collections", line: "Themed lines that look good together", count: lines.length, body: <div className="grid gap-3 @min-[36rem]/rw:grid-cols-2 @min-[76rem]/rw:grid-cols-3">{lines.map((c) => <Poster key={c.id} r={r} c={c} onOpen={() => onCollection(c.id)} />)}</div> });
     }
     return out;
-  }, [needle, featured, picks, popular, day, r.state, r.shopVersion, r.wishlist, r.winter]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [needle, featured, picks, popular, day, r.state, r.shopVersion, r.wishlist, r.event]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Catalog

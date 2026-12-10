@@ -4,7 +4,7 @@ import { serializeTask } from "@/lib/task-dto";
 import { computeProgress, levelFor, toRAssignment, toRTask, RULES, type Progress, type RState } from "@/lib/rewards/engine";
 import { DateTime } from "luxon";
 import { capFocus } from "@/lib/rewards/focus-cap";
-import { BUNDLE_LEVEL, SHOP, winterItem, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, availability, bundlePrice, featuredSet, setPieces, itemById, maxFreezesFor, MYSTERY_POOL, pickWeighted, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { BUNDLE_LEVEL, SHOP, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, availability, bundlePrice, featuredSet, setPieces, itemById, maxFreezesFor, MYSTERY_POOL, pickWeighted, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { TIERS } from "@/lib/guide-tiers";
 import { SEASON, passState, seasonLive } from "@/lib/rewards/pass";
 import { ADVENT, EMPTY_HOLIDAY, HOLIDAY, adventDoors, canes, holidayOn, seasonFresh } from "@/lib/rewards/holiday";
@@ -17,7 +17,7 @@ import { chestPrize, chestState, chestTier } from "@/lib/rewards/daily";
 import { RETIRED_AVATAR } from "@/lib/rewards/avatar-map";
 import { sellable, sellValue } from "@/lib/rewards/sell";
 import { randomUUID } from "node:crypto";
-import { checkRun, playsLeft, recordRun, seasonGems, startWinter, winterOn, winterOver, winterWallet, type WinterPrefs } from "@/lib/rewards/winter";
+import { checkRun, eventOn, eventOver, playsLeft, recordRun, seasonGems, startEvent, type HolidayEventPrefs } from "@/lib/rewards/holiday-event";
 
 /** Which avatar slot a Shop piece is for (pieces only fit their own slot). */
 const partOf = (id: string): AvatarPart | undefined => { const i = itemById(id); return i?.kind === "avatar" ? i.part : undefined; };
@@ -158,10 +158,7 @@ export async function allowFocus(userId: string, timezone: string, minutes: numb
   const day = DateTime.now().setZone(timezone || "UTC").toISODate() ?? new Date().toISOString().slice(0, 10);
   const { allowed, log } = capFocus(stored?.prefs.focusLog, day, minutes);
   if (stored && allowed > 0) {
-    // Winter Break keeps its own copy (focusLog forgets after two weeks).
-    const w = stored.prefs.winter;
-    const winter = w && winterOn(day) ? { winter: { ...w, focus: { ...w.focus, [day]: (w.focus[day] ?? 0) + allowed } } } : {};
-    await save(userId, { prefs: { ...stored.prefs, focusLog: log, ...winter } });
+    await save(userId, { prefs: { ...stored.prefs, focusLog: log } });
   }
   return allowed;
 }
@@ -187,8 +184,8 @@ export async function serverProgress(userId: string, timezone: string, stored: S
   });
   const state: RState = { startedAt: stored.startedAt, awarded: stored.awarded, frozenDays: stored.frozenDays, boosts: stored.prefs.boosts ?? [], breaks: stored.prefs.breaks ?? [] };
   const p = computeProgress({ assignments: ra, tasks: rt, state, timezone, now: new Date(), seed: stored.startedAt });
-  // Advent gem doors, and leftover canes once the season is over (Winter
-  // Break accounts: the frozen carry, and canes only after Jan 4).
+  // The holiday bonus and advent doors, plus event quests and Gift Rush for
+  // Holiday event accounts (lib/rewards/holiday-event.ts).
   p.bonus += seasonGems(p.events, p.eventQuests, p.today, stored.prefs.holiday, stored.prefs.winter);
   // Companion perks (the browser adds the same, see use-rewards).
   p.bonus += companionGems(p.events, { log: stored.prefs.petLog, equipped: stored.equipped.pet, adopted: stored.prefs.pets, earned: p.earned, today: p.today }).total;
@@ -239,10 +236,9 @@ export type Action =
   | { type: "celebrate"; level?: number; badges?: string[] }
   | { type: "holiday-buy"; id: string }
   | { type: "advent"; door: number }
-  | { type: "winter-buy"; id: string }
-  | { type: "winter-start" }
-  | { type: "winter-finish"; id: string; score: number; caught: number; coal: number; maxCombo: number }
-  | { type: "winter-seen"; toast?: boolean; banner?: boolean }
+  | { type: "event-start" }
+  | { type: "event-finish"; id: string; score: number; caught: number; coal: number; maxCombo: number }
+  | { type: "event-seen"; welcomed?: boolean; banner?: boolean }
   | { type: "snow"; on: boolean }
   | { type: "break"; start: string | null; end: string | null }
   | { type: "avatar"; avatar: Partial<AvatarConfig>; pic?: boolean }
@@ -250,7 +246,7 @@ export type Action =
   | { type: "chest" }
   | { type: "level-gift"; level: number; item?: string | null };
 
-export async function applyAction(userId: string, timezone: string, action: Action, opts: { preview?: boolean; winter?: boolean } = {}): Promise<{ ok: true; state: StoredState; prize?: string } | { ok: false; error: string }> {
+export async function applyAction(userId: string, timezone: string, action: Action, opts: { preview?: boolean; event?: boolean } = {}): Promise<{ ok: true; state: StoredState; prize?: string } | { ok: false; error: string }> {
   await loadShop();
   if (action.type === "start") return { ok: true, state: (await readState(userId)) ?? (await startState(userId, action.scene ?? null)) };
   const stored = await readState(userId);
@@ -267,7 +263,7 @@ export async function applyAction(userId: string, timezone: string, action: Acti
       return { ok: true, state: (await readState(userId))! };
     }
     if (item.giftOnly) return { ok: false, error: "This one can only be given by Docket" };
-    if (item.wb) return { ok: false, error: "This one is sold for candy canes in the Winter Break shop" };
+    if (item.event && (!opts.event || !stored.prefs.winter)) return { ok: false, error: "The Holiday event isn't on for you yet" };
     if (item.guideOnly) {
       // Guides claim these for free.
       const u = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
@@ -548,16 +544,16 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     return { ok: true, state: (await readState(userId))! };
   }
 
-  if (action.type === "winter-buy" || action.type === "winter-start" || action.type === "winter-finish" || action.type === "winter-seen") {
+  if (action.type === "event-start" || action.type === "event-finish" || action.type === "event-seen") {
     const w = stored.prefs.winter;
-    if (!w) return { ok: false, error: "Winter Break isn't on for you yet" };
-    const put = (next: WinterPrefs, extra: Partial<Pick<StoredState, "unlocked">> = {}) => save(userId, { ...extra, prefs: { ...stored.prefs, winter: next } });
-    if (action.type === "winter-seen") {
-      await put({ ...w, ...(action.toast ? { toasted: true } : {}), ...(action.banner ? { bannerHidden: true } : {}) });
+    if (!w) return { ok: false, error: "The Holiday event isn't on for you yet" };
+    const put = (next: HolidayEventPrefs) => save(userId, { prefs: { ...stored.prefs, winter: next } });
+    if (action.type === "event-seen") {
+      await put({ ...w, ...(action.welcomed ? { welcomed: true } : {}), ...(action.banner ? { bannerHidden: true } : {}) });
       return { ok: true, state: (await readState(userId))! };
     }
-    if (!opts.winter) return { ok: false, error: "Winter Break isn't on for you yet" };
-    if (action.type === "winter-finish") {
+    if (!opts.event) return { ok: false, error: "The Holiday event isn't on for you yet" };
+    if (action.type === "event-finish") {
       const run = w.game.pending;
       if (!run || run.id !== action.id) return { ok: false, error: "That run already ended" };
       const day = DateTime.now().setZone(timezone || "UTC").toISODate()!;
@@ -570,24 +566,14 @@ export async function applyAction(userId: string, timezone: string, action: Acti
       return { ok: true, state: (await readState(userId))! };
     }
     const p = await serverProgress(userId, timezone, stored);
-    if (!winterOn(p.today)) return { ok: false, error: winterOver(p.today) ? "Winter Break ended on January 4" : "Winter Break hasn't started" };
-    if (action.type === "winter-start") {
-      const game = w.game.day === p.today ? w.game : { ...w.game, day: p.today, used: 0 };
-      if (playsLeft(game, p.today, p.todayDone) <= 0) return { ok: false, error: "No plays left today. Finish 2 things for another" };
-      // The play counts when it starts, so quitting halfway can't farm a retry.
-      await put({ ...w, game: { ...game, used: game.used + 1, pending: { id: randomUUID(), at: new Date().toISOString() } } });
-      return { ok: true, state: (await readState(userId))! };
-    }
-    const item = winterItem(action.id);
-    if (!item?.wb) return { ok: false, error: "That isn't in the Winter Break shop" };
-    if (stored.unlocked.includes(item.id)) return { ok: false, error: "You already own that" };
-    const wallet = winterWallet(p.events, p.eventQuests, p.today, w, stored.prefs.holiday);
-    if (wallet.balance < item.wb) return { ok: false, error: "Not enough candy canes yet" };
-    await put({ ...w, spent: w.spent + item.wb }, { unlocked: [...stored.unlocked, item.id] });
+    if (!eventOn(p.today)) return { ok: false, error: eventOver(p.today) ? "The Holiday event ended on January 4" : "The Holiday event hasn't started" };
+    const game = w.game.day === p.today ? w.game : { ...w.game, day: p.today, used: 0 };
+    if (playsLeft(game, p.today, p.todayDone) <= 0) return { ok: false, error: "No plays left today. Finish 2 things for another" };
+    // The play counts when it starts, so quitting halfway can't farm a retry.
+    await put({ ...w, game: { ...game, used: game.used + 1, pending: { id: randomUUID(), at: new Date().toISOString() } } });
     return { ok: true, state: (await readState(userId))! };
   }
 
-  if (action.type === "holiday-buy" && stored.prefs.winter) return { ok: false, error: "Holiday pieces are sold for gems in the Shop now" };
   if (action.type === "holiday-buy" || action.type === "advent") {
     const p = await serverProgress(userId, timezone, stored);
     if (!holidayOn(p.today, opts.preview)) return { ok: false, error: "The holidays aren't on right now" };
@@ -741,14 +727,13 @@ export async function grantFreezes(userId: string, n: number): Promise<number> {
   return add;
 }
 
-/** Winter Break reaching an account: freezes what its old holiday canes were
- * worth as gems and starts the cane wallet (once, while the event is on). */
-export async function ensureWinter(userId: string, timezone: string, stored: StoredState): Promise<StoredState> {
+/** The Holiday event reaching an account: starts its Gift Rush log (once,
+ * while the event is on). Gems are derived, so nothing else changes. */
+export async function ensureEvent(userId: string, timezone: string, stored: StoredState): Promise<StoredState> {
   if (stored.prefs.winter) return stored;
   const day = DateTime.now().setZone(timezone || "UTC").toISODate()!;
-  if (!winterOn(day)) return stored;
-  const p = await serverProgress(userId, timezone, stored);
-  await save(userId, { prefs: { ...stored.prefs, winter: startWinter(p.events, p.today, stored.prefs.holiday) } });
+  if (!eventOn(day)) return stored;
+  await save(userId, { prefs: { ...stored.prefs, winter: startEvent(day) } });
   return (await readState(userId)) ?? stored;
 }
 

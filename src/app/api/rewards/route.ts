@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
-import { applyAction, ensureWinter, grantWeekly, readState, refundRetired } from "@/lib/rewards/server";
-import { winterAccess } from "@/lib/rewards/winter-flag";
+import { applyAction, ensureEvent, grantWeekly, readState, refundRetired } from "@/lib/rewards/server";
+import { eventAccess } from "@/lib/rewards/holiday-event-flag";
 import { holidayPreview } from "@/lib/holiday-preview";
 import { loadShop, readPopular } from "@/lib/rewards/shop-config-server";
 import { publicShopConfig } from "@/lib/rewards/shop-config";
@@ -28,10 +28,9 @@ const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("use-freeze"), days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(3) }),
   z.object({ type: z.literal("holiday-buy"), id: z.string().max(60) }),
   z.object({ type: z.literal("advent"), door: z.number().int().min(1).max(24) }),
-  z.object({ type: z.literal("winter-buy"), id: z.string().max(60) }),
-  z.object({ type: z.literal("winter-start") }),
-  z.object({ type: z.literal("winter-finish"), id: z.string().max(60), score: z.number().int().min(0).max(100_000), caught: z.number().int().min(0).max(1000), coal: z.number().int().min(0).max(1000), maxCombo: z.number().int().min(0).max(1000) }),
-  z.object({ type: z.literal("winter-seen"), toast: z.boolean().optional(), banner: z.boolean().optional() }),
+  z.object({ type: z.literal("event-start") }),
+  z.object({ type: z.literal("event-finish"), id: z.string().max(60), score: z.number().int().min(0).max(100_000), caught: z.number().int().min(0).max(1000), coal: z.number().int().min(0).max(1000), maxCombo: z.number().int().min(0).max(1000) }),
+  z.object({ type: z.literal("event-seen"), welcomed: z.boolean().optional(), banner: z.boolean().optional() }),
   z.object({ type: z.literal("snow"), on: z.boolean() }),
   z.object({ type: z.literal("break"), start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable() }),
   z.object({ type: z.literal("avatar"), pic: z.boolean().optional(), avatar: avatarShape }),
@@ -51,10 +50,10 @@ export async function GET() {
   try {
     const user = await requireUser();
     if (await shared()) return NextResponse.json({ state: null, shared: true });
-    const [stored, shop, popular, winter] = await Promise.all([readState(user.id), loadShop(), readPopular(), winterAccess(user)]);
+    const [stored, shop, popular, event] = await Promise.all([readState(user.id), loadShop(), readPopular(), eventAccess(user)]);
     let state = stored ? await grantWeekly(user.id, await refundRetired(user.id, stored)) : null;
-    if (state && winter) state = await ensureWinter(user.id, user.timezone, state);
-    return NextResponse.json({ state, shared: false, shop: publicShopConfig(shop), popular, winter });
+    if (state && event) state = await ensureEvent(user.id, user.timezone, state);
+    return NextResponse.json({ state, shared: false, shop: publicShopConfig(shop), popular, event });
   } catch (err) {
     return handleApiError(err);
   }
@@ -65,8 +64,8 @@ export async function POST(request: NextRequest) {
     const user = await requireUser();
     if (await shared()) return jsonError("Rewards are only for your own workspace", 403);
     const body = action.parse(await request.json());
-    const winter = body.type.startsWith("winter-") ? await winterAccess(user) : false;
-    const result = await applyAction(user.id, user.timezone, body, { preview: await holidayPreview(user.email), winter });
+    const event = body.type.startsWith("event-") || body.type === "buy" ? await eventAccess(user) : false;
+    const result = await applyAction(user.id, user.timezone, body, { preview: await holidayPreview(user.email), event });
     if (!result.ok) return jsonError(result.error, 422);
     return NextResponse.json({ state: result.state, prize: "prize" in result ? (result.prize ?? null) : null });
   } catch (err) {

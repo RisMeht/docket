@@ -6,7 +6,7 @@ export type HolidayArt = "candycane" | "gingerbread" | "ornament" | "snowglobe" 
 export type ShopKind = "icon" | "frame" | "effect" | "flame" | "glow" | "sound" | "title" | "theme" | "freeze" | "perk" | "mystery" | "banner" | "namestyle" | "pet" | "boost" | "avatar";
 
 import { HOLIDAY } from "@/lib/rewards/holiday";
-import type { WinterPrefs } from "@/lib/rewards/winter";
+import type { HolidayEventPrefs } from "@/lib/rewards/holiday-event";
 import type { AvatarPart, Subject } from "@/lib/rewards/avatar";
 
 export interface ShopItem {
@@ -48,9 +48,11 @@ export interface ShopItem {
   hours?: number;
   /** Holiday piece (Winter Market, advent door or holiday invite). */
   holiday?: boolean;
-  /** Winter Break event piece: its price in candy canes (lib/rewards/winter.ts).
-   * Never sold for gems; owners keep it after the event. */
-  wb?: number;
+  /** Holiday event piece (lib/rewards/holiday-event.ts): only event accounts
+   * see it, in the event's own shop. Owners keep it after the event. */
+  event?: string;
+  /** Holiday drop week (1 to 4, HOLIDAY_DROPS): sold that week only. */
+  week?: number;
   /** Avatar pieces: which part of the avatar it is (see lib/rewards/avatar). */
   part?: AvatarPart;
   /** Class collections: free once you finish `count` assignments in classes of this subject. */
@@ -98,7 +100,8 @@ export const RETIRED_SHOP_ITEMS = new Set(["icon-runner", "icon-pin", "icon-flag
 /** Kinds that left the shop in Rewards 3: your avatar is your picture
  * (icons), titles come from awards, and the gambling and boost pieces
  * are gone. Owners keep what they have. */
-export const RETIRED_KINDS = new Set<ShopItem["kind"]>(["icon", "title", "mystery", "boost", "perk"]);
+// Dec 2026: profile pictures (icons) are back, for anyone who wants one instead of a character.
+export const RETIRED_KINDS = new Set<ShopItem["kind"]>(["title", "mystery", "boost", "perk"]);
 /** Still sold: not retired, not a limited drop, not a numbered piece. */
 /** Still part of the catalog. Dec 2026: limited drops are back (numbered
  * pieces included), so drop pieces count; availability() checks their window. */
@@ -108,6 +111,8 @@ export const forSale = (i: ShopItem) => !RETIRED_SHOP_ITEMS.has(i.id) && !RETIRE
 export const ICON_STYLES: Record<string, { glyph: string; from: string; to: string; art?: "gem" | "flame" | "crystal" | "compass" | "peak" | "satellite" | "book" | "botanical" | "aperture" | "lantern" | HolidayArt }> = {
   "icon-folio": { glyph: "PenLine", from: "#9e8a6d", to: "#574c43", art: "book" },
   "icon-candycane": { glyph: "Sparkles", from: "#fecdd3", to: "#be123c", art: "candycane" },
+  "icon-hd-badge": { glyph: "Star", from: "#fff1c2", to: "#b45309" },
+  "icon-hd-party": { glyph: "Sparkles", from: "#fde68a", to: "#7c3aed" },
   "icon-wb-snowflake": { glyph: "Sparkle", from: "#e0f2fe", to: "#3b82f6" },
   "icon-wb-cocoa": { glyph: "Heart", from: "#fde4cf", to: "#9a3412" },
   "icon-wb-sparkles": { glyph: "Sparkles", from: "#ede9fe", to: "#6366f1" },
@@ -183,6 +188,7 @@ export const ICON_STYLES: Record<string, { glyph: string; from: string; to: stri
 export const FLAME_SKINS: Record<string, { c: string; b: string; a: string; end: string }> = {
   "flame-blue": { c: "#e0f2fe", b: "#38bdf8", a: "#7dd3fc", end: "#1d4ed8" },
   "flame-peppermint": { c: "#ffffff", b: "#f43f5e", a: "#fecdd3", end: "#9f1239" },
+  "flame-hd-hearth": { c: "#fff7d6", b: "#f97316", a: "#fde047", end: "#9a3412" },
   "flame-evergreen": { c: "#fefce8", b: "#22c55e", a: "#fde68a", end: "#14532d" },
   "flame-violet": { c: "#f5d0fe", b: "#c084fc", a: "#e9d5ff", end: "#6d28d9" },
   "flame-emerald": { c: "#d1fae5", b: "#34d399", a: "#a7f3d0", end: "#047857" },
@@ -657,6 +663,10 @@ const JOINS: Record<string, string> = { "sound-zen": "koi", "sound-arcade": "arc
 export const BANNERS: Record<string, string> = {
   "banner-dawn": "linear-gradient(110deg, #fde68a 0%, #fbcfe8 55%, #c4b5fd 100%)",
   "banner-wb-night": "url(/shop-art/winter-night.svg) center 62% / cover no-repeat, linear-gradient(180deg, #0b1636, #27477f)",
+  "banner-hd-firstsnow": "url(/shop-art/first-snow.svg) center 60% / cover no-repeat, linear-gradient(180deg, #fbcfe8, #dbeafe)",
+  "banner-hd-fireside": "url(/shop-art/fireside.svg) center 55% / cover no-repeat, linear-gradient(180deg, #7c2d12, #431407)",
+  "banner-hd-eve": "url(/shop-art/holiday-eve.svg) center 58% / cover no-repeat, linear-gradient(180deg, #0b1636, #1e3a5f)",
+  "banner-hd-midnight": "url(/shop-art/midnight.svg) center 45% / cover no-repeat, linear-gradient(180deg, #0c0a2a, #3b0764)",
   "banner-stringlights": "radial-gradient(circle at 8% 38%, #fde047 0 3px, transparent 5px), radial-gradient(circle at 24% 52%, #f87171 0 3px, transparent 5px), radial-gradient(circle at 40% 40%, #4ade80 0 3px, transparent 5px), radial-gradient(circle at 56% 54%, #60a5fa 0 3px, transparent 5px), radial-gradient(circle at 72% 40%, #f472b6 0 3px, transparent 5px), radial-gradient(circle at 88% 52%, #fde047 0 3px, transparent 5px), linear-gradient(170deg, transparent 44%, rgba(255,255,255,0.25) 45%, transparent 47%), linear-gradient(110deg, #0f172a, #1e293b 60%, #312e81)",
   "banner-snowypines": "radial-gradient(circle at 15% 20%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 45% 35%, #fff 0 1px, transparent 2px), radial-gradient(circle at 75% 15%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 90% 40%, #fff 0 1px, transparent 2px), linear-gradient(180deg, transparent 62%, #f8fafc 62%), conic-gradient(from 150deg at 20% 30%, transparent 0 60deg, #166534 60deg 120deg, transparent 120deg), conic-gradient(from 150deg at 60% 25%, transparent 0 60deg, #15803d 60deg 120deg, transparent 120deg), linear-gradient(180deg, #1e3a8a, #60a5fa)",
   "banner-candystripe": "repeating-linear-gradient(135deg, #fff 0 10px, #e11d48 10px 20px, #fff 20px 26px, #16a34a 26px 30px)",
@@ -677,10 +687,13 @@ export const BANNERS: Record<string, string> = {
   "banner-solstice": "radial-gradient(120% 160% at 50% 120%, rgba(253,224,71,0.8), transparent 55%), linear-gradient(110deg, #082f49, #312e81 60%, #4c1d95)",
 };
 /** Banners that are dark enough to need light text over them. */
-export const DARK_BANNERS = new Set(["banner-wb-night", "banner-stringlights", "banner-snowypines", "banner-cabin", "banner-advent", "banner-aurora", "banner-midnight", "banner-ocean", "banner-dusk", "banner-solstice", "banner-gold"]);
+export const DARK_BANNERS = new Set(["banner-wb-night", "banner-hd-fireside", "banner-hd-eve", "banner-hd-midnight", "banner-stringlights", "banner-snowypines", "banner-cabin", "banner-advent", "banner-aurora", "banner-midnight", "banner-ocean", "banner-dusk", "banner-solstice", "banner-gold"]);
 
 export const NAME_STYLES: Record<string, string> = {
   "name-sunset": "linear-gradient(90deg, #f97316, #db2777)",
+  "name-hd-frost": "linear-gradient(100deg, #38bdf8 0%, #a5f3fc 30%, #6366f1 55%, #38bdf8 80%, #e0f2fe 100%)",
+  "name-hd-ribbon": "linear-gradient(100deg, #b91c1c 0%, #ef4444 30%, #f59e0b 50%, #dc2626 70%, #991b1b 100%)",
+  "name-hd-gold": "linear-gradient(100deg, #a16207 0%, #facc15 25%, #fef3c7 45%, #eab308 60%, #f472b6 85%, #a855f7 100%)",
   "name-ocean": "linear-gradient(90deg, #0ea5e9, #4f46e5)",
   "name-forest": "linear-gradient(90deg, #16a34a, #0d9488)",
   "name-candy": "linear-gradient(90deg, #ec4899, #8b5cf6, #06b6d4)",
@@ -795,31 +808,69 @@ const HOLIDAY_ITEMS: ShopItem[] = [
 /** What's sold for canes. */
 export const WINTER_MARKET = HOLIDAY_ITEMS.filter((i) => i.canes);
 
-/* --------------------------------------------------- Winter Break 2026
-   The event shop (Dec 9 to Jan 4), priced only in candy canes (`wb`).
-   Treats take a day or two of work, gifts about a week, and the Winter
-   night banner most of the break. Fixed prices, no random rolls; every
-   piece stays yours after the event. Candy cane and Winter night are drawn
-   for this event (public/shop-art/candy-cane.svg, winter-night.svg). */
-const wbPiece = (i: Omit<ShopItem, "price" | "added">): ShopItem => ({ ...i, price: 0, added: "2026-12-09" });
-export const WINTER_ITEMS: ShopItem[] = [
-  wbPiece({ id: "title-wb26", kind: "title", name: "Winter Break 2026", desc: "A profile badge for this break", wb: 40, rarity: "common" }),
-  wbPiece({ id: "icon-wb-snowflake", kind: "icon", name: "First snow", desc: "One perfect snowflake", wb: 40, rarity: "common" }),
-  wbPiece({ id: "icon-wb-cocoa", kind: "icon", name: "Hot cocoa", desc: "Too hot to drink yet", wb: 50, rarity: "common" }),
-  wbPiece({ id: "icon-wb-sparkles", kind: "icon", name: "Frost sparkle", desc: "Cold air, bright morning", wb: 60, rarity: "common" }),
-  wbPiece({ id: "icon-wb-penguin", kind: "icon", name: "Penguin", desc: "Dressed for the weather already", wb: 70, rarity: "uncommon" }),
-  wbPiece({ id: "aa-bg-wb-peppermint", kind: "avatar", part: "bg", name: "Peppermint", desc: "A candy-pink backdrop with snow dots", wb: 80, rarity: "uncommon" }),
-  wbPiece({ id: "icon-wb-candycane", kind: "icon", name: "Candy cane", desc: "Only from Winter Break 2026", wb: 120, rarity: "rare" }),
-  wbPiece({ id: "icon-wb-snowman", kind: "icon", name: "Snow day", desc: "Built before breakfast", wb: 150, rarity: "rare" }),
-  wbPiece({ id: "icon-wb-tree", kind: "icon", name: "Evergreen", desc: "Lights on, all night", wb: 150, rarity: "rare" }),
-  wbPiece({ id: "icon-wb-gift", kind: "icon", name: "Wrapped", desc: "No peeking", wb: 180, rarity: "rare" }),
-  wbPiece({ id: "icon-wb-lantern", kind: "icon", name: "Lantern", desc: "A warm light for long nights", wb: 200, rarity: "rare" }),
-  wbPiece({ id: "icon-wb-deer", kind: "icon", name: "Reindeer", desc: "Quiet in the snow", wb: 240, rarity: "epic" }),
-  wbPiece({ id: "icon-wb-polarbear", kind: "icon", name: "Polar bear", desc: "Big, soft, unbothered", wb: 280, rarity: "epic" }),
-  wbPiece({ id: "aa-bg-wb-night", kind: "avatar", part: "bg", name: "Winter night", desc: "Your character under the northern lights", wb: 300, rarity: "epic" }),
-  wbPiece({ id: "banner-wb-night", kind: "banner", name: "Winter night", desc: "Snowy pines, the northern lights and one candy cane. The big one", wb: 800, rarity: "legendary" }),
+/* ------------------------------------------------- Holiday event 2026
+   The event shop (lib/rewards/holiday-event.ts), in gems like everything
+   else. A core collection for the whole event, and a drop of 4 new pieces
+   every Monday that's gone the next Monday. Drawn for the event:
+   public/shop-art/candy-cane.svg, winter-night.svg, first-snow.svg,
+   fireside.svg, holiday-eve.svg, midnight.svg. Owned pieces stay yours. */
+export type HolidayDrop = { week: number; id: string; name: string; tagline: string; starts: string; ends: string; color: string; color2: string };
+export const HOLIDAY_DROPS: HolidayDrop[] = [
+  { week: 1, id: "first-snow", name: "First Snow", tagline: "Pink skies, fresh powder and a snowman with opinions", starts: "2026-12-07", ends: "2026-12-14", color: "#f9a8d4", color2: "#93c5fd" },
+  { week: 2, id: "fireside", name: "Fireside", tagline: "Cocoa, a crackling fire and snow on the window", starts: "2026-12-14", ends: "2026-12-21", color: "#f97316", color2: "#7c2d12" },
+  { week: 3, id: "holiday-eve", name: "Holiday Eve", tagline: "The whole town lit up, one night only", starts: "2026-12-21", ends: "2026-12-28", color: "#dc2626", color2: "#166534" },
+  { week: 4, id: "midnight", name: "Midnight", tagline: "Fireworks over the city. Hello, 2027", starts: "2026-12-28", ends: "2027-01-05", color: "#facc15", color2: "#4c1d95" },
 ];
-export const winterItem = (id: string) => WINTER_ITEMS.find((i) => i.id === id) ?? null;
+export const holidayDropOf = (week: number | undefined) => HOLIDAY_DROPS.find((d) => d.week === week) ?? null;
+const EV = "holiday-26";
+const evCore = (i: Omit<ShopItem, "added" | "event" | "starts" | "ends">): ShopItem => ({ ...i, event: EV, added: "2026-12-09", starts: "2026-12-09", ends: "2027-01-05" });
+const evDrop = (week: number, i: Omit<ShopItem, "added" | "event" | "starts" | "ends" | "week">): ShopItem => {
+  const d = HOLIDAY_DROPS[week - 1];
+  return { ...i, event: EV, week, added: d.starts, starts: d.starts, ends: d.ends };
+};
+export const HOLIDAY_EVENT_ITEMS: ShopItem[] = [
+  // The collection, all event long
+  evCore({ id: "icon-hd-badge", kind: "icon", name: "Holidays 2026", desc: "Proof you were here for the first one", price: 100, rarity: "common" }),
+  evCore({ id: "icon-wb-snowflake", kind: "icon", name: "First flake", desc: "One perfect snowflake", price: 100, rarity: "common" }),
+  evCore({ id: "icon-wb-penguin", kind: "icon", name: "Penguin", desc: "Dressed for the weather already", price: 100, rarity: "common" }),
+  evCore({ id: "icon-wb-sparkles", kind: "icon", name: "Frost sparkle", desc: "Cold air, bright morning", price: 100, rarity: "common" }),
+  evCore({ id: "icon-wb-candycane", kind: "icon", name: "Candy cane", desc: "Peppermint, with a little green bow", price: 300, rarity: "rare" }),
+  evCore({ id: "icon-wb-tree", kind: "icon", name: "Evergreen", desc: "Lights on, all night", price: 300, rarity: "rare" }),
+  evCore({ id: "icon-wb-lantern", kind: "icon", name: "Lantern", desc: "A warm light for long nights", price: 300, rarity: "rare" }),
+  evCore({ id: "icon-wb-deer", kind: "icon", name: "Reindeer", desc: "Quiet in the snow", price: 300, rarity: "rare" }),
+  evCore({ id: "aa-bg-wb-peppermint", kind: "avatar", part: "bg", name: "Peppermint", desc: "Candy pink with snow dots", price: 300, rarity: "rare" }),
+  evCore({ id: "icon-wb-polarbear", kind: "icon", name: "Polar bear", desc: "Big, soft, unbothered", price: 800, rarity: "epic" }),
+  evCore({ id: "aa-bg-wb-night", kind: "avatar", part: "bg", name: "Northern lights", desc: "Your character under the aurora", price: 800, rarity: "epic" }),
+  evCore({ id: "banner-wb-night", kind: "banner", name: "Northern lights", desc: "Aurora over the pines, a cabin and one candy cane", price: 2400, rarity: "legendary" }),
+  // Week 1: First Snow
+  evDrop(1, { id: "icon-wb-snowman", kind: "icon", name: "Snow day", desc: "Built before breakfast", price: 100, rarity: "common" }),
+  evDrop(1, { id: "name-hd-frost", kind: "namestyle", name: "Frostbite", desc: "Your name, iced over", price: 300, rarity: "rare" }),
+  evDrop(1, { id: "aa-bg-hd-firstsnow", kind: "avatar", part: "bg", name: "First snow", desc: "Stand in the first snow of the year", price: 300, rarity: "rare" }),
+  evDrop(1, { id: "banner-hd-firstsnow", kind: "banner", name: "First snow", desc: "Pink dawn, fresh powder and a proud snowman", price: 800, rarity: "epic" }),
+  // Week 2: Fireside
+  evDrop(2, { id: "icon-wb-cocoa", kind: "icon", name: "Hot cocoa", desc: "Too hot to drink yet", price: 100, rarity: "common" }),
+  evDrop(2, { id: "flame-hd-hearth", kind: "flame", name: "Hearth", desc: "A streak flame that crackles like a fireplace", price: 300, rarity: "rare" }),
+  evDrop(2, { id: "aa-bg-hd-cocoa", kind: "avatar", part: "bg", name: "Marshmallow", desc: "Warm cocoa with little marshmallows", price: 300, rarity: "rare" }),
+  evDrop(2, { id: "banner-hd-fireside", kind: "banner", name: "Fireside", desc: "Stockings on the mantel, snow on the window", price: 800, rarity: "epic" }),
+  // Week 3: Holiday Eve
+  evDrop(3, { id: "icon-wb-gift", kind: "icon", name: "Wrapped", desc: "No peeking", price: 100, rarity: "common" }),
+  evDrop(3, { id: "name-hd-ribbon", kind: "namestyle", name: "Ribbon", desc: "Red and gold, tied in a bow", price: 300, rarity: "rare" }),
+  evDrop(3, { id: "aa-bg-hd-wrap", kind: "avatar", part: "bg", name: "Wrapping paper", desc: "Deep red with gold polka dots", price: 300, rarity: "rare" }),
+  evDrop(3, { id: "banner-hd-eve", kind: "banner", name: "Holiday Eve", desc: "The whole town lit up around the big tree", price: 2400, rarity: "legendary" }),
+  // Week 4: Midnight
+  evDrop(4, { id: "icon-hd-party", kind: "icon", name: "Pop!", desc: "For the first second of 2027", price: 100, rarity: "common" }),
+  evDrop(4, { id: "name-hd-gold", kind: "namestyle", name: "Countdown", desc: "Gold, like the last ten seconds of the year", price: 300, rarity: "rare" }),
+  evDrop(4, { id: "aa-bg-hd-midnight", kind: "avatar", part: "bg", name: "Midnight", desc: "Fireworks behind you, the city below", price: 800, rarity: "epic" }),
+  evDrop(4, { id: "banner-hd-midnight", kind: "banner", name: "Midnight", desc: "Fireworks over the skyline at 12:00", price: 800, rarity: "epic" }),
+  // From the first version of the event (owners keep it; titles aren't sold now).
+  { id: "title-wb26", kind: "title", name: "Winter Break 2026", desc: "From the first week of the Holiday event", price: 0, rarity: "common", event: EV, hidden: true },
+];
+export const eventItem = (id: string) => HOLIDAY_EVENT_ITEMS.find((i) => i.id === id) ?? null;
+/** The drop on sale at `now` (Pacific midnight to midnight), or null. */
+export function liveHolidayDrop(now = Date.now()): HolidayDrop | null {
+  return HOLIDAY_DROPS.find((d) => now >= new Date(`${d.starts}T08:00:00Z`).getTime() && now < new Date(`${d.ends}T08:00:00Z`).getTime()) ?? null;
+}
+export const nextHolidayDrop = (now = Date.now()) => HOLIDAY_DROPS.find((d) => now < new Date(`${d.starts}T08:00:00Z`).getTime()) ?? null;
 
 /* -------------------------------------------------------------- Avatar
    Pieces for your character (Open Peeps art, see lib/rewards/avatar.ts).
@@ -929,7 +980,7 @@ const fixPrice = (i: ShopItem): ShopItem => {
   return { ...rest, price: tierPrice(i.price) };
 };
 
-export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS, ...HOLIDAY_ITEMS, ...AVATAR_ITEMS, ...WINTER_ITEMS].map(fixPrice);
+export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS, ...HOLIDAY_ITEMS, ...AVATAR_ITEMS, ...HOLIDAY_EVENT_ITEMS].map(fixPrice);
 
 /** The pieces of a set (not its reward). */
 export const setPieces = (setId: string) => SHOP.filter((i) => i.set === setId);
@@ -959,7 +1010,7 @@ export const OFFER_COUNT = 6;
 const OFFER_CUTS = [0.1, 0.15, 0.2, 0.25, 0.3, 0.4];
 const LOOK_KINDS = ["icon", "frame", "effect", "flame", "glow", "sound", "title", "banner", "namestyle", "pet"];
 export function offersFor(userId: string, day: string): { id: string; off: number; price: number }[] {
-  const ok = (i: ShopItem) => forSale(i) && i.price >= 100 && !i.pass && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !i.holiday && !i.subject;
+  const ok = (i: ShopItem) => forSale(i) && i.price >= 100 && !i.pass && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !i.holiday && !i.event && !i.subject;
   const ranked = (kinds: string[]) => SHOP.filter((i) => kinds.includes(i.kind) && ok(i)).map((i) => ({ i, h: hash(`${userId}:${day}:${i.id}`) })).sort((a, b) => a.h - b.h);
   const avatar = ranked(["avatar"]).slice(0, 2);
   const looks = ranked(LOOK_KINDS);
@@ -986,7 +1037,7 @@ const hash = (s: string) => {
   for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   return h;
 };
-export const rotates = (i: ShopItem) => !i.holiday && !i.drop && !i.setReward && !i.pass && (i.rarity === "epic" || i.rarity === "legendary") && i.kind !== "perk" && i.kind !== "theme" && i.kind !== "boost";
+export const rotates = (i: ShopItem) => !i.holiday && !i.event && !i.drop && !i.setReward && !i.pass && (i.rarity === "epic" || i.rarity === "legendary") && i.kind !== "perk" && i.kind !== "theme" && i.kind !== "boost";
 export function inRotation(i: ShopItem, day: string): boolean {
   if (!rotates(i)) return true;
   return hash(`${i.id}:${weekOf(day)}`) % 3 === 0;
@@ -1094,7 +1145,7 @@ export function weeklyDrop(day: string, now = Date.now()): { week: string; start
   const endsAt = startsAt + 7 * 86_400_000;
   let items = weeklyDropCache.get(week);
   if (!items) {
-    const ok = (i: ShopItem) => forSale(i) && DROP_KINDS.has(i.kind) && i.price >= 200 && !i.hidden && !i.draft && !i.drop && !i.holiday && !i.pass && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !i.subject && !i.supply && !i.setReward;
+    const ok = (i: ShopItem) => forSale(i) && DROP_KINDS.has(i.kind) && i.price >= 200 && !i.hidden && !i.draft && !i.drop && !i.holiday && !i.event && !i.pass && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !i.subject && !i.supply && !i.setReward;
     const ranked = SHOP.filter(ok).map((i) => ({ i, h: hash(`drop:${week}:${i.id}`) })).sort((a, b) => a.h - b.h).map((x) => x.i);
     const big = ranked.find((i) => i.rarity === "epic" || i.rarity === "legendary" || i.rarity === "mythic");
     items = big ? [big] : [];
@@ -1144,8 +1195,8 @@ export interface RewardPrefs {
   showcase?: string[];
   /** Holidays on Docket: canes spent, advent doors opened, canes given. */
   holiday?: { spent: number; advent: number[]; extra: number };
-  /** Winter Break: set once the event reaches this account (lib/rewards/winter.ts). */
-  winter?: WinterPrefs;
+  /** Holiday event: set once the event reaches this account (lib/rewards/holiday-event.ts). */
+  winter?: HolidayEventPrefs;
   /** Gentle snow over any theme (holiday season). */
   snow?: boolean;
   /** Christmas mode during the holidays (on unless false). */

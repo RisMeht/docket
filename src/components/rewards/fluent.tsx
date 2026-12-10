@@ -27,7 +27,8 @@ export const ICON_ART: Record<string, string> = {
   "icon-frostmoon": "crescent-moon", "icon-allnighter": "hot-beverage", "icon-midnightspark": "milky-way", "icon-snowline": "snow-capped-mountain",
   "icon-study": "open-book", "icon-flask": "test-tube", "icon-plane": "airplane", "icon-mic": "microphone", "icon-lotus": "hibiscus", "icon-arcade": "joystick",
   "icon-comet": "comet", "icon-glass": "crystal-ball",
-  // Winter Break 2026 (the candy cane is drawn for the event).
+  // Holiday event 2026 (the candy cane is drawn for the event).
+  "icon-hd-badge": "sports-medal", "icon-hd-party": "party-popper",
   "icon-wb-snowflake": "snowflake", "icon-wb-cocoa": "hot-beverage", "icon-wb-sparkles": "sparkles", "icon-wb-penguin": "penguin",
   "icon-wb-candycane": "candy-cane.svg", "icon-wb-snowman": "snowman", "icon-wb-tree": "christmas-tree", "icon-wb-gift": "wrapped-gift",
   "icon-wb-lantern": "red-paper-lantern", "icon-wb-deer": "deer", "icon-wb-polarbear": "polar-bear",

@@ -23,10 +23,11 @@ export function Cane({ className }: { className?: string }) {
   return <HolidayGlyph art="candycane" className={cn("inline-block size-[1.1em] shrink-0 align-[-0.15em]", className)} />;
 }
 
-const rewardText = (r: AdventReward) =>
-  [r.item ? itemById(r.item)?.name : null, r.canes ? `${r.canes} canes` : null, r.gems ? `${r.gems} gems` : null].filter(Boolean).join(" + ");
+// One currency: a door's canes are shown as the gems they're worth.
+const doorGems = (r: AdventReward) => (r.canes ?? 0) * HOLIDAY.rate + (r.gems ?? 0);
+const rewardText = (r: AdventReward) => [r.item ? itemById(r.item)?.name : null, doorGems(r) ? `${doorGems(r)} gems` : null].filter(Boolean).join(" + ");
 
-/** The season's wallet: canes, how you get them, and Let it snow. */
+/** The season at a glance: holiday gems, how you get them, and Let it snow. */
 export function HolidayHero({ r, initials }: { r: R; initials: string }) {
   const h = r.holiday!;
   void initials;
@@ -37,14 +38,14 @@ export function HolidayHero({ r, initials }: { r: R; initials: string }) {
           <p className="text-[13px] font-semibold text-foreground-muted">{h.preview ? "Preview. Starts Dec 1 for everyone" : `${h.daysLeft} ${h.daysLeft === 1 ? "day" : "days"} left`}</p>
           <h2 className="mt-1 text-[30px] font-bold leading-none tracking-[-0.04em] text-foreground sm:text-[36px]">Happy holidays</h2>
           <p className="mt-2 max-w-[46ch] text-[14px] leading-snug text-foreground-muted">
-            Finish work to earn candy canes: {HOLIDAY.perDay} for any day you get something done, plus more for bigger days. Each cane is worth {HOLIDAY.rate} gems, so you can spend them in Style right away, on holiday pieces too.
+            Every day you finish something pays {HOLIDAY.perDay * HOLIDAY.rate} holiday gems, plus more for bigger days, up to {HOLIDAY.dayCap * HOLIDAY.rate}. They land in your balance right away, and a door opens here every day until the 24th.
           </p>
         </div>
         <div className="flex items-center gap-3 rounded-[20px] bg-overlay-hover px-4 py-3">
-          <Cane className="size-9" />
+          <Gem className="size-9" />
           <div>
-            <p className="text-[28px] font-bold leading-none tabular-nums tracking-[-0.03em] text-foreground">{h.balance.toLocaleString()}</p>
-            <p className="text-[12px] font-semibold text-foreground-muted">{h.today ? `+${h.today} today` : "candy canes"}</p>
+            <p className="text-[28px] font-bold leading-none tabular-nums tracking-[-0.03em] text-foreground">{h.gems.toLocaleString()}</p>
+            <p className="text-[12px] font-semibold text-foreground-muted">{h.gemsToday ? `+${h.gemsToday} today` : "holiday gems"}</p>
           </div>
         </div>
       </div>
@@ -134,7 +135,7 @@ export function Advent({ r }: { r: R }) {
           {shown != null && (
             <div className="flex flex-col items-center gap-2 pt-2">
               <motion.div initial={{ scale: 0.6, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ duration: 0.4, ease: CALM_EASE }} className="grid size-28 place-items-center rounded-[28px] bg-overlay-hover">
-                {ADVENT[shown].item ? <ItemArt item={itemById(ADVENT[shown].item!)!} size="md" /> : ADVENT[shown].gems ? <Gem className="size-14" /> : <Cane className="size-14" />}
+                {ADVENT[shown].item ? <ItemArt item={itemById(ADVENT[shown].item!)!} size="md" /> : <Gem className="size-14" />}
               </motion.div>
               <DialogTitle className="mt-2 text-[22px]">Door {shown}</DialogTitle>
               <DialogDescription>{rewardText(ADVENT[shown])}</DialogDescription>

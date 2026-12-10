@@ -256,9 +256,9 @@ export interface Progress {
    * streak without adding to it. Fair-XP days only. */
   heldDays: string[];
   quests: Quest[];
-  /** Winter Break: three extra quests a day inside EVENT_QUEST_WINDOW (none
-   * of them the day's own three), always possible, by day. They pay candy
-   * canes, not XP (lib/rewards/winter.ts). */
+  /** Holiday event: three extra quests a day inside EVENT_QUEST_WINDOW (none
+   * of them the day's own three), always possible, by day. They pay
+   * gems, not XP (lib/rewards/holiday-event.ts). */
   eventQuests: Record<string, EventQuest[]>;
   badges: BadgeStatus[];
   events: XpEvent[];
@@ -454,7 +454,7 @@ export const BADGES: BadgeDef[] = [
 
 // ---------------------------------------------------------------- the engine
 
-/** Days that get Winter Break event quests (lib/rewards/winter.ts WINTER). */
+/** Days that get Holiday event quests (lib/rewards/holiday-event.ts). */
 export const EVENT_QUEST_WINDOW = { from: "2026-12-09", to: "2027-01-04" } as const;
 export type EventQuest = { id: string; title: string; hint: string; goal: number; value: number; done: boolean };
 

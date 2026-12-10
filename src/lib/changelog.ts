@@ -44,31 +44,26 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
   items: r.areas.map((a) => `${a.title}: ${a.summary}`),
 });
 
-/**
- * Written ahead, not published: nothing reads this. When Winter Break ships
- * to everyone, move it to the top of RELEASES and set VERSION to 3.9.0.
- */
-export const DRAFT_WINTER_BREAK: Release = {
-  version: "3.9.0",
-  date: "2026-12-09",
-  title: "Winter Break",
-  summary: "Candy canes for real work, a limited shop, and Gift Rush, through January 4.",
-  highlights: [
-    { icon: "rewards", title: "Candy canes", text: "Finishing assignments and tasks, quests, event quests and honest focus time all earn canes, up to 40 a day from work." },
-    { icon: "palette", title: "Winter Break shop", text: "Fifteen pieces you can only get this break, from a profile badge to a Winter night banner. Fixed prices in canes, no random rolls, and everything stays yours." },
-    { icon: "sparkles", title: "Gift Rush", text: "A 30 second game: steer a sleigh, catch gifts and canes, dodge the coal. One free play a day, another for every two things you finish." },
-  ],
-  items: [
-    "Winter Break runs until January 4. Find it from the banner on Today or Rewards, or the cane counter next to your gems.",
-    "Canes come from finished work only: 3 per assignment, 2 per task, 2 per daily quest, 3 per event quest, and 1 for every 10 minutes of honest focus, up to 40 a day. Gift Rush adds up to 10 more.",
-    "Three event quests a day, picked so they always fit your day.",
-    "Advent doors you open now add their canes to your wallet.",
-    "Gift Rush: up to 4 plays a day, a weekly board with your friends, and a calmer version when your device asks for reduced motion.",
-    "Canes you don't spend turn into gems (2 each) after January 4. Nothing is lost.",
-  ],
-};
-
 export const RELEASES: Release[] = [
+  {
+    version: "3.9.0",
+    date: "2026-12-09",
+    title: "The Holiday event",
+    summary: "Gift Rush, event quests and a new limited drop every Monday until January 4, all paid in gems. And profile pictures are back.",
+    highlights: [
+      { icon: "sparkles", title: "Gift Rush", text: "A 30 second game: steer a sleigh, catch gifts and candy canes, grab the golden stars and dodge the coal. Up to 40 gems a day, and a weekly board with your friends." },
+      { icon: "palette", title: "A limited drop every Monday", text: "Four new pieces each week: First Snow, Fireside, Holiday Eve and Midnight. Banners, backdrops, name colors and a streak flame, drawn for the event and gone after a week." },
+      { icon: "rewards", title: "Profile pictures are back", text: "Wear any picture you own instead of your character. Pick it in Edit look, Picture, or buy new ones in the Shop." },
+    ],
+    items: [
+      "One currency for everything: every holiday reward is gems, straight into your balance. The Holidays card on Progress now shows your holiday gems instead of candy canes.",
+      "Every day you finish something still pays a holiday bonus, up to 120 gems, and advent doors still open until the 24th.",
+      "Three event quests a day, 15 gems each and 20 more for all three. They're picked so they always fit your day, even with nothing due.",
+      "Gift Rush: one free play a day, another for every two things you finish, up to four. Every 60 points is a gem. It has a calmer version when your device asks for reduced motion.",
+      "The holiday collection: 12 pieces sold all event, from a Holidays 2026 picture to a Northern lights banner. Fixed prices, no random rolls, and everything stays yours.",
+      "Find it all on the Holiday event page in Rewards, from the banner on Today, or the Holiday event tab in the Shop.",
+    ],
+  },
   {
     version: "3.8.2",
     date: "2026-12-09",

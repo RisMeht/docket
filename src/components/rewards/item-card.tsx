@@ -56,7 +56,14 @@ export function useItemState(r: R) {
     }
     const s = slotOf(i.kind);
     if (!s) return false;
-    return r.equip(s, on ? i.id : null);
+    const ok = await r.equip(s, on ? i.id : null);
+    // A profile picture shows instead of the character (or initials) when
+    // you put it on, and the character comes back when you take it off.
+    if (ok && i.kind === "icon") {
+      if (on && r.mono) await r.setMono(null);
+      if (r.avatar && r.avatarPic === on) await r.setAvatarPic(!on);
+    }
+    return ok;
   };
   return { avatar, owns, wearing, wear, earnedBadges };
 }

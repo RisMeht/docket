@@ -14,9 +14,8 @@ import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { FriendsTab } from "@/components/rewards/friends-tab";
 import { Advent, HolidayHero } from "@/components/rewards/holiday-tab";
-import { WinterHub } from "@/components/rewards/winter/winter-hub";
-import { WinterBanner } from "@/components/rewards/winter/winter-banner";
-import { CaneIcon } from "@/components/rewards/winter/cane";
+import { EventHub } from "@/components/rewards/holiday-event/event-hub";
+import { EventBanner } from "@/components/rewards/holiday-event/event-banner";
 import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { HowXp } from "@/components/rewards/home";
@@ -38,7 +37,7 @@ import { useTurnOffRewards } from "@/lib/use-turn-off-rewards";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "style" | "league" | "invite" | "refer" | "badges" | "history" | "guide" | "advent" | "winter";
+type Tab = "overview" | "style" | "league" | "invite" | "refer" | "badges" | "history" | "guide" | "advent" | "event";
 
 /**
  * Rewards is five places, each one thing: Progress (today: level, quests,
@@ -56,13 +55,15 @@ const PAGES: Page[] = [
   { tab: "refer", label: "Invite friends" },
   { tab: "history", label: "XP history" },
   { tab: "advent", label: "Advent calendar" },
-  { tab: "winter", label: "Winter Break" },
+  { tab: "event", label: "Holiday event" },
 ];
 const TABS = new Set<string>([...Object.values(PLACE_TAB), ...PAGES.map((p) => p.tab)]);
 /** Where Back goes from each page. */
 const BACK: Partial<Record<Tab, { tab: Tab; label: string }>> = { refer: { tab: "invite", label: "Friends" } };
 /** Old addresses from Rewards 1 and 2. */
 const LEGACY: Record<string, { tab: Tab; section?: string }> = {
+  winter: { tab: "event" },
+  holidays: { tab: "event" },
   shop: { tab: "style", section: "shop" }, avatar: { tab: "style", section: "avatar" }, browse: { tab: "style", section: "shop" }, sets: { tab: "style", section: "shop" }, useful: { tab: "overview" },
   profile: { tab: "style", section: "profile" }, me: { tab: "style", section: "profile" }, locker: { tab: "style", section: "locker" }, collection: { tab: "style", section: "collection" },
   workspace: { tab: "style", section: "docket" }, celebrate: { tab: "style", section: "docket" }, background: { tab: "style", section: "docket" }, effects: { tab: "style", section: "docket" }, themes: { tab: "style", section: "docket" },
@@ -90,10 +91,10 @@ function Rewards() {
   const wanted: Tab = legacy?.tab ?? (TABS.has(asked) ? (asked as Tab) : "overview");
   const target = styleTarget(params.get("s") ?? legacy?.section);
   const section = target.section;
-  const tab: Tab = (!r.holiday && wanted === "advent") || (!r.winter && wanted === "winter" && r.ready) ? "overview" : wanted;
+  const tab: Tab = (!r.holiday && wanted === "advent") || (!r.event && wanted === "event" && r.ready) ? "overview" : wanted;
   const page = PAGES.find((p) => p.tab === tab) ?? null;
   const place: Place = tab === "style" ? "style" : tab === "league" ? "league" : tab === "invite" || tab === "refer" ? "friends" : tab === "badges" ? "awards" : tab === "guide" ? "guide" : "progress";
-  const back = page ? (page.tab === "advent" && r.winter ? { tab: "winter" as Tab, label: "Winter Break" } : BACK[page.tab] ?? { tab: "overview" as Tab, label: "Progress" }) : null;
+  const back = page ? (page.tab === "advent" && r.event ? { tab: "event" as Tab, label: "Holiday event" } : BACK[page.tab] ?? { tab: "overview" as Tab, label: "Progress" }) : null;
   const go = (value: string, s?: string) => {
     const t: Tab = LEGACY[value]?.tab ?? (TABS.has(value) ? (value as Tab) : "overview");
     const sec = s ?? LEGACY[value]?.section;
@@ -170,12 +171,6 @@ function Rewards() {
               <Gem className="size-[18px]" />
               <AnimatedNumber value={r.balance} />
             </button>
-            {r.winter && (
-              <button type="button" onClick={() => go("winter")} className={cn(stat, "glass-control")} aria-label={`${r.winter.balance} candy canes`} title="Candy canes, for Winter Break">
-                <CaneIcon className="size-[18px]" />
-                <AnimatedNumber value={r.winter.balance} />
-              </button>
-            )}
             <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="glass-control grid size-9 shrink-0 place-items-center rounded-full text-foreground-muted transition-colors hover:text-foreground">
               <Settings className="size-[18px]" />
             </button>
@@ -210,9 +205,9 @@ function Rewards() {
 
         <ArtWearerProvider value={{ name, avatar: r.avatar, streak: r.progress.streak }}>
         <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
-          {tab === "overview" && r.winter && !r.winter.bannerHidden && <WinterBanner balance={r.winter.balance} onOpen={() => go("winter")} onHide={() => void r.hideWinterBanner()} />}
+          {tab === "overview" && r.event && !r.event.bannerHidden && <EventBanner earned={r.event.earned} onOpen={() => go("event")} onHide={() => void r.eventSeen({ banner: true })} />}
           {tab === "overview" && <ProgressPage r={r} go={go} name={name} />}
-          {tab === "winter" && r.winter && <WinterHub r={r} go={go} />}
+          {tab === "event" && r.event && <EventHub r={r} go={go} />}
           {tab === "style" && <Style key={`${target.dept ?? "all"}-${target.group ?? ""}`} r={r} name={name} initials={initials} section={section} onSection={setSection} dept={target.dept} group={target.group} />}
           {tab === "advent" && r.holiday && <HolidayHero r={r} initials={initials} />}
           {tab === "advent" && r.holiday && <Advent r={r} />}
