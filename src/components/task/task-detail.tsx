@@ -158,6 +158,7 @@ function TaskDeepLinkInner() {
   return (
     <Dialog open={!!current} onOpenChange={(v) => !v && close()}>
       <DialogContent
+        detents
         className={cn(
           "assignment-detail-window flex max-h-[90dvh] w-full max-w-2xl flex-col gap-0 overflow-y-auto p-0 lg:h-[min(86dvh,820px)] lg:max-w-[1040px] lg:overflow-hidden",
           completing && "done-closing"
