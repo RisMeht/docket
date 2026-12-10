@@ -1,5 +1,5 @@
 "use client";
-import { ScannerDialog } from "@/components/scan/scanner-dialog";
+import { CameraInput, ScannerDialog } from "@/components/scan/scanner-dialog";
 import { ScanIcon } from "@/components/scan/scan-icon";
 import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
@@ -287,6 +287,9 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
   const [files, setFiles] = useState<File[]>([]);
   // The scanner, also opened straight from Today or the + menu (?scan=1).
   const [scanOpen, setScanOpen] = useState(false);
+  // One tap: the camera opens inside the tap, the scanner opens with that photo.
+  const scanCamera = useRef<HTMLInputElement>(null);
+  const [firstShot, setFirstShot] = useState<File[] | null>(null);
   useEffect(() => {
     const u = new URL(window.location.href);
     if (u.searchParams.get("scan") !== "1") return;
@@ -698,7 +701,7 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                   </button>
                   {/* Scan: flattened, cleaned-up pages as one PDF. */}
                   {pdfAllowed && (
-                    <button type="button" onClick={() => setScanOpen(true)} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
+                    <button type="button" onClick={() => { setFirstShot(null); scanCamera.current?.click(); }} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
                       <ScanIcon className="size-4 text-accent" /> Scan homework
                     </button>
                   )}
@@ -753,7 +756,8 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                   </p>
                 </>
               )}
-              {scanOpen && <ScannerDialog open={scanOpen} onOpenChange={setScanOpen} assignmentName={assignment.name} doneLabel="Add to my turn-in" onDone={(pdf) => { void addFiles([pdf]); toast.success(`Added ${pdf.name}. Check it, then Turn in.`); }} onSave={(pdf) => saveScanToNotes(pdf, assignment)} />}
+              <CameraInput inputRef={scanCamera} onFiles={(f) => { setFirstShot(f); setScanOpen(true); }} />
+              {scanOpen && <ScannerDialog open={scanOpen} firstShot={firstShot} onOpenChange={(v) => { setScanOpen(v); if (!v) setFirstShot(null); }} assignmentName={assignment.name} doneLabel="Add to my turn-in" onDone={(pdf) => { void addFiles([pdf]); toast.success(`Added ${pdf.name}. Check it, then Turn in.`); }} onSave={(pdf) => saveScanToNotes(pdf, assignment)} />}
               <input
                 ref={cameraInputRef}
                 type="file"
