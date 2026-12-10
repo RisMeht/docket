@@ -14,6 +14,13 @@ Rishaan: on Today the list painted first, then greeting/quote/Up next popped in 
 - Inter `display: "optional"` instead of `swap`: no reflow when the font lands; a first visit on a slow network keeps the size-matched fallback for that page view.
 - The opening is one motion for the whole app: a background-coloured veil lifts (300 ms) while the page rises 6 px (transform only, so glass stays frosted). The per-piece load animations (daily quote, Today rail cards, class stats/bars/meter) are gone. Ask orb fades up instead of popping.
 - Kept height-based collapse for rows leaving lists (it is what closes the gap below without the page jumping; a transform version can't move content outside the list). Logged as a known per-frame layout cost.
+- Same call for the other open/close sections (notes, What's new, submit panel, event dialog): they run only when you tap, and pushing content down is the point. Progress-bar fills that animate `width` stay too: each sits in its own clipped track, so nothing around it moves, and a `scaleX` version squashes the rounded ends.
+- Content-visibility sizes are the measured row heights (Today rows 70/64 px desktop, 74/67 phone). The first three day groups on Today and the first two groups on Done/Missing/Starred are always laid out for real, because Chrome draws the first frame at the size guess.
+- Two-tone (duotone) icons, used on More, grades, onboarding, the landing page and a few cards, are a separate chunk (`components/icons-duotone.ts`) fetched when the browser is idle. Every page saves ~182 KB of parsed JS up front. Each two-tone icon waits behind its own Suspense boundary that holds its box, so an early wait can't blank anything else. Test: `src/test/icons-duotone.test.ts`. **Adding an icon: add its duotone to that file too** (the test fails otherwise).
+- Today's self-contained pieces are `memo`ized, and the Done list passes a stable update callback, so a star or check-off doesn't re-render the banners and side cards.
+- The perf pass changed nothing about who sees group projects. They only show for Rishaan on the live site because SiteFlag `shared-projects` is off there (see Phase 5 below). This machine can't reach the production database, so turning it on is the SQL in that section, run in the Neon SQL editor.
+
+**Commits:** `4f3b9513` harness and before report; `e76117d7` first paint is the finished page; `5cbc66a3` two-tone icons on demand, calmer Today re-renders. All merged into `test` and pushed.
 
 ## Smoothness fix 3.11.1 (2026-12-10, `web/smooth`)
 Rishaan on his iPhone: "insanely laggy", revert the bottom bar and New task. Done:
