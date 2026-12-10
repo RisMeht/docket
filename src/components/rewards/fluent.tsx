@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * in kebab case ("gem-stone").
  */
 export function Fluent({ name, className, style, alt = "" }: { name: string; className?: string; style?: React.CSSProperties; alt?: string }) {
-  return <img src={`/shop-art/${name}.png`} alt={alt} aria-hidden={alt ? undefined : true} draggable={false} loading="lazy" decoding="async" className={cn("pointer-events-none select-none object-contain", className)} style={style} />;
+  return <img src={`/shop-art/${name.includes(".") ? name : `${name}.png`}`} alt={alt} aria-hidden={alt ? undefined : true} draggable={false} loading="lazy" decoding="async" className={cn("pointer-events-none select-none object-contain", className)} style={style} />;
 }
 
 /** Profile icons: the 3D object on each icon's gradient disc. */
@@ -27,6 +27,10 @@ export const ICON_ART: Record<string, string> = {
   "icon-frostmoon": "crescent-moon", "icon-allnighter": "hot-beverage", "icon-midnightspark": "milky-way", "icon-snowline": "snow-capped-mountain",
   "icon-study": "open-book", "icon-flask": "test-tube", "icon-plane": "airplane", "icon-mic": "microphone", "icon-lotus": "hibiscus", "icon-arcade": "joystick",
   "icon-comet": "comet", "icon-glass": "crystal-ball",
+  // Winter Break 2026 (the candy cane is drawn for the event).
+  "icon-wb-snowflake": "snowflake", "icon-wb-cocoa": "hot-beverage", "icon-wb-sparkles": "sparkles", "icon-wb-penguin": "penguin",
+  "icon-wb-candycane": "candy-cane.svg", "icon-wb-snowman": "snowman", "icon-wb-tree": "christmas-tree", "icon-wb-gift": "wrapped-gift",
+  "icon-wb-lantern": "red-paper-lantern", "icon-wb-deer": "deer", "icon-wb-polarbear": "polar-bear",
 };
 
 /** Power-ups and other useful pieces. */

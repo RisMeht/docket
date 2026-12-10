@@ -1,5 +1,34 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Winter Break event (2026-12-09, `web/holiday-event`, merged into `test`, NOT on `main`, behind a flag)
+Candy canes as the event currency, an event shop, Gift Rush, event quests and one event page, Dec 9 2026 to Jan 4 2027. No schema change (rewards prefs `winter` JSON + SiteFlag), no `ios/`, no `main`. tsc, eslint (changed files) and vitest (115 files, 935 tests) pass. What's new is drafted as `DRAFT_WINTER_BREAK` in `lib/changelog.ts` (3.9.0), not in RELEASES and VERSION not bumped.
+
+**Rules** (`lib/rewards/winter.ts`, tests `src/test/winter-break.test.ts`)
+- Canes are derived from finished work like XP: assignment +3, task +2, daily quest +2 (+3 all three), event quest +3 (+4 all three), 1 per 10 min of honest focus (max 6). Work cap 40/day. Gift Rush on top, cap 10/day (20% of the best day). Advent doors opened during the event add their canes (uncapped, one a day). Holiday-invite canes too.
+- When the event reaches an account (first GET /api/rewards with access while it's on), what the old "Holidays on Docket" canes were worth is frozen as gems (`carry` = old balance through yesterday x 4) and canes count in the new wallet from that day. So gem balances never drop. After Jan 4 leftover canes become gems at 2 each (derived in `seasonGems`), with a one-time toast.
+- Shop: 15 pieces in `WINTER_ITEMS` (catalog), `wb` = cane price, price 0, hidden from the gem shop (`shopVisible`), gem `buy` refuses them. Treats 40-80, gifts 120-300, the big one (Winter night banner) 800. Owned pieces stay. Drawn for the event: `public/shop-art/candy-cane.svg`, `public/shop-art/winter-night.svg` (banner + avatar backdrop).
+- Gift Rush (`components/rewards/winter/gift-rush.tsx`): canvas 2D, sprites pre-rendered, DPR capped at 2, WebAudio sounds with a saved mute, reduced motion = no shake/squash, fewer particles. Plays: 1 free + 1 per 2 things finished, max 4; a play is used when the run starts on the server (`winter-start` stores a pending run id + server time). `winter-finish` checks: at least 28 s of server time, at most 10 min, score <= 3600, catches <= 70, score a multiple of 5, between 10 and 75 points a catch, best streak <= catches. 1 cane per 300 points, max 5 a run.
+- Event quests: 3 a day from `questsForDay` with a `:winter` seed, skipping that day's own quests, swapping to always-possible ones (`Progress.eventQuests`).
+- Friends board: `/api/rewards/winter`, weekly best (Monday week) from each friend's prefs.
+
+**Where it shows**: cane counter next to gems in the Rewards header; Rewards > Winter Break page (`?tab=winter`); "Winter Break" tab first in Style > Shop; a dismissible banner on Today and Rewards Progress (Today's reads the cached payload, no extra XP math). The old Winter Market `holiday-buy` is refused for event accounts (those pieces are in the gem shop already).
+
+**Flag**: SiteFlag `winter-break`, value `{"everyone":false,"emails":[]}`. Always on for the test site, localhost and `isAdminEmail` accounts. Turn on for everyone:
+`INSERT INTO "SiteFlag" (key, value, "updatedAt") VALUES ('winter-break', '{"everyone":true,"emails":[]}', now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = now();` (cached 60 s). On ship also move `DRAFT_WINTER_BREAK` into RELEASES and set VERSION 3.9.0.
+
+**Decisions**
+- Gems per leftover cane: 2 (old holiday rate was 4; canes are easier to earn now). Old canes keep the 4 rate via `carry`.
+- Advent doors don't count toward the 40 cap (fixed calendar reward).
+- Turning the flag off for someone later doesn't remove their wallet; it still converts after Jan 4.
+- Event backdrop/banner/icons reuse existing art kinds; the "candy cane accessory" is a profile icon (Open Peeps has no slot for held items) and the "winter scene" is the Winter night banner + avatar backdrop (themes aren't sold in the shop).
+- Not done: no browser check (the pane wouldn't take a local session cookie; token-efficient run). No iPhone app changes.
+
+**Check on test.docketplanner.me**
+- [ ] Rewards header shows canes next to gems; Rewards > banner > Winter Break page: wallet, two cap meters, event quests, friends board.
+- [ ] Gift Rush: play once, catch and dodge, check sound/mute, end screen canes; second play needs 2 finished things.
+- [ ] Style > Shop > Winter Break tab: snowy header with countdown, buy a 40-cane treat, wear it.
+- [ ] Today: banner shows, X hides it for good.
+
 ## Connect ladder (2026-12-09, `web/onboarding-fallback`, SHIPPED to production as 3.8.2, `fd7b2b0`)
 Rishaan said "push to production". `origin/test` merged into `main` (main's content matched test before this, so only the ladder shipped). tsc, eslint (changed files) and vitest (114 files, 916 tests) passed on the merge.
 

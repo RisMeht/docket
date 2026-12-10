@@ -1,0 +1,37 @@
+/* Winter Break (winter-hub.tsx, winter-shop.tsx, gift-rush.tsx): snowy
+   glass. The snow is two layers of dots that drift; reduced motion keeps
+   them still. */
+.wb-snowglass { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; color: #fff;
+  background: radial-gradient(120% 90% at 85% 0%, rgb(125 211 252 / .35), transparent 60%), linear-gradient(160deg, #0d1d45 0%, #1d3f7c 60%, #3b6db0 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), inset 0 0 0 1px rgb(255 255 255 / .12), 0 24px 50px -30px rgb(13 29 69 / .9); }
+.wb-snowglass::before, .wb-snowglass::after { content: ""; position: absolute; inset: -40px 0 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(circle, rgb(255 255 255 / .9) 0 1.4px, transparent 2px), radial-gradient(circle, rgb(255 255 255 / .6) 0 1px, transparent 1.6px);
+  background-size: 64px 64px, 38px 38px; background-position: 0 0, 19px 11px; animation: wb-snow 14s linear infinite; }
+.wb-snowglass::after { opacity: .55; background-size: 90px 90px, 52px 52px; animation-duration: 22s; }
+.wb-snowglass .wb-hill { position: absolute; inset: auto -10% -1px; height: 34%; z-index: -1; pointer-events: none;
+  background: radial-gradient(60% 100% at 25% 100%, rgb(244 249 255 / .95), transparent 70%), radial-gradient(70% 100% at 80% 100%, rgb(220 234 250 / .85), transparent 72%); }
+@keyframes wb-snow { from { transform: translateY(0); } to { transform: translateY(64px); } }
+@media (prefers-reduced-motion: reduce) { .wb-snowglass::before, .wb-snowglass::after { animation: none; } }
+.wb-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #fff; background: rgb(255 255 255 / .16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; }
+.wb-meter { height: 8px; border-radius: 999px; background: rgb(255 255 255 / .16); overflow: hidden; }
+.wb-meter > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #fb7185, #f43f5e); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+.wb-meter.is-game > span { background: linear-gradient(90deg, #7dd3fc, #38bdf8); }
+.wb-tile { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; border-radius: 20px; text-align: left;
+  background: var(--lg-fill-platter, rgb(255 255 255 / .6)); box-shadow: inset 0 0 0 1px var(--lg-hairline, rgb(11 18 32 / .08)); transition: transform .16s cubic-bezier(.2,.8,.2,1); }
+.wb-tile:active { transform: scale(.97); }
+@media (hover: hover) { .wb-tile:hover { transform: translateY(-2px); } }
+.wb-stage { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 14px;
+  background: radial-gradient(90% 80% at 50% 20%, rgb(255 255 255 / .7), transparent 70%), linear-gradient(170deg, #e8f2ff, #c9dcf5); }
+:root[data-theme="dark"] .wb-stage { background: radial-gradient(90% 80% at 50% 20%, rgb(125 211 252 / .18), transparent 70%), linear-gradient(170deg, #142650, #0c1834); }
+.wb-price { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--foreground); font-variant-numeric: tabular-nums; }
+.wb-banner { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; border-radius: 20px; color: #fff;
+  background: linear-gradient(120deg, #13285a, #2a5597); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 14px 30px -24px rgb(13 29 69 / .9); }
+.wb-banner::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .7; pointer-events: none;
+  background-image: radial-gradient(circle, rgb(255 255 255 / .85) 0 1.2px, transparent 1.8px); background-size: 34px 34px; }
+.gr-count { animation: gr-count .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes gr-count { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(.9); opacity: .2; } }
+.gr-pop { animation: gr-pop .45s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes gr-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.gr-card { animation: gr-rise .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes gr-rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gr-count, .gr-pop, .gr-card { animation-duration: .01ms; } }
