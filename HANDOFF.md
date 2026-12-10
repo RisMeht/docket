@@ -1,7 +1,32 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
 ## Overnight log: phone polish (2026-12-10, `web/phone-polish`, merged into `test` after each phase, not on `main`)
-In progress; updated after each phase. No `ios/`, no `main`.
+Done. Every phase: tsc + eslint (changed files) + vitest (last: 119 files, 970 tests), committed, merged into `test`, pushed. No `ios/`, no `main`. What's new **3.11.0** (VERSION 3.11.0) covers the visible work; Canvas emails are flag-only so they're not in it.
+
+**Still to do / for Rishaan**
+- Send the test emails: sign in on test.docketplanner.me as the admin account > Settings > Notifications > Canvas emails > "Send test email of each type to me". I couldn't: the browser pane isn't signed in there and I can't type your password. Each row should say Accepted.
+- Real-iPhone check of the live scanner camera (the pane and the iOS simulator have no camera): auto capture, outline, Crop editor.
+- Assignment sheet: still client-rendered (the sheet is a portal; LCP is the sheet). Next step would be server-rendering the sheet's description.
+
+**Scanner v3: scanic (Rishaan: "steal from the best, don't build your own")**
+- Researched ScanKit (scankit.io), scanic, jscanify (`docs/SCANNER_OPTIONS.md`). Chose **scanic 1.8.0** (MIT): WASM edge detector + DocCornerNet neural corner model + corner editor, all on the phone. Not ScanKit: uploads every page to its EU servers, public API key, 50 free credits then paid, and no live detection (file input only). Not jscanify: needs OpenCV.js, repo moved.
+- `components/scan/live-camera.tsx`: getUserMedia rear camera, scanic classical detector on a 480px frame every ~120 ms, smoothed outline, auto capture after 0.9 s still (re-arms when the page moves or leaves), Auto/Manual toggle (remembered), shutter flash + haptic, stack thumbnail with count goes to review; no camera => Take a photo / Import. `lib/scan/scanic.ts`: `detectBest` (neural, then classical, then live outline, then whole photo), `flatten` (scanic `extractDocument`, our warp as fallback). Crop = scanic `createCornerEditor` (magnifier). Review/filters/PDF unchanged from v2.
+- scanic loads its ML detector with a bundler-ignored relative import that 404s under Next, so `scanic-mlDetector.js`, `scanic-ort.wasm.min.js` and scanic-ml's model/runtime (3.4 MB) live in `public/vendor/scanic-ml/` and are imported from there. Nothing from a CDN. Checked at 390x844: synthetic tilted photo => page found by the neural model (score 0.99, 203 ms incl. load), flattened, corner editor opens, PDF added to the turn-in.
+- Removed our own `lib/scan/auto-crop.ts` + test. Scan homework now opens the live camera directly.
+
+**Phase 6: speed**
+- Today renders its first data on the server: `today/page.tsx` (server) calls the same route handlers `/api/batch` uses (`lib/batch-routes.ts` `preloadReads`) for `EARLY_URLS` and passes them to `SwrFallback` (SWR `fallback` + `preload` so the shell reuses them); the page body moved to `today/today-client.tsx`. `EARLY_DATA_SCRIPT` skips `/today` so nothing is read twice.
+- Non-critical layout widgets load when idle (`app-shell/idle-extras.tsx`): snow, reward effects, XP watcher, activity ping, referral claim, ICS/submissions warmups, pull to refresh. Holiday banner art is preloaded.
+- Lighthouse mobile, local prod build, QA user (simulated throttling): Today **50 => 71**, LCP 8.3 => 7.5 s, TBT 1,150 => 220 ms, CLS 0.049 => 0. Assignment sheet 50 => 57, LCP 8.6 => 7.4 s, TBT 740 => 310 ms. With real devtools throttling Today's LCP is **2.3 s** (observed LCP is the first paint, ~0.3 s): the simulated number is held up by the banner being an image LCP that Lighthouse's model schedules behind all the JS.
+
+**Phase 5: New task on top of the keyboard**
+- `--kb` from visualViewport; the + primes the keyboard inside the tap (`lib/prime-keyboard.ts`) so the sheet opens focused. Quick add reads class (`matchCourse`), day, time, priority (bare trailing "high"), shows chips. Phone accessory row: Due, Class, Priority, Time (15-120 min), Attach, Scan, Keep open. Return adds. Draft saved 7 days when closed by mistake.
+
+**Phase 4: tab bar and transitions**
+- Lens pill stretches with drag speed (`useVelocity`), press scale, icon bounce, hides on scroll down / shows on up, safe area. View Transitions (`lib/view-transition.ts`): tab crossfade-slide, push/pop slides for drill-ins, skipped with reduced motion or a dialog open. Shared-element morphs skipped (not cheap here).
+
+**Phase 3: sheets and swipe rows**
+- Phone "sheet" windows use vaul (MIT) via `components/ui/dialog.tsx` (detents 62%/100% where `detents`, velocity dismiss, rubber band, background scale + dim with `[data-vaul-drawer-wrapper]`, scroll-aware drag). Popovers/menus stay popovers; full-screen windows (`phone="full"`) and panels unchanged. Notifications is a sheet on phones. Swipe rows: 64px commit or a flick, spring settle, haptic, Undo toast.
 
 **Phase 1: Canvas emails never arrived (fixed)**
 - Root cause: Canvas emails were the only mail forced through Resend from `noreply@docketplanner.me` (`deliver(..., "resend")` + a hard-coded FROM). School filters spam that domain; every other Docket email already goes through Gmail SMTP as `docketplanner@gmail.com` (`EMAIL_PROVIDER=smtp` on production). Rishaan confirmed: send from docketplanner@gmail.com.

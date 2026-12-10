@@ -46,6 +46,23 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.11.0",
+    date: "2026-12-10",
+    title: "A real scanner, smoother sheets and a faster Today",
+    summary: "Scan homework with a live camera that finds the page and snaps it for you, pop-ups that move like an iPhone's, a quicker way to add tasks, and Today that shows up right away.",
+    highlights: [
+      { icon: "file", title: "Scan homework, for real", text: "Point your camera at a page: Docket outlines it as you aim and takes the photo on its own once you hold still. Keep going for more pages, then crop, rotate or change the look of any page and add one PDF to your turn-in. Everything happens on your phone." },
+      { icon: "sparkles", title: "Pop-ups that feel like an iPhone", text: "On your phone, windows slide up as sheets: drag them taller or shorter, flick them down to close, and the page behind tucks back. Swiping a row to finish or star it is lighter too, with Undo if you didn't mean it." },
+      { icon: "companion", title: "Add a task in one line", text: "Type something like bio lab friday 3pm high and Docket picks out the class, day, time and priority. The buttons above your keyboard set the due date, class, priority and how long it'll take." },
+    ],
+    items: [
+      "Today shows your work as soon as the page opens, instead of after a loading screen.",
+      "The tab bar hides while you scroll down and comes back when you scroll up, and switching tabs or opening something slides like an app.",
+      "Notifications open as a sheet on your phone.",
+      "New task keeps what you typed if you close it by mistake, and can stay open for adding several in a row.",
+    ],
+  },
+  {
     version: "3.10.0",
     date: "2026-12-10",
     title: "Wellbeing, a quote a day, and a tidier Shop",
