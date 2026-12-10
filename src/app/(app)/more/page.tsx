@@ -9,6 +9,7 @@ import { countMissing } from "@/lib/counts";
 import { useRewards } from "@/lib/use-rewards";
 import { relativeSyncLabel } from "@/lib/format";
 import useSWR from "swr";
+import { useSharedList } from "@/components/shared/use-shared";
 import { fetcher, type NoteDTO } from "@/lib/types";
 
 type Row = { href?: string; ui?: UiTarget; label: string; icon: typeof Sun; detail?: string; desktopOnly?: boolean };
@@ -27,6 +28,9 @@ export default function MorePage() {
   const { data: me } = useMe();
   const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>(rewards.enabled && !rewards.shared ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
   const { data: notes } = useSWR<{ notes: NoteDTO[] }>("/api/notes", fetcher, { revalidateOnFocus: false });
+  const shared = useSharedList();
+  const invites = shared.data?.projects.filter((p) => p.myStatus === "invited").length ?? 0;
+  const sharedDetail = invites ? `${invites} invite${invites === 1 ? "" : "s"}` : undefined;
   const initials = (me?.user?.name ?? "").split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
   const conn = me?.canvasConnection;
 
@@ -60,6 +64,7 @@ export default function MorePage() {
       { href: "/files", label: "My files", icon: Folder },
       { href: "/office-hours", label: "Office hours", icon: CalendarClock },
       { href: "/groups", label: "Groups", icon: UsersRound },
+      ...(shared.data ? [{ href: "/projects", label: "Projects", icon: Users, detail: sharedDetail }] : []),
     ] },
     { label: "Docket", rows: [
       { ui: "themes", label: "Customize Docket", icon: Palette, detail: "Theme, effects, layout" },

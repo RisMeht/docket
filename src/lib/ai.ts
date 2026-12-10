@@ -414,3 +414,29 @@ export async function draftExtensionEmail(input: { studentName: string | null; t
   const m = raw.match(/^Subject:\s*(.+)\n+([\s\S]+)$/i);
   return m ? { subject: m[1].trim().slice(0, 140), body: m[2].trim() } : { subject: `Extension request: ${input.assignment}`.slice(0, 140), body: raw };
 }
+
+/** "Split the work" for a group project: a short list of tasks, each with a
+ * suggested person (by first name) so the work is shared fairly. The owner
+ * edits and assigns before anything is saved. */
+export async function splitWork(input: { title: string; notes: string; due: string | null; people: string[] }): Promise<{ title: string; who: string | null }[]> {
+  const system = [
+    "You split a high school or college group project into clear tasks for the group.",
+    "Return 4 to 10 tasks. Each is one concrete, checkable step under 70 characters, starting with a verb.",
+    "Spread the work evenly across the people listed and order the tasks the way the group should do them; a final 'review and turn in' step goes to the first person.",
+    "Reply with one task per line exactly as: <task> | <first name>",
+    "No numbering, no headings, no extra text, no em dashes.",
+  ].join("\n");
+  const user = [`Project: ${input.title}`, input.due ? `Due: ${input.due}` : "", input.notes ? `Notes: ${input.notes.slice(0, 1200)}` : "", `People: ${input.people.join(", ")}`].filter(Boolean).join("\n");
+  const raw = await chat(system, user, 500);
+  const names = new Map(input.people.map((p) => [p.toLowerCase(), p]));
+  return raw
+    .split("\n")
+    .map((l) => l.replace(/^[-*\d.)\s]+/, "").trim())
+    .filter(Boolean)
+    .map((l) => {
+      const [t, w] = l.split("|").map((s) => s.trim());
+      return { title: (t || "").slice(0, 120), who: w ? names.get(w.toLowerCase()) ?? null : null };
+    })
+    .filter((t) => t.title.length > 2)
+    .slice(0, 10);
+}
