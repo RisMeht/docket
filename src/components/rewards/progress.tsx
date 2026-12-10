@@ -369,7 +369,7 @@ function Holidays({ r, go }: { r: R; go: Go }) {
           <button type="button" onClick={() => go("event")} className="rw-quest group flex items-center gap-3 px-3 py-3 text-left">
             <span className="grid size-10 shrink-0 place-items-center"><Fluent name="christmas-tree" className="size-8" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-foreground">{e.earned.toLocaleString()} holiday gems so far</span>
+              <span className="block text-[15px] font-semibold text-foreground">{e.earned.toLocaleString()} gems earned from the event</span>
               <span className="block truncate text-[13px] text-foreground-muted">{e.plays.left ? `Gift Rush ready · ${e.quests.filter((q) => !q.done).length} event quests left` : "Event quests, Gift Rush and this week's drop"}</span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
@@ -378,7 +378,7 @@ function Holidays({ r, go }: { r: R; go: Go }) {
           <button type="button" onClick={() => go("style")} className="rw-quest group flex items-center gap-3 px-3 py-3 text-left">
             <span className="grid size-10 shrink-0 place-items-center"><Gem className="size-8" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-foreground">{h.gems.toLocaleString()} holiday gems so far</span>
+              <span className="block text-[15px] font-semibold text-foreground">{h.gems.toLocaleString()} extra gems over the holidays</span>
               <span className="block truncate text-[13px] text-foreground-muted">{h.gemsToday ? `+${h.gemsToday} today, already in your balance` : "Finish something today for more"}</span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />

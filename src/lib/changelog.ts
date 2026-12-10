@@ -56,7 +56,7 @@ export const RELEASES: Release[] = [
       { icon: "rewards", title: "Profile pictures are back", text: "Wear any picture you own instead of your character. Pick it in Edit look, Picture, or buy new ones in the Shop." },
     ],
     items: [
-      "One currency for everything: every holiday reward is gems, straight into your balance. The Holidays card on Progress now shows your holiday gems instead of candy canes.",
+      "One currency for everything: every holiday reward is gems, straight into your balance. The Holidays card on Progress now shows the gems you’ve earned from it instead of candy canes.",
       "Every day you finish something still pays a holiday bonus, up to 120 gems, and advent doors still open until the 24th.",
       "Three event quests a day, 15 gems each and 20 more for all three. They're picked so they always fit your day, even with nothing due.",
       "Gift Rush: one free play a day, another for every two things you finish, up to four. Every 60 points is a gem. It has a calmer version when your device asks for reduced motion.",

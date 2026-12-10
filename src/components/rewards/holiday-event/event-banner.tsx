@@ -23,7 +23,7 @@ export function EventBanner({ earned, onOpen, onHide }: { earned?: number; onOpe
         <span className="block text-[14px] font-semibold">The Holiday event is on</span>
         <span className="block truncate text-[12px] text-white/80">
           {drop ? `${drop.name} drop · leaves in ${timeLeft(new Date(`${drop.ends}T08:00:00Z`).getTime() - now)}` : "Gift Rush, event quests and the holiday collection"}
-          {earned ? ` · ${earned.toLocaleString()} holiday gems` : ""}
+          {earned ? ` · ${earned.toLocaleString()} gems earned` : ""}
         </span>
       </button>
       <button type="button" onClick={onOpen} className="hidden h-8 shrink-0 items-center rounded-full bg-white px-3 text-[13px] font-semibold text-[#13285a] transition-transform active:scale-95 sm:inline-flex">Open</button>

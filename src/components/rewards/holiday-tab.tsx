@@ -27,7 +27,7 @@ export function Cane({ className }: { className?: string }) {
 const doorGems = (r: AdventReward) => (r.canes ?? 0) * HOLIDAY.rate + (r.gems ?? 0);
 const rewardText = (r: AdventReward) => [r.item ? itemById(r.item)?.name : null, doorGems(r) ? `${doorGems(r)} gems` : null].filter(Boolean).join(" + ");
 
-/** The season at a glance: holiday gems, how you get them, and Let it snow. */
+/** The season at a glance: the extra gems it paid, how you get them, and Let it snow. */
 export function HolidayHero({ r, initials }: { r: R; initials: string }) {
   const h = r.holiday!;
   void initials;
@@ -38,14 +38,14 @@ export function HolidayHero({ r, initials }: { r: R; initials: string }) {
           <p className="text-[13px] font-semibold text-foreground-muted">{h.preview ? "Preview. Starts Dec 1 for everyone" : `${h.daysLeft} ${h.daysLeft === 1 ? "day" : "days"} left`}</p>
           <h2 className="mt-1 text-[30px] font-bold leading-none tracking-[-0.04em] text-foreground sm:text-[36px]">Happy holidays</h2>
           <p className="mt-2 max-w-[46ch] text-[14px] leading-snug text-foreground-muted">
-            Every day you finish something pays {HOLIDAY.perDay * HOLIDAY.rate} holiday gems, plus more for bigger days, up to {HOLIDAY.dayCap * HOLIDAY.rate}. They land in your balance right away, and a door opens here every day until the 24th.
+            Every day you finish something pays {HOLIDAY.perDay * HOLIDAY.rate} extra gems, plus more for bigger days, up to {HOLIDAY.dayCap * HOLIDAY.rate}. They land in your balance right away, and a door opens here every day until the 24th.
           </p>
         </div>
         <div className="flex items-center gap-3 rounded-[20px] bg-overlay-hover px-4 py-3">
           <Gem className="size-9" />
           <div>
-            <p className="text-[28px] font-bold leading-none tabular-nums tracking-[-0.03em] text-foreground">{h.gems.toLocaleString()}</p>
-            <p className="text-[12px] font-semibold text-foreground-muted">{h.gemsToday ? `+${h.gemsToday} today` : "holiday gems"}</p>
+            <p className="text-[28px] font-bold leading-none tabular-nums tracking-[-0.03em] text-foreground">+{h.gems.toLocaleString()}</p>
+            <p className="text-[12px] font-semibold text-foreground-muted">{h.gemsToday ? `extra gems · +${h.gemsToday} today` : "extra gems so far"}</p>
           </div>
         </div>
       </div>

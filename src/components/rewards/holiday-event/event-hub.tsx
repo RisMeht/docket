@@ -19,7 +19,7 @@ const GiftRush = dynamic(() => import("@/components/rewards/holiday-event/gift-r
 type Board = { week: string; board: { id: string; name: string; score: number; me: boolean }[] };
 
 /**
- * The Holiday event page: holiday gems and today's caps, Gift Rush, the
+ * The Holiday event page: gems earned from it and today's caps, Gift Rush, the
  * advent calendar, this week's limited drop, event quests, the friends
  * board and the event shop. One currency: gems.
  */
@@ -57,8 +57,9 @@ export function EventHub({ r, go }: { r: R; go: (tab: string, s?: string) => voi
           <div className="wb-wallet">
             <Gem className="size-10" />
             <div>
-              <p className="text-[32px] font-bold leading-none tabular-nums tracking-[-0.035em]">{e.earned.toLocaleString()}</p>
-              <p className="mt-1 text-[12px] font-semibold text-white/80">holiday gems{t.total ? ` · +${t.total} today` : ""}</p>
+              <p className="text-[12px] font-semibold text-white/80">Earned from the event</p>
+              <p className="mt-0.5 text-[32px] font-bold leading-none tabular-nums tracking-[-0.035em]">+{e.earned.toLocaleString()}</p>
+              <p className="mt-1 text-[12px] font-semibold text-white/70">{t.total ? `+${t.total} today · ` : ""}already in your balance</p>
             </div>
           </div>
         </div>

@@ -130,7 +130,7 @@ export function useRewards() {
     const wallet = canesFor(progress.events, progress.today, state.prefs.holiday, preview);
     return {
       ...wallet,
-      /** Holiday gems so far (finished days and advent doors), already in the balance. */
+      /** Extra gems the season paid so far (finished days and advent doors), already in the balance. */
       gems: wallet.balance * HOLIDAY.rate + adventGems(state.prefs.holiday?.advent ?? []),
       gemsToday: wallet.today * HOLIDAY.rate,
       daysLeft: holidayDaysLeft(progress.today),
@@ -150,7 +150,7 @@ export function useRewards() {
     const bonus = holidayGems(progress.events, t, state.prefs.holiday);
     const extra = eventExtraGems(progress.eventQuests, t, w);
     return {
-      /** Holiday gems so far (holiday bonus, advent, event quests, Gift Rush). */
+      /** Gems the event paid so far (holiday bonus, advent, event quests, Gift Rush). */
       earned: bonus + extra,
       today: eventDay(t, progress.events, progress.eventQuests, w, state.prefs.holiday),
       daysLeft: eventDaysLeft(t),
