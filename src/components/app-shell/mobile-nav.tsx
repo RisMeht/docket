@@ -2,9 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { animate, motion, useMotionValue, useTransform, useVelocity } from "framer-motion";
-import { navTransition } from "@/lib/view-transition";
-import { primeKeyboard } from "@/lib/prime-keyboard";
+import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { Sun, Mail, CalendarRange, LayoutGrid, Plus } from "@/components/icons";
 import { openUi } from "@/lib/ui-bus";
 import { NAVIGATE_EVENT } from "@/components/motion/page-transition";
@@ -43,12 +41,8 @@ export function MobileNav() {
   const itemW = useRef(0);
   const x = useMotionValue(0);
   const grab = useMotionValue(0);
-  // The lens stretches with its own speed mid-move (a drop of liquid),
-  // and swells while a finger holds it.
-  const speed = useVelocity(x);
-  const stretch = useTransform(speed, (v) => Math.min(0.22, Math.abs(v) / 4500));
-  const scaleX = useTransform([grab, stretch], ([g, s]: number[]) => Math.max(1 + g * 0.16, 1 + s));
-  const scaleY = useTransform([grab, stretch], ([g, s]: number[]) => Math.max(1 + g * 0.1, 1 - s * 0.35));
+  const scaleX = useTransform(grab, [0, 1], [1, 1.16]);
+  const scaleY = useTransform(grab, [0, 1], [1, 1.1]);
   const drag = useRef<{ id: number; startX: number; moved: boolean; over: number } | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [pending, setPending] = useState<{ idx: number; from: string } | null>(null);
@@ -90,48 +84,19 @@ export function MobileNav() {
     return () => controls.stop();
   }, [shown, x]);
 
-  // Scrolling down tucks the dock away, scrolling up (or reaching the top,
-  // or changing page) brings it back, like Safari and iOS 26.
-  useEffect(() => {
-    const main = document.querySelector("main");
-    const root = document.documentElement;
-    if (!main) return;
-    let last = main.scrollTop;
-    let frame = 0;
-    const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        const y = main.scrollTop;
-        const dy = y - last;
-        if (y < 48 || dy < -6) root.removeAttribute("data-dock-hidden");
-        else if (dy > 6 && y > 96 && !drag.current) root.setAttribute("data-dock-hidden", "");
-        if (Math.abs(dy) > 6) last = y;
-      });
-    };
-    main.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      main.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(frame);
-      root.removeAttribute("data-dock-hidden");
-    };
-  }, [pathname]);
-
   const nearest = (centerX: number) => Math.min(ITEMS.length - 1, Math.max(0, Math.round(centerX / itemW.current - 0.5)));
   const localX = (clientX: number) => clientX - trackRef.current!.getBoundingClientRect().left;
 
   function go(idx: number) {
     if (isAction(idx)) {
       animate(x, routeIdx * itemW.current, SETTLE);
-      // Inside the tap, so iOS raises the keyboard for the sheet's title.
-      primeKeyboard();
       openUi("new-task");
       return;
     }
     if (idx !== routeIdx) {
       setPending({ idx, from: pathname });
       window.dispatchEvent(new Event(NAVIGATE_EVENT));
-      navTransition(pathname, ITEMS[idx].href, () => router.push(ITEMS[idx].href));
+      router.push(ITEMS[idx].href);
       return;
     }
     // The tab you're already on, like iOS: from a page inside it, back to
@@ -222,7 +187,6 @@ export function MobileNav() {
         <div className="relative z-10 flex h-full items-stretch">
           {ITEMS.map((item, i) => {
             const active = i === shown;
-            const pressed = over === i;
             if (item.action) {
               return (
                 <div key={item.href} className="flex flex-1 items-center justify-center">
@@ -240,9 +204,9 @@ export function MobileNav() {
                 aria-label={item.href === "/inbox" && unreadCount > 0 ? `${item.label}, ${unreadCount} unread` : item.label}
                 aria-current={i === routeIdx ? "page" : undefined}
                 onKeyDown={(e) => onKeyDown(e, i)}
-                className={cn("tab-item flex flex-1 flex-col items-center justify-center gap-[3px] text-[11px] font-semibold tracking-[-0.01em] outline-none", pressed && "is-pressed")}
+                className="flex flex-1 flex-col items-center justify-center gap-[3px] text-[11px] font-semibold tracking-[-0.01em] outline-none"
               >
-                <span key={active ? "on" : "off"} className={cn("relative", active && "tab-icon-bounce")}>
+                <span className="relative">
                   <item.icon className={cn("size-[23px] transition-[color,transform] duration-300", active ? "scale-100 text-accent" : "scale-95 text-foreground-subtle")} weight={active ? "bold" : "linear"} />
                   {item.href === "/inbox" && unreadCount > 0 && (
                     <span aria-hidden className="t-num absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white">{unreadCount > 9 ? "9+" : unreadCount}</span>

@@ -50,11 +50,6 @@ export function parseTask(input: string, now = DateTime.now()): ParsedTask {
   }) ||
     take(/\b(urgent|asap)\b|(?:^|\s)!{2,}(?=\s|$)/i, () => {
       priority = "high";
-    }) ||
-    // A bare level as the very last word ("bio lab friday 3pm high").
-    take(/\s(high|medium|med|low)\s+$/i, (m) => {
-      const p = m[1].toLowerCase();
-      priority = p === "med" ? "medium" : (p as Priority);
     });
 
   // Time of day.
@@ -134,20 +129,4 @@ export function describeDue(due: DateTime, now = DateTime.now()): string {
   const dayLabel = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days > 1 && days < 7 ? due.toFormat("cccc") : due.toFormat("ccc, LLL d");
   const timeLabel = due.hour === 23 && due.minute === 59 ? "" : ` · ${due.toFormat(due.minute ? "h:mm a" : "h a")}`;
   return dayLabel + timeLabel;
-}
-
-// Words that are task words or course-name noise, never a class on their own.
-const COURSE_STOP = new Set(["the", "and", "for", "due", "lab", "read", "test", "quiz", "essay", "homework", "study", "finish", "work", "project", "paper", "notes", "review", "with", "from", "this", "that", "next", "today", "tomorrow", "tonight", "high", "low", "medium", "block", "period", "section", "semester", "fall", "spring", "winter", "summer", "honors", "class", "course", "intro", "introduction", "advanced", "grade", "world", "worksheet", "practice", "problems", "chapter", "unit", "write", "draft", "final", "midterm", "exam"]);
-
-/** The class a quick-add names, like "bio" in "bio lab friday": a word that
- * is (or starts) a word of exactly one class's code or name. Free, instant. */
-export function matchCourse<T extends { id: string; name: string; courseCode: string | null }>(text: string, courses: T[]): T | null {
-  const tokens = text.toLowerCase().match(/[a-z]{3,}/g) ?? [];
-  const wordsOf = new Map(courses.map((c) => [c.id, `${c.courseCode ?? ""} ${c.name}`.toLowerCase().match(/[a-z]+/g) ?? []]));
-  for (const t of tokens) {
-    if (COURSE_STOP.has(t)) continue;
-    const hits = courses.filter((c) => wordsOf.get(c.id)!.some((w) => !COURSE_STOP.has(w) && (w === t || (w.length >= 4 && w.startsWith(t)))));
-    if (hits.length === 1) return hits[0];
-  }
-  return null;
 }

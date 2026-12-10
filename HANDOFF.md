@@ -1,5 +1,11 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Smoothness fix 3.11.1 (2026-12-10, `web/smooth`)
+Rishaan on his iPhone: "insanely laggy", revert the bottom bar and New task. Done:
+- Reverted Phase 4 (tab bar lens/velocity, hide on scroll, press/bounce, View Transitions with `view-transition-name` on main and the dock) and Phase 5 (keyboard accessory New task, `prime-keyboard`, quick-add parsing additions). Tab bar and New task are back to 3.10.0.
+- vaul sheets no longer scale the page behind them (`shouldScaleBackground: false`, `data-vaul-drawer-wrapper` removed): resizing the whole blurred glass app every frame was the worst lag. New task opts out of vaul (`DialogContent classic`) and uses the app's own sheet like before.
+- Kept: vaul sheets (drag, detents, flick to close), scanner v3, server-rendered Today, swipe-row tuning.
+
 ## Overnight log: phone polish (2026-12-10, `web/phone-polish`, merged into `test` after each phase, not on `main`)
 Done. Every phase: tsc + eslint (changed files) + vitest (last: 119 files, 970 tests), committed, merged into `test`, pushed. No `ios/`, no `main`. What's new **3.11.0** (VERSION 3.11.0) covers the visible work; Canvas emails are flag-only so they're not in it.
 
