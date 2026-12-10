@@ -482,3 +482,8 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
   .hit-44, .dk-switch { position: relative; }
   .hit-44::after, .dk-switch::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 }
+
+/* Scanner: the shutter flash when a page is taken. */
+.scan-flash { animation: scan-flash 260ms ease-out forwards; }
+@keyframes scan-flash { from { opacity: .7; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scan-flash { animation-duration: 1ms; } }

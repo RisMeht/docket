@@ -4,8 +4,9 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { FileText, Palette, Plus, RotateCcw, Trash2, X, ChevronLeft, Loader2 } from "@/components/icons";
 import { ScanIcon } from "@/components/scan/scan-icon";
-import { applyFilter, flatSize, insetQuad, rotate, scanFileName, warp, type Filter, type Pixels, type Quad } from "@/lib/scan/geometry";
-import { detectPage } from "@/lib/scan/auto-crop";
+import { applyFilter, insetQuad, rotate, scanFileName, type Filter, type Pixels, type Quad } from "@/lib/scan/geometry";
+import { detectBest, flatten, toCorners, toQuad, warmUp, loadScanic } from "@/lib/scan/scanic";
+import { LiveCamera } from "@/components/scan/live-camera";
 import { cn } from "@/lib/utils";
 
 /** A scanned page: the photo, where the page is in it, and how to show it. */
@@ -48,9 +49,8 @@ async function loadCanvas(f: File): Promise<HTMLCanvasElement> {
   bmp.close?.();
   return c;
 }
-function build(src: HTMLCanvasElement, quad: Quad, rot: number, filter: Filter): Page {
-  const { w, h } = flatSize(quad, 2000);
-  const page: Page = { src, quad, rot, filter, flat: warp(toPixels(src), quad, w, h), thumb: "" };
+async function build(src: HTMLCanvasElement, quad: Quad, rot: number, filter: Filter): Promise<Page> {
+  const page: Page = { src, quad, rot, filter, flat: await flatten(src, quad), thumb: "" };
   page.thumb = thumbOf(page);
   return page;
 }
@@ -85,39 +85,56 @@ export function ScannerDialog({ open, onOpenChange, assignmentName, onDone, done
 function Scanner({ assignmentName, doneLabel, firstShot, onClose, onDone, onSave }: { assignmentName: string; doneLabel: string; firstShot: File[] | null; onClose: () => void; onDone: (pdf: File) => void; onSave?: (pdf: File) => Promise<void> }) {
   const [pages, setPages] = useState<Page[]>([]);
   const [sel, setSel] = useState(0);
-  const [crop, setCrop] = useState<number | null>(null);
+  // The live camera first (like ML Kit and the iPhone's own scanner); the
+  // review once you tap Done; the corner editor from the review's Crop.
+  const [view, setView] = useState<"camera" | "review" | "crop">(firstShot?.length ? "review" : "camera");
   const [pdf, setPdf] = useState<File | null>(null);
   const [name, setName] = useState(() => baseName(assignmentName));
-  const [working, setWorking] = useState(false);
+  const [working, setWorking] = useState(0);
   const [busy, setBusy] = useState(false);
   const camera = useRef<HTMLInputElement>(null);
   const importer = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { warmUp(); }, []);
+
+  // Pages are added in the order they were taken, even though each one is
+  // cut out in the background while the camera keeps going.
+  const queue = useRef(Promise.resolve());
+  function addShot(photo: HTMLCanvasElement, hint: Quad | null) {
+    setWorking((n) => n + 1);
+    queue.current = queue.current.then(async () => {
+      try {
+        const page = await build(photo, await detectBest(photo, hint), 0, "auto");
+        setPages((cur) => { setSel(cur.length); return [...cur, page]; });
+      } catch {
+        toast.error("Couldn't read that page. Try again.");
+      } finally {
+        setWorking((n) => n - 1);
+      }
+    });
+  }
 
   async function add(files: File[]) {
     const pdfs = files.filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
     if (pdfs.length) {
       if (pdfs[0].size > MAX_PDF) return void toast.error("That PDF is over 10 MB.");
       setPdf(pdfs[0]);
+      setView("review");
       return;
     }
     const imgs = files.filter((f) => f.type.startsWith("image/") || /\.(heic|jpe?g|png|webp)$/i.test(f.name));
     if (!imgs.length) return;
-    setWorking(true);
-    try {
-      const made: Page[] = [];
-      for (const f of imgs) {
-        const c = await loadCanvas(f);
-        made.push(build(c, detectPage(toPixels(c)) ?? insetQuad(c.width, c.height, 0), 0, "auto"));
+    setView("review");
+    for (const f of imgs) {
+      try {
+        addShot(await loadCanvas(f), null);
+      } catch {
+        toast.error("Couldn't read that photo. Try again.");
       }
-      setPages((cur) => { setSel(cur.length + made.length - 1); return [...cur, ...made]; });
-    } catch {
-      toast.error("Couldn't read that photo. Try again.");
-    } finally {
-      setWorking(false);
     }
   }
 
-  // The photo taken in the tap that opened the scanner.
+  // A photo taken before the scanner opened.
   const took = useRef(false);
   useEffect(() => {
     if (took.current || !firstShot?.length) return;
@@ -125,14 +142,27 @@ function Scanner({ assignmentName, doneLabel, firstShot, onClose, onDone, onSave
     void add(firstShot);
   }, [firstShot]);
 
-  const update = (i: number, patch: Partial<Pick<Page, "rot" | "filter" | "quad">>) => setPages((cur) => cur.map((p, k) => {
-    if (k !== i) return p;
-    if (patch.quad) return build(p.src, patch.quad, patch.rot ?? p.rot, patch.filter ?? p.filter);
-    const n = { ...p, ...patch };
-    n.thumb = thumbOf(n);
-    return n;
-  }));
-  const remove = (i: number) => setPages((cur) => { const n = cur.filter((_, k) => k !== i); setSel(Math.max(0, Math.min(i, n.length - 1))); return n; });
+  async function update(i: number, patch: Partial<Pick<Page, "rot" | "filter" | "quad">>) {
+    const p = pages[i];
+    if (!p) return;
+    if (patch.quad) {
+      setWorking((n) => n + 1);
+      try {
+        const n = await build(p.src, patch.quad, p.rot, p.filter);
+        setPages((cur) => cur.map((x, k) => (k === i ? n : x)));
+      } finally {
+        setWorking((n) => n - 1);
+      }
+      return;
+    }
+    setPages((cur) => cur.map((x, k) => { if (k !== i) return x; const n = { ...x, ...patch }; n.thumb = thumbOf(n); return n; }));
+  }
+  const remove = (i: number) => {
+    const n = pages.filter((_, k) => k !== i);
+    setPages(n);
+    setSel(Math.max(0, Math.min(i, n.length - 1)));
+    if (!n.length && !pdf) setView("camera");
+  };
 
   async function finish(save: boolean) {
     setBusy(true);
@@ -164,35 +194,44 @@ function Scanner({ assignmentName, doneLabel, firstShot, onClose, onDone, onSave
     }
   }
 
-  const page = pages[sel];
-  const reviewing = pdf || pages.length > 0;
-  return (
-    <div className="flex min-h-0 flex-1 flex-col bg-black text-white">
+  const pickers = (
+    <>
       <CameraInput inputRef={camera} onFiles={(f) => void add(f)} />
       <input ref={importer} type="file" accept="image/*,application/pdf" multiple className="hidden" onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) void add(f); }} />
+    </>
+  );
+
+  if (view === "camera") {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col bg-black text-white">
+        {pickers}
+        <LiveCamera
+          count={pages.length + working}
+          lastThumb={pages[pages.length - 1]?.thumb}
+          onShot={addShot}
+          onClose={pages.length || working ? () => setView("review") : onClose}
+          onDone={() => setView("review")}
+          onImport={() => importer.current?.click()}
+          onNoCamera={() => camera.current?.click()}
+        />
+      </div>
+    );
+  }
+
+  const page = pages[sel];
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-black text-white">
+      {pickers}
       <header className="flex items-center justify-between gap-2 px-3 pb-2 pt-[max(12px,var(--sat,0px))]">
-        <button type="button" onClick={crop !== null ? () => setCrop(null) : onClose} className="grid size-11 place-items-center rounded-full bg-white/10" aria-label={crop !== null ? "Back" : "Close scanner"}>
-          {crop !== null ? <ChevronLeft className="size-5" /> : <X className="size-5" />}
+        <button type="button" onClick={view === "crop" ? () => setView("review") : onClose} className="grid size-11 place-items-center rounded-full bg-white/10" aria-label={view === "crop" ? "Back" : "Close scanner"}>
+          {view === "crop" ? <ChevronLeft className="size-5" /> : <X className="size-5" />}
         </button>
-        <p className="min-w-0 truncate text-[15px] font-semibold">{crop !== null ? "Crop" : pdf ? "Your PDF" : pages.length ? `${pages.length} page${pages.length === 1 ? "" : "s"}` : "Scan homework"}</p>
+        <p className="min-w-0 truncate text-[15px] font-semibold">{view === "crop" ? "Drag the corners" : pdf ? "Your PDF" : `${pages.length} page${pages.length === 1 ? "" : "s"}`}</p>
         <span className="size-11" />
       </header>
 
-      {crop !== null && pages[crop] ? (
-        <CropStep shot={{ canvas: pages[crop].src, quad: pages[crop].quad, url: pages[crop].src.toDataURL("image/jpeg", 0.8) }} onUse={(q) => { update(crop, { quad: q }); setCrop(null); }} />
-      ) : !reviewing ? (
-        // Nothing yet: one big button, like a shutter.
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-6 pb-[max(24px,var(--sab,0px))]">
-          {working ? <Loader2 className="size-8 animate-spin text-white/70" /> : (
-            <>
-              <button type="button" onClick={() => camera.current?.click()} aria-label="Scan a page" className="grid size-[88px] place-items-center rounded-full border-4 border-white/90 transition-transform active:scale-90">
-                <span className="block size-[70px] rounded-full bg-white" />
-              </button>
-              <p className="text-center text-[15px] text-white/70">Put the page on a dark surface and tap to scan.</p>
-              <button type="button" onClick={() => importer.current?.click()} className="h-11 rounded-full px-4 text-[14px] font-semibold text-white/70">Import photos or a PDF</button>
-            </>
-          )}
-        </div>
+      {view === "crop" && page ? (
+        <CropStep photo={page.src} quad={page.quad} onUse={(q) => { void update(sel, { quad: q }); setView("review"); }} />
       ) : (
         <>
           <div className="relative grid min-h-0 flex-1 place-items-center p-3">
@@ -201,17 +240,17 @@ function Scanner({ assignmentName, doneLabel, firstShot, onClose, onDone, onSave
                 <FileText className="size-10 text-white/80" />
                 <p className="text-[13px] text-white/60">{(pdf.size / 1024 / 1024).toFixed(1)} MB</p>
               </div>
-            ) : (
+            ) : page ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={page?.thumb} alt={`Page ${sel + 1}`} className="max-h-full max-w-full rounded-lg object-contain shadow-2xl" />
-            )}
-            {working && <span className="absolute inset-0 grid place-items-center bg-black/40"><Loader2 className="size-8 animate-spin" /></span>}
+              <img src={page.thumb} alt={`Page ${sel + 1}`} className="max-h-full max-w-full rounded-lg object-contain shadow-2xl" />
+            ) : null}
+            {working > 0 && <span className="absolute inset-0 grid place-items-center bg-black/40"><Loader2 className="size-8 animate-spin" /></span>}
           </div>
           {!pdf && page && (
             <div className="flex items-center justify-center gap-2 py-2" role="toolbar" aria-label="Page">
-              <Tool label="Crop" onClick={() => setCrop(sel)}><ScanIcon className="size-5" /></Tool>
-              <Tool label="Rotate" onClick={() => update(sel, { rot: (page.rot + 1) % 4 })}><RotateCcw className="size-5 -scale-x-100" /></Tool>
-              <Tool label={FILTERS.find((f) => f.id === page.filter)!.label} onClick={() => update(sel, { filter: NEXT_FILTER[page.filter] })}><Palette className="size-5" /></Tool>
+              <Tool label="Crop" onClick={() => setView("crop")}><ScanIcon className="size-5" /></Tool>
+              <Tool label="Rotate" onClick={() => void update(sel, { rot: (page.rot + 1) % 4 })}><RotateCcw className="size-5 -scale-x-100" /></Tool>
+              <Tool label={FILTERS.find((f) => f.id === page.filter)!.label} onClick={() => void update(sel, { filter: NEXT_FILTER[page.filter] })}><Palette className="size-5" /></Tool>
               <Tool label="Delete" onClick={() => remove(sel)}><Trash2 className="size-5" /></Tool>
             </div>
           )}
@@ -223,7 +262,7 @@ function Scanner({ assignmentName, doneLabel, firstShot, onClose, onDone, onSave
                   <button type="button" onClick={() => setSel(i)} aria-label={`Page ${i + 1}`} className={cn("block h-16 w-12 overflow-hidden rounded-md ring-2", i === sel ? "ring-white" : "ring-transparent")}><img src={p.thumb} alt="" className="size-full object-cover" /></button>
                 </li>
               ))}
-              <li className="shrink-0"><button type="button" onClick={() => camera.current?.click()} aria-label="Scan another page" className="grid h-16 w-12 place-items-center rounded-md bg-white/12"><Plus className="size-5" /></button></li>
+              <li className="shrink-0"><button type="button" onClick={() => setView("camera")} aria-label="Scan another page" className="grid h-16 w-12 place-items-center rounded-md bg-white/12"><Plus className="size-5" /></button></li>
             </ul>
           )}
           <div className="flex flex-col gap-2 px-3 pb-[max(12px,var(--sab,0px))] pt-1">
@@ -232,8 +271,8 @@ function Scanner({ assignmentName, doneLabel, firstShot, onClose, onDone, onSave
               <span className="shrink-0 text-white/50">.pdf</span>
             </label>
             <div className="flex gap-2">
-              {onSave && <button type="button" disabled={busy || working} onClick={() => void finish(true)} className="h-12 flex-1 rounded-full bg-white/12 text-[15px] font-semibold disabled:opacity-60">Save to notes</button>}
-              <button type="button" disabled={busy || working} onClick={() => void finish(false)} className="h-12 flex-[2] rounded-full bg-accent text-[16px] font-semibold text-accent-foreground disabled:opacity-60">{busy ? "Making the PDF…" : doneLabel}</button>
+              {onSave && <button type="button" disabled={busy || working > 0 || (!pdf && !pages.length)} onClick={() => void finish(true)} className="h-12 flex-1 rounded-full bg-white/12 text-[15px] font-semibold disabled:opacity-60">Save to notes</button>}
+              <button type="button" disabled={busy || working > 0 || (!pdf && !pages.length)} onClick={() => void finish(false)} className="h-12 flex-[2] rounded-full bg-accent text-[16px] font-semibold text-accent-foreground disabled:opacity-60">{busy ? "Making the PDF…" : doneLabel}</button>
             </div>
           </div>
         </>
@@ -249,36 +288,32 @@ const Tool = ({ label, onClick, children }: { label: string; onClick: () => void
   </button>
 );
 
-function CropStep({ shot, onUse }: { shot: { canvas: HTMLCanvasElement; quad: Quad; url: string }; onUse: (q: Quad) => void }) {
-  const [q, setQ] = useState<Quad>(shot.quad);
-  const svg = useRef<SVGSVGElement>(null);
-  const drag = useRef<number | null>(null);
-  const W = shot.canvas.width, H = shot.canvas.height;
-  const toImg = (e: React.PointerEvent) => {
-    const m = svg.current!.getScreenCTM()!.inverse();
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
-    return { x: Math.max(0, Math.min(W, p.x)), y: Math.max(0, Math.min(H, p.y)) };
-  };
-  const r = Math.max(W, H) / 28;
+/** scanic's corner editor: big touch targets and a magnifier under your finger. */
+function CropStep({ photo, quad, onUse }: { photo: HTMLCanvasElement; quad: Quad; onUse: (q: Quad) => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const editor = useRef<{ getCorners: () => import("scanic").CornerPoints; setCorners: (c: import("scanic").CornerPoints) => boolean; destroy: () => void } | null>(null);
+  useEffect(() => {
+    let dead = false;
+    void loadScanic().then((s) => {
+      if (dead || !host.current) return;
+      editor.current = s.createCornerEditor({
+        container: host.current,
+        image: photo,
+        corners: toCorners(quad),
+        magnifier: { enabled: true, zoom: 2.2, size: 120 },
+        toolbar: { enabled: false },
+        handleHitArea: 48,
+        theme: { accent: "#38bdf8", mask: "rgb(0 0 0 / .5)", handleSize: 22, handleColor: "#fff", handleRingColor: "#38bdf8" },
+      });
+    });
+    return () => { dead = true; editor.current?.destroy(); editor.current = null; };
+  }, [photo, quad]);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="relative min-h-0 flex-1 p-4">
-        <svg ref={svg} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="size-full touch-none select-none"
-          onPointerMove={(e) => { if (drag.current === null) return; const p = toImg(e); setQ((cur) => cur.map((c, i) => (i === drag.current ? p : c)) as Quad); }}
-          onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-          <image href={shot.url} width={W} height={H} />
-          <path d={`M0 0H${W}V${H}H0Z M${q.map((p) => `${p.x} ${p.y}`).join("L")}Z`} fill="rgb(0 0 0 / .45)" fillRule="evenodd" />
-          <polygon points={q.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="#38bdf8" strokeWidth={r / 6} />
-          {q.map((p, i) => (
-            <circle key={i} cx={p.x} cy={p.y} r={r} fill="rgb(56 189 248 / .35)" stroke="#fff" strokeWidth={r / 6} className="cursor-grab"
-              onPointerDown={(e) => { drag.current = i; (e.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(e.pointerId); }} role="slider" aria-label={["Top left corner", "Top right corner", "Bottom right corner", "Bottom left corner"][i]} aria-valuenow={Math.round(p.x)} tabIndex={0}
-              onKeyDown={(e) => { const d = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key]; if (!d) return; e.preventDefault(); setQ((cur) => cur.map((c, k) => (k === i ? { x: c.x + d[0], y: c.y + d[1] } : c)) as Quad); }} />
-          ))}
-        </svg>
-      </div>
+      <div ref={host} className="relative min-h-0 flex-1 touch-none select-none p-4" />
       <div className="flex gap-2 px-4 pb-[max(16px,var(--sab,0px))]">
-        <button type="button" onClick={() => setQ(insetQuad(W, H, 0))} className="h-12 flex-1 rounded-full bg-white/12 text-[15px] font-semibold">Whole photo</button>
-        <button type="button" onClick={() => onUse(q)} className="h-12 flex-[2] rounded-full bg-white text-[15px] font-semibold text-black">Keep page</button>
+        <button type="button" onClick={() => editor.current?.setCorners(toCorners(insetQuad(photo.width, photo.height, 0)))} className="h-12 flex-1 rounded-full bg-white/12 text-[15px] font-semibold">Whole photo</button>
+        <button type="button" onClick={() => { const c = editor.current?.getCorners(); onUse(c ? toQuad(c) : quad); }} className="h-12 flex-[2] rounded-full bg-white text-[15px] font-semibold text-black">Keep page</button>
       </div>
     </div>
   );
