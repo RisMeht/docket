@@ -58,3 +58,6 @@ next-env.d.ts
 
 # rendered marketing videos (large; kept local, see docs/marketing/START-HERE.md)
 /marketing/videos/*.mp4
+
+# OpenCV.js for the scanner, copied from node_modules at build time
+/public/vendor/opencv-*.js

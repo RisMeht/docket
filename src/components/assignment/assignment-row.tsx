@@ -1,5 +1,7 @@
 "use client";
 
+import { openScan, scannable } from "@/components/scan/scan-picker";
+import { ScanIcon } from "@/components/scan/scan-icon";
 import { SwipeRow } from "@/components/motion/swipe-row";
 import { friendlyCourseName } from "@/lib/course-name";
 import { afterPaint, useOptimisticValue } from "@/lib/quick-action";
@@ -131,6 +133,8 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
 
 
   const dueLabel = useDueLabel();
+  // File-upload work due in the next 3 days gets a scan button.
+  const canScan = !isDone && scannable([assignment], Date.now(), 3).length > 0;
   // How it gets turned in (upload, quiz, on paper, nothing…) at a glance.
   const kind = primarySubmissionType(assignment.submissionTypes);
 
@@ -233,6 +237,12 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
             className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-[color,background-color,opacity] hover:bg-overlay-hover hover:text-foreground focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:none)]:hidden"
           >
             <EyeOff className="size-3.5" />
+          </button>
+        )}
+
+        {canScan && (
+          <button type="button" onClick={(e) => { e.stopPropagation(); openScan(assignment.id); }} title="Scan homework" aria-label={`Scan homework for ${assignment.name}`} className="hit-44 relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-accent">
+            <ScanIcon className="size-[18px]" />
           </button>
         )}
 
