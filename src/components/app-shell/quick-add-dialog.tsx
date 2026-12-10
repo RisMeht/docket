@@ -1,4 +1,5 @@
 "use client";
+import { ScanPicker } from "@/components/scan/scan-picker";
 import { afterDialogExitMs, CALM_EASE, MOTION } from "@/lib/motion";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -445,6 +446,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
             </button>
           </footer>
         </form>
+        <ScanPicker onPick={() => { onOpenChange(false); resetAfterClose(); }} />
       </DialogContent>
     </Dialog>
   );

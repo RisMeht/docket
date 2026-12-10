@@ -52,6 +52,7 @@ export const RELEASES: Release[] = [
     summary: "Gentle nudges when you've been at it a while, an optional evening check-in, a short quote every morning, and Shop pieces that fit on the screen.",
     highlights: [
       { icon: "sparkles", title: "Gentle nudges", text: "After a long focus run, a late school night, a pile of work due at once or a week of late nights, Today shows one calm note with something useful: a 10-minute break with a breathing circle, a plan, or a draft asking your teacher for more time. Never more than one a day." },
+      { icon: "file", title: "Scan your homework", text: "Point your camera at a worksheet: Docket finds the page, flattens it, cleans it up and makes one PDF. Add more pages, rotate, reorder, then add it to your turn-in or save it to your notes. Find it on any assignment that takes a file, in the + window, and on Today next to work due soon." },
       { icon: "companion", title: "Evening check-in", text: "Turn it on in Settings, Wellbeing: after 7 PM, pick a face for how today went. It stays on your device for 7 days and nobody else sees it." },
     ],
     items: [
