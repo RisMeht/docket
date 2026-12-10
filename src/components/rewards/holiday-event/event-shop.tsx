@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, Clock, Lock } from "@/components/icons";
 import { Gem } from "@/components/rewards/art";
 import { PieceArt, RarityPill, useItemState, type R } from "@/components/rewards/item-card";
@@ -9,27 +9,12 @@ import { HOLIDAY_DROPS, HOLIDAY_EVENT_ITEMS, holidayDropOf, itemById, liveHolida
 import { eventEndsAt } from "@/lib/rewards/holiday-event";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { cn } from "@/lib/utils";
+import { dropScene, timeLeft, useNow } from "./event-time";
 import "./holiday.css";
 
+export { dropScene, timeLeft, useNow };
+
 const at = (day: string) => new Date(`${day}T08:00:00Z`).getTime();
-
-/** Ticks once a minute. */
-export function useNow(every = 60_000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), every);
-    return () => clearInterval(t);
-  }, [every]);
-  return now;
-}
-
-export function timeLeft(ms: number) {
-  ms = Math.max(0, ms);
-  const d = Math.floor(ms / 86_400_000);
-  const h = Math.floor((ms % 86_400_000) / 3_600_000);
-  const m = Math.floor((ms % 3_600_000) / 60_000);
-  return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
 
 /** Time left in the event (the end of Jan 4 where you are). */
 export function useEventClock() {
@@ -42,10 +27,8 @@ const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateStrin
 const live = (i: ShopItem) => itemById(i.id) ?? i;
 const dropItems = (d: HolidayDrop) => HOLIDAY_EVENT_ITEMS.filter((i) => i.week === d.week).map(live);
 const CORE = () => HOLIDAY_EVENT_ITEMS.filter((i) => !i.week && !i.hidden).map(live);
-const SCENE: Record<string, string> = { "first-snow": "/shop-art/first-snow.svg", fireside: "/shop-art/fireside.svg", "holiday-eve": "/shop-art/holiday-eve.svg", midnight: "/shop-art/midnight.svg" };
 // The banner leads; every piece gets the same compact tile (tap for full size).
 const bannerFirst = (l: ShopItem[]) => [...l].sort((a, b) => Number(b.kind === "banner") - Number(a.kind === "banner"));
-export const dropScene = (d: HolidayDrop | null) => (d ? SCENE[d.id] : "/shop-art/winter-night.svg");
 
 /**
  * The Holiday event shop, in gems like the rest of the Shop: a limited drop

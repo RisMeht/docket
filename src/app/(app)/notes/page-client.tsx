@@ -14,6 +14,7 @@ import { PageHeading } from "@/components/page-heading";
 import { useNotes, useCourses } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import type { CourseDTO, NoteDTO } from "@/lib/types";
+import { useBootEnv } from "@/components/boot-provider";
 
 type Editing = NoteDTO | "new" | null;
 
@@ -22,6 +23,7 @@ const PILL = { ...CALM_TRANSITION } as const;
 
 /** Wide screens get the two-pane notes layout; phones keep list → sheet. */
 function useWide() {
+  const phoneGuess = useBootEnv().phone;
   return useSyncExternalStore(
     (cb) => {
       const mq = window.matchMedia("(min-width: 1024px)");
@@ -29,7 +31,7 @@ function useWide() {
       return () => mq.removeEventListener("change", cb);
     },
     () => window.matchMedia("(min-width: 1024px)").matches,
-    () => true
+    () => !phoneGuess
   );
 }
 

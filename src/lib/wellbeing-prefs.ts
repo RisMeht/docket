@@ -1,4 +1,5 @@
 "use client";
+import { useBootValue } from "@/components/boot-provider";
 import { useSyncExternalStore } from "react";
 import { dayKey, lateSchoolNight } from "@/lib/wellbeing";
 
@@ -85,7 +86,6 @@ function subscribe(l: () => void) {
     if (!listeners.size) window.removeEventListener("storage", onStorage);
   };
 }
-const server = () => DEFAULT_WELLBEING;
 
 export function setWellbeing(patch: Partial<WellbeingPrefs> | ((cur: WellbeingPrefs) => Partial<WellbeingPrefs>)) {
   const cur = read();
@@ -96,7 +96,8 @@ export function setWellbeing(patch: Partial<WellbeingPrefs> | ((cur: WellbeingPr
 }
 
 export function useWellbeing(): [WellbeingPrefs, typeof setWellbeing] {
-  return [useSyncExternalStore(subscribe, read, server), setWellbeing];
+  const boot = useBootValue(WELLBEING_KEY, parseWellbeing);
+  return [useSyncExternalStore(subscribe, read, () => boot), setWellbeing];
 }
 
 /** Read outside React (event handlers). */

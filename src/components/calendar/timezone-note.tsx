@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { mutate } from "swr";
 import { Clock } from "@/components/icons";
 import { deviceZone, sameClock } from "@/lib/calendar-dates";
+import { useBootEnv, useBootRaw } from "@/components/boot-provider";
 
 const KEY = "docket-tz-note-dismissed";
 const noop = () => () => {};
@@ -23,7 +24,11 @@ function zoneLabel(zone: string) {
  * look a few hours off.
  */
 export function TimezoneNote({ accountZone }: { accountZone: string | null }) {
-  const device = useSyncExternalStore(noop, deviceZone, () => null);
+  // The server renders with this device's zone and the dismissal as last
+  // seen (lib/boot.ts), so the note is there from the first paint or not at all.
+  const boot = useBootEnv().tz;
+  const bootDismissed = useBootRaw(KEY);
+  const device = useSyncExternalStore(noop, deviceZone, () => boot);
   const dismissedFor = useSyncExternalStore(
     noop,
     () => {
@@ -33,7 +38,7 @@ export function TimezoneNote({ accountZone }: { accountZone: string | null }) {
         return null;
       }
     },
-    () => null
+    () => bootDismissed
   );
   const [hidden, setHidden] = useState(false);
   const [saving, setSaving] = useState(false);

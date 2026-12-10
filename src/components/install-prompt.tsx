@@ -1,7 +1,9 @@
 "use client";
 import { MOTION, CALM_EASE } from "@/lib/motion";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useBootEnv, useBootRaw } from "@/components/boot-provider";
+import { promptInstall } from "@/lib/install";
 import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";
 import { Download, Share, SquarePlus, X } from "@/components/icons";
@@ -9,42 +11,22 @@ import { Button } from "@/components/ui/button";
 
 const DISMISS_KEY = "docket-install-dismissed";
 
-type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-
-const isStandalone = () =>
-  window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const isPhone = () => window.matchMedia("(max-width: 767px)").matches || isIos();
-
 /**
  * "Get the app" card on phones: one tap to install on Android/Chrome
  * (the browser's own prompt), simple Share → Add to Home Screen steps on
  * iPhone. Hidden once installed or dismissed.
+ *
+ * Decided for the first paint from what the server knows (the device, and
+ * this browser's boot cookies: dismissed, opened from the home screen, the
+ * browser offered installing before; lib/boot.ts). It's in the page from
+ * the start or not at all, never dropped in after Today drew.
  */
 export function InstallPrompt() {
-  const [mode, setMode] = useState<"android" | "ios" | null>(null);
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-
-  useEffect(() => {
-    let dismissed = false;
-    try {
-      dismissed = localStorage.getItem(DISMISS_KEY) === "1";
-    } catch {}
-    if (dismissed || isStandalone() || !isPhone()) return;
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferred(e as BeforeInstallPromptEvent);
-      setMode("android");
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    const t = setTimeout(() => {
-      if (isIos()) setMode("ios");
-    }, 0);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      clearTimeout(t);
-    };
-  }, []);
+  const env = useBootEnv();
+  const dismissedAtBoot = useBootRaw(DISMISS_KEY) === "1";
+  const [mode, setMode] = useState<"android" | "ios" | null>(() =>
+    dismissedAtBoot || !env.phone || env.standalone ? null : env.ios ? "ios" : env.installable ? "android" : null
+  );
 
   function dismiss() {
     setMode(null);
@@ -54,18 +36,15 @@ export function InstallPrompt() {
   }
 
   async function install() {
-    if (!deferred) return;
-    await deferred.prompt();
-    const { outcome } = await deferred.userChoice;
-    if (outcome === "accepted") dismiss();
+    if (await promptInstall()) dismiss();
   }
 
   return (
     <AnimatePresence initial={false}>
       {mode && (
-        <Collapse>
+        <Collapse noEnter>
         <motion.div
-          initial={{ opacity: 0, y: -6 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="glass relative flex items-start gap-3 overflow-hidden rounded-[var(--radius-lg)] p-4"

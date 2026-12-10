@@ -19,7 +19,10 @@ import { ViewportSync } from "@/components/viewport-sync";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
-  display: "swap",
+  // "optional": the font is preloaded with the page, and if it is not
+  // ready by the first paint that page keeps the size-matched fallback
+  // instead of swapping (and reflowing every line) a moment later.
+  display: "optional",
 });
 
 const SITE_URL = "https://docketplanner.me";

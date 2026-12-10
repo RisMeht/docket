@@ -127,7 +127,11 @@ export function FilteredAssignmentView({ title, subtitle, filter, sort, group = 
     <GroupList className="flex flex-col">
       {groups.map((g, i) => (
         <ExitGroup key={g.key} gap={0}>
-          <div className={cn(i > 0 && "border-t border-[var(--hairline)]")}>
+          {/* Groups further down skip layout and paint until scrolled near
+              (Done can run to hundreds of rows). Not the first two: Chrome
+              draws the first frame at the size guess, so anything on screen
+              must be laid out for real. */}
+          <div className={cn(i >= 2 && "cv-group", i > 0 && "border-t border-[var(--hairline)]")} style={i >= 2 ? { containIntrinsicSize: `auto ${40 + g.items.length * 73}px` } : undefined}>
           {g.label && (
             <div className="flex items-baseline gap-2 px-5 pb-0.5 pt-4">
               <h2 className="text-[13px] font-semibold text-foreground-muted">{g.label}</h2>
@@ -143,7 +147,7 @@ export function FilteredAssignmentView({ title, subtitle, filter, sort, group = 
                 timezone={timezone ?? "America/New_York"}
                 onToggleComplete={toggleComplete}
                 onToggleStar={toggleStar}
-                onUpdated={(id, patch) => update(id, patch)}
+                onUpdated={update}
               />
             ))}
           </RowList>

@@ -11,6 +11,7 @@ import { useMe } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { useInviteGems } from "@/lib/use-invite-gems";
 import { MOTION, CALM_EASE } from "@/lib/motion";
+import { useBootRaw } from "@/components/boot-provider";
 
 /*
  * A quiet card on Today after your first full week: send a classmate your
@@ -25,17 +26,17 @@ export function InvitePrompt() {
   const { data: me } = useMe();
   const rewards = useRewards();
   const [busy, setBusy] = useState(false);
-  const [hidden, setHidden] = useState(() => {
-    try {
-      return typeof window !== "undefined" && Number(localStorage.getItem(KEY) ?? 0) > Date.now();
-    } catch {
-      return true;
-    }
-  });
-  const joined = me?.user?.createdAt;
+  // Snoozed in this browser: the server knows too (boot cookie,
+  // lib/boot.ts), so a closed card never flashes in on load.
+  const snoozedUntil = Number(useBootRaw(KEY) ?? 0);
   const [now] = useState(() => Date.now());
+  const [hidden, setHidden] = useState(() => snoozedUntil > now);
+  const joined = me?.user?.createdAt;
   const settled = !!joined && now - new Date(joined).getTime() > 7 * 86400_000;
-  const show = !hidden && settled && rewards.enabled && !me?.user?.sharedViewer;
+  const eligible = settled && rewards.enabled && !me?.user?.sharedViewer;
+  // In the first paint or not this visit.
+  const [atBoot] = useState(eligible);
+  const show = atBoot && !hidden && eligible;
 
   function snooze() {
     setHidden(true);
@@ -70,9 +71,9 @@ export function InvitePrompt() {
     <>
       <AnimatePresence initial={false}>
         {show && (
-          <Collapse>
+          <Collapse noEnter>
             <motion.div
-              initial={{ opacity: 0, y: -6 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
               className="promo-glass glass relative flex items-center gap-3 rounded-[var(--r-lg)] py-2.5 pl-2.5 pr-2.5"

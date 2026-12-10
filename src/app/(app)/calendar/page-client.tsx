@@ -30,6 +30,7 @@ import { useAssignmentActions, useDocketEvents, useIcsCalendars, useMe } from "@
 import { cn } from "@/lib/utils";
 import { hasLocalLook, saveLookSoon } from "@/lib/look-client";
 import { DayStrip } from "@/components/calendar/day-strip";
+import { useBootEnv } from "@/components/boot-provider";
 
 type View = CalendarView;
 const VIEWS: readonly View[] = ["day", "week", "month", "list"];
@@ -63,7 +64,8 @@ export default function CalendarPage() {
     // back first), so saving can't overwrite the account's theme.
     if (hasLocalLook()) saveLookSoon();
   }, []);
-  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const phoneGuess = useBootEnv().phone;
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => phoneGuess);
   const view: View = chosenView ?? prefs.view ?? meData?.user?.look?.calView ?? "day";
   // The chosen date is kept as a plain date and rebuilt in the student's
   // timezone every render — building it before the timezone had loaded left

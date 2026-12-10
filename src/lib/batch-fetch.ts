@@ -69,29 +69,7 @@ async function flush() {
   }
 }
 
-/** The reads an app page starts from its HTML, before any script boots
- * (EARLY_DATA_SCRIPT in the app layout). Each is handed over once. Today
- * skips it: its server render already read these (see today/page.tsx). */
-export const EARLY_URLS = ["/api/auth/me", "/api/assignments", "/api/courses", "/api/tasks", "/api/rewards", "/api/workspaces"] as const;
-type Early = { urls: string[]; at: number; p: Promise<{ results: { status: number; body: unknown }[] } | null>; used: Record<string, true> };
-function fromEarly(url: string): Promise<unknown> | null {
-  const e = (window as unknown as { __dkEarly?: Early }).__dkEarly;
-  if (!e || e.used[url] || Date.now() - e.at > 20_000) return null;
-  const i = e.urls.indexOf(url);
-  if (i < 0) return null;
-  e.used[url] = true;
-  return e.p.then((r) => {
-    const x = r?.results?.[i];
-    if (x && x.status >= 200 && x.status < 300) return x.body;
-    return new Promise((resolve, reject) => { queue.push({ url, resolve, reject }); if (!timer) timer = setTimeout(() => void flush(), WINDOW_MS); });
-  });
-}
-
-export const EARLY_DATA_SCRIPT = `try{if(location.pathname!=="/today"){var u=${JSON.stringify(EARLY_URLS)};window.__dkEarly={urls:u,at:Date.now(),used:{},p:fetch("/api/batch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({urls:u}),credentials:"same-origin"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}}}catch(e){}`;
-
 export function batchFetch(url: string): Promise<unknown> {
-  const early = fromEarly(url);
-  if (early) return early;
   return new Promise((resolve, reject) => {
     queue.push({ url, resolve, reject });
     if (!timer) timer = setTimeout(() => void flush(), WINDOW_MS);

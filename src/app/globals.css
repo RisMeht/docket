@@ -1656,6 +1656,36 @@ html[data-dialog-open] .agent-launcher {
    Motion performance
    ============================================================ */
 
+/* Opening the app (a full page load, not a page switch): the whole app
+   arrives as one piece. Everything is already in the HTML in its final
+   place, so a veil the colour of the page lifts off it while the page
+   settles up a few pixels. Glass is never faded itself (fading a wrapper
+   switches its blur off), so it is frosted from the first frame. Runs once:
+   the shell stays mounted across page switches. */
+.app-frame::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: var(--background);
+  animation: boot-veil 300ms cubic-bezier(0.22, 1, 0.36, 1) 20ms both;
+}
+.app-main > .page-stage {
+  animation: boot-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes boot-veil {
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes boot-rise {
+  from { transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-frame::after { animation-duration: 120ms; animation-delay: 0ms; }
+  .app-main > .page-stage { animation: none; }
+}
+
 /* Route change: a clean fade. Sliding the whole page made every glass
    panel on it re-blur each frame. */
 /* Page switch: the new page rises into place and comes into focus — a
@@ -4025,10 +4055,22 @@ html[data-app] body {
    layout and paint until they come near the screen (content-visibility),
    and keep their last real height so the scrollbar doesn't jump. The clip
    margin keeps a focused row's ring (drawn just outside it) visible. */
+.cv-group {
+  content-visibility: auto;
+  overflow-clip-margin: 6px;
+}
 .today-row {
   content-visibility: auto;
-  contain-intrinsic-size: auto 66px;
+  /* The real row heights (measured): a wrong guess made the whole list
+     grow 24px the moment rows were first laid out. */
+  contain-intrinsic-size: auto 70px;
   overflow-clip-margin: 6px;
+}
+.today-row[data-kind="task"] { contain-intrinsic-size: auto 64px; }
+[data-near] .today-row { content-visibility: visible; }
+@media (max-width: 639px) {
+  .today-row { contain-intrinsic-size: auto 74px; }
+  .today-row[data-kind="task"] { contain-intrinsic-size: auto 67px; }
 }
 
 /* Today: a row you just checked off stays put (see `linger` on the Today
@@ -4210,6 +4252,10 @@ html[data-app] body {
    that then swaps for the real thing (that swap read as a flash). */
 .living-orb:not([data-drawn]):not([data-fallback]) > * {
   opacity: 0;
+}
+/* ...and then it comes up softly instead of popping in. */
+.living-orb > * {
+  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .living-orb[data-fallback] .orb-canvas {
   display: none;
@@ -5163,14 +5209,13 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
 /* Lists with a SlidingPill: the pill is the selection, so rows drop their
    own in-place fill (kept as the fallback for lists without one). */
 .pill-host { position: relative; }
-.pill-host .nav-row::after { display: none; }
+.pill-host[data-pill] .nav-row::after { display: none; }
 
 /* Today's side column: each glass card fades in a beat after the main
    column begins to move, so the two never overlap. Opacity on the card
    itself keeps its own blur (fading the column would switch it off). */
-@keyframes side-card-in { from { opacity: 0; } to { opacity: 1; } }
-.side-enter :is(.glass, .reward-glass) { animation: side-card-in 260ms cubic-bezier(0.23, 1, 0.32, 1) 120ms both; }
-@media (prefers-reduced-motion: reduce) { .side-enter :is(.glass, .reward-glass) { animation: none; } }
+/* The Today rail used to fade its cards in on load (a second, separate
+   entrance after the page). The whole page now opens as one (boot-in). */
 
 /* Canvas token guide: the close-up gently pulses so it's obvious where to
    look, and a finished step's dot pops when it turns into a check. */
@@ -6125,33 +6170,8 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
     0 10px 24px -12px color-mix(in srgb, var(--class) 70%, transparent);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
 }
-.class-stat {
-  animation: class-stat-in 420ms var(--motion-ease, cubic-bezier(0.23, 1, 0.32, 1)) both;
-}
-@keyframes class-stat-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-.workload-bar {
-  transform-origin: bottom;
-  animation: workload-bar-in 520ms var(--motion-ease, cubic-bezier(0.23, 1, 0.32, 1)) both;
-}
-@keyframes workload-bar-in {
-  from { transform: scaleY(0.2); opacity: 0; }
-  to { transform: none; }
-}
-.class-meter {
-  transform-origin: left;
-  animation: class-meter-in 700ms var(--motion-ease, cubic-bezier(0.23, 1, 0.32, 1)) 120ms both;
-}
-@keyframes class-meter-in {
-  from { transform: scaleX(0); }
-  to { transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .class-stat, .workload-bar, .class-meter { animation: none; }
-}
-
+/* Class page stats, workload bars and grade meter used to rise, grow and
+   fill in one by one on load. They now arrive with the page, as one. */
 /* Settings section switch: new words and cards settle in from partly
    visible (never from empty), quickly, with no travel. */
 .settings-swap { animation: settings-swap 200ms var(--motion-ease, ease-out) both; }
@@ -6285,7 +6305,6 @@ html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width
   .today-cols[data-moving] { overflow-x: clip; }
   .today-rail { width: 360px; padding-left: 20px; transform: translate3d(40px, 0, 0); pointer-events: none; transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1); }
   .has-rail > .today-rail { transform: none; pointer-events: auto; }
-  .today-rail.side-enter :is(.glass, .reward-glass) { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .today-cols, .today-rail { transition: none !important; }
@@ -6446,9 +6465,6 @@ html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width
 }
 
 /* Daily quote on Today: a soft fade in, once. */
-.daily-quote { animation: daily-quote-in 700ms cubic-bezier(.2,.8,.2,1) 120ms both; }
-@keyframes daily-quote-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .daily-quote { animation: daily-quote-in 200ms linear both; } }
 
 /* Break timer: a slow breathing circle (4 s in, 6 s out). */
 .wb-breathe { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 34%, transparent), color-mix(in srgb, var(--accent) 12%, transparent) 70%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); animation: wb-breathe 10s ease-in-out infinite; transform: scale(.62); }

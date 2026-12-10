@@ -1,18 +1,13 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { DateTime } from "luxon";
+import { useMe } from "@/lib/hooks";
 import { toast } from "sonner";
 import { quoteFor } from "@/lib/daily-quote";
 import { useWellbeing } from "@/lib/wellbeing-prefs";
 
-const noop = () => () => {};
-const localDay = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-// The page's first paint already has a quote (so nothing jumps in later);
-// the student's own date takes over right after, which only differs late
-// in the evening in the Americas.
-const serverDay = () => new Date().toISOString().slice(0, 10);
+/** Today in the student's own time zone, the same on the server and in the
+ * browser, so the quote never swaps after the page draws. */
+const dayIn = (tz: string) => DateTime.now().setZone(tz).toISODate() ?? new Date().toISOString().slice(0, 10);
 
 /**
  * One quiet line under the greeting: a new quote each day, the same for
@@ -21,7 +16,8 @@ const serverDay = () => new Date().toISOString().slice(0, 10);
  */
 export function DailyQuote() {
   const [prefs] = useWellbeing();
-  const day = useSyncExternalStore(noop, localDay, serverDay);
+  const { data: me } = useMe();
+  const day = dayIn(me?.user?.timezone ?? "America/New_York");
   if (!prefs.quote) return null;
   const q = quoteFor(day);
   const copy = async () => {
