@@ -102,9 +102,6 @@ html[data-keyboard] { --sheet-lift: 8px; }
     max-height: none !important;
   }
   .vaul-overlay { background: rgb(0 0 0 / .32); }
-  /* The page behind a sheet scales back like iOS (vaul sets the transform
-     on [data-vaul-drawer-wrapper]); round its corners while it does. */
-  [data-vaul-drawer-wrapper] { transform-origin: 50% 0; }
 
   /* ---------- Full: the whole screen, content inside the safe areas ---------- */
   .dialog-surface[data-phone="full"] {
@@ -203,42 +200,6 @@ html[data-keyboard] { --sheet-lift: 8px; }
 }
 .dock-action:active { scale: 0.92; filter: brightness(0.94); }
 .dock-action:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 3px; }
-/* Tucked away while scrolling down (mobile-nav.tsx). */
-html[data-dock-hidden] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 12px); transition: translate 340ms cubic-bezier(.32, .72, 0, 1); }
-html:not([data-dock-hidden]) .mobile-dock { transition: translate 420ms cubic-bezier(.34, 1.36, .64, 1), opacity 200ms var(--m-ease-out); }
-/* A tab shrinks a little under the finger, and its icon gives one small
-   bounce when it becomes the current tab. */
-.mobile-tabbar .tab-item { transition: scale 160ms var(--m-ease-out); }
-.mobile-tabbar .tab-item.is-pressed { scale: 0.92; }
-.tab-icon-bounce { animation: tab-icon-bounce 420ms cubic-bezier(.34, 1.56, .64, 1); }
-@keyframes tab-icon-bounce { 0% { scale: 0.8; } 45% { scale: 1.14; } 100% { scale: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .tab-icon-bounce { animation: none; }
-  html[data-dock-hidden] .mobile-dock { translate: none; }
-}
-
-/* ---------- Page changes (lib/view-transition.ts) ----------
-   Only the page moves; the dock and top bar stay where they are. */
-.app-main { view-transition-name: page; }
-.mobile-dock { view-transition-name: dock; }
-::view-transition-old(dock), ::view-transition-new(dock) { animation: none; }
-::view-transition-group(page) { animation-duration: 380ms; }
-html[data-vt="tab"]::view-transition-old(page) { animation: vt-fade-out 150ms ease-out both; }
-html[data-vt="tab"]::view-transition-new(page) { animation: vt-tab-in 280ms cubic-bezier(.2, .8, .2, 1) both; }
-html[data-vt="push"]::view-transition-old(page) { animation: vt-under-out 380ms cubic-bezier(.32, .72, 0, 1) both; }
-html[data-vt="push"]::view-transition-new(page) { animation: vt-from-right 380ms cubic-bezier(.32, .72, 0, 1) both; box-shadow: -10px 0 30px rgb(0 0 0 / .12); }
-html[data-vt="pop"]::view-transition-old(page) { z-index: 2; animation: vt-to-right 340ms cubic-bezier(.32, .72, 0, 1) both; box-shadow: -10px 0 30px rgb(0 0 0 / .12); }
-html[data-vt="pop"]::view-transition-new(page) { animation: vt-under-in 340ms cubic-bezier(.32, .72, 0, 1) both; }
-@keyframes vt-fade-out { to { opacity: 0; } }
-@keyframes vt-tab-in { from { opacity: 0; transform: translateX(calc(var(--vt-dir, 1) * 14px)); } }
-@keyframes vt-from-right { from { transform: translateX(100%); } }
-@keyframes vt-to-right { to { transform: translateX(100%); } }
-@keyframes vt-under-out { to { transform: translateX(-28%); opacity: 0.55; } }
-@keyframes vt-under-in { from { transform: translateX(-28%); opacity: 0.55; } }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
-
 html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 8px); opacity: 0; pointer-events: none; }
 
 /* Phones: the assistant lives in the search bar, so its floating orb no

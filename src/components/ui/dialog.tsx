@@ -17,19 +17,19 @@ export function usePhone(): boolean {
   return React.useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
 }
 
-type SheetSpec = { phone: PhonePresentation; panel: boolean; instant: boolean; detents: boolean; found: boolean };
+type SheetSpec = { phone: PhonePresentation; panel: boolean; instant: boolean; detents: boolean; classic: boolean; found: boolean };
 /** Reads how the window wants to show from its DialogContent (a direct
  * child, possibly inside a fragment), since the root has to be picked
  * before the content renders. */
 function sheetSpec(children: React.ReactNode): SheetSpec {
-  let spec: SheetSpec = { phone: "sheet", panel: false, instant: false, detents: false, found: false };
+  let spec: SheetSpec = { phone: "sheet", panel: false, instant: false, detents: false, classic: false, found: false };
   const walk = (node: React.ReactNode) => {
     React.Children.forEach(node, (c) => {
       if (spec.found || !React.isValidElement(c)) return;
       if (c.type === React.Fragment) return walk((c.props as { children?: React.ReactNode }).children);
       if (c.type === DialogContent) {
-        const p = c.props as { phone?: PhonePresentation; variant?: string; instant?: boolean; detents?: boolean };
-        spec = { phone: p.phone ?? "sheet", panel: p.variant === "panel", instant: !!p.instant, detents: !!p.detents, found: true };
+        const p = c.props as { phone?: PhonePresentation; variant?: string; instant?: boolean; detents?: boolean; classic?: boolean };
+        spec = { phone: p.phone ?? "sheet", panel: p.variant === "panel", instant: !!p.instant, detents: !!p.detents, classic: !!p.classic, found: true };
       }
     });
   };
@@ -45,17 +45,19 @@ const DETENTS: (number | string)[] = [0.62, 1];
 /**
  * A window. On a phone, sheet windows are vaul drawers (MIT): they follow
  * the finger, rubber-band, dismiss on a fast or long swipe, only drag when
- * their content is scrolled to the top, scale the page back like iOS, and
+ * their content is scrolled to the top, and
  * (with `detents`) rest at medium or large. Everything else, and every
  * window on wider screens, is the Radix dialog it always was.
  */
 export function Dialog({ children, ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   const phone = usePhone();
   const spec = sheetSpec(children);
-  const vaul = phone && spec.phone === "sheet" && !spec.panel && !spec.instant;
+  const vaul = phone && spec.phone === "sheet" && !spec.panel && !spec.instant && !spec.classic;
   if (!vaul) return <DialogPrimitive.Root {...props}>{children}</DialogPrimitive.Root>;
-  // The keyboard is handled by the app's own --kb (sheets sit on it).
-  const common = { ...props, shouldScaleBackground: spec.found, setBackgroundColorOnScale: false, repositionInputs: false };
+  // The keyboard is handled by the app's own --kb (sheets sit on it). The
+  // page behind isn't scaled: resizing the whole glass app every frame of a
+  // drag was the main source of lag on phones.
+  const common = { ...props, shouldScaleBackground: false, repositionInputs: false };
   return (
     <VaulSheet.Provider value>
       {spec.detents ? <Drawer.Root {...common} snapPoints={DETENTS} fadeFromIndex={0}>{children}</Drawer.Root> : <Drawer.Root {...common}>{children}</Drawer.Root>}
@@ -123,11 +125,14 @@ export function DialogContent({
   variant = "window",
   phone = "sheet",
   detents = false,
+  classic = false,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   phone?: PhonePresentation;
   /** Phone sheets rest at medium and can be pulled to large (long content). */
   detents?: boolean;
+  /** Keep the app's own phone sheet instead of a vaul drawer (New task). */
+  classic?: boolean;
   showClose?: boolean;
   instant?: boolean;
   /** "panel": a side panel (a bottom sheet on phones) with no blur behind it,
@@ -135,7 +140,7 @@ export function DialogContent({
   variant?: "window" | "panel";
 }) {
   const panel = variant === "panel";
-  const vaul = React.useContext(VaulSheet) && phone === "sheet" && !panel && !instant;
+  const vaul = React.useContext(VaulSheet) && phone === "sheet" && !panel && !instant && !classic;
   if (vaul) {
     return (
       <Drawer.Portal>
