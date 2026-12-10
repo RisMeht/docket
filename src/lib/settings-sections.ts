@@ -46,6 +46,8 @@ export type SettingEntry = { label: string; section: SectionId; anchor?: string;
 
 export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "Daily quote", section: "wellbeing", anchor: "set-wellbeing", keywords: "quote inspiration motivation today greeting hide" },
+  { label: "Break reminders and nudges", section: "wellbeing", anchor: "set-nudges", keywords: "break rest late night sleep overload stress too much" },
+  { label: "Evening check-in", section: "wellbeing", anchor: "set-checkin", keywords: "mood feelings how was today emoji" },
   { label: "Name", section: "account", anchor: "set-profile", keywords: "profile display name rename" },
   { label: "Email address", section: "account", anchor: "set-profile", keywords: "sign in login verify verification" },
   { label: "Time zone", section: "account", anchor: "set-profile", keywords: "timezone clock due today missing" },

@@ -1,4 +1,6 @@
 "use client";
+import { crisisSignal } from "@/lib/wellbeing";
+import { CrisisCard } from "@/components/wellbeing/crisis-card";
 import { MOTION, CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
@@ -485,6 +487,7 @@ export function AgentLauncher() {
                                 <ChatMessageText text={m.content} />
                               </div>
                               {m.files && m.files.length > 0 && <span className="flex items-center gap-1 text-[12px] text-foreground-subtle"><Paperclip className="size-3" />{m.files.join(", ")}</span>}
+                              {crisisSignal(m.content) && <CrisisCard className="mt-1 w-[min(340px,72vw)]" />}
                             </div>
                           ) : (
                             // Assistant replies read like a document, not a bubble.

@@ -6449,3 +6449,8 @@ html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width
 .daily-quote { animation: daily-quote-in 700ms cubic-bezier(.2,.8,.2,1) 120ms both; }
 @keyframes daily-quote-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .daily-quote { animation: daily-quote-in 200ms linear both; } }
+
+/* Break timer: a slow breathing circle (4 s in, 6 s out). */
+.wb-breathe { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 34%, transparent), color-mix(in srgb, var(--accent) 12%, transparent) 70%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); animation: wb-breathe 10s ease-in-out infinite; transform: scale(.62); }
+@keyframes wb-breathe { 0% { transform: scale(.62); } 40% { transform: scale(1); } 100% { transform: scale(.62); } }
+@media (prefers-reduced-motion: reduce) { .wb-breathe { animation: none; transform: scale(.85); } }

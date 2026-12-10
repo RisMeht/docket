@@ -48,9 +48,15 @@ export const RELEASES: Release[] = [
   {
     version: "3.10.0",
     date: "2026-12-10",
-    title: "A quote a day, and a tidier Shop",
-    summary: "A short quote under your greeting every morning, and Shop pieces that fit on the screen.",
+    title: "Wellbeing, a quote a day, and a tidier Shop",
+    summary: "Gentle nudges when you've been at it a while, an optional evening check-in, a short quote every morning, and Shop pieces that fit on the screen.",
+    highlights: [
+      { icon: "sparkles", title: "Gentle nudges", text: "After a long focus run, a late school night, a pile of work due at once or a week of late nights, Today shows one calm note with something useful: a 10-minute break with a breathing circle, a plan, or a draft asking your teacher for more time. Never more than one a day." },
+      { icon: "companion", title: "Evening check-in", text: "Turn it on in Settings, Wellbeing: after 7 PM, pick a face for how today went. It stays on your device for 7 days and nobody else sees it." },
+    ],
     items: [
+      "Ask Docket now answers with care if you're going through something really hard, and shows real help: call or text 988, or text HOME to 741741.",
+      "Settings has a new Wellbeing section where every nudge can be turned off.",
       "Today has a daily quote under your greeting: a short line on effort, learning, rest or kindness, new each day and the same for everyone. Tap it to copy it. Hide it in Settings, Wellbeing.",
       "Banners and scenes in the Shop and on the Holiday event page show as small previews that fit the grid, instead of filling the whole tile. Tap one to see it full size.",
     ],
