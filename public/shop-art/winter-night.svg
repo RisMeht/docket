@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" preserveAspectRatio="xMidYMid slice">
+  <!-- Winter night, drawn for Docket's Winter Break 2026 (original art):
+       northern lights over snowy hills, pines and one candy cane. -->
+  <defs>
+    <linearGradient id="wn-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#07102b"/>
+      <stop offset=".55" stop-color="#173465"/>
+      <stop offset="1" stop-color="#3a6aa8"/>
+    </linearGradient>
+    <linearGradient id="wn-aurora" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#34d399" stop-opacity="0"/>
+      <stop offset=".3" stop-color="#34d399" stop-opacity=".75"/>
+      <stop offset=".6" stop-color="#22d3ee" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wn-hill1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c7dcf5"/>
+      <stop offset="1" stop-color="#8fb1dc"/>
+    </linearGradient>
+    <linearGradient id="wn-hill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f9ff"/>
+      <stop offset="1" stop-color="#cfe1f6"/>
+    </linearGradient>
+    <radialGradient id="wn-moon" cx=".4" cy=".4" r=".6">
+      <stop offset="0" stop-color="#fffbea"/>
+      <stop offset="1" stop-color="#f6e7b4"/>
+    </radialGradient>
+    <radialGradient id="wn-moonglow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff7d6" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#fff7d6" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="wn-blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+    <g id="wn-pine">
+      <path d="M0 -60 L22 -18 L12 -18 L28 8 L-28 8 L-12 -18 L-22 -18 Z" fill="#14532d"/>
+      <path d="M0 -60 L22 -18 L12 -18 L28 8 L0 8 Z" fill="#0f3d22"/>
+      <path d="M0 -60 L9 -42 L3 -38 L-2 -43 L-9 -40 Z" fill="#f1f7ff"/>
+      <path d="M-14 -18 Q-6 -24 0 -20 Q7 -25 14 -18 Q4 -14 -14 -18 Z" fill="#e6f0fb"/>
+      <rect x="-4" y="8" width="8" height="10" fill="#3b2516"/>
+    </g>
+  </defs>
+
+  <rect width="600" height="400" fill="url(#wn-sky)"/>
+
+  <!-- northern lights -->
+  <g filter="url(#wn-blur)">
+    <path d="M-20 120 C 90 60, 180 150, 300 96 S 520 40, 640 110 L640 150 C 520 92, 420 160, 300 140 S 90 110, -20 170 Z" fill="url(#wn-aurora)"/>
+    <path d="M60 70 C 170 30, 260 100, 380 60 S 560 30, 620 60 L620 80 C 540 62, 460 104, 380 92 S 170 66, 60 100 Z" fill="url(#wn-aurora)" opacity=".55"/>
+  </g>
+
+  <!-- stars -->
+  <g fill="#ffffff">
+    <circle cx="40" cy="40" r="1.6" opacity=".9"/><circle cx="96" cy="22" r="1.1" opacity=".7"/><circle cx="150" cy="54" r="1.4" opacity=".8"/>
+    <circle cx="214" cy="28" r="1" opacity=".6"/><circle cx="262" cy="62" r="1.5" opacity=".85"/><circle cx="330" cy="24" r="1.2" opacity=".7"/>
+    <circle cx="398" cy="46" r="1" opacity=".6"/><circle cx="452" cy="18" r="1.6" opacity=".9"/><circle cx="560" cy="34" r="1.2" opacity=".75"/>
+    <circle cx="586" cy="80" r="1" opacity=".6"/><circle cx="18" cy="96" r="1.1" opacity=".6"/><circle cx="120" cy="104" r=".9" opacity=".5"/>
+    <path d="M500 70 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" opacity=".9"/>
+    <path d="M70 140 l1.5 4.5 4.5 1.5 -4.5 1.5 -1.5 4.5 -1.5 -4.5 -4.5 -1.5 4.5 -1.5z" opacity=".7"/>
+  </g>
+
+  <!-- moon -->
+  <circle cx="486" cy="118" r="60" fill="url(#wn-moonglow)"/>
+  <circle cx="486" cy="118" r="26" fill="url(#wn-moon)"/>
+  <circle cx="478" cy="110" r="4" fill="#efdca0" opacity=".6"/><circle cx="494" cy="126" r="3" fill="#efdca0" opacity=".5"/>
+
+  <!-- far hills and pines -->
+  <path d="M0 280 C 90 236, 170 250, 250 262 S 420 226, 600 258 L600 400 L0 400 Z" fill="url(#wn-hill1)"/>
+  <g opacity=".85">
+    <use href="#wn-pine" transform="translate(70 262) scale(.55)"/>
+    <use href="#wn-pine" transform="translate(98 258) scale(.42)"/>
+    <use href="#wn-pine" transform="translate(402 246) scale(.5)"/>
+    <use href="#wn-pine" transform="translate(430 250) scale(.38)"/>
+    <use href="#wn-pine" transform="translate(548 252) scale(.46)"/>
+  </g>
+
+  <!-- cabin with a warm window -->
+  <g transform="translate(300 262)">
+    <path d="M-30 0 L30 0 L30 -26 L0 -48 L-30 -26 Z" fill="#5b3a26"/>
+    <path d="M-36 -24 L0 -54 L36 -24 L30 -22 L0 -46 L-30 -22 Z" fill="#f4f9ff"/>
+    <rect x="-10" y="-20" width="14" height="12" rx="2" fill="#fcd34d"/>
+    <rect x="-10" y="-20" width="14" height="12" rx="2" fill="#fde68a" opacity=".6" filter="url(#wn-blur)"/>
+    <rect x="12" y="-14" width="10" height="14" fill="#3b2516"/>
+    <rect x="16" y="-62" width="8" height="16" fill="#4a2f1f"/>
+  </g>
+
+  <!-- near snow -->
+  <path d="M0 322 C 120 288, 230 312, 330 304 S 500 280, 600 300 L600 400 L0 400 Z" fill="url(#wn-hill2)"/>
+  <use href="#wn-pine" transform="translate(150 318) scale(.95)"/>
+  <use href="#wn-pine" transform="translate(196 324) scale(.7)"/>
+  <use href="#wn-pine" transform="translate(470 306) scale(.85)"/>
+
+  <!-- the candy cane, stuck in the snow -->
+  <g transform="translate(372 330) rotate(-8)">
+    <path d="M0 26 V-28 A13 13 0 0 0 -26 -28 V-20" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+    <path d="M0 26 V-28 A13 13 0 0 0 -26 -28 V-20" fill="none" stroke="#e5163a" stroke-width="10" stroke-linecap="round" stroke-dasharray="6 6"/>
+    <path d="M-3 18 V-27" stroke="#ffffff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <ellipse cx="372" cy="356" rx="20" ry="5" fill="#ffffff"/>
+
+  <!-- falling snow -->
+  <g fill="#ffffff">
+    <circle cx="30" cy="200" r="2.2" opacity=".8"/><circle cx="88" cy="170" r="1.6" opacity=".7"/><circle cx="132" cy="226" r="2.4" opacity=".85"/>
+    <circle cx="226" cy="190" r="1.8" opacity=".7"/><circle cx="270" cy="150" r="2" opacity=".75"/><circle cx="350" cy="206" r="1.5" opacity=".7"/>
+    <circle cx="420" cy="178" r="2.3" opacity=".8"/><circle cx="530" cy="210" r="1.8" opacity=".7"/><circle cx="574" cy="170" r="2.2" opacity=".8"/>
+    <circle cx="190" cy="120" r="1.4" opacity=".6"/><circle cx="396" cy="130" r="1.3" opacity=".6"/><circle cx="60" cy="300" r="2" opacity=".8"/>
+    <circle cx="520" cy="350" r="2.2" opacity=".9"/><circle cx="250" cy="360" r="1.8" opacity=".8"/>
+  </g>
+</svg>

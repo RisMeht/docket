@@ -58,6 +58,8 @@ export function shopVisible(i: ShopItem, admin = false): boolean {
   if (i.draft && !admin) return false;
   if (i.pass || i.guideOnly || i.referral || i.kind === "theme" || i.kind === "freeze") return false;
   if (i.giftOnly) return false;
+  // Winter Break pieces are sold for canes in their own tab only.
+  if (i.wb) return false;
   return true;
 }
 export const collectionItems = (id: string, admin = false) => SHOP.filter((i) => collectionOf(i) === id && shopVisible(i, admin) && !i.setReward);

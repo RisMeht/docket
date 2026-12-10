@@ -6,6 +6,7 @@ export type HolidayArt = "candycane" | "gingerbread" | "ornament" | "snowglobe" 
 export type ShopKind = "icon" | "frame" | "effect" | "flame" | "glow" | "sound" | "title" | "theme" | "freeze" | "perk" | "mystery" | "banner" | "namestyle" | "pet" | "boost" | "avatar";
 
 import { HOLIDAY } from "@/lib/rewards/holiday";
+import type { WinterPrefs } from "@/lib/rewards/winter";
 import type { AvatarPart, Subject } from "@/lib/rewards/avatar";
 
 export interface ShopItem {
@@ -47,6 +48,9 @@ export interface ShopItem {
   hours?: number;
   /** Holiday piece (Winter Market, advent door or holiday invite). */
   holiday?: boolean;
+  /** Winter Break event piece: its price in candy canes (lib/rewards/winter.ts).
+   * Never sold for gems; owners keep it after the event. */
+  wb?: number;
   /** Avatar pieces: which part of the avatar it is (see lib/rewards/avatar). */
   part?: AvatarPart;
   /** Class collections: free once you finish `count` assignments in classes of this subject. */
@@ -104,6 +108,17 @@ export const forSale = (i: ShopItem) => !RETIRED_SHOP_ITEMS.has(i.id) && !RETIRE
 export const ICON_STYLES: Record<string, { glyph: string; from: string; to: string; art?: "gem" | "flame" | "crystal" | "compass" | "peak" | "satellite" | "book" | "botanical" | "aperture" | "lantern" | HolidayArt }> = {
   "icon-folio": { glyph: "PenLine", from: "#9e8a6d", to: "#574c43", art: "book" },
   "icon-candycane": { glyph: "Sparkles", from: "#fecdd3", to: "#be123c", art: "candycane" },
+  "icon-wb-snowflake": { glyph: "Sparkle", from: "#e0f2fe", to: "#3b82f6" },
+  "icon-wb-cocoa": { glyph: "Heart", from: "#fde4cf", to: "#9a3412" },
+  "icon-wb-sparkles": { glyph: "Sparkles", from: "#ede9fe", to: "#6366f1" },
+  "icon-wb-penguin": { glyph: "Smile", from: "#dbeafe", to: "#1e3a8a" },
+  "icon-wb-candycane": { glyph: "Sparkles", from: "#ffe4e6", to: "#16a34a" },
+  "icon-wb-snowman": { glyph: "Smile", from: "#f0f9ff", to: "#60a5fa" },
+  "icon-wb-tree": { glyph: "Star", from: "#dcfce7", to: "#166534" },
+  "icon-wb-gift": { glyph: "Heart", from: "#fee2e2", to: "#b91c1c" },
+  "icon-wb-lantern": { glyph: "Sun", from: "#fef3c7", to: "#c2410c" },
+  "icon-wb-deer": { glyph: "Star", from: "#fde68a", to: "#78350f" },
+  "icon-wb-polarbear": { glyph: "Heart", from: "#f1f5f9", to: "#0e7490" },
   "icon-gingerbread": { glyph: "Heart", from: "#fcd9b6", to: "#9a5b2e", art: "gingerbread" },
   "icon-ornament": { glyph: "Sparkle", from: "#bfdbfe", to: "#1e3a8a", art: "ornament" },
   "icon-snowglobe": { glyph: "Moon", from: "#e0f2fe", to: "#0c4a6e", art: "snowglobe" },
@@ -641,6 +656,7 @@ const JOINS: Record<string, string> = { "sound-zen": "koi", "sound-arcade": "arc
 
 export const BANNERS: Record<string, string> = {
   "banner-dawn": "linear-gradient(110deg, #fde68a 0%, #fbcfe8 55%, #c4b5fd 100%)",
+  "banner-wb-night": "url(/shop-art/winter-night.svg) center 62% / cover no-repeat, linear-gradient(180deg, #0b1636, #27477f)",
   "banner-stringlights": "radial-gradient(circle at 8% 38%, #fde047 0 3px, transparent 5px), radial-gradient(circle at 24% 52%, #f87171 0 3px, transparent 5px), radial-gradient(circle at 40% 40%, #4ade80 0 3px, transparent 5px), radial-gradient(circle at 56% 54%, #60a5fa 0 3px, transparent 5px), radial-gradient(circle at 72% 40%, #f472b6 0 3px, transparent 5px), radial-gradient(circle at 88% 52%, #fde047 0 3px, transparent 5px), linear-gradient(170deg, transparent 44%, rgba(255,255,255,0.25) 45%, transparent 47%), linear-gradient(110deg, #0f172a, #1e293b 60%, #312e81)",
   "banner-snowypines": "radial-gradient(circle at 15% 20%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 45% 35%, #fff 0 1px, transparent 2px), radial-gradient(circle at 75% 15%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 90% 40%, #fff 0 1px, transparent 2px), linear-gradient(180deg, transparent 62%, #f8fafc 62%), conic-gradient(from 150deg at 20% 30%, transparent 0 60deg, #166534 60deg 120deg, transparent 120deg), conic-gradient(from 150deg at 60% 25%, transparent 0 60deg, #15803d 60deg 120deg, transparent 120deg), linear-gradient(180deg, #1e3a8a, #60a5fa)",
   "banner-candystripe": "repeating-linear-gradient(135deg, #fff 0 10px, #e11d48 10px 20px, #fff 20px 26px, #16a34a 26px 30px)",
@@ -661,7 +677,7 @@ export const BANNERS: Record<string, string> = {
   "banner-solstice": "radial-gradient(120% 160% at 50% 120%, rgba(253,224,71,0.8), transparent 55%), linear-gradient(110deg, #082f49, #312e81 60%, #4c1d95)",
 };
 /** Banners that are dark enough to need light text over them. */
-export const DARK_BANNERS = new Set(["banner-stringlights", "banner-snowypines", "banner-cabin", "banner-advent", "banner-aurora", "banner-midnight", "banner-ocean", "banner-dusk", "banner-solstice", "banner-gold"]);
+export const DARK_BANNERS = new Set(["banner-wb-night", "banner-stringlights", "banner-snowypines", "banner-cabin", "banner-advent", "banner-aurora", "banner-midnight", "banner-ocean", "banner-dusk", "banner-solstice", "banner-gold"]);
 
 export const NAME_STYLES: Record<string, string> = {
   "name-sunset": "linear-gradient(90deg, #f97316, #db2777)",
@@ -779,6 +795,32 @@ const HOLIDAY_ITEMS: ShopItem[] = [
 /** What's sold for canes. */
 export const WINTER_MARKET = HOLIDAY_ITEMS.filter((i) => i.canes);
 
+/* --------------------------------------------------- Winter Break 2026
+   The event shop (Dec 9 to Jan 4), priced only in candy canes (`wb`).
+   Treats take a day or two of work, gifts about a week, and the Winter
+   night banner most of the break. Fixed prices, no random rolls; every
+   piece stays yours after the event. Candy cane and Winter night are drawn
+   for this event (public/shop-art/candy-cane.svg, winter-night.svg). */
+const wbPiece = (i: Omit<ShopItem, "price" | "added">): ShopItem => ({ ...i, price: 0, added: "2026-12-09" });
+export const WINTER_ITEMS: ShopItem[] = [
+  wbPiece({ id: "title-wb26", kind: "title", name: "Winter Break 2026", desc: "A profile badge for this break", wb: 40, rarity: "common" }),
+  wbPiece({ id: "icon-wb-snowflake", kind: "icon", name: "First snow", desc: "One perfect snowflake", wb: 40, rarity: "common" }),
+  wbPiece({ id: "icon-wb-cocoa", kind: "icon", name: "Hot cocoa", desc: "Too hot to drink yet", wb: 50, rarity: "common" }),
+  wbPiece({ id: "icon-wb-sparkles", kind: "icon", name: "Frost sparkle", desc: "Cold air, bright morning", wb: 60, rarity: "common" }),
+  wbPiece({ id: "icon-wb-penguin", kind: "icon", name: "Penguin", desc: "Dressed for the weather already", wb: 70, rarity: "uncommon" }),
+  wbPiece({ id: "aa-bg-wb-peppermint", kind: "avatar", part: "bg", name: "Peppermint", desc: "A candy-pink backdrop with snow dots", wb: 80, rarity: "uncommon" }),
+  wbPiece({ id: "icon-wb-candycane", kind: "icon", name: "Candy cane", desc: "Only from Winter Break 2026", wb: 120, rarity: "rare" }),
+  wbPiece({ id: "icon-wb-snowman", kind: "icon", name: "Snow day", desc: "Built before breakfast", wb: 150, rarity: "rare" }),
+  wbPiece({ id: "icon-wb-tree", kind: "icon", name: "Evergreen", desc: "Lights on, all night", wb: 150, rarity: "rare" }),
+  wbPiece({ id: "icon-wb-gift", kind: "icon", name: "Wrapped", desc: "No peeking", wb: 180, rarity: "rare" }),
+  wbPiece({ id: "icon-wb-lantern", kind: "icon", name: "Lantern", desc: "A warm light for long nights", wb: 200, rarity: "rare" }),
+  wbPiece({ id: "icon-wb-deer", kind: "icon", name: "Reindeer", desc: "Quiet in the snow", wb: 240, rarity: "epic" }),
+  wbPiece({ id: "icon-wb-polarbear", kind: "icon", name: "Polar bear", desc: "Big, soft, unbothered", wb: 280, rarity: "epic" }),
+  wbPiece({ id: "aa-bg-wb-night", kind: "avatar", part: "bg", name: "Winter night", desc: "Your character under the northern lights", wb: 300, rarity: "epic" }),
+  wbPiece({ id: "banner-wb-night", kind: "banner", name: "Winter night", desc: "Snowy pines, the northern lights and one candy cane. The big one", wb: 800, rarity: "legendary" }),
+];
+export const winterItem = (id: string) => WINTER_ITEMS.find((i) => i.id === id) ?? null;
+
 /* -------------------------------------------------------------- Avatar
    Pieces for your character (Open Peeps art, see lib/rewards/avatar.ts).
    Who you are is always free (skin, everyday hairstyles of every texture,
@@ -887,7 +929,7 @@ const fixPrice = (i: ShopItem): ShopItem => {
   return { ...rest, price: tierPrice(i.price) };
 };
 
-export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS, ...HOLIDAY_ITEMS, ...AVATAR_ITEMS].map(fixPrice);
+export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS, ...HOLIDAY_ITEMS, ...AVATAR_ITEMS, ...WINTER_ITEMS].map(fixPrice);
 
 /** The pieces of a set (not its reward). */
 export const setPieces = (setId: string) => SHOP.filter((i) => i.set === setId);
@@ -1102,6 +1144,8 @@ export interface RewardPrefs {
   showcase?: string[];
   /** Holidays on Docket: canes spent, advent doors opened, canes given. */
   holiday?: { spent: number; advent: number[]; extra: number };
+  /** Winter Break: set once the event reaches this account (lib/rewards/winter.ts). */
+  winter?: WinterPrefs;
   /** Gentle snow over any theme (holiday season). */
   snow?: boolean;
   /** Christmas mode during the holidays (on unless false). */

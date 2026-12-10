@@ -5,7 +5,8 @@ import useSWR from "swr";
 import { toast } from "sonner";
 import { fetcher } from "@/lib/types";
 import { useAssignments, useMe, useTasks } from "@/lib/hooks";
-import { adventDoors, canes as canesFor, holidayDaysLeft, holidayGems, holidayOn, holidayOver } from "@/lib/rewards/holiday";
+import { adventDoors, canes as canesFor, holidayDaysLeft, holidayOn, holidayOver } from "@/lib/rewards/holiday";
+import { convertCanes, nextPlayIn, playsAllowed, playsLeft, playsUsed, seasonGems, winterDaysLeft, winterOn, winterOver, winterWallet, type RunReport } from "@/lib/rewards/winter";
 import { giftsWaiting } from "@/lib/rewards/gifts";
 import { holidayPreviewHost } from "@/lib/holiday-preview-client";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
@@ -26,7 +27,7 @@ export interface RewardsState {
   celebratedLevel: number;
 }
 
-type Payload = { state: RewardsState | null; shared: boolean; shop?: ShopConfig; popular?: string[] };
+type Payload = { state: RewardsState | null; shared: boolean; shop?: ShopConfig; popular?: string[]; winter?: boolean };
 
 async function post(body: unknown) {
   const res = await fetch("/api/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -97,7 +98,7 @@ export function useRewards() {
     });
     // Advent gem doors, and leftover canes once the season is over (the
     // server adds the same, see serverProgress).
-    p.bonus += holidayGems(p.events, p.today, state.prefs.holiday);
+    p.bonus += seasonGems(p.events, p.eventQuests, p.today, state.prefs.holiday, state.prefs.winter);
     // Companion perks (serverProgress adds the same).
     p.bonus += companionGems(p.events, { log: state.prefs.petLog, equipped: state.equipped.pet, adopted: state.prefs.pets, earned: p.earned, today: p.today }).total;
     return p;
@@ -135,6 +136,37 @@ export function useRewards() {
       doors: adventDoors(progress.today, new Set(progress.activeDays), state.prefs.holiday?.advent ?? [], preview),
     };
   }, [state, progress, preview]);
+
+  // Winter Break (lib/rewards/winter.ts): on for accounts the "winter-break"
+  // flag lets in, once the server has started their cane wallet.
+  const winter = useMemo(() => {
+    const w = state?.prefs.winter;
+    if (!data?.winter || !w || !progress || !winterOn(progress.today)) return null;
+    const wallet = winterWallet(progress.events, progress.eventQuests, progress.today, w, state.prefs.holiday);
+    const t = progress.today;
+    return {
+      ...wallet,
+      daysLeft: winterDaysLeft(t),
+      quests: progress.eventQuests[t] ?? [],
+      plays: { left: playsLeft(w.game, t, progress.todayDone), allowed: playsAllowed(progress.todayDone), used: playsUsed(w.game, t), next: nextPlayIn(progress.todayDone) },
+      game: w.game,
+      bannerHidden: !!w.bannerHidden,
+    };
+  }, [data?.winter, state, progress]);
+
+  // When the event is over, leftover canes are gems (seasonGems adds them):
+  // say so once.
+  const converted = useRef(false);
+  useEffect(() => {
+    const w = state?.prefs.winter;
+    if (!w || w.toasted || !progress || !winterOver(progress.today) || converted.current) return;
+    converted.current = true;
+    const left = winterWallet(progress.events, progress.eventQuests, progress.today, w, state.prefs.holiday).balance;
+    if (left > 0) toast.success(`Winter Break is over. Your ${left.toLocaleString()} leftover candy canes turned into ${convertCanes(left).toLocaleString()} gems.`, { duration: 9000 });
+    post({ type: "winter-seen", toast: true })
+      .then((s) => mutate((cur) => ({ ...cur, state: s, shared: false }), { revalidate: false }))
+      .catch(() => {});
+  }, [state, progress, mutate]);
 
   // Streak freezes cover a missed weekday on their own.
   const freezing = useRef("");
@@ -280,6 +312,39 @@ export function useRewards() {
     holiday,
     holidayBuy: (id: string, name: string) => run({ type: "holiday-buy", id }, `${name} is yours`),
     openDoor: (door: number) => run({ type: "advent", door }),
+    /** Winter Break: the cane wallet, event quests and Gift Rush plays, or null. */
+    winter,
+    winterBuy: (id: string, name: string) => run({ type: "winter-buy", id }, `${name} is yours`),
+    /** Starts a Gift Rush run on the server (uses a play). Resolves to its id. */
+    winterStart: async (): Promise<string | null> => {
+      try {
+        const s = await post({ type: "winter-start" });
+        await mutate((cur) => ({ ...cur, state: s, shared: false }), { revalidate: false });
+        return s.prefs.winter?.game.pending?.id ?? null;
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "That didn't work");
+        return null;
+      }
+    },
+    /** Sends a finished run. Resolves to the canes it paid (null if refused). */
+    winterFinish: async (id: string, report: RunReport): Promise<{ canes: number; best: number } | null> => {
+      const day = progress?.today ?? "";
+      const before = state?.prefs.winter?.game.canes[day] ?? 0;
+      try {
+        const s = await post({ type: "winter-finish", id, ...report });
+        await mutate((cur) => ({ ...cur, state: s, shared: false }), { revalidate: false });
+        const g = s.prefs.winter?.game;
+        return { canes: Math.max(0, (g?.canes[day] ?? before) - before), best: g?.best ?? report.score };
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "That run didn't count");
+        void mutate();
+        return null;
+      }
+    },
+    hideWinterBanner: () => {
+      void ahead((s) => (s.prefs.winter ? { ...s, prefs: { ...s.prefs, winter: { ...s.prefs.winter, bannerHidden: true } } } : s));
+      return run({ type: "winter-seen", banner: true });
+    },
     /** The break you're on or have coming up, if any. */
     breakNow: (state?.prefs.breaks ?? []).filter((b) => !progress || b.end >= progress.today).at(-1) ?? null,
     setBreak: (start: string | null, end: string | null) => run({ type: "break", start, end }, start ? "Break mode is set" : "Break mode is off"),

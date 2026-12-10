@@ -118,6 +118,8 @@ export const BACKDROPS: Record<string, Backdrop> = {
   "aa-bg-spotlight": { from: "#3a2f63", to: "#151022", dots: "#ffd98a", dark: true },
   "aa-bg-halo": { from: "#fffdf2", to: "#ffe9a8", dots: "#ffffff" },
   "aa-bg-snow": { from: "#e8f3ff", to: "#a9c8f0", dots: "#ffffff" },
+  "aa-bg-wb-peppermint": { from: "#ffe4e6", to: "#f43f5e", dots: "#ffffff" },
+  "aa-bg-wb-night": { from: "#0b1636", to: "#27477f", image: "/shop-art/winter-night.svg", dark: true },
   "aa-bg-confetti": { from: "#2a2550", to: "#11102a", dots: "#ffd166", dark: true },
   "aa-bg-lab": { from: "#d9fbf4", to: "#7fd8c6", dots: "#ffffff" },
   "aa-bg-studio": { from: "#ffe4f1", to: "#f59ac4", dots: "#ffffff" },
