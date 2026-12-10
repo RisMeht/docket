@@ -43,6 +43,8 @@ const live = (i: ShopItem) => itemById(i.id) ?? i;
 const dropItems = (d: HolidayDrop) => HOLIDAY_EVENT_ITEMS.filter((i) => i.week === d.week).map(live);
 const CORE = () => HOLIDAY_EVENT_ITEMS.filter((i) => !i.week && !i.hidden).map(live);
 const SCENE: Record<string, string> = { "first-snow": "/shop-art/first-snow.svg", fireside: "/shop-art/fireside.svg", "holiday-eve": "/shop-art/holiday-eve.svg", midnight: "/shop-art/midnight.svg" };
+// The banner leads, full width, with the smaller pieces in a row under it.
+const bannerFirst = (l: ShopItem[]) => [...l].sort((a, b) => Number(b.kind === "banner") - Number(a.kind === "banner"));
 export const dropScene = (d: HolidayDrop | null) => (d ? SCENE[d.id] : "/shop-art/winter-night.svg");
 
 /**
@@ -76,10 +78,10 @@ export function EventShop({ r, compact = false }: { r: R; compact?: boolean }) {
     const mine = s.owns(i);
     const wide = i.kind === "banner";
     return (
-      <li key={i.id} className={cn(wide && "col-span-2")}>
+      <li key={i.id} className={cn(wide && "col-span-full")}>
         <button type="button" onClick={() => setOpen(i)} className={cn("wb-tile h-full w-full", `rarity-${i.rarity ?? "common"}`, opts.gone && !mine && "opacity-55")}>
-          <span className={cn("wb-stage", wide && "aspect-[2/1] p-0 [&>*]:size-full")}>
-            <PieceArt item={i} avatar={s.avatar} />
+          <span className={cn("wb-stage", wide && "aspect-[2/1] @min-[40rem]/rw:aspect-[3/1]")}>
+            {wide ? <span className="absolute inset-0 grid [&>*]:size-full"><PieceArt item={i} avatar={s.avatar} /></span> : <PieceArt item={i} avatar={s.avatar} />}
             {opts.limited && <span className="wb-ribbon">Limited</span>}
             {mine && <span className="wb-owned"><Check className="size-3" weight="bold" /></span>}
           </span>
@@ -117,8 +119,8 @@ export function EventShop({ r, compact = false }: { r: R; compact?: boolean }) {
               <span className="wb-chip"><Clock className="size-3.5" />Leaves in {timeLeft(at(drop.ends) - now)}</span>
             </div>
           </div>
-          <ul className="grid grid-cols-2 gap-2 p-2 @min-[40rem]/rw:grid-cols-4">
-            {dropItems(drop).sort((a, b) => Number(a.kind === "banner") - Number(b.kind === "banner")).map((i) => tile(i, { limited: true }))}
+          <ul className="grid grid-cols-3 gap-2 p-2">
+            {bannerFirst(dropItems(drop)).map((i) => tile(i, { limited: true }))}
           </ul>
         </div>
       )}
@@ -150,7 +152,7 @@ export function EventShop({ r, compact = false }: { r: R; compact?: boolean }) {
           <span style={{ width: `${(owned / all.length) * 100}%` }} />
         </div>
         <ul className="mt-1 grid grid-cols-2 gap-2 @min-[34rem]/rw:grid-cols-3 @min-[52rem]/rw:grid-cols-4">
-          {core.map((i) => tile(i))}
+          {bannerFirst(core).map((i) => tile(i))}
         </ul>
       </div>
 
@@ -160,7 +162,7 @@ export function EventShop({ r, compact = false }: { r: R; compact?: boolean }) {
           {past.map((d) => (
             <div key={d.id}>
               <p className="mb-1.5 px-1 text-[12px] font-semibold text-foreground-muted">{d.name}</p>
-              <ul className="grid grid-cols-2 gap-2 @min-[40rem]/rw:grid-cols-4">{dropItems(d).map((i) => tile(i, { gone: true }))}</ul>
+              <ul className="grid grid-cols-3 gap-2">{bannerFirst(dropItems(d)).map((i) => tile(i, { gone: true }))}</ul>
             </div>
           ))}
         </div>
@@ -184,7 +186,7 @@ function PieceSheet({ item, r, s, busy, now, onBuy, onDone }: { item: ShopItem; 
   const when = d ? (ended ? `From the ${d.name} drop. It won't be sold again.` : soon ? `Comes out with the ${d.name} drop.` : `${d.name} drop. Leaves in ${timeLeft(at(item.ends!) - now)} and won't come back.`) : "Holiday event 2026. Sold until January 4.";
   return (
     <div className="flex flex-col items-center gap-3 pt-1 text-center">
-      <span className={cn("wb-stage w-full", item.kind === "banner" ? "aspect-[2/1] p-0 [&>*]:size-full" : "max-w-[220px]")}><PieceArt item={item} avatar={s.avatar} size="lg" /></span>
+      <span className={cn("wb-stage w-full", item.kind === "banner" ? "aspect-[2/1]" : "max-w-[220px]")}>{item.kind === "banner" ? <span className="absolute inset-0 grid [&>*]:size-full"><PieceArt item={item} avatar={s.avatar} size="lg" /></span> : <PieceArt item={item} avatar={s.avatar} size="lg" />}</span>
       <RarityPill item={item} />
       <DialogTitle className="text-[22px]">{item.name}</DialogTitle>
       <DialogDescription>{item.desc}. {when}</DialogDescription>
