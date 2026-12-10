@@ -1,12 +1,12 @@
 "use client";
-import { TodayWellbeing } from "@/components/wellbeing/today-wellbeing";
-import { TodayShared } from "@/components/shared/today-shared";
+import { TodayWellbeing as TodayWellbeingRaw } from "@/components/wellbeing/today-wellbeing";
+import { TodayShared as TodaySharedRaw } from "@/components/shared/today-shared";
 import { friendlyCourseName } from "@/lib/course-name";
 import { CALM_EASE } from "@/lib/motion";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { TodayHero, type HeroFigure } from "@/components/today/today-hero";
-import { TodayEventBanner } from "@/components/rewards/holiday-event/event-banner";
+import { TodayEventBanner as TodayEventBannerRaw } from "@/components/rewards/holiday-event/event-banner";
 import { WhatsNext } from "@/components/today/whats-next";
 import { formatMinutes, usePlan } from "@/lib/plan";
 import { openUi } from "@/lib/ui-bus";
@@ -18,11 +18,11 @@ import { CatchUpFocus, CatchUpRow, lateLabel, type CatchUpItem } from "@/compone
 import { DueStyleContext, dueStyleFor } from "@/components/today/due-style";
 import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { PushPrompt } from "@/components/push/push-controls";
-import { InstallPrompt } from "@/components/install-prompt";
-import { InvitePrompt } from "@/components/share/invite-prompt";
-import { CanvasHealthAlert } from "@/components/canvas-health-alert";
-import { FirstRunTips } from "@/components/onboarding/first-run-tips";
+import { PushPrompt as PushPromptRaw } from "@/components/push/push-controls";
+import { InstallPrompt as InstallPromptRaw } from "@/components/install-prompt";
+import { InvitePrompt as InvitePromptRaw } from "@/components/share/invite-prompt";
+import { CanvasHealthAlert as CanvasHealthAlertRaw } from "@/components/canvas-health-alert";
+import { FirstRunTips as FirstRunTipsRaw } from "@/components/onboarding/first-run-tips";
 import { daysUntil, useChristmas } from "@/lib/use-christmas";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
@@ -126,6 +126,16 @@ function TodayTabsCard({ jump, onTab, onRelease, pointerProps, horizonCount, cal
 
 /** Up next takes no props: memoized so a tab switch doesn't re-render it. */
 const WhatsNextCard = memo(WhatsNext);
+// Today's prop-less pieces read their own data; memoized so a star or a
+// check-off (which re-renders the page) doesn't render them all again.
+const TodayWellbeing = memo(TodayWellbeingRaw);
+const TodayShared = memo(TodaySharedRaw);
+const TodayEventBanner = memo(TodayEventBannerRaw);
+const PushPrompt = memo(PushPromptRaw);
+const InstallPrompt = memo(InstallPromptRaw);
+const InvitePrompt = memo(InvitePromptRaw);
+const CanvasHealthAlert = memo(CanvasHealthAlertRaw);
+const FirstRunTips = memo(FirstRunTipsRaw);
 
 
 type Row = { kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: TaskDTO };

@@ -8,7 +8,7 @@
  */
 import { chromium } from "playwright";
 import { join } from "node:path";
-import { BASE, OUT, newContext, save, sleep } from "./lib.mjs";
+import { BASE, OUT, ensureDir, newContext, save, sleep } from "./lib.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).join(" ").split("--").filter(Boolean).map((a) => { const [k, ...v] = a.trim().split(" "); return [k, v.join(" ") || true]; }));
 const LABEL = args.label ?? "before";
@@ -72,12 +72,13 @@ for (const profile of ["desktop"]) {
   await measure("idle_1.5s", async () => {});
   await measure("star", async () => { await row().getByRole("button", { name: /^(Star|Unstar)$/ }).first().click(); });
   await measure("unstar", async () => { await row().getByRole("button", { name: /^(Star|Unstar)$/ }).first().click(); });
-  await measure("check", async () => { await row().getByRole("button", { name: "Mark as done" }).first().click(); });
+  const taskRow = () => page.locator('.today-row[data-kind="task"]').first();
+  await measure("check", async () => { await taskRow().getByRole("button", { name: "Mark as done" }).first().click(); });
   await measure("undo", async () => { await page.getByRole("button", { name: /^undo$/i }).first().click({ timeout: 3000 }); });
-  await measure("tab_next", async () => { await page.getByRole("tab", { name: /^Next|Next week/ }).first().click({ timeout: 5000 }); });
-  await measure("tab_week", async () => { await page.getByRole("tab", { name: /^Week|This week/ }).first().click({ timeout: 5000 }); });
+  await measure("tab_next", async () => { await page.locator("#today-list [role=tab], #today-list button").filter({ hasText: "Next week" }).first().click({ timeout: 5000 }); });
+  await measure("tab_week", async () => { await page.locator("#today-list [role=tab], #today-list button").filter({ hasText: "This week" }).first().click({ timeout: 5000 }); });
   await measure("scroll", async () => { const b = await page.locator("main").boundingBox(); await page.mouse.move(b.x + 300, b.y + 300); for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, 250); await sleep(40); } });
   await ctx.close();
 }
-save(join(OUT, LABEL, "renders.json"), out);
+save(join(ensureDir(OUT, LABEL), "renders.json"), out);
 await browser.close();
