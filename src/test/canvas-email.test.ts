@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BURST_GAP_MS, DAILY_MAX, DEFAULT_PREFS, EMPTY_STATE, enqueue, inQuiet, plan, plainSnippet, prefsFrom, subjectFor, type CanvasEmailItem, type CanvasEmailPrefs } from "@/lib/canvas-email/rules";
+import { BURST_GAP_MS, DAILY_MAX, DEFAULT_PREFS, EMPTY_STATE, enqueue, inQuiet, plan, plainSnippet, prefsFrom, subjectFor, undoFailed, type CanvasEmailItem, type CanvasEmailPrefs } from "@/lib/canvas-email/rules";
 
 const queued: CanvasEmailItem[][] = [];
 vi.mock("@/lib/canvas-email/server", () => ({ queueCanvasEmails: async (_u: string, items: CanvasEmailItem[]) => void queued.push(items) }));
@@ -155,5 +155,32 @@ describe("assignment edits", () => {
     const items = queued.flat();
     expect(items[0]).toMatchObject({ kind: "updated", body: "Lab 2 · now 20 points" });
     expect(items[0].key).toBe(items[1].key);
+  });
+});
+
+describe("a failed send gives back its slot", () => {
+  it("keeps the items and doesn't use up the cap, the gap or today's digest", () => {
+    const prefs: CanvasEmailPrefs = { ...DEFAULT_PREFS, kinds: { ...DEFAULT_PREFS.kinds, newWork: "digest" } };
+    const before = enqueue(EMPTY_STATE, [item("a"), item("n", "newWork")], prefs);
+    const r = plan(before, prefs, at(18), TZ);
+    expect(r.send.map((o) => o.type)).toEqual(["instant", "digest"]);
+    const after = undoFailed(before, r.state, r.send);
+    expect(after.queue.map((i) => i.key).sort()).toEqual(["a", "n"]);
+    expect(after.sentCount).toBe(0);
+    expect(after.lastInstantAt).toBeNull();
+    expect(after.lastDigestDay).toBeNull();
+    // The next try sends both again, still as one instant and one digest.
+    expect(plan(after, prefs, at(18, 1), TZ).send.map((o) => o.type)).toEqual(["instant", "digest"]);
+  });
+  it("only gives back the sends that failed", () => {
+    const prefs = DEFAULT_PREFS;
+    const before = enqueue(EMPTY_STATE, [item("a"), item("n", "newWork")], prefs);
+    const r = plan(before, prefs, at(18), TZ);
+    const after = undoFailed(before, r.state, r.send.filter((o) => o.type === "digest"));
+    expect(after.queue.map((i) => i.key)).toEqual(["n"]);
+    expect(after.sentCount).toBe(1);
+    expect(after.lastInstantAt).not.toBeNull();
+    expect(after.lastDigestDay).toBeNull();
+    expect(undoFailed(before, r.state, [])).toBe(r.state);
   });
 });

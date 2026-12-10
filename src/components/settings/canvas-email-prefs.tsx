@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
@@ -15,7 +16,8 @@ const CHOICES: { id: Delivery; label: string }[] = [
   { id: "off", label: "Off" },
 ];
 
-type Data = { enabled: boolean; prefs: CanvasEmailPrefs; to: string | null };
+type Data = { enabled: boolean; prefs: CanvasEmailPrefs; to: string | null; admin?: boolean };
+type TestResult = { kind: string; ok: boolean; id?: string; error?: string; sample: boolean };
 
 /** Canvas-style emails: per type, right away or in the daily digest, plus
  * quiet hours. Hidden unless the canvas-emails flag lets this student in. */
@@ -104,6 +106,51 @@ export function CanvasEmailPanel() {
           </div>
           <p className="text-[12px] leading-snug text-foreground-subtle">At most 4 emails a day. Several changes at once come as one email.</p>
         </>
+      )}
+      {data.admin && <TestEmails to={data.to} />}
+    </div>
+  );
+}
+
+const KIND_LABEL: Record<string, string> = { ...Object.fromEntries(KINDS.map((k) => [k.id, k.label])), digest: "Daily digest" };
+
+/** Admin only: sends one of each kind to the admin's own address. */
+function TestEmails({ to }: { to: string | null }) {
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState<TestResult[] | null>(null);
+  async function run() {
+    setBusy(true);
+    setResults(null);
+    const res = await fetch("/api/admin/canvas-email-test", { method: "POST" }).catch(() => null);
+    const body = (await res?.json().catch(() => null)) as { results?: TestResult[] } | null;
+    setBusy(false);
+    if (!res?.ok || !body?.results) return void toast.error("Couldn't send the test emails.");
+    setResults(body.results);
+    const ok = body.results.filter((r) => r.ok).length;
+    if (ok === body.results.length) toast.success(`All ${ok} test emails sent to ${to ?? "you"}.`);
+    else toast.error(`${ok} of ${body.results.length} sent. See the list.`);
+  }
+  return (
+    <div className="rounded-[14px] border border-dashed border-[var(--hairline)] px-3.5 py-3">
+      <div className="flex items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-medium text-foreground">Admin: test emails</span>
+          <span className="block text-[12px] leading-snug text-foreground-subtle">One of each type plus a digest, from your real Canvas data, only to {to ?? "your address"}.</span>
+        </span>
+        <button type="button" disabled={busy} onClick={() => void run()} className="hit-44 h-9 shrink-0 rounded-[10px] bg-foreground px-3 text-[13px] font-medium text-background disabled:opacity-60">
+          {busy ? "Sending…" : "Send test email of each type to me"}
+        </button>
+      </div>
+      {results && (
+        <ul className="mt-3 grid gap-1 text-[12.5px]" data-testid="canvas-email-test-results">
+          {results.map((r) => (
+            <li key={r.kind} className="flex items-center gap-2">
+              <span className={cn("size-1.5 rounded-full", r.ok ? "bg-[#2f7a55]" : "bg-[#c2410c]")} />
+              <span className="flex-1 text-foreground">{KIND_LABEL[r.kind] ?? r.kind}{r.sample ? " (sample)" : ""}</span>
+              <span className="text-foreground-subtle">{r.ok ? "Accepted" : r.error}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
