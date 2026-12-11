@@ -46,6 +46,22 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.14.0",
+    date: "2026-12-11",
+    title: "A new homework scanner",
+    summary: "Scan homework like you would in CamScanner or Adobe Scan, right inside Docket: point, hold still, and it's a clean PDF.",
+    highlights: [
+      { icon: "sparkles", title: "Scans by itself", text: "Docket outlines the page live and takes the photo as soon as you hold steady. Turn to the next sheet and it takes that one too." },
+      { icon: "zap", title: "Auto flash", text: "In a dark room the flash turns on for you, on phones that let websites use it. You can also set it to on or off." },
+      { icon: "file", title: "Crisp black and white", text: "Pages come out as sharp black and white by default, with shadows and lines gone. Grayscale, Color and the original photo are one tap away." },
+    ],
+    items: [
+      "No more reloading the page or waiting for the scanner to unlock: it opens straight to the camera every time.",
+      "Review your pages before saving: swipe through them, crop with a magnifier, turn, delete or add more.",
+      "Everything happens on your phone; your homework is only uploaded when you turn it in.",
+    ],
+  },
+  {
     version: "3.13.0",
     date: "2026-12-10",
     title: "Reconnecting Canvas is one button",
