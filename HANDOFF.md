@@ -1,5 +1,14 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## PAUSED (2026-12-10, `web/scanner-v3`, WIP commit, not merged into `test`)
+Rishaan asked to pause (low on usage). Resume from here.
+- Part 1 decision: **Genius Scan Web SDK 6.10.0** (`@thegrizzlylabs/web-geniusscan-sdk`). ScanKit (scankit.io) checked: server-side API, its "camera" is a plain file input (no live edges/auto-capture), signup key, 50 lifetime credits, so not used. Compared at 390x844 with a fake camera (`scripts/perf/fake-camera.mjs`, `scripts/perf/camshot.mjs`): Genius Scan, Scanbot (60 s trial, ~8 MB, quote pricing) and Dynamsoft MDS (key needed even to try) all detect the page; Genius Scan picked (on-device, full prebuilt flow incl. PDF, no shadow DOM so Docket font applies, no-key demo = 60 s per page load, then `MissingLicenseKeyError`).
+- Done: `src/lib/scan/sdk.ts` (lazy import, `NEXT_PUBLIC_SCANNER_LICENSE`, PDF < 10 MB), `src/lib/scan/files.ts` + test, `src/components/scan/scan-flow.tsx` (instant opener, confirm sheet, fallbacks), submit panel wiring (Scan next to Turn in, Use iPhone scanner, auto-submit after confirm), `[data-scan-layer]` CSS, dialog `KEEP_OPEN`. Old scanner (scanic, live camera, geometry, vendor model) deleted. tsc clean.
+- **Open bug:** after the SDK's Done, the confirm sheet never shows: `ScanFlow` unmounts right after reaching stage "confirm" (the assignment sheet closes/remounts). `KEEP_OPEN` in `components/ui/dialog.tsx` didn't fix it; next check: vaul's own outside-press/focus handling, or Escape/focus-out from the SDK layer. Repro: `STATE=perf-artifacts/scan/state.json node scripts/perf/camshot.mjs "http://localhost:3007/today?assignment=<upload id>" flow '[...]'` (dev server `docket-dev-3007`, demo student from `npx tsx scripts/perf/seed.ts`).
+- Remove the temporary `console.warn("[scan] …")` lines in `scan-flow.tsx` before merging.
+- Still to do in Part 1: fix the bug, record the final flow video, check Today's bundle didn't grow, `docs/SCANNER_OPTIONS.md` + `LICENSES.md`, tsc/eslint/vitest, merge into `test`, push. Then Parts 2 and 3 of the brief.
+
+
 ## Overnight log: perf + smoothness pass (2026-12-10, `web/perf-pass`, merged into `test` after each phase, not on `main`)
 Rishaan: on Today the list painted first, then greeting/quote/Up next popped in and pushed it down; invite banner flashed on reload; sidebar classes empty then filled; greeting card resized; header collapse jumped; laggy. Goal: first paint is final, zero jumping. Report with numbers: `docs/PERF_REPORT.md`. Harness: `scripts/perf/` (README in each file's header).
 

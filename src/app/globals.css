@@ -6472,3 +6472,17 @@ html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width
 .wb-breathe { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 34%, transparent), color-mix(in srgb, var(--accent) 12%, transparent) 70%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); animation: wb-breathe 10s ease-in-out infinite; transform: scale(.62); }
 @keyframes wb-breathe { 0% { transform: scale(.62); } 40% { transform: scale(1); } 100% { transform: scale(.62); } }
 @media (prefers-reduced-motion: reduce) { .wb-breathe { animation: none; transform: scale(.85); } }
+
+/* The homework scanner (Genius Scan SDK) puts its own full-screen layer on
+   <body>. Docket's font, above every sheet, and clickable while a Radix
+   dialog has turned pointer events off on the body. */
+[data-scan-layer] {
+  position: relative;
+  z-index: 2147483001;
+  pointer-events: auto;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+[data-scan-layer] button,
+[data-scan-layer] input {
+  font-family: inherit;
+}
