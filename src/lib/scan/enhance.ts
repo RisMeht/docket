@@ -107,7 +107,7 @@ export function enhance(p: Pixels, f: ScanFilter): Pixels {
     if (f === "bw") {
       // Strong: paper pure white, anything clearly ink solid black, a short
       // ramp between so letters stay smooth.
-      const v = 255 * smooth(0.62, 0.86, n);
+      const v = 255 * smooth(0.66, 0.88, n);
       out[i] = out[i + 1] = out[i + 2] = v;
     } else if (f === "gray") {
       const t = Math.min(1, Math.max(0, (n - 0.18) / 0.74));

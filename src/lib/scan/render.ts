@@ -27,7 +27,10 @@ export async function renderPage({ source, quad, turns, filter, maxSide, quality
   g.drawImage(source, 0, 0);
   const img = g.getImageData(0, 0, source.width, source.height);
   const { w, h } = flatSize(quad, maxSide);
-  let page = warp({ data: img.data, width: img.width, height: img.height }, quad, w, h);
+  // A hair inside the outline, so the paper's edge and the table don't show.
+  const cx = (quad[0].x + quad[1].x + quad[2].x + quad[3].x) / 4, cy = (quad[0].y + quad[1].y + quad[2].y + quad[3].y) / 4;
+  const trim = quad.map((p) => ({ x: p.x + (cx - p.x) * 0.012, y: p.y + (cy - p.y) * 0.012 })) as Quad;
+  let page = warp({ data: img.data, width: img.width, height: img.height }, trim, w, h);
   page = rotate(page, turns);
   page = enhance(page, filter);
   const out = canvas(page.width, page.height);

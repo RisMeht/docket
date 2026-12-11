@@ -285,7 +285,7 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
     initial.mode && supported.includes(initial.mode as DocketSubmitType) ? (initial.mode as DocketSubmitType) : (supported[0] ?? null)
   );
   const [files, setFiles] = useState<File[]>([]);
-  // The scanner (Genius Scan SDK), also opened straight from Today's scan
+  // Docket's scanner, also opened straight from Today's scan
   // icon or the + menu (?scan=1). A new `scanStart` object is a new scan.
   const [scanStart, setScanStart] = useState<ScanStart | null>(null);
   const appleTouch = useAppleTouch();
@@ -721,7 +721,7 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                     </span>
                     {exts && <span className="hidden text-[12px] font-medium text-foreground-subtle md:inline">{formatExtensions(exts)} files only</span>}
                   </button>
-                  {/* Scan: the SDK's camera, review and PDF. */}
+                  {/* Scan: Docket's camera, review and PDF. */}
                   {pdfAllowed && (
                     <button type="button" onClick={() => setScanStart({ kind: "camera" })} onPointerEnter={warmScanner} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
                       <ScanIcon className="size-4 text-accent" /> Scan homework

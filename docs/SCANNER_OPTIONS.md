@@ -1,47 +1,35 @@
 # Homework scanner: options and what shipped
 
-**Shipped (v4, Dec 2026): the Genius Scan Web SDK** (`@thegrizzlylabs/web-geniusscan-sdk` 6.10.0, The Grizzly Labs). Docket no longer has a scanner of its own: the camera, the live page outline, auto capture, crop, filters, adding pages and the PDF are all the SDK's own screens, themed with Docket's dark palette (`#191919` / `#e9e9e7`, Docket blue `#5b9eff` outline) and Inter.
+**Shipped (v5, Dec 2026): Docket's own scanner on a free, on-device engine.** It works like CamScanner and Adobe Scan: a full-screen camera with a live page outline, auto capture when the page is steady, batch scanning, auto flash, then a review screen with strong black-and-white as the default filter, crop, turn, delete and add page, and a PDF. No licence key, no reload, no yearly fee.
 
-## Is "ScanKit" a document scanner for a mobile web page?
+## Why not an SDK
 
-Checked Dec 10, 2026. **ScanKit (scankit.io)** does scan documents and has a browser SDK, but:
+Rishaan tried the Genius Scan Web SDK build (v4) and found it unusable: without a key it stops after 60 seconds until the page is reloaded, its UI only takes colours, it has no flash control, and its default filter isn't strong black-and-white. Researched Dec 11, 2026:
 
-- the work happens on its servers (EU): every page is uploaded to `api.scankit.io`;
-- its "camera" is a plain `<input type="file" capture="environment">`: the 223 KB SDK has no `getUserMedia`, so **no live edge outline and no auto capture**;
-- it needs an API key from a signup, and the free plan is 50 credits in total (not per month), then €19 per 1,000 pages.
+| | Live outline + auto capture | Flash / torch | Own UI | Default filter | Cost | Size on tap |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Docket v5 (scanic + DocCornerNet)** | Yes | Auto / on / off where the browser allows | Docket's | Strong B&W | Free (MIT) | ~3.5 MB model + WASM, cached |
+| Scanbot Web SDK | Yes | Yes | Configurable | Configurable | Quote only, about $2.5k to $20k+ a year; 7-day trial | ~8 MB |
+| Dynamsoft Mobile Document Scanner | Yes | Yes | Configurable | Configurable | From $1,299 a year (50 clients) | ~1 MB + engine |
+| Genius Scan Web SDK 6.10 | Yes | No | Colours only | Has "strong monochrome" | Per hostname, quote after a 30-day trial | 10.3 MB |
+| ScanKit (scankit.io) | No (file input, server-side) | No | Own | n/a | 50 credits then €19 / 1,000 pages | 223 KB, uploads every page |
 
-The other ScanKit is Huawei HMS Scan Kit, which reads barcodes/QR codes in native apps only. So neither meets "edges, auto capture, crop, multi-page, PDF in a phone browser". Not used.
+The paid SDKs are better tuned, but the parts students notice (outline, auto capture, flash, filter, speed) can be matched with open-source pieces, and the UI can be Docket's.
 
-## Compared (live, at 390×844, same fake camera)
+## How it works
 
-A homework photo on a desk was fed to each one as the camera (`scripts/perf/fake-camera.mjs`, Chrome `--use-file-for-fake-video-capture`, driven by `scripts/perf/camshot.mjs`). Screens in `perf-artifacts/scan/` (gitignored).
-
-| | Genius Scan Web SDK | Scanbot Web SDK | Dynamsoft Mobile Document Scanner |
-| --- | --- | --- | --- |
-| Found and flattened the page | Yes, live outline, auto capture in ~2 s | Yes, auto capture, quality check screen | Yes (auto crop screen) |
-| Prebuilt UI | Camera, review (crop, rotate, 9 filters), Add page, Done, PDF | Camera, acknowledge, review, crop, filters, PDF | Camera, crop, result; multi-page via Mobile Web Capture + Document Viewer |
-| Runs on the phone | Yes | Yes | Yes |
-| Without a key | Works 60 s per page load, then `MissingLicenseKeyError` until reload | Works 60 s per session | Needs a key (trial key from a signup) |
-| Licence | Per hostname; free 30-day trial key from the portal, then quote | Quote only (now owned by Apryse) | Trial from the portal, then paid yearly |
-| Size (loaded on tap) | 10.3 MB JS (~2.5 MB gzipped), one file | 1.3 MB JS + 6.6 MB WASM (document flavour) | ~1.1 MB + engine |
-| iOS Safari / Android Chrome | iOS 16.4+, Chrome with WASM SIMD | iOS 15+, Chrome 57+ | Yes |
-| Theming | Colours, language; plain DOM so Docket's font applies | Palette, texts | CSS |
-
-**Why Genius Scan:** the full flow students know from the Genius Scan app (millions of users), the simplest integration (one call returns the pages and a PDF), on-device, plain DOM (Docket's font and colours apply), and a trial that needs no card. Scanbot is as good but heavier and quote-only; Dynamsoft needs a key just to try.
-
-## How Docket uses it
-
-- `src/lib/scan/sdk.ts`: `loadScanner()` imports the SDK only when Scan is tapped (or hovered, to warm it) and sets the licence for the current host; `scan()` runs `scanWithConfiguration` (camera, multi-page, Letter PDF, JPEG 72, auto filter) and re-encodes the pages smaller if the PDF is over 10 MB.
-- `src/components/scan/scan-flow.tsx`: a full-screen layer appears on the tap's frame ("Opening the camera…") until the SDK's screen is up; then Docket's confirm sheet: first page preview, page count and size, rename (`<assignment> - scan.pdf`), **Turn in to Canvas** (asks "Turn in to Canvas now?", then the submit panel's own upload and turn-in), **Save to notes** (Canvas files "Docket scans" + a note), Scan again.
-- iPhone/iPad: **Use iPhone scanner** opens the system file picker (Choose File > ••• > Scan Documents); the PDF it returns goes straight to the confirm sheet; photos go through the SDK's crop.
-- Camera blocked (permission denied, no camera): "Add photos or a PDF", each photo goes through the SDK's crop and clean-up. If the SDK can't run at all (old browser, demo minute used up), photos become one PDF with Docket's `images-to-pdf`.
-- Entry points: Scan homework in the assignment's turn-in card and the scan button next to Turn in, the + menu ("Scan homework for…"), the scan icon on Today rows (file-upload work due within 3 days). Desktop uses the webcam through the same SDK.
-- `components/ui/dialog.tsx` keeps windows open while the scanner is up (`<html data-scanning>`): the SDK removes its layer on the closing tap, so that tap's "outside click" would otherwise close the assignment.
-
-## Licence keys
-
-Genius Scan keys are tied to one hostname. `NEXT_PUBLIC_SCANNER_LICENSE` holds `host=key,host=key` (or one bare key). Trial keys for `docketplanner.me`, `test.docketplanner.me` and `localhost` were created on Dec 11, 2026 in the Genius Scan portal (app "Docket", account docketplanner@gmail.com) and **expire Jan 10, 2027**. Before then: Request a quote in the portal (app 6682), buy, and replace the three keys. Without a valid key for the host the scanner still works for 60 seconds per page load.
+- `components/scan/docket-scanner.tsx`: the full-screen scanner. Camera: live outline (drawn straight into an SVG each frame), a status pill ("Hold steady", "Move closer", "Too dark"), auto capture after the page has been steady for 1.1 s with a ring filling on the shutter, Auto / Manual, flash Auto / On / Off (only shown when the camera has a torch), photo import, a tray that counts pages. Review: swipe between pages, B&W / Grayscale / Color / Original for all pages, crop with a magnifier, turn, delete, add a page. Escape steps back; leaving with pages asks first.
+- `lib/scan/camera.ts`: rear camera at up to 2560×1440 with continuous focus; torch through `applyConstraints({advanced: [{torch}]})` (Android Chrome, iOS 17.4+). Auto flash turns on after about a second of a dark view and off when it's clearly bright.
+- `lib/scan/engine.ts`: the live outline comes from scanic's WASM detector on a ≤480 px copy of the frame every 60 ms. After a capture the DocCornerNet model (scanic-ml, ONNX Runtime Web) finds the corners on the full photo, falling back to scanic, then the live outline.
+- `lib/scan/same-page.ts`: batch scanning. A tiny normalised copy of the page at capture is compared with what's under the camera; auto capture re-arms only once a different sheet has been there for three readings, so shaking hands don't take the same page twice.
+- `lib/scan/enhance.ts`: filters. Each one first measures the paper's light (brightest pixels per block, smoothed), divides it out to remove shadows and uneven light, then: B&W maps to near pure black and white (faint ruled lines drop out), Grayscale keeps tones, Color white-balances on the paper and lifts saturation.
+- `lib/scan/render.ts`, `scan.worker.ts`, `darkroom.ts`: flattening, filters and JPEG encoding run in a Web Worker with OffscreenCanvas (main thread if that isn't available), so the camera never stutters.
+- `lib/images-to-pdf.ts`: pages become a PDF (edge to edge); if it's over 10 MB the pages are re-encoded smaller.
+- `components/scan/scan-flow.tsx`: loads the scanner only when Scan is tapped (warmed on hover or when idle on a fast connection), then Docket's confirm sheet: preview, page count and size, rename, Turn in to Canvas, Save to notes, Scan again.
+- iPhone/iPad also keep **Use iPhone scanner** (the system's Scan Documents through the file picker).
+- Camera blocked or missing: "Add photos or a PDF"; photos go through the same review and filters.
+- Tests: `src/test/scan-engine.test.ts` (filters, same-page check, outline sanity, auto flash), `src/test/scan-files.test.ts`.
 
 ## Removed
 
-Docket's own scanner v3 (scanic WASM + DocCornerNet model in `public/vendor/scanic-ml`, `live-camera.tsx`, `scanner-dialog.tsx`, `lib/scan/geometry.ts`, `lib/scan/scanic.ts`) and the `scanic` dependency. OpenCV.js / jscanify were already gone.
+The Genius Scan Web SDK (v4): `lib/scan/sdk.ts`, the `@thegrizzlylabs/web-geniusscan-sdk` dependency, its `[data-scan-layer]` CSS and the `NEXT_PUBLIC_SCANNER_LICENSE` key (no longer read; it can be deleted from `.env.local` and doesn't need adding in Vercel). ScanKit, Scanbot and Dynamsoft were not used.

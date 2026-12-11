@@ -6,7 +6,7 @@ import { sane, share } from "@/lib/scan/engine";
 import { autoTorch } from "@/lib/scan/camera";
 
 /** A white page with dark "text" stripes; `seed` moves the stripes. */
-function page(w: number, h: number, seed: number, shade = (_x: number, _y: number) => 1): Pixels {
+function page(w: number, h: number, seed: number, shade: (x: number, y: number) => number = () => 1): Pixels {
   const d = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const ink = ((y + seed * 7) % 12 < 3 && x > w * 0.1 && x < w * (0.5 + ((y * seed) % 5) / 10)) ? 40 : 235;
