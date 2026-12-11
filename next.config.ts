@@ -25,6 +25,9 @@ const nextConfig: NextConfig = {
       // with no background).
       { source: "/scenes/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
       { source: "/themes/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
+      // The scanner's page-finding model (3.4 MB) is fixed per scanic
+      // version: phones keep it, so the scanner opens fast after the first time.
+      { source: "/vendor/scanic-ml/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] },
     ];
   },
   experimental: {

@@ -37,7 +37,7 @@ type Page = {
   v: number;
 };
 
-const HOLD_MS = 1100;
+const HOLD_MS = 900;
 const LIVE_SIDE = 480;
 const PREVIEW_SIDE = 1400;
 const MAX_PAGES = 30;
@@ -45,6 +45,8 @@ const MAX_PAGES = 30;
 let nextId = 1;
 const scaleQuad = (q: Quad, k: number): Quad => q.map((p) => ({ x: p.x * k, y: p.y * k })) as Quad;
 const lerpQuad = (a: Quad, b: Quad, t: number): Quad => a.map((p, i) => ({ x: p.x + (b[i].x - p.x) * t, y: p.y + (b[i].y - p.y) * t })) as Quad;
+/** How far an outline moved: the average distance its corners went. */
+const movedBy = (a: Quad, b: Quad) => a.reduce((s, p, i) => s + Math.hypot(p.x - b[i].x, p.y - b[i].y), 0) / 4;
 const pts = (q: Quad) => q.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
 /** The photo of a page as a canvas (for the detectors). */
@@ -117,7 +119,7 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
     const id = nextId++;
     const page: Page = { id, photo, quad: hint ?? insetQuad(photo.width, photo.height, 0.02), found: !!hint, turns: 0, preview: null, v: 0 };
     setPages((ps) => [...ps, page].slice(0, MAX_PAGES));
-    const best = await detectBest(toCanvas(photo, photo.width, photo.height), hint).catch(() => null);
+    const best = await detectBest(photo, hint).catch(() => null);
     if (best && (!hint || best.found)) update(id, { quad: best.quad, found: best.found });
   }, [update]);
 
@@ -349,6 +351,7 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
     let steadySince = 0;
     let darkSince = 0;
     let shotThumb: Float32Array | null = null;
+    let shotQuad: Quad | null = null;
     let armed = true;
     let differs = 0;
     let lostSince = 0;
@@ -366,22 +369,27 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
           if (want !== torchRef.current) { torchRef.current = want; setTorchOn(want); void setTorch(stream.current, want); }
         }
         let q: Quad | null = null;
-        try { q = await detectLive(small); } catch { q = null; }
+        try { q = (await detectLive(small))?.quad ?? null; } catch { q = null; }
         if (dead) return;
         const full = q ? scaleQuad(q, 1 / k) : null;
         target.current = full;
         if (!full) {
           lostSince = lostSince || now;
-          if (now - lostSince > 500) armed = true;
+          if (now - lostSince > 300) armed = true;
           steadySince = 0;
           setHold(0);
           setStatus(light < 55 && !torchRef.current ? "dark" : "look");
         } else {
           lostSince = 0;
-          const big = share(full, size.w, size.h) >= 0.18;
-          // After a capture, wait for a different sheet under the camera.
-          if (!armed && shotThumb && q) { differs = thumbDistance(shotThumb, pageThumb(frame(), q)) > NEW_PAGE ? differs + 1 : 0; if (differs >= 3) armed = true; }
-          if (big && steady(last, full, size.w, 0.022)) steadySince = steadySince || now;
+          const big = share(full, size.w, size.h) >= 0.15;
+          // After a capture, wait for a different sheet: different writing, or
+          // a sheet that sits clearly elsewhere (lined pages can look alike).
+          if (!armed && shotThumb && q) {
+            const moved = shotQuad ? movedBy(shotQuad, full) / Math.hypot(size.w, size.h) : 0;
+            differs = moved > 0.05 || thumbDistance(shotThumb, pageThumb(frame(), q)) > NEW_PAGE ? differs + 1 : 0;
+            if (differs >= 3) armed = true;
+          }
+          if (big && steady(last, full, size.w, 0.025)) steadySince = steadySince || now;
           else steadySince = 0;
           const held = steadySince ? Math.min(1, (now - steadySince) / HOLD_MS) : 0;
           if (!armed) { setHold(0); setStatus("move"); }
@@ -392,6 +400,7 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
             if (held >= 1) {
               capture.current(full);
               shotThumb = q ? pageThumb(frame(), q) : null;
+              shotQuad = full;
               differs = 0;
               armed = false;
               steadySince = 0;
@@ -445,11 +454,31 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
   const ring = 2 * Math.PI * 35;
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <div className="absolute inset-0">
-        <video ref={video} playsInline muted autoPlay className="size-full object-cover" />
+    <div className="relative flex min-h-0 flex-1 flex-col bg-black">
+      {/* Top bar: close, flash, auto. */}
+      <div className="relative z-10 flex items-center gap-2 px-4 pb-2 pt-[calc(var(--sat,0px)+10px)]">
+        <RoundButton label="Close" onClick={onClose}><X className="size-5" /></RoundButton>
+        <div className="flex-1" />
+        {canTorch && (
+          <RoundButton label={`Flash: ${flash}`} active={torchOn} onClick={() => setFlash((f) => (f === "auto" ? "on" : f === "on" ? "off" : "auto"))}>
+            <span className="relative">
+              <Zap className="size-5" />
+              {flash === "off" && <span className="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded bg-current" />}
+              {flash === "auto" && <span className="absolute -bottom-1 -right-2 text-[9px] font-bold">A</span>}
+            </span>
+          </RoundButton>
+        )}
+        <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className={cn("h-10 rounded-full px-3.5 text-[13px] font-semibold transition-colors", auto ? "bg-white text-black" : "bg-white/15 text-white")}>
+          {auto ? "Auto" : "Manual"}
+        </button>
+      </div>
+
+      {/* The camera's whole picture (letterboxed, never cropped), with the
+          page outline drawn over it in the same box. */}
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        <video ref={video} playsInline muted autoPlay className="absolute inset-0 size-full object-contain" />
         {size && (
-          <svg className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
+          <svg className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
             <polygon
               ref={poly}
               points="0,0 0,0 0,0 0,0"
@@ -465,38 +494,17 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
         <AnimatePresence>
           {blink > 0 && <motion.div key={blink} className="pointer-events-none absolute inset-0 bg-white" initial={{ opacity: 0.85 }} animate={{ opacity: 0 }} transition={{ duration: 0.35, ease: "easeOut" }} />}
         </AnimatePresence>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/60 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/70 to-transparent" />
-      </div>
-
-      {/* Top: close, status, flash, auto. */}
-      <div className="relative z-10 flex items-center gap-2 px-4 pt-[calc(var(--sat,0px)+12px)]">
-        <RoundButton label="Close" onClick={onClose}><X className="size-5" /></RoundButton>
-        <div className="flex min-w-0 flex-1 justify-center">
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-4">
           <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span key={status} role="status" aria-live="polite" className="truncate rounded-full bg-black/45 px-3.5 py-1.5 text-[14px] font-semibold backdrop-blur-md" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={SPRING.snappy}>
+            <motion.span key={status} role="status" aria-live="polite" className="truncate rounded-full bg-black/55 px-3.5 py-1.5 text-[14px] font-semibold backdrop-blur-md" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={SPRING.snappy}>
               {words[status]}
             </motion.span>
           </AnimatePresence>
         </div>
-        {canTorch && (
-          <RoundButton label={`Flash: ${flash}`} active={torchOn} onClick={() => setFlash((f) => (f === "auto" ? "on" : f === "on" ? "off" : "auto"))}>
-            <span className="relative">
-              <Zap className="size-5" />
-              {flash === "off" && <span className="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded bg-current" />}
-              {flash === "auto" && <span className="absolute -bottom-1 -right-2 text-[9px] font-bold">A</span>}
-            </span>
-          </RoundButton>
-        )}
-        <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className={cn("h-10 rounded-full px-3.5 text-[13px] font-semibold backdrop-blur-md transition-colors", auto ? "bg-white text-black" : "bg-black/45 text-white")}>
-          {auto ? "Auto" : "Manual"}
-        </button>
       </div>
 
-      <div className="flex-1" />
-
       {/* Bottom: pages so far, shutter, done. */}
-      <div className="relative z-10 grid grid-cols-3 items-center px-6 pb-[calc(var(--sab,0px)+22px)]">
+      <div className="relative z-10 grid grid-cols-3 items-center px-6 pb-[calc(var(--sab,0px)+18px)] pt-4">
         <div className="flex items-center justify-start gap-3">
           {last ? (
             <button type="button" onClick={onReview} aria-label={`Review ${pages.length} ${pages.length === 1 ? "page" : "pages"}`} className="relative">

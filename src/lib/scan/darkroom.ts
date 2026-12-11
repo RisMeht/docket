@@ -41,5 +41,14 @@ export async function render(job: RenderJob): Promise<Rendered> {
   return new Promise<Rendered>((res, rej) => {
     waiting.set(id, { res, rej });
     w.postMessage({ id, job: { ...job, source } }, [source]);
+    // A worker that never answers (seen on some phones) mustn't leave a page
+    // spinning: after 10 s, give up on it and make pages here instead.
+    setTimeout(() => {
+      if (!waiting.has(id)) return;
+      waiting.delete(id);
+      worker?.terminate();
+      worker = null;
+      rej(new Error("slow"));
+    }, 10_000);
   }).catch(() => renderPage(job));
 }

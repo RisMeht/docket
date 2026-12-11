@@ -46,6 +46,7 @@ const ctx = await browser.newContext({
   storageState: process.env.STATE || undefined,
 });
 const page = await ctx.newPage();
+if (process.env.SLOW) await (await ctx.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.SLOW) });
 page.on("console", (m) => { if (m.type() === "error" || process.env.LOG) console.log(`console ${m.type()}:`, m.text().slice(0, 300)); });
 page.on("pageerror", (e) => console.log("pageerror:", String(e).slice(0, 200)));
 const t0 = Date.now();
