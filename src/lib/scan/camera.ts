@@ -1,15 +1,16 @@
 /*
- * The scanner's camera: the back camera at a sharp resolution with
- * continuous focus, and the flashlight where the browser lets a page use it
+ * The scanner's camera: the back camera's whole 4:3 picture (asking for
+ * 16:9 makes phones crop the sensor, so the view looked zoomed in), sharp,
+ * unzoomed, with continuous focus, and the flashlight where the browser lets a page use it
  * (Chrome on Android; Safari and others on iOS 17.4+).
  */
 export type Flash = "auto" | "on" | "off";
 
-type TorchCaps = MediaTrackCapabilities & { torch?: boolean; focusMode?: string[] };
+type TorchCaps = MediaTrackCapabilities & { torch?: boolean; focusMode?: string[]; zoom?: { min: number; max: number } };
 
 export async function openCamera(): Promise<MediaStream> {
   const tries: MediaStreamConstraints[] = [
-    { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } } },
+    { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 }, aspectRatio: { ideal: 4 / 3 } } },
     { audio: false, video: { facingMode: { ideal: "environment" } } },
     { audio: false, video: true },
   ];
@@ -19,7 +20,11 @@ export async function openCamera(): Promise<MediaStream> {
       const s = await navigator.mediaDevices.getUserMedia(c);
       const track = s.getVideoTracks()[0];
       const caps = (track.getCapabilities?.() ?? {}) as TorchCaps;
-      if (caps.focusMode?.includes("continuous")) await track.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
+      const set: Record<string, unknown> = {};
+      if (caps.focusMode?.includes("continuous")) set.focusMode = "continuous";
+      // Some phones open zoomed in; 1x is the normal lens's full view.
+      if (caps.zoom && caps.zoom.min <= 1 && caps.zoom.max >= 1) set.zoom = 1;
+      if (Object.keys(set).length) await track.applyConstraints({ advanced: [set as MediaTrackConstraintSet] }).catch(() => {});
       return s;
     } catch (e) {
       last = e;

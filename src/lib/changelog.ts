@@ -57,6 +57,7 @@ export const RELEASES: Release[] = [
     ],
     items: [
       "No more reloading the page or waiting for the scanner to unlock: it opens straight to the camera every time.",
+      "The camera shows its whole view, so the page fits without holding your phone far away.",
       "Review your pages before saving: swipe through them, crop with a magnifier, turn, delete or add more.",
       "Everything happens on your phone; your homework is only uploaded when you turn it in.",
     ],
