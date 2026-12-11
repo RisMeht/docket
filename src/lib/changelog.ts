@@ -46,6 +46,18 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.14.1",
+    date: "2026-12-11",
+    title: "A better scanner and smoother sheets",
+    summary: "The scanner sees more and finds the page faster, and pop-ups on your phone move like the rest of iOS.",
+    items: [
+      "The scanner's camera shows its whole view, so the page fits without holding your phone far away.",
+      "It finds the edges of your page more often, even on a busy desk, and never leaves you on a spinner.",
+      "Swipe between your scanned pages or tap one below to see it, all in Docket's glass look.",
+      "On your phone, notifications and your account menu rise from the bottom, follow your finger and slide back down when you close them. Swipe up on notifications to see them all.",
+    ],
+  },
+  {
     version: "3.14.0",
     date: "2026-12-11",
     title: "A new homework scanner",
@@ -57,11 +69,8 @@ export const RELEASES: Release[] = [
     ],
     items: [
       "No more reloading the page or waiting for the scanner to unlock: it opens straight to the camera every time.",
-      "The camera shows its whole view, so the page fits without holding your phone far away.",
-      "Swipe between your pages or tap one below to see it, all in Docket's glass look.",
       "Review your pages before saving: swipe through them, crop with a magnifier, turn, delete or add more.",
       "Everything happens on your phone; your homework is only uploaded when you turn it in.",
-      "On your phone, notifications and your account menu rise from the bottom, follow your finger and slide back down when you close them. Swipe up on notifications to see them all.",
     ],
   },
   {
