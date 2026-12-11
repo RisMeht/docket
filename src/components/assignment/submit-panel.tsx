@@ -1,5 +1,5 @@
 "use client";
-import { ScannerDialog } from "@/components/scan/scanner-dialog";
+import { ScanFlow, useAppleTouch, warmScanner, type ScanStart } from "@/components/scan/scan-flow";
 import { ScanIcon } from "@/components/scan/scan-icon";
 import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
@@ -285,16 +285,31 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
     initial.mode && supported.includes(initial.mode as DocketSubmitType) ? (initial.mode as DocketSubmitType) : (supported[0] ?? null)
   );
   const [files, setFiles] = useState<File[]>([]);
-  // The scanner, also opened straight from Today or the + menu (?scan=1).
-  const [scanOpen, setScanOpen] = useState(false);
-  // One tap: the camera opens inside the tap, the scanner opens with that photo.
+  // The scanner (Genius Scan SDK), also opened straight from Today's scan
+  // icon or the + menu (?scan=1). A new `scanStart` object is a new scan.
+  const [scanStart, setScanStart] = useState<ScanStart | null>(null);
+  const appleTouch = useAppleTouch();
+  const iphoneScanRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const u = new URL(window.location.href);
     if (u.searchParams.get("scan") !== "1") return;
     u.searchParams.delete("scan");
     window.history.replaceState(window.history.state, "", u.toString());
-    queueMicrotask(() => setScanOpen(true));
+    queueMicrotask(() => setScanStart({ kind: "camera" }));
   }, []);
+  // Warm the scanner while the student reads the assignment, so Scan opens
+  // fast. Not on Save-Data or slow connections (the SDK is ~4 MB gzipped).
+  useEffect(() => {
+    if (!canUpload || !pdfAllowed) return;
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (c?.saveData || (c?.effectiveType && c.effectiveType !== "4g")) return;
+    const ric = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1500));
+    const id = ric(() => warmScanner(), { timeout: 4000 } as IdleRequestOptions);
+    return () => (window.cancelIdleCallback ?? window.clearTimeout)(id);
+  }, [canUpload, pdfAllowed]);
+  // "Turn in to Canvas" from the scan: the PDF joins the turn-in, then the
+  // panel's own submit runs once it's in the list.
+  const turnInScan = useRef<File | null>(null);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const mediaLoaded = useRef(false);
   const [text, setText] = useState(initial.text ?? "");
@@ -543,6 +558,15 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
   useEffect(() => {
     actions.current = { addFiles, submit, canSubmit, writerOpen };
   });
+  // The scan's "Turn in to Canvas" (already confirmed in its sheet): send as
+  // soon as the PDF is in the list.
+  useEffect(() => {
+    const pdf = turnInScan.current;
+    if (!pdf || !files.includes(pdf) || !canSubmit) return;
+    turnInScan.current = null;
+    void actions.current.submit();
+     
+  }, [files, canSubmit]);
 
   // Attach from anywhere: paste a screenshot or link (⌘V), or drop files
   // anywhere on the window. This is the only drop handler — the drop zone
@@ -697,10 +721,16 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                     </span>
                     {exts && <span className="hidden text-[12px] font-medium text-foreground-subtle md:inline">{formatExtensions(exts)} files only</span>}
                   </button>
-                  {/* Scan: flattened, cleaned-up pages as one PDF. */}
+                  {/* Scan: the SDK's camera, review and PDF. */}
                   {pdfAllowed && (
-                    <button type="button" onClick={() => setScanOpen(true)} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
+                    <button type="button" onClick={() => setScanStart({ kind: "camera" })} onPointerEnter={warmScanner} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
                       <ScanIcon className="size-4 text-accent" /> Scan homework
+                    </button>
+                  )}
+                  {/* iPhone: Apple's own Scan Documents, through the system file picker. */}
+                  {pdfAllowed && appleTouch && (
+                    <button type="button" onClick={() => iphoneScanRef.current?.click()} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
+                      <FileText className="size-4 text-accent" /> Use iPhone scanner
                     </button>
                   )}
                   {/* Phones: snap a worksheet straight into the submission. */}
@@ -754,7 +784,17 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                   </p>
                 </>
               )}
-              {scanOpen && <ScannerDialog open={scanOpen} onOpenChange={setScanOpen} assignmentName={assignment.name} doneLabel="Add to my turn-in" onDone={(pdf) => { void addFiles([pdf]); toast.success(`Added ${pdf.name}. Check it, then Turn in.`); }} onSave={(pdf) => saveScanToNotes(pdf, assignment)} />}
+              <input
+                ref={iphoneScanRef}
+                type="file"
+                accept="application/pdf,image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (f.length) setScanStart({ kind: "files", files: f });
+                }}
+              />
               <input
                 ref={cameraInputRef}
                 type="file"
@@ -894,6 +934,21 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
         )}
       </AnimatePresence>
 
+      <div className="flex gap-2">
+      {/* Scan homework sits next to Turn in: one tap opens the camera. */}
+      {canUpload && pdfAllowed && phase === "idle" && (
+        <button
+          type="button"
+          onClick={() => setScanStart({ kind: "camera" })}
+          onPointerEnter={warmScanner}
+          onFocus={warmScanner}
+          aria-label="Scan homework"
+          title="Scan homework"
+          className="glass-control grid size-12 shrink-0 place-items-center rounded-full text-foreground transition-transform active:scale-[0.97]"
+        >
+          <ScanIcon className="size-[18px] text-accent" />
+        </button>
+      )}
       <button
         type="button"
         onClick={() => void submit()}
@@ -903,7 +958,7 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
         // In normal flow below the drop zone: pinning it to the bottom of
         // the scrolling panel made it slide over the drop zone.
         className={cn(
-          "turnin-btn relative z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-[15px] font-semibold transition-[transform,filter,color] duration-200",
+          "turnin-btn relative z-10 flex h-12 min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-[15px] font-semibold transition-[transform,filter,color] duration-200",
           ready || busy ? "glass-tint text-accent-foreground hover:brightness-105 active:scale-[0.98]" : "glass-control text-foreground-subtle"
         )}
       >
@@ -915,7 +970,19 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
         </span>
         {canSubmit && <kbd className="relative hidden rounded-md bg-white/15 px-1.5 py-0.5 font-sans text-[11px] font-medium md:inline">⌘↵</kbd>}
       </button>
+      </div>
       </>
+      )}
+
+      {canUpload && (
+        <ScanFlow
+          start={scanStart}
+          onClose={() => setScanStart(null)}
+          assignmentName={assignment.name}
+          alsoSending={files.length}
+          onTurnIn={(pdf) => { turnInScan.current = pdf; void addFiles([pdf]); }}
+          onSave={(pdf) => saveScanToNotes(pdf, assignment)}
+        />
       )}
 
       <Writer

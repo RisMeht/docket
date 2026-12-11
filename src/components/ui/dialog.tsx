@@ -116,6 +116,18 @@ function SheetGrabber({ drag }: { drag: boolean }) {
  * Wider screens always get the centered window. */
 export type PhonePresentation = "sheet" | "full" | "top";
 
+/** Layers that float above windows without belonging to them: the guided
+ * tour and the homework scanner's full-screen camera. Tapping them mustn't
+ * close the window underneath. */
+const KEEP_OPEN = "[data-tour-ui],[data-scan-layer],[data-scan-ui]";
+/** The scanner removes its layer on the tap that closes it, so that tap's
+ * "outside" click arrives with a detached target; <html data-scanning> covers
+ * the scan and a moment after it. */
+function keepOpen(target: EventTarget | null): boolean {
+  if (typeof document !== "undefined" && document.documentElement.hasAttribute("data-scanning")) return true;
+  return !!(target as Element | null)?.closest?.(KEEP_OPEN);
+}
+
 export function DialogContent({
   className,
   children,
@@ -156,7 +168,7 @@ export function DialogContent({
           }}
           className={cn("glass dialog-surface vaul-sheet fixed z-50 overflow-y-auto overscroll-contain p-6 outline-none", className)}
           onInteractOutside={(e) => {
-            if ((e.target as Element | null)?.closest?.("[data-tour-ui]")) e.preventDefault();
+            if (keepOpen(e.target)) e.preventDefault();
             onInteractOutside?.(e);
           }}
           {...(props as React.ComponentPropsWithoutRef<typeof Drawer.Content>)}
@@ -198,7 +210,7 @@ export function DialogContent({
         )}
         // The guided tour floats above windows; tapping it mustn't close them.
         onInteractOutside={(e) => {
-          if ((e.target as Element | null)?.closest?.("[data-tour-ui]")) e.preventDefault();
+          if (keepOpen(e.target)) e.preventDefault();
           onInteractOutside?.(e);
         }}
         {...props}
