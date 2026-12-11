@@ -59,7 +59,7 @@ for (const job of jobs) {
   const cols = phone ? 10 : 6;
   const w = phone ? 150 : 256;
   const cells = ticks
-    .map(({ t, f }) => `<figure><div class="img">${f ? `<img src="file://${resolve(job.dir, "frames", f.name)}">` : ""}</div><figcaption>${t} ms${f && f.t !== t ? ` <i>(${f.t})</i>` : ""}</figcaption></figure>`)
+    .map(({ t, f }) => `<figure><div class="img">${f ? `<img src="data:image/${f.name.endsWith(".png") ? "png" : "jpeg"};base64,${readFileSync(resolve(job.dir, "frames", f.name)).toString("base64")}">` : ""}</div><figcaption>${t} ms${f && f.t !== t ? ` <i>(${f.t})</i>` : ""}</figcaption></figure>`)
     .join("");
   await page.setContent(`<!doctype html><style>
     body{margin:8px;font:12px -apple-system,system-ui;background:#111;color:#ddd}

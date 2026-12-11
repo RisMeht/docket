@@ -3,6 +3,25 @@
 ## Overnight log: perf + smoothness pass (2026-12-10, `web/perf-pass`, merged into `test` after each phase, not on `main`)
 Rishaan: on Today the list painted first, then greeting/quote/Up next popped in and pushed it down; invite banner flashed on reload; sidebar classes empty then filled; greeting card resized; header collapse jumped; laggy. Goal: first paint is final, zero jumping. Report with numbers: `docs/PERF_REPORT.md`. Harness: `scripts/perf/` (README in each file's header).
 
+**Result (all on `test`, not `main`; ships as What's new 3.12.0 when test is merged into main)**
+- CLS 0.000 on every route on desktop, phone and throttled phone (before: up to 0.163 Inbox, 0.055 Grades). Visible jumps after the first frame on Today: 21 → 5, and the 5 left are the one opening rise, the orb's fade and a pixel-identical highlight hand-off.
+- LCP = FCP everywhere: the first paint is the finished page. Throttled phone LCP: Today 0.70 s (target < 2.0 s), Calendar 2.43 → 0.61 s, Rewards 2.61 → 0.68 s, Shop 6.1 → 1.9 s. Lighthouse mobile Today 35 → 50 (TBT 6.0 s → 1.0 s), desktop 84–88 → 89–92.
+- INP (median of 5): everything under 200 ms on every device; throttled phone star 208 → 120 ms. Tab switch and opening Calendar are 112–120 ms on the throttled phone (target was < 100 ms).
+- Trade-off: TTFB/FCP up ~30–120 ms (the server reads the data before sending the page). Paired numbers and reasoning in `docs/PERF_REPORT.md` ("A note on the server wait").
+
+**Five biggest fixes**
+1. Server-rendered first paint: the `(app)` layout and each page read their data on the server and hand it to SWR (`lib/app-preload.ts`, `<Preloaded>`), so nothing fills in after load.
+2. Boot cookies (`dkb_*`) mirror browser-only choices, so banners, sidebar, Today widgets and prefs are right in the first frame (no invite banner flash, no empty class list).
+3. Paint held until the shell is parsed (`link rel=expect`), measured content-visibility sizes, Inter `optional`: no half-drawn page, no 24 px list growth.
+4. One calm opening instead of many: per-piece load animations removed, and entrances never run before the student touches the page (`motion/reveal.ts`). That stopped the re-fades on More and Projects.
+5. Late appear/vanish removed piece by piece: Projects' "Loading" frame, Grades' cards, the Notes count, the Christmas hat and tint, the phone tab highlight, plus DiceBear dropped from Today.
+
+**Left / ideas**
+- Tab switch and Calendar open on the throttled phone (112–120 ms) are still over the 100 ms target. The Shop still has a 400–550 ms long task on load (rendering every item card).
+- The opt-in Christmas Eve background still switches in after load (it reads an attribute set by script).
+- The flow harness can't reach phone controls (both builds); use `scripts/perf/inp.mjs` for INP.
+- TTFB: cache the shell reads per user for a few seconds if the server wait becomes noticeable on production (cold Neon wake dominates there anyway).
+
 **Decisions (made without asking, per the brief)**
 - Old `web/perf-pass` branch was already fully in `test`; reset it to `test` (`git checkout -B`).
 - Harness: Playwright 1.49.1 pinned as a devDependency (its Chromium 1148 was already cached). Artifacts in `perf-artifacts/` (gitignored).
