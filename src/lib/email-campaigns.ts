@@ -260,8 +260,8 @@ async function canvasReconnect(user: Recipient, appUrl: string, f: TemplateField
       `Hi ${esc(firstName(user.name))}, Docket ${last ? `last synced with Canvas on <b style="color:${INK};">${last}</b>` : "hasn't been able to sync with Canvas"}. Until it reconnects, new assignments and grades won't show up.`
     ) +
     (f.message ? textToHtml(f.message) : "") +
-    p("To fix it, open Docket and go to Settings, then Canvas. It takes about a minute.") +
-    button(f.ctaLabel || "Reconnect Canvas", f.ctaUrl || `${appUrl}/settings`);
+    p("Press Reconnect below. Docket opens right to it, and the Docket extension makes a fresh connection in a few seconds.") +
+    button(f.ctaLabel || "Reconnect Canvas", f.ctaUrl || `${appUrl}/today?connect=canvas`);
   return { subject, html: shell({ preheader: "Reconnect Canvas to keep your assignments up to date", title: "Reconnect Canvas", body, appUrl, ...frame(user, "You're getting this because your Docket account is linked to Canvas.") }) };
 }
 

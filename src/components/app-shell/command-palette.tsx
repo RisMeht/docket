@@ -100,7 +100,7 @@ const PAGES: PageEntry[] = [
   { group: "action", href: "/notes?new=1", label: "New note", icon: StickyNote, keywords: "add create write" },
   { group: "action", href: "do:sync", label: "Sync with Canvas", icon: RefreshCw, keywords: "refresh update reload pull latest" },
   { group: "action", href: "do:theme", label: "Switch light or dark mode", icon: Moon, keywords: "dark mode light mode night theme" },
-  { group: "action", href: "do:plan", label: "Plan tonight", icon: Clock, keywords: "plan schedule tonight homework time estimate" },
+  { group: "action", href: "do:plan", label: "Plan tonight", icon: Clock, keywords: "plan my night schedule tonight homework time estimate what should i do tonight" },
   { group: "action", href: "ui:week-recap", label: "Your week recap", icon: BarChart3, keywords: "recap wrapped week summary review stats how did i do" },
   { group: "action", href: "ui:focus", label: "Focus mode", icon: Clock, keywords: "focus timer pomodoro concentrate study session deep work quiet" },
   { group: "action", href: "ui:planner-time", label: "Got 20 minutes?", icon: Clock, keywords: "free time quick short fill gap what can i do now 10 20 30 minutes" },

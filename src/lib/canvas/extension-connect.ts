@@ -76,8 +76,13 @@ export function watchForExtension(w: BridgeWindow & { document?: { addEventListe
 }
 
 /** Starts "Connect Canvas" for `host` (e.g. westview.instructure.com). Events
- * arrive until "done" or "error". Returns a cancel function. */
-export function connectWithExtension(w: BridgeWindow, host: string, onEvent: (e: ConnectEvent) => void, { timeoutMs = 10 * 60_000, ackMs = 6000 } = {}): () => void {
+ * arrive until "done" or "error". Returns a cancel function.
+ *
+ * `renew`: the student already connected this school and only needs a fresh
+ * key. Extension 1.2+ then makes it in a background Canvas tab with no card
+ * to click (only for a school they allowed before); older ones show the
+ * usual Allow card, so passing it is always safe. */
+export function connectWithExtension(w: BridgeWindow, host: string, onEvent: (e: ConnectEvent) => void, { timeoutMs = 10 * 60_000, ackMs = 6000, renew = false } = {}): () => void {
   const id = newId();
   let over = false;
   const end = () => { over = true; w.removeEventListener("message", on); clearTimeout(timer); clearTimeout(ack); };
@@ -94,7 +99,7 @@ export function connectWithExtension(w: BridgeWindow, host: string, onEvent: (e:
   // over from before an extension update: say so instead of waiting.
   const ack = setTimeout(() => { if (over) return; end(); onEvent({ stage: "error", reason: "extension", message: "The Docket extension didn't answer. Reload this page and try again." }); }, ackMs);
   w.addEventListener("message", on);
-  w.postMessage({ source: "docket-app", type: "CONNECT_CANVAS", id, host }, w.location.origin);
+  w.postMessage({ source: "docket-app", type: "CONNECT_CANVAS", id, host, ...(renew ? { renew: true } : {}) }, w.location.origin);
   return () => {
     if (over) return;
     end();

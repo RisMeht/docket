@@ -1350,8 +1350,8 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const connection = await prisma.canvasConnection.findUnique({ where: { userId: user.id } });
       if (!connection) {
         return {
-          result: { error: "No Canvas account connected. Direct them to Settings → Connections → Canvas, where they choose their school and follow the connection steps." },
-          clientAction: { type: "navigate", path: "/settings?tab=connections" },
+          result: { error: "No Canvas account connected. The Connect Canvas window is opening for them now: one click with the Docket extension." },
+          clientAction: { type: "navigate", path: "/today?connect=canvas" },
         };
       }
       const syncResult = await syncCanvasForUser(user.id);

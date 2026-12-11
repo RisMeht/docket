@@ -1,11 +1,10 @@
 /**
  * Document scanner math, pure so it's tested: corner ordering, the
- * perspective transform (a homography from 4 points), warping a photo flat,
- * and the page filters. Works on plain RGBA arrays, so it runs anywhere.
+ * perspective transform (a homography from 4 points), warping a photo flat
+ * and turning it. The page filters are in lib/scan/enhance. Works on plain RGBA arrays, so it runs anywhere.
  */
 export type Pt = { x: number; y: number };
 export type Quad = [Pt, Pt, Pt, Pt]; // top-left, top-right, bottom-right, bottom-left
-export type Filter = "auto" | "bw" | "color" | "original";
 export type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -107,80 +106,9 @@ export function rotate(p: Pixels, turns: number): Pixels {
   return { data: out, width: W, height: Hh };
 }
 
-const lum = (d: Uint8ClampedArray, i: number) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-
-/** Low and high brightness at the 2nd and 98th percentiles. */
-function levels(d: Uint8ClampedArray): [number, number] {
-  const hist = new Uint32Array(256);
-  const step = Math.max(1, Math.floor(d.length / 4 / 60000)) * 4;
-  let n = 0;
-  for (let i = 0; i < d.length; i += step) { hist[lum(d, i) | 0]++; n++; }
-  let lo = 0, hi = 255, acc = 0;
-  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * 0.02) { lo = v; break; } }
-  acc = 0;
-  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= n * 0.02) { hi = v; break; } }
-  return hi - lo < 20 ? [0, 255] : [lo, hi];
-}
-
-/** The page filters: Auto (clean, bright paper), B&W document (crisp ink on
- * white, adaptive so shadows don't swallow writing), Color (punchier),
- * Original. Returns a new image. */
-export function applyFilter(p: Pixels, f: Filter): Pixels {
-  if (f === "original") return p;
-  const { data, width: w, height: h } = p;
-  const out = new Uint8ClampedArray(data.length);
-  if (f === "bw") {
-    // Mean of a local window (integral image) minus a margin = threshold.
-    const W1 = w + 1;
-    const integ = new Float64Array(W1 * (h + 1));
-    for (let y = 0; y < h; y++) {
-      let row = 0;
-      for (let x = 0; x < w; x++) {
-        row += lum(data, (y * w + x) * 4);
-        integ[(y + 1) * W1 + x + 1] = integ[y * W1 + x + 1] + row;
-      }
-    }
-    const r = Math.max(8, Math.round(Math.min(w, h) / 24));
-    for (let y = 0; y < h; y++) {
-      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
-      for (let x = 0; x < w; x++) {
-        const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
-        const sum = integ[y1 * W1 + x1] - integ[y0 * W1 + x1] - integ[y1 * W1 + x0] + integ[y0 * W1 + x0];
-        const mean = sum / ((x1 - x0) * (y1 - y0));
-        const i = (y * w + x) * 4;
-        const v = lum(data, i) < mean - 12 ? 0 : 255;
-        out[i] = out[i + 1] = out[i + 2] = v; out[i + 3] = 255;
-      }
-    }
-    return { data: out, width: w, height: h };
-  }
-  const [lo, hi] = levels(data);
-  const k = 255 / (hi - lo);
-  for (let i = 0; i < data.length; i += 4) {
-    let rr = (data[i] - lo) * k, gg = (data[i + 1] - lo) * k, bb = (data[i + 2] - lo) * k;
-    if (f === "auto") {
-      // Lift paper toward white, keep ink.
-      const l = 0.299 * rr + 0.587 * gg + 0.114 * bb;
-      const lift = l > 150 ? Math.min(1, (l - 150) / 80) * (255 - l) * 0.8 : 0;
-      rr += lift; gg += lift; bb += lift;
-    } else {
-      const l = 0.299 * rr + 0.587 * gg + 0.114 * bb;
-      rr = l + (rr - l) * 1.3; gg = l + (gg - l) * 1.3; bb = l + (bb - l) * 1.3;
-    }
-    out[i] = rr; out[i + 1] = gg; out[i + 2] = bb; out[i + 3] = 255;
-  }
-  return { data: out, width: w, height: h };
-}
-
 /** Whether a detected outline held still (each corner moved less than
  * `tol` of the frame's width) between two looks. */
 export function steady(a: Quad | null, b: Quad | null, frameW: number, tol = 0.025): boolean {
   if (!a || !b) return false;
   return a.every((p, i) => dist(p, b[i]) < frameW * tol);
-}
-
-/** "<assignment> - scan.pdf", safe as a file name. */
-export function scanFileName(assignment: string): string {
-  const base = assignment.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Homework";
-  return `${base} - scan.pdf`;
 }

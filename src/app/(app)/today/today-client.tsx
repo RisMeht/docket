@@ -21,7 +21,6 @@ import { cn } from "@/lib/utils";
 import { PushPrompt as PushPromptRaw } from "@/components/push/push-controls";
 import { InstallPrompt as InstallPromptRaw } from "@/components/install-prompt";
 import { InvitePrompt as InvitePromptRaw } from "@/components/share/invite-prompt";
-import { CanvasHealthAlert as CanvasHealthAlertRaw } from "@/components/canvas-health-alert";
 import { FirstRunTips as FirstRunTipsRaw } from "@/components/onboarding/first-run-tips";
 import { daysUntil, useChristmas } from "@/lib/use-christmas";
 import { IntentLink as Link } from "@/components/ui/intent-link";
@@ -134,7 +133,6 @@ const TodayEventBanner = memo(TodayEventBannerRaw);
 const PushPrompt = memo(PushPromptRaw);
 const InstallPrompt = memo(InstallPromptRaw);
 const InvitePrompt = memo(InvitePromptRaw);
-const CanvasHealthAlert = memo(CanvasHealthAlertRaw);
 const FirstRunTips = memo(FirstRunTipsRaw);
 
 
@@ -578,9 +576,6 @@ export default function TodayPage() {
       <TodayCols hasSide={hasSide}>
         <div className="order-1 min-w-0">
         <WhatsNextCard />
-        <div className="mt-4 flex flex-col gap-3 empty:hidden [&>*~*]:hidden">
-          <CanvasHealthAlert />
-        </div>
         <TodayTabsCard
           jump={jump}
           onTab={setListTab}

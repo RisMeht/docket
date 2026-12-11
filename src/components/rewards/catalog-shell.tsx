@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { motion } from "framer-motion";
 import { Search, X } from "@/components/icons";
 import { Gem } from "@/components/rewards/art";
@@ -55,7 +56,12 @@ export function Catalog({ label, sections, q, setQ, browse, empty, footer, balan
     window.addEventListener("scroll", on, { passive: true, capture: true });
     return () => { window.removeEventListener("scroll", on, { capture: true }); if (raf) cancelAnimationFrame(raf); };
   }, [sections]);
+  // Shelves up to the last one jumped to are rendered, so the jump lands
+  // where it should (see Deferred).
+  const [upTo, setUpTo] = useState(-1);
   const jump = (id: string) => {
+    const idx = sections.findIndex((x) => x.id === id);
+    if (idx > upTo) flushSync(() => setUpTo(idx));
     setActive(id);
     // Hold the highlight until the page's own scroll settles (not the
     // sidebar's, which scrolls to follow), or 3s at most.
@@ -160,7 +166,7 @@ export function Catalog({ label, sections, q, setQ, browse, empty, footer, balan
 
       <div className="flex min-w-0 flex-col gap-4">
         {sections.length === 0 && (empty ?? <div className="glass rw-card p-8 text-center text-[15px] text-foreground-muted">Nothing matches “{q}”.</div>)}
-        {sections.map((x) => (
+        {sections.map((x, i) => (
           <section key={x.id} id={`shop-${x.id}`} aria-labelledby={`shop-h-${x.id}`} className="glass rw-card flex scroll-mt-[120px] flex-col gap-3 p-3 @min-[52rem]/rw:scroll-mt-4 @min-[52rem]/rw:p-4">
             <header className="flex items-baseline justify-between gap-3 px-1">
               <div className="min-w-0">
@@ -169,11 +175,34 @@ export function Catalog({ label, sections, q, setQ, browse, empty, footer, balan
               </div>
               {x.unit && <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-subtle">{x.count} {x.unit}</span>}
             </header>
-            {x.body}
+            <Deferred index={i} open={i <= upTo}>{x.body}</Deferred>
           </section>
         ))}
         {footer}
       </div>
     </div>
   );
+}
+
+/* The top two shelves render with the page; the rest fill in one per idle
+ * moment, or at once when scrolled near or jumped to. Rendering every shelf
+ * (hundreds of item cards) in the first pass was a 400-700 ms long task when
+ * the Shop opened. Until then a shelf holds a fixed-height space below the
+ * fold, so nothing on screen moves. */
+const EAGER = 2;
+function Deferred({ index, open, children }: { index: number; open: boolean; children: React.ReactNode }) {
+  const [shown, setShown] = useState(index < EAGER);
+  const ref = useRef<HTMLDivElement>(null);
+  const show = shown || open;
+  useEffect(() => {
+    if (show) return;
+    const el = ref.current;
+    const io = el ? new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) setShown(true); }, { rootMargin: "800px 0px" }) : null;
+    if (el) io!.observe(el);
+    const ric = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 50));
+    const cic = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = ric(() => startTransition(() => setShown(true)), { timeout: 400 + index * 120 } as IdleRequestOptions);
+    return () => { io?.disconnect(); cic(id); };
+  }, [show, index]);
+  return show ? <>{children}</> : <div ref={ref} aria-hidden className="h-[320px]" />;
 }

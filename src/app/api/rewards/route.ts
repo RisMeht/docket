@@ -3,7 +3,6 @@ import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
 import { applyAction, ensureEvent, grantWeekly, readState, refundRetired } from "@/lib/rewards/server";
-import { eventAccess } from "@/lib/rewards/holiday-event-flag";
 import { holidayPreview } from "@/lib/holiday-preview";
 import { loadShop, readPopular } from "@/lib/rewards/shop-config-server";
 import { publicShopConfig } from "@/lib/rewards/shop-config";
@@ -50,7 +49,10 @@ export async function GET() {
   try {
     const user = await requireUser();
     if (await shared()) return NextResponse.json({ state: null, shared: true });
-    const [stored, shop, popular, event] = await Promise.all([readState(user.id), loadShop(), readPopular(), eventAccess(user)]);
+    // The Holiday event is on for everyone (its flag was retired Dec 11);
+    // the event's own dates decide when it shows.
+    const event = true;
+    const [stored, shop, popular] = await Promise.all([readState(user.id), loadShop(), readPopular()]);
     let state = stored ? await grantWeekly(user.id, await refundRetired(user.id, stored)) : null;
     if (state && event) state = await ensureEvent(user.id, user.timezone, state);
     return NextResponse.json({ state, shared: false, shop: publicShopConfig(shop), popular, event });
@@ -64,7 +66,7 @@ export async function POST(request: NextRequest) {
     const user = await requireUser();
     if (await shared()) return jsonError("Rewards are only for your own workspace", 403);
     const body = action.parse(await request.json());
-    const event = body.type.startsWith("event-") || body.type === "buy" ? await eventAccess(user) : false;
+    const event = true;
     const result = await applyAction(user.id, user.timezone, body, { preview: await holidayPreview(user.email), event });
     if (!result.ok) return jsonError(result.error, 422);
     return NextResponse.json({ state: result.state, prize: "prize" in result ? (result.prize ?? null) : null });
