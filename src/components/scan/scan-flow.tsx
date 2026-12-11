@@ -5,13 +5,13 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { FileText, Loader2, X } from "@/components/icons";
 import { ScanIcon } from "@/components/scan/scan-icon";
-import { cameraBlocked, hasLicense, loadScanner, pdfFromImages, scan, ScannerUnavailable, type ScanResult } from "@/lib/scan/sdk";
+import type { DocketScanner as Scanner, ScanDone } from "@/components/scan/docket-scanner";
 import { isAppleTouch, MAX_SCAN_PDF, scanFileName, withPdf } from "@/lib/scan/files";
 import { cn } from "@/lib/utils";
 
-/** How a scan starts: the SDK's camera, or files the student already picked
- * (the iPhone's own scanner hands back a PDF; photos go through the SDK's
- * crop). */
+/** How a scan starts: the camera, or files the student already picked (the
+ * iPhone's own scanner hands back a PDF; photos go through our crop and
+ * clean-up). */
 export type ScanStart = { kind: "camera" } | { kind: "files"; files: File[] };
 
 const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
@@ -26,14 +26,17 @@ export function useAppleTouch(): boolean {
   return v;
 }
 
-/** Warm the SDK when the student is about to need it (hover, idle in the
- * turn-in card). Only with a licence: demo mode's 60 s starts at load. */
-export const warmScanner = () => { if (hasLicense()) void loadScanner().catch(() => {}); };
+// The scanner's code and its detectors load on first use (or a little
+// before: hover, idle in a turn-in card).
+let mod: Promise<typeof import("@/components/scan/docket-scanner")> | null = null;
+const loadScannerUi = () => (mod ??= import("@/components/scan/docket-scanner").catch((e) => { mod = null; throw e; }));
+export const warmScanner = () => { void loadScannerUi().then((m) => m.warmEngine()).catch(() => {}); };
 
 /**
- * Scan homework: an instant full-screen black layer, then the Genius Scan
- * SDK's own camera, review and PDF; then Docket's confirm sheet (preview,
- * rename, Turn in to Canvas with a confirm, or Save to notes).
+ * Scan homework: Docket's own scanner (camera with a live outline and auto
+ * capture, flash, review with filters and crop, PDF), then the confirm
+ * sheet (preview, rename, Turn in to Canvas with a confirm, or Save to
+ * notes).
  */
 export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTurnIn, onSave }: {
   start: ScanStart | null;
@@ -45,16 +48,17 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
   onTurnIn?: (pdf: File) => void;
   onSave?: (pdf: File) => Promise<void>;
 }) {
-  const [stage, setStage] = useState<"opening" | "confirm" | "fallback" | null>(null);
+  const [stage, setStage] = useState<"scanner" | "confirm" | "fallback" | null>(null);
+  const [photos, setPhotos] = useState<File[] | undefined>(undefined);
+  const [Ui, setUi] = useState<typeof Scanner | null>(null);
   const [result, setResult] = useState<{ pdf: Blob; pages: number; preview: string | null } | null>(null);
   const [why, setWhy] = useState<string>("");
-  const runId = useRef(0);
+  const [run, setRun] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
   const apple = useAppleTouch();
   const title = scanFileName(assignmentName).replace(/\.pdf$/i, "");
 
-  function finish(r: ScanResult | { pdf: Blob; pages: number; firstPage: Blob | null } | null) {
-    if (!r) return onClose();
+  function finish(r: ScanDone | { pdf: Blob; pages: number; firstPage: Blob | null }) {
     setResult((old) => {
       if (old?.preview) URL.revokeObjectURL(old.preview);
       return { pdf: r.pdf, pages: r.pages, preview: r.firstPage ? URL.createObjectURL(r.firstPage) : null };
@@ -62,33 +66,19 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
     setStage("confirm");
   }
 
-  function fail(e: unknown) {
-    const demo = e instanceof ScannerUnavailable && e.message === "demo";
-    setWhy(demo
-      ? "The scanner needs a quick reload before the next scan. Reload the page, or add photos below."
-      : e instanceof ScannerUnavailable
-        ? `${e.message} You can still add photos of your work.`
-        : "The scanner didn't open. You can add photos of your work instead.");
-    setStage("fallback");
-  }
-
-  async function runCamera() {
-    const id = ++runId.current;
-    setStage("opening");
-    try {
-      if (await cameraBlocked()) {
-        if (id === runId.current) { setWhy("Docket can't use your camera. Allow it in your browser's site settings, or add photos of your work."); setStage("fallback"); }
-        return;
-      }
-      const r = await scan({ source: "camera", title });
-      if (id === runId.current) finish(r);
-    } catch (e) {
-      if (id === runId.current) fail(e);
+  function openScanner(files?: File[]) {
+    setPhotos(files);
+    setRun((n) => n + 1);
+    setStage("scanner");
+    if (!Ui) {
+      void loadScannerUi().then((m) => setUi(() => m.DocketScanner)).catch(() => {
+        setWhy("The scanner didn't open. Check your connection, or add photos of your work.");
+        setStage("fallback");
+      });
     }
   }
 
-  async function runFiles(files: File[]) {
-    const id = ++runId.current;
+  function runFiles(files: File[]) {
     const pdf = files.find(isPdf);
     if (pdf) {
       if (pdf.size > MAX_SCAN_PDF) { toast.error("That PDF is over 10 MB."); return onClose(); }
@@ -96,41 +86,17 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
     }
     const imgs = files.filter(isImage);
     if (!imgs.length) return onClose();
-    setStage("opening");
-    try {
-      // Each photo goes through the SDK's crop and clean-up.
-      const pages: Blob[] = [];
-      for (const img of imgs) {
-        const r = await scan({ source: "image", image: img, title });
-        if (r) pages.push(r.firstPage);
-      }
-      if (id !== runId.current) return;
-      if (!pages.length) return onClose();
-      finish({ pdf: await pdfFromImages(pages, title), pages: pages.length, firstPage: pages[0] });
-    } catch {
-      // The SDK isn't available: photos still become one PDF (no crop).
-      try {
-        const { imagesToPdf } = await import("@/lib/images-to-pdf");
-        const pdf = new File([await imagesToPdf(imgs, assignmentName)], scanFileName(assignmentName), { type: "application/pdf" });
-        if (id === runId.current) finish({ pdf, pages: imgs.length, firstPage: imgs[0] });
-      } catch {
-        toast.error("Couldn't read those photos. Try again.");
-        onClose();
-      }
-    }
+    openScanner(imgs);
   }
 
   // Start when asked. A new `start` object is a new scan.
   useEffect(() => {
     if (!start) return;
-    queueMicrotask(() => { if (start.kind === "camera") void runCamera(); else void runFiles(start.files); });
+    queueMicrotask(() => { if (start.kind === "camera") openScanner(); else runFiles(start.files); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start]);
 
-  useEffect(() => () => { runId.current++; }, []);
-
   const close = () => {
-    runId.current++;
     if (result?.preview) URL.revokeObjectURL(result.preview);
     setResult(null);
     setStage(null);
@@ -139,8 +105,17 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
 
   return (
     <>
-      <input ref={picker} type="file" accept="image/*,application/pdf" multiple className="hidden" onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) void runFiles(f); }} />
-      {stage === "opening" && <Opening onCancel={close} />}
+      <input ref={picker} type="file" accept="image/*,application/pdf" multiple className="hidden" onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) runFiles(f); }} />
+      {stage === "scanner" && (Ui ? (
+        <Ui
+          key={run}
+          title={title}
+          initialFiles={photos}
+          onDone={finish}
+          onCancel={close}
+          onBlocked={(w) => { setWhy(w); setStage("fallback"); }}
+        />
+      ) : <Opening onCancel={close} />)}
       {stage === "fallback" && (
         <Dialog open onOpenChange={(v) => { if (!v) close(); }}>
           <DialogContent classic className="max-w-[420px] p-6">
@@ -148,7 +123,6 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
             <DialogDescription className="mt-1 text-[14px] leading-snug text-foreground-muted">{why}</DialogDescription>
             <div className="mt-5 flex flex-col gap-2">
               <button type="button" onClick={() => picker.current?.click()} className="glass-tint h-12 rounded-full text-[15px] font-semibold text-accent-foreground">Add photos or a PDF</button>
-              {why.includes("reload") && <button type="button" onClick={() => location.reload()} className="glass-control h-11 rounded-full text-[14px] font-semibold text-foreground">Reload</button>}
               {apple && <p className="px-2 text-center text-[12px] leading-snug text-foreground-subtle">On iPhone: tap Add, then Choose File, then ••• and Scan Documents.</p>}
             </div>
           </DialogContent>
@@ -160,7 +134,7 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
           assignmentName={assignmentName}
           alsoSending={alsoSending}
           onClose={close}
-          onRescan={() => void runCamera()}
+          onRescan={() => openScanner()}
           onTurnIn={onTurnIn ? (f) => { onTurnIn(f); close(); } : undefined}
           onSave={onSave ? async (f) => { await onSave(f); close(); } : undefined}
         />
@@ -169,23 +143,14 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
   );
 }
 
-/** Full screen at once, so the tap answers immediately while the SDK loads. */
+/** Full screen at once, so the tap answers immediately while the scanner loads. */
 function Opening({ onCancel }: { onCancel: () => void }) {
   const [mounted, setMounted] = useState(false);
-  // Steps aside the moment the SDK's own screen is on the page.
-  const [covered, setCovered] = useState(false);
-  useEffect(() => {
-    queueMicrotask(() => setMounted(true));
-    const check = () => { if (document.querySelector("[data-scan-layer]")) setCovered(true); };
-    const mo = new MutationObserver(check);
-    mo.observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ["data-scan-layer"] });
-    const t = setInterval(check, 100);
-    return () => { mo.disconnect(); clearInterval(t); };
-  }, []);
-  if (!mounted || covered) return null;
+  useEffect(() => { queueMicrotask(() => setMounted(true)); }, []);
+  if (!mounted) return null;
   return createPortal(
-    <div data-docket="" data-scan-ui="" className="scan-opening fixed inset-0 z-[2147483000] flex flex-col items-center justify-center gap-3 bg-[#191919] text-[#e9e9e7]" role="status" aria-live="polite">
-      <button type="button" onClick={onCancel} aria-label="Close scanner" className="absolute left-3 top-[max(12px,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full bg-white/10"><X className="size-5" /></button>
+    <div data-docket="" data-scan-ui="" style={{ pointerEvents: "auto" }} className="scan-opening fixed inset-0 z-[2147483000] flex flex-col items-center justify-center gap-3 bg-black text-white" role="status" aria-live="polite">
+      <button type="button" onClick={onCancel} aria-label="Close scanner" className="absolute left-4 top-[calc(var(--sat,0px)+12px)] grid size-10 place-items-center rounded-full bg-white/12"><X className="size-5" /></button>
       <ScanIcon className="size-9 text-[#5b9eff]" />
       <p className="flex items-center gap-2 text-[15px] font-medium"><Loader2 className="size-4 animate-spin" />Opening the camera…</p>
     </div>,

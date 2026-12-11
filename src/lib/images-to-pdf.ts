@@ -11,7 +11,7 @@ const LONG = 792;
 const SHORT = 612;
 const MARGIN = 18;
 
-type Page = { jpeg: Uint8Array; w: number; h: number };
+export type Page = { jpeg: Uint8Array; w: number; h: number };
 
 async function toJpeg(file: File): Promise<Page> {
   const bmp = await createImageBitmap(file);
@@ -36,6 +36,14 @@ const enc = new TextEncoder();
 
 export async function imagesToPdf(files: File[], name: string): Promise<File> {
   const pages = await Promise.all(files.map(toJpeg));
+  const safe = name.replace(/[^\w .()-]+/g, "").trim().slice(0, 60) || "Scan";
+  return jpegsToPdf(pages, `${safe}.pdf`);
+}
+
+/** JPEG pages (already encoded) to one PDF file named `fileName`. Scans use
+ * `margin: 0`, so each page fills the sheet like a scanner's. */
+export function jpegsToPdf(pages: Page[], fileName: string, { margin = MARGIN }: { margin?: number } = {}): File {
+  const MARGIN_ = margin;
   const chunks: Uint8Array[] = [];
   const offsets: number[] = [];
   let length = 0;
@@ -65,7 +73,7 @@ export async function imagesToPdf(files: File[], name: string): Promise<File> {
     const landscape = p.w > p.h;
     const pw = landscape ? LONG : SHORT;
     const ph = landscape ? SHORT : LONG;
-    const fit = Math.min((pw - MARGIN * 2) / p.w, (ph - MARGIN * 2) / p.h);
+    const fit = Math.min((pw - MARGIN_ * 2) / p.w, (ph - MARGIN_ * 2) / p.h);
     const dw = +(p.w * fit).toFixed(2);
     const dh = +(p.h * fit).toFixed(2);
     const x = +((pw - dw) / 2).toFixed(2);
@@ -93,6 +101,5 @@ export async function imagesToPdf(files: File[], name: string): Promise<File> {
     out.set(c, at);
     at += c.length;
   }
-  const safe = name.replace(/[^\w .()-]+/g, "").trim().slice(0, 60) || "Scan";
-  return new File([out], `${safe}.pdf`, { type: "application/pdf", lastModified: Date.now() });
+  return new File([out], fileName, { type: "application/pdf", lastModified: Date.now() });
 }
