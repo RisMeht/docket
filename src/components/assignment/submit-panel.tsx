@@ -1,5 +1,5 @@
 "use client";
-import { ScanFlow, useAppleTouch, warmScanner, type ScanStart } from "@/components/scan/scan-flow";
+import { ScanFlow, warmScanner, type ScanStart } from "@/components/scan/scan-flow";
 import { ScanIcon } from "@/components/scan/scan-icon";
 import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
@@ -288,8 +288,6 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
   // Docket's scanner, also opened straight from Today's scan
   // icon or the + menu (?scan=1). A new `scanStart` object is a new scan.
   const [scanStart, setScanStart] = useState<ScanStart | null>(null);
-  const appleTouch = useAppleTouch();
-  const iphoneScanRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const u = new URL(window.location.href);
     if (u.searchParams.get("scan") !== "1") return;
@@ -727,12 +725,6 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                       <ScanIcon className="size-4 text-accent" /> Scan homework
                     </button>
                   )}
-                  {/* iPhone: Apple's own Scan Documents, through the system file picker. */}
-                  {pdfAllowed && appleTouch && (
-                    <button type="button" onClick={() => iphoneScanRef.current?.click()} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
-                      <FileText className="size-4 text-accent" /> Use iPhone scanner
-                    </button>
-                  )}
                   {/* Phones: snap a worksheet straight into the submission. */}
                   {photosAllowed && <button
                     type="button"
@@ -784,17 +776,6 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                   </p>
                 </>
               )}
-              <input
-                ref={iphoneScanRef}
-                type="file"
-                accept="application/pdf,image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = Array.from(e.target.files ?? []);
-                  e.target.value = "";
-                  if (f.length) setScanStart({ kind: "files", files: f });
-                }}
-              />
               <input
                 ref={cameraInputRef}
                 type="file"

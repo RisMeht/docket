@@ -27,7 +27,7 @@ The paid SDKs are better tuned, but the parts students notice (outline, auto cap
 - `lib/scan/render.ts`, `scan.worker.ts`, `darkroom.ts`: flattening, filters and JPEG encoding run in a Web Worker with OffscreenCanvas (main thread if that isn't available), so the camera never stutters.
 - `lib/images-to-pdf.ts`: pages become a PDF (edge to edge); if it's over 10 MB the pages are re-encoded smaller.
 - `components/scan/scan-flow.tsx`: loads the scanner only when Scan is tapped (warmed on hover or when idle on a fast connection), then Docket's confirm sheet: preview, page count and size, rename, Turn in to Canvas, Save to notes, Scan again.
-- iPhone/iPad also keep **Use iPhone scanner** (the system's Scan Documents through the file picker).
+- Review: a drag pager (works inside windows that lock scrolling, which broke the old scroll strip on phones), a thumbnail row to jump to any page, arrows and arrow keys on a computer. Camera controls are clear glass over the viewfinder; review and crop use the theme (glass, accent Save, segmented filter switch, chrome tool bar). "Use iPhone scanner" was removed (Rishaan, Dec 11).
 - Camera blocked or missing: "Add photos or a PDF"; photos go through the same review and filters.
 - Tests: `src/test/scan-engine.test.ts` (filters, same-page check, outline sanity, auto flash), `src/test/scan-files.test.ts`.
 
