@@ -19,7 +19,7 @@
     try { return !!(chrome.runtime && chrome.runtime.id); } catch (e) { return false; }
   };
   var VERSION = chrome.runtime.getManifest().version;
-  var CAPS = ["sync", "connect"];
+  var CAPS = ["sync", "connect", "renew"];
   var post = function (msg) { msg.source = "docket-extension"; window.postMessage(msg, location.origin); };
 
   // Sends to the background. false if this copy is cut off (the caller
@@ -54,7 +54,7 @@
       return;
     }
     if (data.type === "CONNECT_CANVAS") {
-      toBackground({ type: "CONNECT_START", id: data.id, host: data.host }, function (res) {
+      toBackground({ type: "CONNECT_START", id: data.id, host: data.host, renew: data.renew === true }, function (res) {
         post({ type: "CONNECT_EVENT", id: data.id, event: res || { stage: "error", reason: "extension", message: "The extension didn't answer. Reload this page and try again." } });
       });
       return;

@@ -211,6 +211,19 @@ async function syncNow({ manual = false, onClasses = null } = {}) {
  * connects live in session storage, keyed by the Canvas tab's id. */
 
 const PENDING = "docket-connect-pending";
+// Schools the student has said Allow to in this browser. Reconnecting one
+// of these (Docket's Reconnect button, renew: true) makes the fresh key in a
+// background Canvas tab without asking again; any other school gets the card.
+const ALLOWED = "docket-allowed-hosts";
+async function allowedBefore(host) {
+  const { [ALLOWED]: hosts } = await chrome.storage.local.get(ALLOWED);
+  return Array.isArray(hosts) && hosts.includes(host);
+}
+async function rememberAllowed(host) {
+  const { [ALLOWED]: hosts } = await chrome.storage.local.get(ALLOWED);
+  const list = Array.isArray(hosts) ? hosts.filter((h) => h !== host) : [];
+  await chrome.storage.local.set({ [ALLOWED]: [host, ...list].slice(0, 10) });
+}
 async function pendingAll() {
   const { [PENDING]: all } = await chrome.storage.session.get(PENDING);
   return all ?? {};
@@ -261,9 +274,13 @@ async function startConnect(msg, sender) {
   // lets them in, the Docket card asks there as usual.
   const signedIn = await canvasSignedIn(host);
   const url = signedIn === false ? chrome.runtime.getURL(`login.html?host=${encodeURIComponent(host)}`) : `https://${host}/`;
-  const tab = await chrome.tabs.create({ url, openerTabId: sender.tab.id, active: true });
+  // Reconnecting a school they already allowed, while logged in to Canvas:
+  // nothing to ask, so the Canvas tab works in the background and the
+  // student stays on Docket.
+  const quiet = msg.renew === true && signedIn === true && (await allowedBefore(host));
+  const tab = await chrome.tabs.create({ url, openerTabId: sender.tab.id, active: !quiet });
   const nonce = crypto.randomUUID();
-  await setPending(tab.id, { nonce, id: msg.id, host, origin, docketTabId: sender.tab.id, at: Date.now() });
+  await setPending(tab.id, { nonce, id: msg.id, host, origin, docketTabId: sender.tab.id, at: Date.now(), renew: quiet });
   return { stage: signedIn === false ? "signin" : "opened" };
 }
 
@@ -292,6 +309,7 @@ async function sendToken(p, token, expires) {
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) return { stage: "error", reason: "docket-login", message: say["docket-login"] };
     if (!res.ok) return { stage: "error", reason: "connect", message: data.error ?? "Docket couldn't use that Canvas key. Try again." };
+    await rememberAllowed(p.host).catch(() => {});
     return { stage: "done", via: "token", data: { coursesFound: data.sync?.coursesFound ?? data.coursesFound ?? 0, assignmentsFound: data.sync?.assignmentsFound ?? 0 } };
   } catch {
     return { stage: "error", reason: "network", message: say.network };
@@ -344,7 +362,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const p = sender.tab?.id != null ? all[sender.tab.id] : null;
         if (!p || Date.now() - p.at > 15 * 60_000) return null;
         if (new URL(sender.url).host !== p.host) return null;
-        return { nonce: p.nonce };
+        return { nonce: p.nonce, renew: !!p.renew };
       });
     case "CONNECT_STAGE":
       return reply(async () => {

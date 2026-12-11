@@ -1,5 +1,6 @@
 import { ChristmasMode } from "@/components/christmas-mode";
 import { CanvasTokenBar } from "@/components/canvas-token-bar";
+import { CanvasConnectHost } from "@/components/canvas/canvas-connect-dialog";
 import { FocusRoom } from "@/components/focus/focus-room";
 import type { ReactNode } from "react";
 import { AppRuntime } from "@/components/app-runtime";
@@ -97,6 +98,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <TopBar />
           {/* Above the scrolling page, so it never scrolls away. */}
           <CanvasTokenBar />
+          <CanvasConnectHost />
           <main className="app-main flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--tabbar-clear)+5rem)] lg:pb-0">
             <SharedWorkspaceBar />
             <PageTransition>{children}</PageTransition>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import useSWR from "swr";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Bookmark, Check, ClipboardPaste, Copy, ExternalLink, Loader2, Lock } from "@/components/icons";
@@ -9,6 +10,7 @@ import { connectErrorText, connectWithExtension, isInstructureHost, pingExtensio
 import { bookmarkletHref } from "@/lib/canvas/bookmarklet";
 import { BOOKMARK_ACK, BOOKMARK_WAIT_MS, CONNECT_CHANNEL, EXTENSION_BRIDGE_MS, bookmarkStyle, deviceFrom, firstWay, giveUpAfter, readBookmarkMessage, wayNumber, type Device, type Way } from "@/lib/canvas/connect-ladder";
 import { CHROME_EXTENSION_URL } from "@/lib/seo";
+import { canvasHost } from "@/lib/canvas/host";
 import { track } from "@/lib/marketing-analytics";
 import { FeedConnect } from "@/components/onboarding/v2/feed-connect";
 import { BookmarkDemo, TokenDemo } from "@/components/onboarding/v2/connect-demos";
@@ -56,12 +58,18 @@ export const BLOCKED_COPY: Record<BlockedReason, { title: string; line: string }
   host: { title: "No extension? No problem.", line: "The extension works on instructure.com Canvas addresses. There's another way that takes 30 seconds." },
 };
 
-export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensionAllowed, onToken, onBookmarkSaved, onFeed, onOtherWays }: {
+export function CanvasConnect({ host, busy, error, pageTitle, autoStart, renew, onMode, onExtensionAllowed, onToken, onBookmarkSaved, onFeed }: {
   host: string;
   busy: boolean;
   error: string | null;
   /** The page shows the blocked card's title and line itself. */
   pageTitle?: boolean;
+  /** Start the extension by itself once it's found (the student already
+   * pressed Reconnect): no second click. */
+  autoStart?: boolean;
+  /** A fresh key for a school already connected: the extension (1.2+) makes
+   * it without the Allow card. */
+  renew?: boolean;
   onMode: (m: ConnectMode, reason?: BlockedReason) => void;
   /** The student chose Allow in Canvas: the page moves to Building and waits
    * on this. `cancel` stops the connect (Building gave up on it). */
@@ -72,7 +80,6 @@ export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensio
    * (/canvas-connect): carry on into Building. */
   onBookmarkSaved: () => void;
   onFeed: (url: string, host: string) => void;
-  onOtherWays: () => void;
 }) {
   const device = useSyncExternalStore(noSubscribe, readDevice, () => serverDevice);
   const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
@@ -170,10 +177,24 @@ export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensio
         else setExt({ kind: "error", reason: e.reason, message: e.message });
         if (e.reason === "unsupported-host") toBookmark();
       }
-    });
+    }, { renew });
     cancel.current = stop;
-  }, [host, onExtensionAllowed, setMode, toBookmark]);
+  }, [host, renew, onExtensionAllowed, setMode, toBookmark]);
   useEffect(() => () => { if (!handedOff.current) cancel.current?.(); }, []);
+
+  // Reconnect: the extension is here, so go straight to Canvas. Once only;
+  // after that the student is in charge (Try again, Cancel).
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStarted.current || mode !== "ext" || busy) return;
+    autoStarted.current = true;
+    const t = setTimeout(start, 0);
+    return () => clearTimeout(t);
+  }, [autoStart, mode, busy, start]);
+
+  // A school with Docket's Canvas sign-in set up gets that as one more way.
+  const { data: oauth } = useSWR<{ baseUrl: string | null }>("/api/canvas/oauth-config", (u: string) => fetch(u).then((r) => r.json()), { revalidateOnFocus: false });
+  const oauthHere = !!oauth?.baseUrl && canvasHost(oauth.baseUrl) === host;
 
   // Installing: notice the extension the moment it arrives, then carry on.
   // Back on this tab after the install step with no extension within the
@@ -262,8 +283,8 @@ export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensio
         <div className="ob2-wait glass ob2-rise" role="status">
           <span className="ob2-pulse"><ExternalLink className="size-4" /></span>
           <div className="min-w-0 flex-1">
-            <b>{ext.stage === "signin" ? "Waiting for you to log in to Canvas…" : ext.stage === "ask" ? "Choose Allow in Canvas…" : "Opening your Canvas…"}</b>
-            <small>{ext.stage === "signin" ? "Log in like normal in the Canvas tab. Docket asks to connect right after, then brings you back here." : ext.stage === "ask" ? "Choose Allow on the Docket card. The tab closes and this page carries on by itself." : "Log in if Canvas asks, then choose Allow on the Docket card. This page carries on by itself."}</small>
+            <b>{ext.stage === "signin" ? "Waiting for you to log in to Canvas…" : ext.stage === "ask" ? "Choose Allow in Canvas…" : renew ? "Reconnecting through Canvas…" : "Opening your Canvas…"}</b>
+            <small>{ext.stage === "signin" ? "Log in like normal in the Canvas tab. Docket asks to connect right after, then brings you back here." : ext.stage === "ask" ? "Choose Allow on the Docket card. The tab closes and this page carries on by itself." : renew ? "The extension is making a fresh connection. If Canvas shows a Docket card, choose Allow. This page carries on by itself." : "Log in if Canvas asks, then choose Allow on the Docket card. This page carries on by itself."}</small>
             <div className="mt-2.5 flex flex-wrap gap-2">
               <button type="button" onClick={start} className="glass-control inline-flex min-h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-foreground">Open Canvas again</button>
               <button type="button" onClick={() => { cancel.current?.(); setExt({ kind: "idle" }); }} className="ob2-link">Cancel</button>
@@ -272,7 +293,7 @@ export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensio
         </div>
       ) : (
         <>
-          <motion.button layoutId="ob2-cta" layout="position" transition={{ type: "spring", stiffness: 380, damping: 36, mass: 0.9 }} type="button" onClick={start} disabled={busy} autoFocus className="glass-tint ob2-cta">Connect Canvas <ArrowRight className="size-4" /></motion.button>
+          <motion.button layoutId="ob2-cta" layout="position" transition={{ type: "spring", stiffness: 380, damping: 36, mass: 0.9 }} type="button" onClick={start} disabled={busy} autoFocus className="glass-tint ob2-cta">{renew ? "Reconnect Canvas" : "Connect Canvas"} <ArrowRight className="size-4" /></motion.button>
           <p className="ob2-hint"><Lock className="mt-0.5 size-3.5 shrink-0" />Opens your Canvas in a new tab. Docket never sees your password.</p>
         </>
       ))}
@@ -361,7 +382,7 @@ export function CanvasConnect({ host, busy, error, pageTitle, onMode, onExtensio
         <div className="ob2-ways">
           {style !== "none" && <button type="button" onClick={() => setMode("bookmark")} className="ob2-link -ml-2"><ArrowLeft className="size-3.5" /> Try the bookmark</button>}
           <button type="button" onClick={() => setMode("feed")} className="ob2-link">Only need due dates? Calendar Feed</button>
-          <button type="button" onClick={onOtherWays} className="ob2-link">School sign-in</button>
+          {oauthHere && <a href={`/api/auth/canvas/oauth?mode=connect&returnTo=${typeof window !== "undefined" && window.location.pathname === "/settings" ? "settings" : "today"}`} className="ob2-link">Sign in with your school instead</a>}
         </div>
       )}
     </div>

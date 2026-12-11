@@ -424,11 +424,11 @@ function SettingsForm() {
                           <div className="flex items-start gap-3">
                             <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", tokenBroken ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning")}><KeyRound className="size-4" /></span>
                             <div className="min-w-0 flex-1">
-                              <p className="text-[16px] font-semibold text-foreground">{tokenBroken ? "Your Canvas token expired" : "Get a new Canvas token"}</p>
-                              <p className="text-[13px] leading-relaxed text-foreground-muted">Follow the steps below to make a new one. It takes about a minute, and your classes, notes and progress stay exactly as they are.</p>
+                              <p className="text-[16px] font-semibold text-foreground">{tokenBroken ? "Your Canvas connection expired" : tokenEnding ? "Your Canvas connection ends soon" : "Reconnect Canvas"}</p>
+                              <p className="text-[13px] leading-relaxed text-foreground-muted">The Docket extension makes a fresh connection in a few seconds. Your classes, notes and progress stay exactly as they are.</p>
                             </div>
                           </div>
-                          <SettingsCanvasConnect currentBaseUrl={conn.baseUrl} email={me?.user?.email} onConnected={canvasConnected} onCancel={tokenBroken ? undefined : () => setRenewOpen(false)} />
+                          <SettingsCanvasConnect currentBaseUrl={conn.baseUrl} email={me?.user?.email} autoStart={renewOpen} onConnected={canvasConnected} onCancel={tokenBroken ? undefined : () => setRenewOpen(false)} />
                         </div>
                       ) : null}
                       <div className="flex flex-wrap gap-2">
@@ -437,7 +437,7 @@ function SettingsForm() {
                         </Button>
                         {!renewing && (
                           <Button size="sm" variant="secondary" onClick={() => setRenewOpen(true)}>
-                            <KeyRound /> New token
+                            <RefreshCw /> Reconnect
                           </Button>
                         )}
                         <span className="flex-1" />

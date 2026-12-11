@@ -2,7 +2,8 @@
 // 1. Tell the background which Canvas the student is on (for the
 //    session-based sync).
 // 2. If Docket opened this tab to connect Canvas, show the small Docket
-//    consent card. On Allow it makes the "Docket" access key here, on the
+//    consent card (skipped when reconnecting a school already allowed in
+//    this browser: background.js marks that pending connect "renew"). On Allow it makes the "Docket" access key here, on the
 //    Canvas page (canvas-token.js), and hands it to the background, which
 //    sends it straight to Docket over HTTPS. The key never enters a web
 //    page's own scripts: content scripts run in their own isolated world.
@@ -36,8 +37,10 @@
       return;
     }
     var card = mountCard();
-    card.show("ask");
-    send({ type: "CONNECT_STAGE", nonce: pending.nonce, stage: "ask" });
+    if (!pending.renew) {
+      card.show("ask");
+      send({ type: "CONNECT_STAGE", nonce: pending.nonce, stage: "ask" });
+    }
     card.onAllow = async function () {
       card.show("working");
       send({ type: "CONNECT_STAGE", nonce: pending.nonce, stage: "allowed" });
@@ -53,6 +56,8 @@
       card.remove();
       send({ type: "CONNECT_DECLINED", nonce: pending.nonce });
     };
+    // Reconnect for a school they already allowed: no question, straight on.
+    if (pending.renew) card.onAllow();
   }
 
   /* "Log in to Canvas": a Docket-blue glass panel beside the log-in form,
