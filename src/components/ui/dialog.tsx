@@ -119,7 +119,7 @@ export type PhonePresentation = "sheet" | "full" | "top";
 /** Layers that float above windows without belonging to them: the guided
  * tour and the homework scanner's full-screen camera. Tapping them mustn't
  * close the window underneath. */
-const KEEP_OPEN = "[data-tour-ui],[data-scan-layer],[data-scan-ui]";
+const KEEP_OPEN = "[data-tour-ui],[data-scan-ui]";
 /** The scanner removes its layer on the tap that closes it, so that tap's
  * "outside" click arrives with a detached target; <html data-scanning> covers
  * the scan and a moment after it. */

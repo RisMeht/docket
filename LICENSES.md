@@ -1,11 +1,13 @@
 # Third-party credits
 
-Docket's own code is not covered here. This lists third-party software that Docket ships to students' browsers under terms other than the usual permissive npm licences recorded in `package-lock.json`.
+Docket's own code is not covered here. This lists third-party software that Docket ships to students' browsers outside the normal JavaScript bundle, or that needs a credit. Ordinary npm dependencies and their licences are recorded in `package-lock.json`.
 
-## Genius Scan Web SDK
+## Homework scanner
 
-- Package: `@thegrizzlylabs/web-geniusscan-sdk` 6.10.0
-- By: The Grizzly Labs (https://geniusscansdk.com)
-- Used for: the homework scanner (camera, page detection, crop, filters, PDF).
-- Licence: commercial, per hostname. Docket uses a trial licence for docketplanner.me, test.docketplanner.me and localhost (expires 2027-01-10); a paid licence is needed after that. Terms: https://geniusscansdk.com/license/licensing
-- Bundled dependencies inside the SDK: Preact (MIT), Phosphor Icons (MIT).
+Docket's scanner (camera, review, filters, PDF) is Docket's own code in `src/components/scan` and `src/lib/scan`. It uses:
+
+- **scanic** 1.8.0 (npm `scanic`), MIT, © 2025 marquaye, https://github.com/marquaye/scanic. Its WASM edge detector draws the live page outline.
+- **scanic-ml** (DocCornerNet corner model, `doccornernet_lean.ort`, and its detector script), MIT, © 2025 marquaye. Served from `public/vendor/scanic-ml`. It finds the page corners in the photo that was taken.
+- **ONNX Runtime Web** (`ort-wasm-simd-threaded.*`, bundled by scanic-ml), MIT, © Microsoft Corporation, https://github.com/microsoft/onnxruntime. It runs the corner model on the phone.
+
+Nothing is uploaded: detection, flattening, filters and the PDF all run on the student's device.

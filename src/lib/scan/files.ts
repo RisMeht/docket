@@ -24,16 +24,3 @@ export function isAppleTouch(ua: string, maxTouchPoints = 0): boolean {
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1);
 }
 
-/** The scanner licence for this host. Genius Scan keys are tied to one
- * hostname, so the env var holds "host=key,host=key"; a bare key is used
- * everywhere. */
-export function licenseFor(host: string, env: string | undefined): string | null {
-  if (!env?.trim()) return null;
-  const parts = env.split(",").map((p) => p.trim()).filter(Boolean);
-  if (parts.length === 1 && !parts[0].includes("=")) return parts[0];
-  for (const p of parts) {
-    const [h, k] = p.split("=");
-    if (h?.trim().toLowerCase() === host.toLowerCase() && k?.trim()) return k.trim();
-  }
-  return null;
-}

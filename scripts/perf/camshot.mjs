@@ -62,7 +62,7 @@ for (const s of steps) {
     if (s.shot) await page.screenshot({ path: `${out}/${String(++n).padStart(2, "0")}-${s.shot}.png` });
     if (s.log) console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${s.log}`);
   } catch (e) {
-    console.log("step failed:", JSON.stringify(s), String(e).split("\n")[0]);
+    console.log("step failed:", JSON.stringify(s), String(e).slice(0, 1200));
     await page.screenshot({ path: `${out}/${String(++n).padStart(2, "0")}-failed.png` });
   }
 }
