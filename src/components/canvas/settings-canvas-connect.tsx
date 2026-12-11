@@ -6,27 +6,29 @@ import { CanvasConnect, type TokenOpts } from "@/components/onboarding/v2/canvas
 import { SchoolStep } from "@/components/onboarding/v2/school-step";
 import { PlannerAssembly, classColor } from "@/components/onboarding/v2/visuals";
 import { useCanvasBuild } from "@/components/onboarding/v2/use-canvas-build";
-import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { schoolSearchFor } from "@/lib/school-detect";
 import { friendlyCourseName } from "@/lib/course-name";
 import { fetcher, type AssignmentDTO, type CourseDTO } from "@/lib/types";
 import "@/components/onboarding/v2/onboarding.css";
 
 /*
- * Settings > Connections: the same connect ladder as onboarding. One click
+ * The connect ladder outside onboarding: Settings > Canvas and the
+ * Connect/Reconnect window every page opens (CanvasConnectHost). One click
  * with the extension, the Connect Docket bookmark where extensions are
- * blocked, a guided access key after that, the Calendar Feed last. Then the same
- * Building watch: classes first, then work, done in at most ~25 seconds.
+ * blocked, a guided access key after that, the Calendar Feed last. Then the
+ * same Building watch: classes first, then work, done in at most ~25 seconds.
  */
 
 const noSubscribe = () => () => {};
 const readPickedSchool = () => { try { return localStorage.getItem("docket-school") ?? undefined; } catch { return undefined; } };
 const hostOf = (url: string | null | undefined) => (url ?? "").replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase();
 
-export function SettingsCanvasConnect({ currentBaseUrl, email, onConnected, onCancel }: {
+export function SettingsCanvasConnect({ currentBaseUrl, email, autoStart, onConnected, onCancel }: {
   /** Reconnecting (an expired or ending key): skip picking the school. */
   currentBaseUrl?: string | null;
   email?: string | null;
+  /** Start the extension by itself (the student pressed Reconnect). */
+  autoStart?: boolean;
   onConnected: () => void;
   onCancel?: () => void;
 }) {
@@ -35,18 +37,14 @@ export function SettingsCanvasConnect({ currentBaseUrl, email, onConnected, onCa
   const known = hostOf(currentBaseUrl);
   const [school, setSchool] = useState<{ host: string; name: string } | null>(known ? { host: known, name: known } : null);
   const [confirmed, setConfirmed] = useState(!!known);
-  const [more, setMore] = useState(false);
-  const [baseUrl, setBaseUrl] = useState(known);
-  const [token, setToken] = useState("");
-  const [expiresOn, setExpiresOn] = useState<string | null>(null);
   const host = confirmed ? school?.host ?? "" : "";
 
   const build = useCanvasBuild();
   const { job, run, progress, outcome } = build;
-  const connectToken = useCallback((value: string, at = host || hostOf(baseUrl), opts: TokenOpts = {}) => {
-    const expires = opts.expiresOn ?? expiresOn;
-    void run(opts.via ?? "token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: at, token: value, background: true, ...(expires ? { expiresOn: expires } : {}) }) }));
-  }, [run, host, baseUrl, expiresOn]);
+  const connectToken = useCallback((value: string, opts: TokenOpts = {}) => {
+    const expires = opts.expiresOn;
+    void run(opts.via ?? "token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: value, background: true, ...(expires ? { expiresOn: expires } : {}) }) }));
+  }, [run, host]);
   const connectFeed = useCallback((url: string) => {
     void run("feed", () => fetch("/api/canvas/feed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feedUrl: url }) }));
   }, [run]);
@@ -88,23 +86,14 @@ export function SettingsCanvasConnect({ currentBaseUrl, email, onConnected, onCa
     return (
       <div className="ob2-embed flex flex-col gap-3">
         <p className="text-[14px] font-semibold text-foreground">Which school is your Canvas?</p>
-        <SchoolStep guess={guess} picked={school} onPick={(s) => { setSchool(s); if (s) setBaseUrl(s.host); }} onConfirm={() => { if (school) setConfirmed(true); }} />
-      </div>
-    );
-  }
-
-  if (more) {
-    return (
-      <div className="ob2-embed flex flex-col gap-3">
-        <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onExpiresOnChange={setExpiresOn} onConnect={() => { if (token.trim().length >= 20) connectToken(token.trim(), hostOf(baseUrl)); }} />
-        <button type="button" onClick={() => setMore(false)} className="ob2-link -ml-2 self-start">Back to the other ways</button>
+        <SchoolStep guess={guess} picked={school} onPick={setSchool} onConfirm={() => { if (school) setConfirmed(true); }} />
       </div>
     );
   }
 
   return (
     <div className="ob2-embed flex flex-col gap-3">
-      <CanvasConnect host={host} busy={false} error={build.error} onMode={() => {}} onExtensionAllowed={connectExtension} onToken={(t, opts) => connectToken(t, undefined, opts)} onBookmarkSaved={() => { void run("bookmark", async () => new Response("{}", { status: 200 })); }} onFeed={connectFeed} onOtherWays={() => { build.setError(null); setMore(true); }} />
+      <CanvasConnect host={host} busy={false} error={build.error} autoStart={autoStart} renew={!!known} onMode={() => {}} onExtensionAllowed={connectExtension} onToken={connectToken} onBookmarkSaved={() => { void run("bookmark", async () => new Response("{}", { status: 200 })); }} onFeed={connectFeed} />
       <div className="flex flex-wrap gap-x-3">
         {!known && <button type="button" onClick={() => { setConfirmed(false); build.setError(null); }} className="ob2-link -ml-2">Change school</button>}
         {onCancel && <button type="button" onClick={onCancel} className="ob2-link -ml-2">Cancel</button>}

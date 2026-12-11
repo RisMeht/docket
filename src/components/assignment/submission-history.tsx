@@ -3,7 +3,7 @@ import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { openDocketTarget } from "@/components/docket-viewer";
 
-import Link from "next/link";
+import { ConnectCanvasButton } from "@/components/canvas/canvas-connect-dialog";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWR, { mutate as globalMutate } from "swr";
@@ -246,9 +246,9 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
         <p className="mt-1 text-[13px] leading-relaxed text-foreground-muted">
           Docket is reading Canvas through the extension, which can&apos;t see comments or what you turned in. Connect with one click and they&apos;ll show up here.
         </p>
-        <Link href="/settings?tab=canvas" className="mt-3 inline-flex h-9 items-center rounded-full bg-accent-soft px-4 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95">
+        <ConnectCanvasButton why="upgrade" className="mt-3 inline-flex h-9 items-center rounded-full bg-accent-soft px-4 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95">
           Connect with one click
-        </Link>
+        </ConnectCanvasButton>
       </div>
     );
   }

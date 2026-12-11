@@ -1,6 +1,5 @@
 "use client";
 
-import { IntentLink as Link } from "@/components/ui/intent-link";
 import { IntentLink } from "@/components/ui/intent-link";
 import { BookOpen } from "@/components/icons";
 import { useCourses, useAssignments } from "@/lib/hooks";
@@ -10,6 +9,7 @@ import { Page } from "@/components/layout/page";
 import { PageHeading } from "@/components/page-heading";
 import { ClassInvites } from "@/components/course/class-invites";
 import { ClassesSwitch } from "@/components/course/classes-switch";
+import { ConnectCanvasButton } from "@/components/canvas/canvas-connect-dialog";
 import type { AssignmentDTO, CourseDTO } from "@/lib/types";
 
 export default function CoursesPage() {
@@ -34,10 +34,8 @@ export default function CoursesPage() {
         <div className="glass flex flex-col items-center gap-2 rounded-[var(--radius-lg)] px-6 py-14 text-center">
           <BookOpen className="size-7 text-foreground-subtle" />
           <p className="text-[15px] font-semibold text-foreground">No classes yet</p>
-          <p className="max-w-sm text-[14px] text-foreground-muted">Connect Canvas in Settings and your classes show up here.</p>
-          <Link href="/settings?tab=connections" className="glass-tint mt-3 flex h-9 items-center rounded-full px-4 text-[14px] font-semibold text-accent-foreground">
-            Connect Canvas
-          </Link>
+          <p className="max-w-sm text-[14px] text-foreground-muted">Connect Canvas and your classes show up here.</p>
+          <ConnectCanvasButton className="glass-tint mt-3 flex h-9 items-center rounded-full px-4 text-[14px] font-semibold text-accent-foreground" />
         </div>
       ) : (
         <>

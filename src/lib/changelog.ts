@@ -46,6 +46,23 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.13.0",
+    date: "2026-12-10",
+    title: "Reconnecting Canvas is one button",
+    summary: "Connecting or reconnecting Canvas is now the same few seconds everywhere in Docket, and the Docket extension does the work for you.",
+    highlights: [
+      { icon: "zap", title: "One button: Reconnect", text: "When your Canvas connection runs out, a bar at the top says so. Press Reconnect and the Docket extension makes a fresh connection for you. Nothing to copy or paste." },
+      { icon: "bell", title: "A heads-up before it ends", text: "A few days before your connection ends, Docket tells you, so your assignments never stop coming in." },
+      { icon: "shield", title: "Works at every school", text: "School blocks extensions? Use the Connect Docket bookmark instead. If that's blocked too, a short guide walks you through it by hand." },
+    ],
+    items: [
+      "Every Connect Canvas and Reconnect button opens the same window, right where you are: no more trips through Settings.",
+      "With the Docket extension, Reconnect finishes by itself in a few seconds, and your classes, notes and progress stay as they are.",
+      "If the extension can't run, the bookmark is next, then a step-by-step guide.",
+      "Docket warns you a few days before your Canvas connection ends.",
+    ],
+  },
+  {
     version: "3.12.0",
     date: "2026-12-10",
     title: "Opens ready, nothing jumps",

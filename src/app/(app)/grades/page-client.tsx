@@ -15,6 +15,7 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { gpaPoints } from "@/lib/grades";
 import { useMemo, useState } from "react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
+import { ConnectCanvasButton } from "@/components/canvas/canvas-connect-dialog";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronRight, GraduationCap } from "@/components/icons";
 import { useCourses, useAssignments, useAllSubmissions } from "@/lib/hooks";
@@ -125,7 +126,7 @@ export default function GradesPage({ aiOn = true }: { aiOn?: boolean }) {
         <GraduationCap className="size-8 text-foreground-subtle" />
         <p className="text-[15px] font-medium text-foreground">No grades yet</p>
         <p className="max-w-sm text-sm text-foreground-subtle">Connect Canvas and your grades show up here on their own.</p>
-        <Link href="/settings?tab=connections" className="glass-tint mt-1 flex h-9 items-center rounded-full px-4 text-[14px] font-semibold text-accent-foreground">Connect Canvas</Link>
+        <ConnectCanvasButton className="glass-tint mt-1 flex h-9 items-center rounded-full px-4 text-[14px] font-semibold text-accent-foreground" />
       </div>
     );
   }

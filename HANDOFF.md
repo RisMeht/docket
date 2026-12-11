@@ -10,6 +10,26 @@
 - Today's JS (harness, cold load): 907 → 904 KB desktop and phone, CLS 0.000. The SDK is its own chunk (10.8 MB, 4.2 MB gzipped), loaded on tap, on hover, or on idle in a turn-in card (not on Save-Data/slow networks, only with a licence).
 - Removed: `components/scan/live-camera.tsx`, `scanner-dialog.tsx`, `lib/scan/geometry.ts`, `lib/scan/scanic.ts`, `public/vendor/scanic-ml/` (3.4 MB), `scanic` dependency. `.next-*` build folders are gitignored now (Tailwind scanned one and broke dev CSS).
 
+## Part 2: who can use what (audit 2026-12-11, `web/wrap-up`)
+Live switches on test.docketplanner.me (shared database), read from `/api/admin/flags` as dockettest: `shared-projects`, `canvas-emails`, `holiday-event` all `everyone: true`; `ai_assistant` and `signups` on. No switch was flipped this session.
+
+| Feature | Who can use it now | Why |
+|---|---|---|
+| Canvas emails + daily digest | Everyone with a real email | `canvas-emails` switch is `everyone: true` (flipped before this session). Kept as the off switch for outgoing mail (`FLAG_KEY` in `lib/canvas-email/server.ts`); with no row only `ADMIN_EMAIL` would get them. Defaults (`DEFAULT_PREFS`, `lib/canvas-email/rules.ts`): graded, announcements, due-date changes instant; new work, updates, comments, missing in the 5 pm digest; quiet 9 pm to 7 am. `@docket.local` sign-ins get none (no address). |
+| Holiday event, canes, Gift Rush, event shop | Everyone, Dec 9 to Jan 4 | Flag code removed (`holiday-event-flag.ts` deleted); the event's dates decide. Holidays (since Dec 1) were already for everyone; the admin/test-host preview only mattered before Dec 1. |
+| Wellbeing nudges | Everyone | `DEFAULT_WELLBEING` (`lib/wellbeing-prefs.ts`): focus break, late night, overload, late week on; mood check-in off until chosen. |
+| Daily quote | Everyone | `quote: true` in the same defaults. |
+| Shared tasks + group projects | Everyone | Flag code removed (`lib/shared/flag.ts` deleted); `sharedUser()` only waits for the shared tables. |
+| Scanner | Everyone with a camera or photos | No flag. Needs `NEXT_PUBLIC_SCANNER_LICENSE` in Vercel (Rishaan); without it the SDK's demo mode stops after 60 s per page load. Being reworked in the original session. |
+| Onboarding ladder (connect ladder) | Every new account | Shipped as 3.8.2; no flag. |
+| Rewards + league | Everyone | Rewards `DEFAULT_PREFS`: `enabled: true`, `leagueOut: false`. Off only for a shared-workspace session (`via`). |
+| AI file reading, assistant, flashcards, grade insight | Everyone | `ai_assistant` site switch on. Per-user rate limits (`lib/ai-limit.ts`) apply to everyone except admins, plus a global daily cap (`AI_DAILY_GLOBAL`, default 4000). |
+| Submissions preview (what you turned in, comments, history) | Everyone with a key-based Canvas connection | Extension-only connections can't read submissions; 3.8.1 moved switched accounts back and the Comments tab offers a one-click fix. |
+| What's new | Everyone | `components/settings/whats-new.tsx` reads `lib/changelog.ts`; no gate. |
+| Avatars | Everyone | Default is now the free Blue initials (`DEFAULT_MONO`), drawn, not stored, so chosen pictures always win; no backfill needed. |
+
+Other special cases left on purpose: the admin dashboard (`isAdminEmail`, hard-coded), admins can't delete their own account from Settings, guide/market boards leave admins out of public counts, `PRIVATE_PREVIEW = false` (test site open since Dec 8).
+
 ## Overnight log: perf + smoothness pass (2026-12-10, `web/perf-pass`, merged into `test` after each phase, not on `main`)
 Rishaan: on Today the list painted first, then greeting/quote/Up next popped in and pushed it down; invite banner flashed on reload; sidebar classes empty then filled; greeting card resized; header collapse jumped; laggy. Goal: first paint is final, zero jumping. Report with numbers: `docs/PERF_REPORT.md`. Harness: `scripts/perf/` (README in each file's header).
 
