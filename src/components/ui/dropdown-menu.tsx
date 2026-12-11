@@ -5,6 +5,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight, Circle } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { popperPadding } from "@/lib/safe-area";
+import { MenuGrabber } from "./menu-grabber";
 
 type OpenState = { open: boolean; setOpen: (open: boolean) => void };
 const OpenContext = React.createContext<OpenState | null>(null);
@@ -71,6 +72,7 @@ const menuContentClass =
 export function DropdownMenuContent({
   className,
   sideOffset = 6,
+  children,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -81,7 +83,10 @@ export function DropdownMenuContent({
         data-menu=""
         className={cn(menuContentClass, className)}
         {...props}
-      />
+      >
+        <MenuGrabber />
+        {children}
+      </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );
 }

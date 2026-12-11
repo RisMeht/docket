@@ -4974,22 +4974,23 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 @keyframes dialog-retain { from { --docket-presence:0; } to { --docket-presence:1; } }
 @keyframes menu-retain { from { --docket-presence:0; } to { --docket-presence:1; } }
 
-.dialog-overlay:not([data-instant]) { transition: opacity var(--m-base) var(--m-ease-out); }
-.dialog-overlay:not([data-instant])[data-state="open"] { opacity:1; animation:none; }
-.dialog-overlay:not([data-instant])[data-state="closed"] { opacity:0; transition-duration:var(--m-exit); animation:dialog-retain var(--m-exit) linear both!important; }
-@starting-style { .dialog-overlay:not([data-instant])[data-state="open"] { opacity:0; } }
+/* vaul sheets (phones) slide and fade on their own curve; see styles/mobile.css. */
+.dialog-overlay:not([data-instant]):not([data-vaul-overlay]) { transition: opacity var(--m-base) var(--m-ease-out); }
+.dialog-overlay:not([data-instant]):not([data-vaul-overlay])[data-state="open"] { opacity:1; animation:none; }
+.dialog-overlay:not([data-instant]):not([data-vaul-overlay])[data-state="closed"] { opacity:0; transition-duration:var(--m-exit); animation:dialog-retain var(--m-exit) linear both!important; }
+@starting-style { .dialog-overlay:not([data-instant]):not([data-vaul-overlay])[data-state="open"] { opacity:0; } }
 
-.dialog-surface:not([data-instant])[data-state="open"] {
+.dialog-surface:not([data-instant]):not([data-vaul-drawer])[data-state="open"] {
   opacity:1; scale:1; transform:none; animation:none;
   transition: opacity 110ms var(--m-ease-out), scale var(--m-spring-dur) var(--m-spring), transform var(--m-spring-dur) var(--m-spring);
 }
-.dialog-surface:not([data-instant])[data-state="closed"] {
+.dialog-surface:not([data-instant]):not([data-vaul-drawer])[data-state="closed"] {
   opacity:0; scale:.97; transform:translateY(4px);
   transition: opacity 140ms var(--m-ease-out), scale var(--m-exit) var(--m-ease-out), transform var(--m-exit) var(--m-ease-out);
   animation:dialog-retain var(--m-exit) linear both!important;
 }
 @starting-style {
-  .dialog-surface:not([data-instant])[data-state="open"] { opacity:.5; scale:.96; transform:translateY(8px); }
+  .dialog-surface:not([data-instant]):not([data-vaul-drawer])[data-state="open"] { opacity:.5; scale:.96; transform:translateY(8px); }
 }
 /* Search grows out of the search field on its own curve (see .search-ask). */
 .dialog-surface.search-sheet { transform:none!important; }
@@ -5014,7 +5015,7 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 
 /* Reduced motion: a short cross-fade, nothing that moves or grows. */
 @media(prefers-reduced-motion:reduce) {
-  .dialog-surface:not([data-instant]), .dialog-overlay:not([data-instant]), .menu-surface[data-state], .tooltip-surface {
+  .dialog-surface:not([data-instant]):not([data-vaul-drawer]), .dialog-overlay:not([data-instant]):not([data-vaul-overlay]), .menu-surface[data-state], .tooltip-surface {
     scale:1!important; transform:none!important; transition-property:opacity!important; transition-duration:140ms!important;
   }
 }
@@ -5474,11 +5475,11 @@ li:nth-child(2) > .ask-card { animation-delay: 50ms; } li:nth-child(3) > .ask-ca
    little time as possible. Ease-out, not ease-in: an ease-in fade held the
    window near full opacity until the end, so its text ghosted over the
    page for most of the fade. The backdrop keeps its own slower fade. */
-.dialog-surface:not([data-instant])[data-state="closed"] { transition: opacity 130ms cubic-bezier(0.23, 1, 0.32, 1), scale 200ms var(--motion-ease) !important; }
+.dialog-surface:not([data-instant]):not([data-vaul-drawer])[data-state="closed"] { transition: opacity 130ms cubic-bezier(0.23, 1, 0.32, 1), scale 200ms var(--motion-ease) !important; }
 /* The backdrop waits for the window to clear before it un-blurs, so the
    window never fades over sharp page text. Same total time as before. */
-.dialog-overlay:not([data-instant])[data-state="closed"] { transition: opacity calc(var(--motion-exit) - 70ms) cubic-bezier(0.23, 1, 0.32, 1) 70ms; }
-@media (prefers-reduced-motion: reduce) { .dialog-overlay:not([data-instant])[data-state="closed"] { transition-delay: 0ms; } }
+.dialog-overlay:not([data-instant]):not([data-vaul-overlay])[data-state="closed"] { transition: opacity calc(var(--motion-exit) - 70ms) cubic-bezier(0.23, 1, 0.32, 1) 70ms; }
+@media (prefers-reduced-motion: reduce) { .dialog-overlay:not([data-instant]):not([data-vaul-overlay])[data-state="closed"] { transition-delay: 0ms; } }
 /* Their own fade-in is CSS, so their opacity stays free for --ask-o (an
    inline opacity from the animation library pinned the sheet at full while
    the rest of the bar faded out, then it vanished in one frame). */

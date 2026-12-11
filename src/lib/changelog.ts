@@ -61,6 +61,7 @@ export const RELEASES: Release[] = [
       "Swipe between your pages or tap one below to see it, all in Docket's glass look.",
       "Review your pages before saving: swipe through them, crop with a magnifier, turn, delete or add more.",
       "Everything happens on your phone; your homework is only uploaded when you turn it in.",
+      "On your phone, notifications and your account menu rise from the bottom, follow your finger and slide back down when you close them. Swipe up on notifications to see them all.",
     ],
   },
   {

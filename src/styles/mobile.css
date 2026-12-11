@@ -84,8 +84,8 @@ html[data-keyboard] { --sheet-lift: 8px; }
     opacity: 1 !important;
     scale: 1 !important;
     transform: translate3d(0, calc(100% + 24px), 0);
-    transition: transform 240ms cubic-bezier(.3, 0, .8, .15) !important;
-    animation: dialog-retain 240ms linear both !important;
+    transition: transform 300ms cubic-bezier(.32, .72, 0, 1) !important;
+    animation: dialog-retain 300ms linear both !important;
   }
 
   /* ---------- vaul sheets (ui/dialog.tsx) ----------
@@ -241,7 +241,9 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
     inset: 0;
     background: rgb(var(--lg-ink, 15 23 42) / .22);
     animation: phone-scrim-in 200ms var(--m-ease-out) both;
-    transition: opacity 200ms var(--m-ease-out);
+    /* A finger dragging the sheet down fades it (ui/use-sheet-drag.ts). */
+    opacity: var(--scrim, 1);
+    transition: var(--scrim-t, opacity 200ms var(--m-ease-out));
   }
   :root[data-theme="dark"] [data-radix-popper-content-wrapper]:has(> .menu-surface:not([data-anchored]))::before { background: rgb(0 0 0 / .45); }
   [data-radix-popper-content-wrapper]:has(> .menu-surface[data-state="closed"]:not([data-anchored]))::before { opacity: 0; }
@@ -269,14 +271,34 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
   @starting-style {
     [data-radix-popper-content-wrapper] > .menu-surface[data-state="open"]:not([data-anchored]) { transform: translate3d(0, calc(100% + 32px), 0); }
   }
+  /* Slides back down: quick off the mark, settling as it leaves, the
+     same curve as the windows' sheets (vaul). */
   [data-radix-popper-content-wrapper] > .menu-surface[data-state="closed"]:not([data-anchored]) {
     transform: translate3d(0, calc(100% + 32px), 0);
-    transition: transform 220ms cubic-bezier(.3, 0, .8, .15) !important;
-    animation: menu-retain 220ms linear both !important;
+    transition: transform 300ms cubic-bezier(.32, .72, 0, 1) !important;
+    animation: menu-retain 300ms linear both !important;
   }
+  [data-radix-popper-content-wrapper]:has(> .menu-surface[data-state="closed"]:not([data-anchored]))::before { transition-duration: 260ms; }
+
+  /* The grabber, and room for it. Pushing up on a short sheet stretches it
+     a little; the drag owns vertical moves that start on it. */
+  .menu-surface:not([data-anchored]) > [data-sheet-grabber] {
+    display: block;
+    position: absolute;
+    z-index: 30;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    translate: -50% 0;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--foreground) 20%, transparent);
+    pointer-events: none;
+  }
+  .menu-surface[data-dragging] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
   /* Menu and picker rows: iOS action-sheet sizing. */
-  .menu-surface[data-menu]:not([data-anchored]) { padding: 8px !important; }
+  .menu-surface[data-menu]:not([data-anchored]) { padding: 20px 8px 8px !important; }
   .menu-surface[data-menu] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]) {
     min-height: 50px;
     padding-block: 12px;
@@ -448,3 +470,12 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
 .scan-flash { animation: scan-flash 260ms ease-out forwards; }
 @keyframes scan-flash { from { opacity: .7; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scan-flash { animation-duration: 1ms; } }
+
+/* Reduce motion: phone sheets (vaul) cross-fade in place instead of
+   travelling up and down. Dragging still follows the finger. */
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .vaul-sheet[data-vaul-drawer][data-vaul-snap-points="false"][data-state="open"] { animation: sheet-fade-in 160ms ease-out both !important; }
+  .vaul-sheet[data-vaul-drawer][data-vaul-snap-points="false"][data-state="closed"] { animation: sheet-fade-out 160ms ease-out both !important; }
+}
+@keyframes sheet-fade-in { from { opacity: 0; } }
+@keyframes sheet-fade-out { to { opacity: 0; } }
