@@ -6,11 +6,12 @@ import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { mutate as globalMutate } from "swr";
 import { toast } from "sonner";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, Clock, Sun } from "@/components/icons";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, Clock, Sparkles, Sun } from "@/components/icons";
 import { DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAssignmentActions, useTaskActions, useTasks } from "@/lib/hooks";
 import { ESTIMATES, formatMinutes, saveDayPlan, usePlan } from "@/lib/plan";
+import { pickForTonight } from "@/lib/plan-night";
 import { cn } from "@/lib/utils";
 
 const EASE = CALM_EASE;
@@ -107,6 +108,14 @@ export function TonightFlow({ onStep, onClose }: { onStep: (i: number) => void; 
   const work = items.reduce((n, it) => n + (it.estimate ?? 30), 0);
   const over = Math.round(finish.diff(end, "minutes").minutes);
 
+  // "Plan my night": the most pressing work that fits before the finish
+  // time, breaks included, then straight to the timeline.
+  const planForMe = () => {
+    const minutes = Math.max(0, Math.round(end.diff(start, "minutes").minutes));
+    setPicked(pickForTonight(all.map((it) => ({ key: it.key, estimate: it.estimate })), minutes, breaks ? BREAK : 0));
+    setStep("time");
+  };
+
   async function save() {
     setSaving(true);
     try {
@@ -151,6 +160,19 @@ export function TonightFlow({ onStep, onClose }: { onStep: (i: number) => void; 
               (all.length === 0 ? (
                 <p className="py-10 text-center text-[14px] text-foreground-muted">Nothing due this week. Take the night off.</p>
               ) : (
+                <>
+                <button
+                  type="button"
+                  onClick={planForMe}
+                  className="mb-3 flex w-full items-center gap-3 rounded-[16px] bg-accent-soft px-3.5 py-3 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--accent)_18%,transparent)]"
+                >
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><Sparkles className="size-4" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-semibold text-foreground">Plan my night</span>
+                    <span className="block text-[12px] text-foreground-muted">Picks what&apos;s most pressing and fits before {end.toFormat("h a")}, with breaks.</span>
+                  </span>
+                  <ArrowRight className="size-4 shrink-0 text-accent" />
+                </button>
                 <ul className="plan-list overflow-hidden rounded-[16px] border border-border">
                   {all.map((it) => {
                     const n = order.indexOf(it.key);
@@ -180,6 +202,7 @@ export function TonightFlow({ onStep, onClose }: { onStep: (i: number) => void; 
                     );
                   })}
                 </ul>
+                </>
               ))}
 
             {step === "time" && (
