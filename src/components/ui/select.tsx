@@ -5,6 +5,7 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { popperPadding } from "@/lib/safe-area";
+import { MenuGrabber } from "./menu-grabber";
 
 export const Select = SelectPrimitive.Root;
 export const SelectGroup = SelectPrimitive.Group;
@@ -51,6 +52,7 @@ export function SelectContent({
         )}
         {...props}
       >
+        <MenuGrabber />
         <SelectPrimitive.Viewport className="min-h-0 flex-1 overflow-y-auto p-1.5">{children}</SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>

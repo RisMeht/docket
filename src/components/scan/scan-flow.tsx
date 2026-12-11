@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { FileText, Loader2, X } from "@/components/icons";
 import { ScanIcon } from "@/components/scan/scan-icon";
 import type { DocketScanner as Scanner, ScanDone } from "@/components/scan/docket-scanner";
-import { isAppleTouch, MAX_SCAN_PDF, scanFileName, withPdf } from "@/lib/scan/files";
+import { MAX_SCAN_PDF, scanFileName, withPdf } from "@/lib/scan/files";
 import { cn } from "@/lib/utils";
 
 /** How a scan starts: the camera, or files the student already picked (the
@@ -18,13 +18,6 @@ const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name
 const isImage = (f: File) => f.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name);
 const mb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
-/** True on iPhone and iPad, where the system file picker can run Apple's
- * Scan Documents. */
-export function useAppleTouch(): boolean {
-  const [v, setV] = useState(false);
-  useEffect(() => { queueMicrotask(() => setV(isAppleTouch(navigator.userAgent, navigator.maxTouchPoints))); }, []);
-  return v;
-}
 
 // The scanner's code and its detectors load on first use (or a little
 // before: hover, idle in a turn-in card).
@@ -55,7 +48,6 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
   const [why, setWhy] = useState<string>("");
   const [run, setRun] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
-  const apple = useAppleTouch();
   const title = scanFileName(assignmentName).replace(/\.pdf$/i, "");
 
   function finish(r: ScanDone | { pdf: Blob; pages: number; firstPage: Blob | null }) {
@@ -123,7 +115,6 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
             <DialogDescription className="mt-1 text-[14px] leading-snug text-foreground-muted">{why}</DialogDescription>
             <div className="mt-5 flex flex-col gap-2">
               <button type="button" onClick={() => picker.current?.click()} className="glass-tint h-12 rounded-full text-[15px] font-semibold text-accent-foreground">Add photos or a PDF</button>
-              {apple && <p className="px-2 text-center text-[12px] leading-snug text-foreground-subtle">On iPhone: tap Add, then Choose File, then ••• and Scan Documents.</p>}
             </div>
           </DialogContent>
         </Dialog>

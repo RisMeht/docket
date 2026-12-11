@@ -1,85 +1,84 @@
 /*
- * The scanner's eyes, all on the phone (nothing leaves it): scanic (MIT,
- * github.com/marquaye/scanic). Its small WebAssembly edge detector follows
- * the page in the live camera, and its neural corner detector (DocCornerNet,
- * scanic-ml, MIT) places the corners on each kept photo. The model and its
- * runtime are served from our own /vendor/scanic-ml.
+ * The scanner's page finder, as the camera screen uses it: frames go to the
+ * eye worker (lib/scan/eye.ts) and come back as an outline. If the worker
+ * can't start, is slow to answer or breaks, the same code runs on the page.
  */
-import type { CornerPoints, Scanner as ScanicScanner } from "scanic";
+import { createEye, type Seen } from "@/lib/scan/eye";
+import { clampQuad, sane, share } from "@/lib/scan/fit";
 import { insetQuad, type Quad } from "@/lib/scan/geometry";
 
-const ML = { assetBaseUrl: "/vendor/scanic-ml/", modelFetchTimeoutMs: 20_000 };
+export { sane, share, clampQuad };
 
-let lib: Promise<typeof import("scanic")> | null = null;
-const loadScanic = () => (lib ??= import("scanic").catch((e) => { lib = null; throw e; }));
+type Out = { id: number; ok: boolean; seen?: Seen; error?: string };
+let worker: Worker | null | undefined;
+let local: ReturnType<typeof createEye> | null = null;
+let seq = 0;
+const waiting = new Map<number, (r: Out) => void>();
 
-// scanic loads its neural detector with a relative import the bundler leaves
-// alone, so it's served from /vendor/scanic-ml and imported from there.
-type MlResult = { success: boolean; corners: CornerPoints | null; score: number | null };
-type MlModule = { detectDocumentMl: (img: HTMLCanvasElement, o: typeof ML & { minScore?: number }) => Promise<MlResult>; initializeMl: (o: typeof ML) => Promise<void> };
-let ml: Promise<MlModule> | null = null;
-const ML_URL = "/vendor/scanic-ml/scanic-mlDetector.js";
-const loadMl = () => (ml ??= (import(/* webpackIgnore: true */ /* turbopackIgnore: true */ ML_URL) as Promise<MlModule>).catch((e) => { ml = null; throw e; }));
+const origin = () => (typeof location !== "undefined" ? location.origin : "");
+const onPage = () => (local ??= createEye(origin()));
 
-export const toQuad = (c: CornerPoints): Quad => [c.topLeft, c.topRight, c.bottomRight, c.bottomLeft].map((p) => ({ x: p.x, y: p.y })) as Quad;
-
-/** Twice the signed area (shoelace). */
-const area2 = (q: Quad) => { let a = 0; for (let i = 0; i < 4; i++) { const p = q[i], n = q[(i + 1) % 4]; a += p.x * n.y - n.x * p.y; } return a; };
-/** Every turn bends the same way: a real, unfolded four-sided page. */
-function convex(q: Quad): boolean {
-  let sign = 0;
-  for (let i = 0; i < 4; i++) {
-    const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
-    const z = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
-    if (Math.abs(z) < 1e-6) return false;
-    if (sign && Math.sign(z) !== sign) return false;
-    sign = Math.sign(z);
-  }
-  return true;
-}
-/** A quad that's really a page: inside the picture, convex, not a sliver. */
-export function sane(q: Quad, w: number, h: number, minShare = 0.08): boolean {
-  if (q.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < -w * 0.05 || p.y < -h * 0.05 || p.x > w * 1.05 || p.y > h * 1.05)) return false;
-  return convex(q) && Math.abs(area2(q)) / 2 > w * h * minShare;
-}
-export const clampQuad = (q: Quad, w: number, h: number) => q.map((p) => ({ x: Math.max(0, Math.min(w, p.x)), y: Math.max(0, Math.min(h, p.y)) })) as Quad;
-/** The page's share of the frame (0-1). */
-export const share = (q: Quad, w: number, h: number) => Math.abs(area2(q)) / 2 / (w * h);
-
-let live: Promise<ScanicScanner> | null = null;
-/** The live camera's outline, from a small copy of the frame. */
-export async function detectLive(frame: HTMLCanvasElement): Promise<Quad | null> {
-  live ??= loadScanic().then(async (s) => { const sc = new s.Scanner({ mode: "detect", maxProcessingDimension: 480 }); await sc.initialize(); return sc; }).catch((e) => { live = null; throw e; });
-  const r = await (await live).scan(frame, { mode: "detect", maxProcessingDimension: 480, minDetectionConfidence: 0.45 });
-  if (!r.success || !r.corners) return null;
-  const q = toQuad(r.corners);
-  return sane(q, frame.width, frame.height) ? q : null;
+function dropWorker() {
+  worker?.terminate();
+  worker = null;
+  for (const w of waiting.values()) w({ id: -1, ok: false });
+  waiting.clear();
+  onPage().warm();
 }
 
-/** The neural detector on a frame: slower, better corners. */
-export async function detectMl(frame: HTMLCanvasElement, minScore = 0.55): Promise<Quad | null> {
-  const r = await (await loadMl()).detectDocumentMl(frame, { ...ML, minScore }).catch(() => null);
-  if (!r?.success || !r.corners || (r.score ?? 1) < minScore) return null;
-  const q = toQuad(r.corners);
-  return sane(q, frame.width, frame.height) ? clampQuad(q, frame.width, frame.height) : null;
-}
-
-/** Starts loading both detectors (the camera is opening meanwhile). */
-export function warmEngine() {
-  void loadScanic().catch(() => null);
-  void loadMl().then((m) => m.initializeMl(ML)).catch(() => null);
-}
-
-/** The best corners for a kept photo: the neural detector, the edge
- * detector, what the live camera saw, else the whole photo. */
-export async function detectBest(photo: HTMLCanvasElement, hint?: Quad | null): Promise<{ quad: Quad; found: boolean }> {
-  const W = photo.width, H = photo.height;
-  const m = await detectMl(photo).catch(() => null);
-  if (m) return { quad: m, found: true };
+function getWorker(): Worker | null {
+  if (worker !== undefined) return worker;
   try {
-    const s = await loadScanic();
-    const cl = await s.scanDocument(photo, { mode: "detect", maxProcessingDimension: 1000, minDetectionConfidence: 0.45 });
-    if (cl.success && cl.corners) { const q = toQuad(cl.corners); if (sane(q, W, H)) return { quad: clampQuad(q, W, H), found: true }; }
+    if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" || !new OffscreenCanvas(1, 1).getContext("2d")) return (worker = null);
+    worker = new Worker(new URL("./eye.worker.ts", import.meta.url), { type: "module", name: "scan-eye" });
+    worker.onmessage = (ev: MessageEvent<Out>) => { const w = waiting.get(ev.data.id); if (w) { waiting.delete(ev.data.id); w(ev.data); } };
+    worker.onerror = dropWorker;
+    worker.postMessage({ type: "init", base: origin() });
+  } catch {
+    worker = null;
+  }
+  return worker;
+}
+
+/** Starts the detectors loading while the camera opens. */
+export function warmEngine() {
+  if (!getWorker()) onPage().warm();
+}
+
+async function see(src: HTMLCanvasElement | ImageBitmap, hint: Quad | null, wait: number, limit: number): Promise<Seen> {
+  const w = getWorker();
+  if (w) {
+    const frame = await createImageBitmap(src);
+    const id = ++seq;
+    const r = await new Promise<Out | null>((res) => {
+      waiting.set(id, res);
+      w.postMessage({ type: "see", id, frame, hint, wait }, [frame]);
+      setTimeout(() => { if (waiting.delete(id)) res(null); }, limit);
+    });
+    if (r?.ok) return r.seen ?? null;
+    if (!r) dropWorker(); // too slow or stuck: use the page from now on
+  }
+  const c = document.createElement("canvas");
+  c.width = src.width; c.height = src.height;
+  c.getContext("2d", { willReadFrequently: true })!.drawImage(src, 0, 0);
+  return onPage().see(c, { hint, wait }).catch(() => null);
+}
+
+/** The live camera's outline, from a small (≤480 px) copy of the frame. */
+export const detectLive = (frame: HTMLCanvasElement): Promise<Seen> => see(frame, null, 0, 5000);
+
+/** The corners for a kept photo: both detectors on a 1000 px copy (the
+ * neural one gets up to 3 s to load), checked against what the live camera
+ * saw. Never takes long: the live outline, else the whole photo, is used. */
+export async function detectBest(photo: ImageBitmap, hint?: Quad | null): Promise<{ quad: Quad; found: boolean }> {
+  const W = photo.width, H = photo.height;
+  const k = Math.min(1, 1000 / Math.max(W, H));
+  try {
+    const small = await createImageBitmap(photo, { resizeWidth: Math.round(W * k), resizeHeight: Math.round(H * k), resizeQuality: "medium" });
+    const h = hint ? (hint.map((p) => ({ x: p.x * k, y: p.y * k })) as Quad) : null;
+    const r = await see(small, h, 3000, 8000);
+    small.close();
+    if (r) return { quad: clampQuad(r.quad.map((p) => ({ x: p.x / k, y: p.y / k })) as Quad, W, H), found: true };
   } catch {
     // fall through
   }

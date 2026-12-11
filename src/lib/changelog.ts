@@ -46,6 +46,18 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.14.1",
+    date: "2026-12-11",
+    title: "A better scanner and smoother sheets",
+    summary: "The scanner sees more and finds the page faster, and pop-ups on your phone move like the rest of iOS.",
+    items: [
+      "The scanner's camera shows its whole view, so the page fits without holding your phone far away.",
+      "It finds the edges of your page more often, even on a busy desk, and never leaves you on a spinner.",
+      "Swipe between your scanned pages or tap one below to see it, all in Docket's glass look.",
+      "On your phone, notifications and your account menu rise from the bottom, follow your finger and slide back down when you close them. Swipe up on notifications to see them all.",
+    ],
+  },
+  {
     version: "3.14.0",
     date: "2026-12-11",
     title: "A new homework scanner",

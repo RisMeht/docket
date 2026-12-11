@@ -46,6 +46,7 @@ const ctx = await browser.newContext({
   storageState: process.env.STATE || undefined,
 });
 const page = await ctx.newPage();
+if (process.env.SLOW) await (await ctx.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.SLOW) });
 page.on("console", (m) => { if (m.type() === "error" || process.env.LOG) console.log(`console ${m.type()}:`, m.text().slice(0, 300)); });
 page.on("pageerror", (e) => console.log("pageerror:", String(e).slice(0, 200)));
 const t0 = Date.now();
@@ -55,6 +56,8 @@ for (const s of steps) {
   try {
     if (s.click) await page.locator(s.click).first().click({ timeout: s.timeout ?? 15000 });
     if (s.tap) await page.mouse.click(s.tap[0], s.tap[1]);
+    if (s.drag) { const [x1, y1, x2, y2] = s.drag; await page.mouse.move(x1, y1); await page.mouse.down(); for (let i = 1; i <= 8; i++) { await page.mouse.move(x1 + ((x2 - x1) * i) / 8, y1 + ((y2 - y1) * i) / 8); await page.waitForTimeout(16); } await page.mouse.up(); }
+    if (s.key) await page.keyboard.press(s.key);
     if (s.wait) await page.waitForTimeout(s.wait);
     if (s.waitFor) await page.locator(s.waitFor).first().waitFor({ timeout: s.timeout ?? 20000 });
     if (s.eval) console.log("eval:", JSON.stringify(await page.evaluate(s.eval)).slice(0, 600));

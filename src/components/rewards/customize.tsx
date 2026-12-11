@@ -14,7 +14,7 @@ import { IconTile } from "@/components/rewards/parts";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
 import { SHOP, SLOT_KIND, itemById, type Equipped, type ShopItem, type Slot } from "@/lib/rewards/catalog";
-import { DEFAULT_AVATAR, FREE, MONO_COLORS, HAIR_COLORS, HAIR_TINT, MAX_LOOKS, OPTIONAL, artValue, OUTFIT_COLORS, SKINS, backdropOf, freeLabel, shuffleAvatar, unownedParts, upgradeAvatar, type AvatarConfig, type AvatarPart, type SavedLook } from "@/lib/rewards/avatar";
+import { DEFAULT_AVATAR, DEFAULT_MONO, FREE, MONO_COLORS, HAIR_COLORS, HAIR_TINT, MAX_LOOKS, OPTIONAL, artValue, OUTFIT_COLORS, SKINS, backdropOf, freeLabel, shuffleAvatar, unownedParts, upgradeAvatar, type AvatarConfig, type AvatarPart, type SavedLook } from "@/lib/rewards/avatar";
 import { RARITY_RANK } from "@/lib/rewards/shop";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
@@ -69,11 +69,13 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
   const s = useItemState(r);
   const saved = useMemo(() => upgradeAvatar(r.avatar ?? DEFAULT_AVATAR), [r.avatar]);
   const [draft, setDraftRaw] = useState<AvatarConfig>(saved);
-  // Initials instead of the character (a color), kept apart from the
-  // character so switching back puts the same character on again.
-  const [mono, setMonoRaw] = useState<string | null>(r.mono);
   // A profile picture (an icon you own) instead of the character.
   const savedIcon = !r.mono && (!r.avatar || !r.avatarPic) && r.equipped.icon ? r.equipped.icon : null;
+  // Initials instead of the character (a color), kept apart from the
+  // character so switching back puts the same character on again. With no
+  // picture chosen everyone sees the Blue initials, so that's what's ticked.
+  const savedMono = r.mono ?? (!r.avatarPic && !savedIcon ? DEFAULT_MONO : null);
+  const [mono, setMonoRaw] = useState<string | null>(savedMono);
   const [iconPic, setIconPic] = useState<string | null>(savedIcon);
   const setMono = (v: string | null) => {
     setIconPic(null);
@@ -94,9 +96,9 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
   const ownsId = (id: string) => { const i = itemById(id); return !!i && owned(i); };
   const equipped: Equipped = { ...r.equipped, ...eq };
   const trying = unownedParts(draft, ownsId).map((id) => itemById(id)).filter((i): i is ShopItem => !!i);
-  const avatarChanged = JSON.stringify(draft) !== JSON.stringify(saved) || !r.avatar;
+  const avatarChanged = JSON.stringify(draft) !== JSON.stringify(saved) || (!r.avatar && !mono && !iconPic);
   const slotChanges = (Object.keys(eq) as Slot[]).filter((k) => eq[k] !== r.equipped[k]);
-  const monoChanged = mono !== r.mono;
+  const monoChanged = mono !== savedMono;
   const iconChanged = iconPic !== savedIcon;
   const changed = avatarChanged || monoChanged || iconChanged || slotChanges.length > 0;
   const myIcons = useMemo(() => SHOP.filter((i) => i.kind === "icon" && owned(i)).sort(byRarity), [r.state]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -134,6 +136,8 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
       let ok = true;
       if (avatarChanged) ok = await r.saveAvatar(draft, r.avatar ? undefined : true);
       if (ok && monoChanged) ok = await r.setMono(mono);
+      // Back to a saved character that wasn't showing: show it.
+      if (ok && monoChanged && !mono && !iconPic && !avatarChanged && r.avatar && !r.avatarPic) ok = await r.setAvatarPic(true);
       for (const slot of slotChanges) if (ok) ok = await r.equip(slot, eq[slot] ?? null);
       if (ok && iconChanged) {
         if (iconPic) {
@@ -151,7 +155,7 @@ export function Customize({ r, name, initials, start, onShop, onOpen }: { r: R; 
   }
   const undo = () => {
     setDraftRaw(saved);
-    setMonoRaw(r.mono);
+    setMonoRaw(savedMono);
     setIconPic(savedIcon);
     setEq({});
   };

@@ -316,13 +316,14 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
         </Link>
       </>
   );
-  // On a phone the list is a bottom sheet (swipe down to close).
+  // On a phone the list is a bottom sheet: it rises to half the screen,
+  // swipe up for the whole list, swipe down to put it away.
   if (phone) {
     return (
       <>
         {bell}
         <Dialog open={open} onOpenChange={onOpenChange}>
-          <DialogContent showClose={false} className="notification-popover flex max-h-[80dvh] flex-col overflow-hidden p-0 pt-2">
+          <DialogContent showClose={false} detents className="notification-popover flex flex-col overflow-hidden p-0 pt-2">
             <DialogTitle className="sr-only">Notifications</DialogTitle>
             {body}
           </DialogContent>
