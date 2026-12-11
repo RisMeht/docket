@@ -41,7 +41,10 @@ export function WeekBoard({
         const past = d < today.startOf("day");
         const items = [...itemsOn(d)].sort((a, b) => Number(b.allDay) - Number(a.allDay) || (a.due ? a.end : a.start).toMillis() - (b.due ? b.end : b.start).toMillis());
         return (
-          <section key={d.toISODate()} data-plan-day={d.toISODate()} className={cn("group/day flex min-h-full min-w-0 flex-col", past && "opacity-70")}>
+          <section key={d.toISODate()} data-plan-day={d.toISODate()} className={cn("group/day flex min-w-0 flex-col", single ? "min-h-full" : "@[44rem]/board:min-h-full", past && "opacity-70")}>
+            {/* Stacked on a phone, each day is as tall as its work: a min-height
+                of 100% there squeezed all seven into one screen and busy days
+                spilled over the next ones. */}
             {!single && <button type="button" onClick={() => onPickDay?.(d)} className="flex items-baseline gap-1.5 px-3 pb-2 pt-3.5 text-left">
               <span className={cn("text-[12px] font-semibold", isToday ? "text-accent" : "text-foreground-muted")}>{d.toFormat("ccc")}</span>
               <span className={cn("flex size-7 items-center justify-center rounded-full text-[15px] font-semibold tabular-nums", isToday ? "bg-accent text-accent-foreground" : "text-foreground")}>{d.toFormat("d")}</span>

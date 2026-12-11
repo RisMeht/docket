@@ -9,7 +9,6 @@ import { HOLIDAY, holidayGems } from "@/lib/rewards/holiday";
 import { HOLIDAY_DROPS, HOLIDAY_EVENT_ITEMS, PRICE_TIERS, SHOP, availability, forSale, liveHolidayDrop, weeklyDrop } from "@/lib/rewards/catalog";
 import { shopVisible } from "@/lib/rewards/shop";
 import { EMPTY_GAME, HOLIDAY_EVENT, eventDay, eventExtraGems, gemsForRun, nextPlayIn, playsAllowed, playsLeft, recordRun, seasonGems, startEvent, checkRun, type HolidayEventPrefs } from "@/lib/rewards/holiday-event";
-import { eventAllowed } from "@/lib/rewards/holiday-event-flag";
 
 const ev = (day: string, kind: XpEvent["kind"], label = "x", xp = 10): XpEvent => ({ at: `${day}T20:00:00Z`, day, label, xp, kind });
 const quests = (done: number): EventQuest[] => [0, 1, 2].map((i) => ({ id: `q${i}`, title: "q", hint: "", goal: 1, value: i < done ? 1 : 0, done: i < done }));
@@ -166,12 +165,4 @@ describe("event quests, drops and the shop", () => {
     expect(forSale(icon)).toBe(true);
   });
 
-  it("is on for the test site and the owner, off for others until the flag says so", () => {
-    const off = { everyone: false, emails: [] };
-    expect(eventAllowed(off, ["kid@school.org"], "docketplanner.me")).toBe(false);
-    expect(eventAllowed(off, ["kid@school.org"], "test.docketplanner.me")).toBe(true);
-    expect(eventAllowed(off, ["rismeht@nuevaschool.org"], "docketplanner.me")).toBe(true);
-    expect(eventAllowed({ everyone: false, emails: ["kid@school.org"] }, ["Kid@School.org"], "docketplanner.me")).toBe(true);
-    expect(eventAllowed({ everyone: true, emails: [] }, ["kid@school.org"], "docketplanner.me")).toBe(true);
-  });
 });

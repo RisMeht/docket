@@ -140,8 +140,8 @@ export function useRewards() {
     };
   }, [state, progress, preview]);
 
-  // The Holiday event (lib/rewards/holiday-event.ts): on for accounts the
-  // "holiday-event" flag lets in, once the server has started their log.
+  // The Holiday event (lib/rewards/holiday-event.ts): on for everyone during
+  // its dates, once the server has started their log.
   // Everything is gems.
   const event = useMemo(() => {
     const w = state?.prefs.winter;

@@ -53,6 +53,11 @@ export const MONO_COLORS = [
   { id: "#3d4350", name: "Graphite" },
   { id: "#111113", name: "Black" },
 ] as const;
+/** Everyone's picture until they choose one: the free Blue initials (solid
+ * Docket blue, white letters). Drawn, never stored, so a real choice (a
+ * character, an icon, other initials) always wins and nobody needs a
+ * backfill: missing, empty or broken prefs all land here. */
+export const DEFAULT_MONO = MONO_COLORS[0].id;
 /** A stored initials color, or null when it isn't one of ours. */
 export const monoColor = (v: unknown): string | null => (typeof v === "string" && MONO_COLORS.some((c) => c.id === v) ? v : null);
 

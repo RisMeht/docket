@@ -1,7 +1,7 @@
 /*
  * The Holiday event (Dec 9 2026 to Jan 4 2027): its pure rules, safe on the
- * client, the server and in tests. Behind the "holiday-event" SiteFlag
- * (lib/rewards/holiday-event-flag.ts).
+ * client, the server and in tests. On for everyone (its SiteFlag was retired
+ * on 2026-12-11).
  *
  * One currency: everything here pays gems.
  *  - The holiday bonus (lib/rewards/holiday.ts, since Dec 1, for everyone):

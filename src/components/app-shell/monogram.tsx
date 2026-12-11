@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 import { gradientFor, WORKSPACE_COLORS } from "@/lib/workspace-appearance";
+import { DEFAULT_MONO } from "@/lib/rewards/avatar";
+import { MonoPic } from "@/components/rewards/mono-pic";
 
 function hash(s: string) {
   let h = 0;
@@ -20,7 +22,9 @@ export function defaultColorFor(name: string) {
 
 /**
  * A workspace's icon: its uploaded logo, or initials on a lit gradient.
- * Workspaces are squircle tiles (like app icons); people stay round.
+ * Workspaces are squircle tiles (like app icons); people stay round, and a
+ * person with no colour gets the default Blue initials picture (it used to
+ * be a hashed gradient, gold for some names).
  */
 export function Monogram({
   name,
@@ -35,6 +39,13 @@ export function Monogram({
   shape?: "circle" | "tile";
   className?: string;
 }) {
+  if (shape === "circle" && !color && !logo) {
+    return (
+      <span aria-hidden="true" className={cn("relative flex size-8 shrink-0 text-[12px]", className)}>
+        <MonoPic color={DEFAULT_MONO} initials={initialsOf(name)} />
+      </span>
+    );
+  }
   const [from, to] = gradientFor(color ?? defaultColorFor(name));
   return (
     <span

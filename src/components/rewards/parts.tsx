@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { AvatarArt } from "@/components/rewards/avatar-art";
 import { MonoPic } from "@/components/rewards/mono-pic";
 import { Fluent, ICON_ART } from "@/components/rewards/fluent";
-import type { AvatarConfig } from "@/lib/rewards/avatar";
+import { DEFAULT_MONO, type AvatarConfig } from "@/lib/rewards/avatar";
 
 const GLYPHS = { Crown, Sparkles, Flame, Zap, Moon, Sun, Trees, Waves, Flower2, Orbit, Target, Lightbulb, GraduationCap, Star, Heart, Palette, Footprints, Flag, Camera, Pin, Palmtree, PenLine, Clock, Users, BookOpen, FlaskConical, Plane, Mic, Sparkle } as const;
 
@@ -41,7 +41,7 @@ export function IconTile({ id, className }: { id: string; className?: string }) 
 }
 
 /** The student's picture: their avatar (when they show it), else the
- * equipped icon, else their initials; with their frame around it. */
+ * equipped icon, else the default Blue initials; with their frame around it. */
 export function RewardAvatar({ initials, icon, frame, avatar, className, style }: { initials: string; icon: string | null; frame: string | null; avatar?: Partial<AvatarConfig> | null; className?: string; style?: React.CSSProperties }) {
   return (
     <span className={cn("reward-avatar size-8 shrink-0", frame, className)} style={style}>
@@ -52,7 +52,7 @@ export function RewardAvatar({ initials, icon, frame, avatar, className, style }
       ) : icon && ICON_STYLES[icon] ? (
         <IconTile id={icon} />
       ) : (
-        <span className="flex size-full items-center justify-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">{initials}</span>
+        <MonoPic color={DEFAULT_MONO} initials={initials} />
       )}
     </span>
   );
