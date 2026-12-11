@@ -10,8 +10,10 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Check, ImagePlus, Loader2, Plus, RotateCcw, Trash2, X, Zap } from "@/components/icons";
+import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, Plus, RotateCcw, Trash2, X, Zap } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { autoTorch, brightness, openCamera, setTorch, stopCamera, torchSupported, type Flash } from "@/lib/scan/camera";
@@ -193,7 +195,7 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
       role="dialog"
       aria-modal="true"
       aria-label="Scan homework"
-      className="fixed inset-0 z-[2147483000] flex flex-col overflow-hidden bg-black text-white [font-family:var(--font-inter),ui-sans-serif,system-ui,sans-serif]"
+      className="fixed inset-0 z-[2147483000] flex flex-col overflow-hidden bg-black [font-family:var(--font-inter),ui-sans-serif,system-ui,sans-serif]"
       style={{ pointerEvents: "auto" }}
     >
       {screen === "camera" && (
@@ -251,12 +253,12 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
       <AnimatePresence>
         {askDiscard && (
           <motion.div key="discard" className="absolute inset-0 z-20 flex items-end justify-center bg-black/55 p-4 pb-[calc(var(--sab,0px)+16px)] sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setAskDiscard(false)}>
-            <motion.div className="w-full max-w-sm rounded-[24px] bg-[#1c1c1e] p-5 text-center shadow-2xl" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 16, opacity: 0 }} transition={SPRING.sheet} onClick={(e) => e.stopPropagation()}>
-              <p className="text-[17px] font-semibold">Discard {pages.length === 1 ? "this page" : `these ${pages.length} pages`}?</p>
-              <p className="mt-1 text-[14px] text-white/60">Your scan won&apos;t be saved.</p>
+            <motion.div role="alertdialog" aria-label="Discard the scan?" className="glass w-full max-w-sm rounded-[var(--r-2xl)] p-5 text-center text-foreground shadow-[var(--lg-shadow-4)]" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={SPRING.sheet} onClick={(e) => e.stopPropagation()}>
+              <p className="t-title3">Discard {pages.length === 1 ? "this page" : `these ${pages.length} pages`}?</p>
+              <p className="t-callout mt-1 text-foreground-muted">Your scan won&apos;t be saved.</p>
               <div className="mt-5 flex gap-2">
-                <button type="button" onClick={() => setAskDiscard(false)} className="h-11 flex-1 rounded-full bg-white/12 text-[15px] font-semibold">Keep scanning</button>
-                <button type="button" onClick={onCancel} className="h-11 flex-1 rounded-full bg-[#ff453a] text-[15px] font-semibold">Discard</button>
+                <Button variant="secondary" size="lg" className="flex-1" onClick={() => setAskDiscard(false)}>Keep scanning</Button>
+                <Button variant="danger" size="lg" className="flex-1" onClick={onCancel}>Discard</Button>
               </div>
             </motion.div>
           </motion.div>
@@ -444,105 +446,117 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
   const words: Record<typeof status, string> = {
     start: "Opening the camera…",
     look: "Point at your page",
-    closer: "Move closer",
-    hold: auto ? "Hold still" : "Tap to scan",
+    closer: "Move a little closer",
+    hold: auto ? "Hold still" : "Tap the button to scan",
     dark: canTorch ? "Too dark. Turn on the flash" : "Too dark. Find more light",
     taken: "Got it",
-    move: pages.length ? "Next page" : "Point at your page",
+    move: pages.length ? "Ready for the next page" : "Point at your page",
   };
   const last = pages.at(-1);
   const ring = 2 * Math.PI * 35;
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col bg-black">
-      {/* Top bar: close, flash, auto. */}
-      <div className="relative z-10 flex items-center gap-2 px-4 pb-2 pt-[calc(var(--sat,0px)+10px)]">
-        <RoundButton label="Close" onClick={onClose}><X className="size-5" /></RoundButton>
-        <div className="flex-1" />
-        {canTorch && (
-          <RoundButton label={`Flash: ${flash}`} active={torchOn} onClick={() => setFlash((f) => (f === "auto" ? "on" : f === "on" ? "off" : "auto"))}>
+    <div className="relative flex min-h-0 flex-1 flex-col bg-[#07080b] text-white">
+      {/* Top: close, Auto or Manual, flash. */}
+      <div className="relative z-10 flex items-center gap-3 px-4 pb-3 pt-[calc(var(--sat,0px)+10px)]">
+        <GlassButton label="Close" onClick={onClose}><X className="size-[18px]" /></GlassButton>
+        <div className="flex flex-1 justify-center">
+          <div role="radiogroup" aria-label="Taking pages" className="scan-glass flex rounded-full p-1">
+            {([true, false] as const).map((a) => (
+              <button key={String(a)} type="button" role="radio" aria-checked={auto === a} onClick={() => setAuto(a)} className={cn("relative h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors", auto === a ? "text-white" : "text-white/65 hover:text-white")}>
+                {auto === a && <motion.span layoutId="scan-mode" className="absolute inset-0 rounded-full bg-[var(--accent)] shadow-[var(--lg-shadow-accent)]" transition={reduce ? { duration: 0 } : SPRING.snappy} />}
+                <span className="relative">{a ? "Auto" : "Manual"}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {canTorch ? (
+          <GlassButton label={`Flash ${flash}`} on={torchOn} onClick={() => setFlash((f) => (f === "auto" ? "on" : f === "on" ? "off" : "auto"))}>
             <span className="relative">
-              <Zap className="size-5" />
-              {flash === "off" && <span className="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded bg-current" />}
-              {flash === "auto" && <span className="absolute -bottom-1 -right-2 text-[9px] font-bold">A</span>}
+              <Zap className="size-[18px]" />
+              {flash === "off" && <span className="absolute left-1/2 top-1/2 h-[2px] w-[22px] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded bg-current" />}
+              {flash === "auto" && <span className="absolute -bottom-1.5 -right-2 text-[9px] font-bold">A</span>}
             </span>
-          </RoundButton>
-        )}
-        <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className={cn("h-10 rounded-full px-3.5 text-[13px] font-semibold transition-colors", auto ? "bg-white text-black" : "bg-white/15 text-white")}>
-          {auto ? "Auto" : "Manual"}
-        </button>
+          </GlassButton>
+        ) : <span className="size-11" aria-hidden />}
       </div>
 
-      {/* The camera's whole picture (letterboxed, never cropped), with the
-          page outline drawn over it in the same box. */}
-      <div className="relative min-h-0 flex-1 overflow-hidden">
-        <video ref={video} playsInline muted autoPlay className="absolute inset-0 size-full object-contain" />
-        {size && (
-          <svg className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
-            <polygon
-              ref={poly}
-              points="0,0 0,0 0,0 0,0"
-              fill={status === "hold" && hold > 0 ? "rgba(91,158,255,0.28)" : "rgba(91,158,255,0.16)"}
-              stroke="#5b9eff"
-              strokeWidth={Math.max(3, size.w / 260)}
-              strokeLinejoin="round"
-              style={{ opacity: 0, transition: "fill 200ms, opacity 180ms" }}
-            />
-            {[0, 1, 2, 3].map((i) => <circle key={i} ref={(el) => { dots.current[i] = el; }} cx={0} cy={0} r={Math.max(7, size.w / 110)} fill="#fff" stroke="#5b9eff" strokeWidth={Math.max(2.5, size.w / 320)} style={{ opacity: 0, transition: "opacity 180ms" }} />)}
-          </svg>
-        )}
-        <AnimatePresence>
-          {blink > 0 && <motion.div key={blink} className="pointer-events-none absolute inset-0 bg-white" initial={{ opacity: 0.85 }} animate={{ opacity: 0 }} transition={{ duration: 0.35, ease: "easeOut" }} />}
-        </AnimatePresence>
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-4">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span key={status} role="status" aria-live="polite" className="truncate rounded-full bg-black/55 px-3.5 py-1.5 text-[14px] font-semibold backdrop-blur-md" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={SPRING.snappy}>
-              {words[status]}
-            </motion.span>
+      {/* The camera's whole picture, rounded, never cropped, with the page
+          outline drawn over it in the same box. */}
+      <div className="relative grid min-h-0 flex-1 place-items-center px-2 [container-type:size]">
+        <div className="relative overflow-hidden rounded-[22px] bg-black" style={{ aspectRatio: size ? `${size.w} / ${size.h}` : "3 / 4", width: size ? `min(100cqw, calc(100cqh * ${size.w} / ${size.h}))` : "min(100cqw, calc(100cqh * 3 / 4))" }}>
+          <video ref={video} playsInline muted autoPlay className="absolute inset-0 size-full object-cover" />
+          {size && (
+            <svg className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
+              <polygon
+                ref={poly}
+                points="0,0 0,0 0,0 0,0"
+                strokeWidth={Math.max(3, size.w / 240)}
+                strokeLinejoin="round"
+                style={{ opacity: 0, stroke: "var(--accent)", fill: `color-mix(in srgb, var(--accent) ${status === "hold" && hold > 0 ? 30 : 16}%, transparent)`, transition: "fill 200ms, opacity 180ms" }}
+              />
+              {[0, 1, 2, 3].map((i) => <circle key={i} ref={(el) => { dots.current[i] = el; }} cx={0} cy={0} r={Math.max(7, size.w / 105)} fill="#fff" strokeWidth={Math.max(2.5, size.w / 300)} style={{ opacity: 0, stroke: "var(--accent)", transition: "opacity 180ms" }} />)}
+            </svg>
+          )}
+          {!size && <div className="absolute inset-0 grid place-items-center"><Loader2 className="size-7 animate-spin text-white/50" /></div>}
+          <AnimatePresence>
+            {blink > 0 && <motion.div key={blink} className="pointer-events-none absolute inset-0 bg-white" initial={{ opacity: 0.8 }} animate={{ opacity: 0 }} transition={{ duration: 0.35, ease: "easeOut" }} />}
           </AnimatePresence>
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span key={status} role="status" aria-live="polite" className="scan-glass flex items-center gap-2 truncate rounded-full px-3.5 py-1.5 text-[14px] font-semibold" initial={{ opacity: 0, y: 6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={SPRING.snappy}>
+                {(status === "hold" || status === "taken") && <span className={cn("size-2 shrink-0 rounded-full bg-[var(--accent)]", status === "hold" && !reduce && "animate-pulse")} />}
+                {words[status]}
+              </motion.span>
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 
-      {/* Bottom: pages so far, shutter, done. */}
-      <div className="relative z-10 grid grid-cols-3 items-center px-6 pb-[calc(var(--sab,0px)+18px)] pt-4">
-        <div className="flex items-center justify-start gap-3">
+      {/* Bottom: pages so far, the shutter, done. */}
+      <div className="relative z-10 grid grid-cols-3 items-center px-6 pb-[calc(var(--sab,0px)+18px)] pt-5">
+        <div className="flex items-center justify-start">
           {last ? (
-            <button type="button" onClick={onReview} aria-label={`Review ${pages.length} ${pages.length === 1 ? "page" : "pages"}`} className="relative">
+            <button type="button" onClick={onReview} aria-label={`Review ${pages.length} ${pages.length === 1 ? "page" : "pages"}`} className="relative size-14 transition-[scale] active:scale-95">
+              {pages.length > 1 && <span className="absolute inset-0 rotate-[7deg] rounded-[12px] bg-white/70 shadow-md" />}
               <AnimatePresence mode="popLayout">
-                <motion.span key={last.id} className="block size-14 overflow-hidden rounded-[12px] border-2 border-white bg-white shadow-lg" initial={{ scale: 1.6, opacity: 0, y: -60 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={SPRING.momentum}>
-                  {last.preview ? <img src={last.preview} alt="" className="size-full object-cover" /> : <Loader2 className="m-auto mt-4 size-5 animate-spin text-black/40" />}
+                <motion.span key={last.id} className="absolute inset-0 overflow-hidden rounded-[12px] bg-white shadow-lg ring-2 ring-white" initial={reduce ? { opacity: 0 } : { scale: 1.8, opacity: 0, y: -90 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={SPRING.momentum}>
+                  {last.preview ? <img src={last.preview} alt="" className="size-full object-cover object-top" /> : <Loader2 className="m-auto mt-4 size-5 animate-spin text-black/40" />}
                 </motion.span>
               </AnimatePresence>
-              <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#5b9eff] px-1.5 text-[12px] font-bold tabular-nums">{pages.length}</span>
+              <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--accent)] px-1.5 text-[12px] font-bold text-white shadow-[var(--lg-shadow-accent)] t-num">{pages.length}</span>
             </button>
           ) : (
-            <RoundButton label="Add photos" onClick={onImport} big><ImagePlus className="size-6" /></RoundButton>
+            <GlassButton label="Add photos" onClick={onImport} big><ImagePlus className="size-6" /></GlassButton>
           )}
         </div>
         <div className="flex justify-center">
-          <button type="button" aria-label="Scan this page" onClick={() => capture.current(target.current)} className="relative grid size-[78px] place-items-center rounded-full active:scale-95 transition-transform">
+          <button type="button" aria-label="Scan this page" onClick={() => capture.current(target.current)} className="relative grid size-[78px] place-items-center rounded-full transition-[scale] active:scale-[0.94]">
             <svg className="absolute inset-0 -rotate-90" viewBox="0 0 78 78" aria-hidden>
-              <circle cx="39" cy="39" r="35" fill="none" stroke="rgba(255,255,255,0.9)" strokeWidth="4" />
-              <circle cx="39" cy="39" r="35" fill="none" stroke="#5b9eff" strokeWidth="4.5" strokeLinecap="round" strokeDasharray={ring} strokeDashoffset={ring * (1 - hold)} style={{ transition: hold === 0 ? "none" : "stroke-dashoffset 80ms linear" }} />
+              <circle cx="39" cy="39" r="35" fill="none" stroke="rgba(255,255,255,0.92)" strokeWidth="4" />
+              <circle cx="39" cy="39" r="35" fill="none" strokeWidth="4.5" strokeLinecap="round" strokeDasharray={ring} strokeDashoffset={ring * (1 - hold)} style={{ stroke: "var(--accent)", transition: hold === 0 ? "none" : "stroke-dashoffset 80ms linear" }} />
             </svg>
-            <span className={cn("size-[62px] rounded-full bg-white transition-transform", hold > 0 && "scale-90")} />
+            <span className={cn("size-[62px] rounded-full bg-white shadow-[inset_0_-2px_6px_rgba(0,0,0,0.12)] transition-[scale] duration-200", hold > 0 && "scale-[0.88]")} />
           </button>
         </div>
         <div className="flex justify-end">
-          {pages.length > 0 && (
-            <motion.button type="button" onClick={onReview} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING.snappy} className="flex h-11 items-center gap-1.5 rounded-full bg-white px-4 text-[15px] font-semibold text-black">
-              Done <Check className="size-4" strokeWidth={3} />
-            </motion.button>
-          )}
+          <AnimatePresence>
+            {pages.length > 0 && (
+              <motion.button type="button" onClick={onReview} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={SPRING.snappy} className="glass-tint flex h-11 items-center gap-1 rounded-full pl-4 pr-3 text-[15px] font-semibold text-accent-foreground">
+                Done <ChevronRight className="size-4" />
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </div>
   );
 }
 
-function RoundButton({ label, onClick, children, active, big }: { label: string; onClick: () => void; children: React.ReactNode; active?: boolean; big?: boolean }) {
+/** A round glass button over the camera. */
+function GlassButton({ label, onClick, children, on, big }: { label: string; onClick: () => void; children: React.ReactNode; on?: boolean; big?: boolean }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className={cn("grid shrink-0 place-items-center rounded-full backdrop-blur-md transition-colors active:scale-95", big ? "size-14" : "size-10", active ? "bg-[#ffd60a] text-black" : "bg-black/45 text-white hover:bg-black/60")}>
+    <button type="button" aria-label={label} title={label} onClick={onClick} data-on={on ? "" : undefined} className={cn("scan-glass grid shrink-0 place-items-center rounded-full", big ? "size-14" : "size-11")}>
       {children}
     </button>
   );
@@ -566,83 +580,199 @@ function ReviewScreen({ pages, at, setAt, filter, setFilter, saving, loading, on
   onSave: () => void;
   onClose: () => void;
 }) {
-  const strip = useRef<HTMLDivElement>(null);
-  const i = Math.min(at, Math.max(0, pages.length - 1));
+  const n = pages.length;
+  // Which page is showing; n is the "add a page" card after the last one.
+  const [view, setView] = useState(() => Math.min(at, Math.max(0, n - 1)));
+  const v = Math.min(view, n);
+  const go = useCallback((k: number) => {
+    const next = Math.max(0, Math.min(n, k));
+    setView(next);
+    if (next < n) setAt(next);
+  }, [n, setAt]);
 
-  // Swiping the pages sets the current one; tapping a dot scrolls to it.
-  const onScroll = () => {
-    const el = strip.current;
-    if (!el) return;
-    const n = Math.round(el.scrollLeft / el.clientWidth);
-    if (n !== i && n >= 0 && n < pages.length) setAt(n);
-  };
-  useLayoutEffect(() => {
-    const el = strip.current;
-    if (el && Math.round(el.scrollLeft / el.clientWidth) !== i) el.scrollTo({ left: i * el.clientWidth });
-  }, [i, pages.length]);
+  // Arrow keys move between pages (Escape is handled by the scanner).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") go(v + 1);
+      else if (e.key === "ArrowLeft") go(v - 1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go, v]);
 
+  const onPage = v < n;
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#111]">
-      <div className="flex items-center gap-2 px-4 pb-2 pt-[calc(var(--sat,0px)+12px)]">
-        <RoundButton label="Close" onClick={onClose}><X className="size-5" /></RoundButton>
-        <p className="flex-1 text-center text-[16px] font-semibold tabular-nums">
-          {pages.length ? `Page ${i + 1} of ${pages.length}` : loading ? "Getting your photos ready…" : "No pages"}
-        </p>
-        <button type="button" onClick={onSave} disabled={!pages.length || saving} className="flex h-10 items-center gap-1.5 rounded-full bg-[#5b9eff] px-4 text-[15px] font-semibold text-white disabled:opacity-50">
-          {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" strokeWidth={3} />} {saving ? "Saving" : "Save"}
-        </button>
+    <div className="scan-scene flex min-h-0 flex-1 flex-col text-foreground">
+      <header className="flex items-center gap-3 px-4 pb-1 pt-[calc(var(--sat,0px)+10px)]">
+        <button type="button" aria-label="Close" onClick={onClose} className="glass-control grid size-10 shrink-0 place-items-center rounded-full"><X className="size-[18px]" /></button>
+        <div className="min-w-0 flex-1 text-center">
+          <p className="t-headline t-num truncate">{n ? (onPage ? `Page ${v + 1} of ${n}` : "Add a page") : loading ? "Getting your photos ready…" : "No pages yet"}</p>
+          {n > 1 && <p className="t-footnote truncate">Swipe, or tap a page below</p>}
+        </div>
+        <Button size="lg" onClick={onSave} disabled={!n || saving} className="h-10 shrink-0 px-4">
+          {saving ? <Loader2 className="animate-spin" /> : <Check strokeWidth={3} />} {saving ? "Saving" : "Save"}
+        </Button>
+      </header>
+
+      <Pager pages={pages} v={v} go={go} loading={loading} onAddMore={onAddMore} onImport={onImport} />
+
+      {n > 0 && <ThumbStrip pages={pages} v={v} go={go} onAdd={onAddMore} />}
+
+      <div className="flex justify-center px-4 pt-3">
+        <SegmentedControl label="Look of your pages" fill className="w-full max-w-md" value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ value: f.id, label: f.label }))} />
       </div>
 
-      <div ref={strip} onScroll={onScroll} className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden [scrollbar-width:none]" data-no-sheet-drag="">
-        {pages.length === 0 && (
-          <div className="grid w-full shrink-0 place-items-center">{loading ? <Loader2 className="size-7 animate-spin text-white/50" /> : null}</div>
-        )}
-        {pages.map((p) => (
-          <div key={p.id} className="grid w-full shrink-0 snap-center place-items-center p-5">
-            {p.preview ? (
-              <img src={p.preview} alt={`Page ${pages.indexOf(p) + 1}`} className="max-h-full max-w-full rounded-[6px] bg-white object-contain shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)]" draggable={false} />
-            ) : (
-              <div className="grid aspect-[8.5/11] h-[70%] place-items-center rounded-[6px] bg-white/8"><Loader2 className="size-6 animate-spin text-white/50" /></div>
-            )}
+      <nav aria-label="Page tools" className="glass material-chrome mx-3 mb-[calc(var(--sab,0px)+10px)] mt-3 grid grid-cols-4 gap-1 rounded-[var(--r-xl)] p-1.5 sm:mx-auto sm:w-[28rem]">
+        <Tool label="Crop" onClick={onCrop} disabled={!onPage}><CropIcon /></Tool>
+        <Tool label="Turn" onClick={onTurn} disabled={!onPage}><RotateCcw className="size-5 -scale-x-100" /></Tool>
+        <Tool label="Add photos" onClick={onImport}><ImagePlus className="size-5" /></Tool>
+        <Tool label="Delete" onClick={() => { onDelete(); go(Math.min(v, n - 2)); }} disabled={!onPage} danger><Trash2 className="size-5" /></Tool>
+      </nav>
+    </div>
+  );
+}
+
+/* One page at a time: drag or swipe sideways (works inside windows that lock
+   scrolling, unlike a scrolling strip), arrows on a computer. */
+function Pager({ pages, v, go, loading, onAddMore, onImport }: { pages: Page[]; v: number; go: (k: number) => void; loading: boolean; onAddMore: () => void; onImport: () => void }) {
+  const reduce = useReducedMotion();
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(0);
+  const x = useMotionValue(0);
+  const n = pages.length;
+  const count = n + 1;
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!w) return;
+    const c = animate(x, -v * w, reduce ? { duration: 0 } : SPRING.default);
+    return () => c.stop();
+  }, [v, w, x, reduce]);
+
+  if (!n) {
+    return (
+      <div className="grid min-h-0 flex-1 place-items-center">
+        {loading ? <Loader2 className="size-7 animate-spin text-foreground-subtle" /> : <AddCard onAddMore={onAddMore} onImport={onImport} />}
+      </div>
+    );
+  }
+  return (
+    <div ref={box} className="relative min-h-0 flex-1 overflow-hidden" data-no-sheet-drag="">
+      {w > 0 && (
+        <motion.div
+          className="flex h-full cursor-grab active:cursor-grabbing"
+          style={{ x, width: w * count }}
+          drag="x"
+          dragConstraints={{ left: -(count - 1) * w, right: 0 }}
+          dragElastic={0.14}
+          dragMomentum={false}
+          onDragEnd={(_, info) => {
+            const swipe = info.offset.x < -w * 0.18 || info.velocity.x < -350 ? 1 : info.offset.x > w * 0.18 || info.velocity.x > 350 ? -1 : 0;
+            const next = Math.max(0, Math.min(count - 1, v + swipe));
+            if (next === v) void animate(x, -v * w, SPRING.momentum);
+            else go(next);
+          }}
+        >
+          {pages.map((p, k) => (
+            <div key={p.id} className="grid h-full shrink-0 place-items-center px-6 py-4" style={{ width: w }} aria-hidden={k !== v}>
+              {p.preview ? (
+                <img src={p.preview} alt={`Page ${k + 1}`} draggable={false} className="pointer-events-none max-h-full max-w-full select-none rounded-[6px] bg-white object-contain shadow-[var(--lg-shadow-4)] ring-1 ring-black/5" />
+              ) : (
+                <div className="lg-skeleton aspect-[8.5/11] h-[78%] !rounded-[6px]" />
+              )}
+            </div>
+          ))}
+          <div className="grid h-full shrink-0 place-items-center px-6 py-4" style={{ width: w }}>
+            <AddCard onAddMore={onAddMore} onImport={onImport} />
           </div>
-        ))}
-        <div className="grid w-full shrink-0 snap-center place-items-center p-5">
-          <button type="button" onClick={onAddMore} className="flex aspect-[8.5/11] h-[60%] flex-col items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-white/25 text-[15px] font-semibold text-white/80">
-            <Plus className="size-7" /> Add a page
-          </button>
-        </div>
-      </div>
-
-      {pages.length > 1 && (
-        <div className="flex justify-center gap-1.5 pb-2">
-          {pages.map((p, n) => <button key={p.id} type="button" aria-label={`Page ${n + 1}`} onClick={() => setAt(n)} className={cn("h-1.5 rounded-full transition-all", n === i ? "w-5 bg-white" : "w-1.5 bg-white/35")} />)}
-        </div>
+        </motion.div>
       )}
-
-      {/* Filters: the look for every page. */}
-      <div className="flex justify-center gap-2 overflow-x-auto px-4 pb-3 pt-1 [scrollbar-width:none]">
-        {FILTERS.map((f) => (
-          <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id} className={cn("h-9 shrink-0 rounded-full px-4 text-[14px] font-semibold transition-colors", filter === f.id ? "bg-white text-black" : "bg-white/10 text-white/85 hover:bg-white/15")}>
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Tools for the current page. */}
-      <div className="grid grid-cols-5 gap-1 border-t border-white/10 px-3 pb-[calc(var(--sab,0px)+10px)] pt-2">
-        <Tool label="Add page" onClick={onAddMore}><Plus className="size-5" /></Tool>
-        <Tool label="Crop" onClick={onCrop} disabled={!pages.length}><CropIcon /></Tool>
-        <Tool label="Turn" onClick={onTurn} disabled={!pages.length}><RotateCcw className="size-5 -scale-x-100" /></Tool>
-        <Tool label="Photos" onClick={onImport}><ImagePlus className="size-5" /></Tool>
-        <Tool label="Delete" onClick={onDelete} disabled={!pages.length}><Trash2 className="size-5" /></Tool>
+      <div className="pointer-events-none absolute inset-y-0 left-3 right-3 hidden items-center justify-between [@media(hover:hover)_and_(pointer:fine)]:flex">
+        <button type="button" aria-label="Previous page" onClick={() => go(v - 1)} disabled={v === 0} className="glass-control pointer-events-auto grid size-11 place-items-center rounded-full disabled:opacity-0"><ChevronLeft className="size-5" /></button>
+        <button type="button" aria-label="Next page" onClick={() => go(v + 1)} disabled={v >= n} className="glass-control pointer-events-auto grid size-11 place-items-center rounded-full disabled:opacity-0"><ChevronRight className="size-5" /></button>
       </div>
     </div>
   );
 }
 
-function Tool({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+function AddCard({ onAddMore, onImport }: { onAddMore: () => void; onImport: () => void }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="flex flex-col items-center gap-1 rounded-[12px] py-1.5 text-[11px] font-medium text-white/85 transition-colors hover:bg-white/8 active:bg-white/12 disabled:opacity-35">
+    <div className="glass flex aspect-[8.5/11] h-[68%] max-h-[420px] flex-col items-center justify-center gap-4 rounded-[var(--r-xl)] p-5 text-center">
+      <span className="grid size-14 place-items-center rounded-full bg-[var(--accent-soft)] text-accent"><Plus className="size-7" /></span>
+      <div>
+        <p className="t-headline">Add a page</p>
+        <p className="t-footnote mt-0.5">Scan another, or add photos</p>
+      </div>
+      <div className="flex flex-col gap-2 self-stretch">
+        <Button onClick={onAddMore}>Scan a page</Button>
+        <Button variant="secondary" onClick={onImport}>Add photos</Button>
+      </div>
+    </div>
+  );
+}
+
+/** Every page as a thumbnail: tap one to see it. Slides when there are many. */
+function ThumbStrip({ pages, v, go, onAdd }: { pages: Page[]; v: number; go: (k: number) => void; onAdd: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  const dragged = useRef(false);
+  const STEP = 50; // 42 px thumb + 8 px gap
+
+  // Keep the current page in view.
+  useEffect(() => {
+    const b = box.current, r = row.current;
+    if (!b || !r) return;
+    const min = Math.min(0, b.clientWidth - r.scrollWidth);
+    const want = b.clientWidth / 2 - (v * STEP + 21) - 16;
+    const c = animate(x, Math.max(min, Math.min(0, want)), SPRING.snappy);
+    return () => c.stop();
+  }, [v, pages.length, x]);
+
+  return (
+    <div ref={box} className="relative overflow-hidden pt-2" data-no-sheet-drag="">
+      <motion.div
+        ref={row}
+        className="flex w-max gap-2 px-4 py-1.5"
+        style={{ x, marginInline: "auto" }}
+        drag="x"
+        dragConstraints={box}
+        dragElastic={0.1}
+        onDragStart={() => { dragged.current = true; }}
+        onDragEnd={() => { setTimeout(() => { dragged.current = false; }, 0); }}
+      >
+        {pages.map((p, k) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-label={`Page ${k + 1}`}
+            aria-current={k === v ? "true" : undefined}
+            onClick={() => { if (!dragged.current) go(k); }}
+            className={cn("relative h-[56px] w-[42px] shrink-0 overflow-hidden rounded-[8px] bg-white transition-[scale,opacity,box-shadow] duration-200", k === v ? "opacity-100 shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent)]" : "opacity-70 shadow-[0_0_0_.5px_var(--lg-hairline-strong)] hover:opacity-100")}
+          >
+            {p.preview ? <img src={p.preview} alt="" draggable={false} className="pointer-events-none size-full object-cover object-top" /> : <span className="lg-skeleton block size-full !rounded-none" />}
+            <span className="absolute inset-x-0 bottom-0 bg-black/45 text-center text-[10px] font-semibold leading-4 text-white t-num">{k + 1}</span>
+          </button>
+        ))}
+        <button type="button" aria-label="Add a page" onClick={() => { if (!dragged.current) onAdd(); }} className="glass-control grid h-[56px] w-[42px] shrink-0 place-items-center rounded-[8px] text-accent">
+          <Plus className="size-5" />
+        </button>
+      </motion.div>
+    </div>
+  );
+}
+
+function Tool({ label, onClick, disabled, danger, children }: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className={cn("flex flex-col items-center gap-1 rounded-[var(--r-md)] py-2 text-[11px] font-semibold transition-colors hover:bg-[var(--lg-fill-platter)] active:bg-[var(--lg-fill-platter)] disabled:opacity-35", danger ? "text-[var(--danger)]" : "text-foreground")}>
       {children}
       {label}
     </button>
@@ -684,14 +814,15 @@ function CropScreen({ page, onCancel, onDone }: { page: Page; onCancel: () => vo
   const handle = Math.max(W, H) / 38;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#111]">
-      <div className="flex items-center gap-2 px-4 pb-2 pt-[calc(var(--sat,0px)+12px)]">
-        <RoundButton label="Back" onClick={onCancel}><ArrowLeft className="size-5" /></RoundButton>
-        <p className="flex-1 text-center text-[16px] font-semibold">Drag the corners</p>
-        <button type="button" onClick={() => onDone(quad)} className="flex h-10 items-center gap-1.5 rounded-full bg-[#5b9eff] px-4 text-[15px] font-semibold">
-          <Check className="size-4" strokeWidth={3} /> Done
-        </button>
-      </div>
+    <div className="scan-scene flex min-h-0 flex-1 flex-col text-foreground">
+      <header className="flex items-center gap-3 px-4 pb-1 pt-[calc(var(--sat,0px)+10px)]">
+        <button type="button" aria-label="Back" onClick={onCancel} className="glass-control grid size-10 shrink-0 place-items-center rounded-full"><ArrowLeft className="size-[18px]" /></button>
+        <div className="min-w-0 flex-1 text-center">
+          <p className="t-headline truncate">Adjust the corners</p>
+          <p className="t-footnote truncate">Drag the circles to the page</p>
+        </div>
+        <Button size="lg" onClick={() => onDone(quad)} className="h-10 shrink-0 px-4"><Check strokeWidth={3} /> Done</Button>
+      </header>
       <div ref={box} className="relative min-h-0 flex-1 touch-none select-none p-6" data-no-sheet-drag=""
         onPointerMove={(e) => { if (drag === null) return; const p = toPhoto(e.clientX, e.clientY); setQuad((q) => q.map((c, i) => (i === drag ? p : c)) as Quad); }}
         onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)}
@@ -700,10 +831,10 @@ function CropScreen({ page, onCancel, onDone }: { page: Page; onCancel: () => vo
           <svg className="size-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
             <image href={url} width={W} height={H} />
             <path d={`M0 0H${W}V${H}H0Z M${pts(quad).split(" ").join(" L")}Z`} fill="rgba(0,0,0,0.5)" fillRule="evenodd" />
-            <polygon points={pts(quad)} fill="none" stroke="#5b9eff" strokeWidth={handle / 4} strokeLinejoin="round" />
+            <polygon points={pts(quad)} fill="none" strokeWidth={handle / 4} strokeLinejoin="round" style={{ stroke: "var(--accent)" }} />
             {quad.map((p, i) => (
-              <circle key={i} cx={p.x} cy={p.y} r={handle} fill="rgba(255,255,255,0.95)" stroke="#5b9eff" strokeWidth={handle / 4}
-                style={{ cursor: "grab" }}
+              <circle key={i} cx={p.x} cy={p.y} r={handle} fill="rgba(255,255,255,0.96)" strokeWidth={handle / 4}
+                style={{ cursor: "grab", stroke: "var(--accent)" }}
                 onPointerDown={(e) => { (e.currentTarget.ownerSVGElement?.parentElement as HTMLElement | null)?.setPointerCapture?.(e.pointerId); setDrag(i); }}
               />
             ))}
@@ -712,8 +843,8 @@ function CropScreen({ page, onCancel, onDone }: { page: Page; onCancel: () => vo
         {loupe && url && <Loupe url={url} at={loupe} W={W} H={H} box={box} />}
       </div>
       <div className="flex justify-center gap-2 px-4 pb-[calc(var(--sab,0px)+14px)] pt-2">
-        <button type="button" onClick={() => setQuad(page.quad)} className="h-10 rounded-full bg-white/10 px-4 text-[14px] font-semibold">Reset</button>
-        <button type="button" onClick={() => setQuad(insetQuad(W, H, 0))} className="h-10 rounded-full bg-white/10 px-4 text-[14px] font-semibold">Whole photo</button>
+        <Button variant="secondary" size="lg" onClick={() => setQuad(page.quad)}>Reset</Button>
+        <Button variant="secondary" size="lg" onClick={() => setQuad(insetQuad(W, H, 0))}>Whole photo</Button>
       </div>
     </div>
   );
@@ -737,7 +868,7 @@ function Loupe({ url, at, W, H, box }: { url: string; at: Pt; W: number; H: numb
       backgroundSize: `${W * geo.k * Z}px ${H * geo.k * Z}px`,
       backgroundPosition: `${S / 2 - at.x * geo.k * Z}px ${S / 2 - at.y * geo.k * Z}px`,
     }}>
-      <span className="absolute left-1/2 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#5b9eff]" />
+      <span className="absolute left-1/2 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--accent)]" />
     </div>
   );
 }

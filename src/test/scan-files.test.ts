@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAppleTouch, scanFileName, shrinkStep, withPdf } from "@/lib/scan/files";
+import { scanFileName, shrinkStep, withPdf } from "@/lib/scan/files";
 
 describe("scan files", () => {
   it("names the PDF after the assignment, safe for any file system", () => {
@@ -18,11 +18,5 @@ describe("scan files", () => {
     for (let i = 0; i < 6; i++) s = shrinkStep(s);
     expect(s.side).toBeLessThan(400);
     expect(s.quality).toBe(0.5);
-  });
-  it("spots iPhones and iPads (including iPadOS's desktop user agent)", () => {
-    expect(isAppleTouch("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBe(true);
-    expect(isAppleTouch("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5)).toBe(true);
-    expect(isAppleTouch("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0)).toBe(false);
-    expect(isAppleTouch("Mozilla/5.0 (Linux; Android 14; Pixel 8)")).toBe(false);
   });
 });

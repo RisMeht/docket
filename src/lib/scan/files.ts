@@ -19,8 +19,3 @@ export function shrinkStep(step: { side: number; quality: number }): { side: num
   return { side: Math.round(step.side * 0.75), quality: Math.max(0.5, Math.round((step.quality - 0.1) * 100) / 100) };
 }
 
-/** iPhone / iPad (iPadOS reports itself as a Mac with touch). */
-export function isAppleTouch(ua: string, maxTouchPoints = 0): boolean {
-  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1);
-}
-
