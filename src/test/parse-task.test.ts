@@ -3,7 +3,7 @@ import { DateTime } from "luxon";
 import { parseTask } from "@/lib/parse-task";
 
 // Thursday, Dec 10 2026, 3 pm.
-const now = DateTime.fromISO("2026-12-10T15:00:00");
+const now = DateTime.fromISO("2026-12-10T15:00:00") as DateTime<true>;
 const day = (t: string) => parseTask(t, now).due?.toISODate() ?? null;
 
 describe("natural-language quick add", () => {
