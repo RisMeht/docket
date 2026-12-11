@@ -63,3 +63,6 @@ next-env.d.ts
 /public/vendor/opencv-*.js
 /perf-artifacts/
 /.next-after/
+
+# Extra local production builds (NEXT_DIST_DIR=.next-*), e.g. perf comparisons
+/.next-*/

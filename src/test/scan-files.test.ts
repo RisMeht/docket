@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAppleTouch, scanFileName, shrinkStep, withPdf } from "@/lib/scan/files";
+import { isAppleTouch, licenseFor, scanFileName, shrinkStep, withPdf } from "@/lib/scan/files";
 
 describe("scan files", () => {
   it("names the PDF after the assignment, safe for any file system", () => {
@@ -24,5 +24,14 @@ describe("scan files", () => {
     expect(isAppleTouch("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5)).toBe(true);
     expect(isAppleTouch("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0)).toBe(false);
     expect(isAppleTouch("Mozilla/5.0 (Linux; Android 14; Pixel 8)")).toBe(false);
+  });
+  it("picks the scanner licence for this host", () => {
+    const env = "docketplanner.me=aaa, test.docketplanner.me=bbb,localhost=ccc";
+    expect(licenseFor("docketplanner.me", env)).toBe("aaa");
+    expect(licenseFor("test.docketplanner.me", env)).toBe("bbb");
+    expect(licenseFor("localhost", env)).toBe("ccc");
+    expect(licenseFor("evil.example", env)).toBeNull();
+    expect(licenseFor("anything", "onekey")).toBe("onekey");
+    expect(licenseFor("x", undefined)).toBeNull();
   });
 });

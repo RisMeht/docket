@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { FileText, Loader2, X } from "@/components/icons";
 import { ScanIcon } from "@/components/scan/scan-icon";
-import { cameraBlocked, loadScanner, pdfFromImages, scan, ScannerUnavailable, type ScanResult } from "@/lib/scan/sdk";
+import { cameraBlocked, hasLicense, loadScanner, pdfFromImages, scan, ScannerUnavailable, type ScanResult } from "@/lib/scan/sdk";
 import { isAppleTouch, MAX_SCAN_PDF, scanFileName, withPdf } from "@/lib/scan/files";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +16,7 @@ export type ScanStart = { kind: "camera" } | { kind: "files"; files: File[] };
 
 const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 const isImage = (f: File) => f.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name);
-const mb = (n: number) => `${(n / 1024 / 1024).toFixed(n < 1024 * 1024 ? 2 : 1)} MB`;
+const mb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 /** True on iPhone and iPad, where the system file picker can run Apple's
  * Scan Documents. */
@@ -26,8 +26,9 @@ export function useAppleTouch(): boolean {
   return v;
 }
 
-/** Warm the SDK chunk when the student is about to need it (hover, focus). */
-export const warmScanner = () => { void loadScanner().catch(() => {}); };
+/** Warm the SDK when the student is about to need it (hover, idle in the
+ * turn-in card). Only with a licence: demo mode's 60 s starts at load. */
+export const warmScanner = () => { if (hasLicense()) void loadScanner().catch(() => {}); };
 
 /**
  * Scan homework: an instant full-screen black layer, then the Genius Scan
@@ -53,7 +54,6 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
   const title = scanFileName(assignmentName).replace(/\.pdf$/i, "");
 
   function finish(r: ScanResult | { pdf: Blob; pages: number; firstPage: Blob | null } | null) {
-    console.warn("[scan] finish", !!r, r?.pages, r?.pdf.size);
     if (!r) return onClose();
     setResult((old) => {
       if (old?.preview) URL.revokeObjectURL(old.preview);
@@ -63,7 +63,6 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
   }
 
   function fail(e: unknown) {
-    console.warn("[scan] failed", e);
     const demo = e instanceof ScannerUnavailable && e.message === "demo";
     setWhy(demo
       ? "The scanner needs a quick reload before the next scan. Reload the page, or add photos below."
@@ -128,8 +127,7 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start]);
 
-  useEffect(() => { console.warn("[scan] mount"); return () => { console.warn("[scan] unmount"); runId.current++; }; }, []);
-  console.warn("[scan] render", stage);
+  useEffect(() => () => { runId.current++; }, []);
 
   const close = () => {
     runId.current++;
@@ -145,7 +143,7 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
       {stage === "opening" && <Opening onCancel={close} />}
       {stage === "fallback" && (
         <Dialog open onOpenChange={(v) => { if (!v) close(); }}>
-          <DialogContent className="max-w-[420px] p-6">
+          <DialogContent classic className="max-w-[420px] p-6">
             <DialogTitle className="text-[18px] font-semibold tracking-tight">Scan homework</DialogTitle>
             <DialogDescription className="mt-1 text-[14px] leading-snug text-foreground-muted">{why}</DialogDescription>
             <div className="mt-5 flex flex-col gap-2">
@@ -211,7 +209,7 @@ function ConfirmSheet({ result, assignmentName, alsoSending, onClose, onRescan, 
   const file = () => new File([result.pdf], withPdf(name, fallback), { type: "application/pdf" });
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-[440px] p-5 sm:p-6">
+      <DialogContent classic className="max-w-[440px] p-5 sm:p-6">
         <DialogTitle className="text-[18px] font-semibold tracking-tight">Your scan</DialogTitle>
         <DialogDescription className="sr-only">Check the scan, rename it, then turn it in or save it to your notes.</DialogDescription>
         <div className="mt-3 flex gap-4">

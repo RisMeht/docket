@@ -6,11 +6,12 @@
  * no page leaves it.
  *
  * Loaded only when a student taps Scan (about 2.5 MB gzipped, its own
- * chunk), so no page pays for it up front. Without a licence key
- * (NEXT_PUBLIC_SCANNER_LICENSE) the SDK runs in demo mode: it works for 60
+ * chunk), so no page pays for it up front. Keys are per hostname:
+ * NEXT_PUBLIC_SCANNER_LICENSE is "host=key,host=key" (or one bare key).
+ * Without a key for this host the SDK runs in demo mode: it works for 60
  * seconds after it loads, then needs a page reload.
  */
-import { MAX_SCAN_PDF, shrinkStep } from "@/lib/scan/files";
+import { licenseFor, MAX_SCAN_PDF, shrinkStep } from "@/lib/scan/files";
 
 type Sdk = typeof import("@thegrizzlylabs/web-geniusscan-sdk");
 type Source = "camera" | "gallery" | "image";
@@ -25,7 +26,7 @@ let sdk: Promise<Sdk> | null = null;
 let loadedAt = 0;
 export function loadScanner(): Promise<Sdk> {
   sdk ??= import("@thegrizzlylabs/web-geniusscan-sdk").then(async (m) => {
-    const key = process.env.NEXT_PUBLIC_SCANNER_LICENSE;
+    const key = licenseFor(location.hostname, process.env.NEXT_PUBLIC_SCANNER_LICENSE);
     if (key) await m.setLicenseKey(key).catch(() => {});
     loadedAt = Date.now();
     return m;
@@ -33,8 +34,11 @@ export function loadScanner(): Promise<Sdk> {
   return sdk;
 }
 
+/** Is there a licence key for this host? (Demo mode otherwise.) */
+export const hasLicense = () => !!licenseFor(location.hostname, process.env.NEXT_PUBLIC_SCANNER_LICENSE);
+
 /** Demo mode stops after 60 s; past that the SDK needs a reload. */
-export const demoExpired = () => !process.env.NEXT_PUBLIC_SCANNER_LICENSE && loadedAt > 0 && Date.now() - loadedAt > 58_000;
+export const demoExpired = () => !hasLicense() && loadedAt > 0 && Date.now() - loadedAt > 58_000;
 
 /** Is the camera blocked for this site? (Then we go straight to photos.) */
 export async function cameraBlocked(): Promise<boolean> {
@@ -50,11 +54,19 @@ export async function cameraBlocked(): Promise<boolean> {
 /** Tag the SDK's full-screen layer so Docket's font applies to it (it has no
  * class names of its own and no shadow root). */
 function tagLayer(): () => void {
+  const html = document.documentElement;
+  html.setAttribute("data-scanning", "");
+  clearTimeout(untagTimer);
   const mark = (n: Node) => { if (n instanceof HTMLElement && n.parentElement === document.body && !n.id && !n.hasAttribute("data-docket")) n.setAttribute("data-scan-layer", ""); };
   const mo = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(mark)));
   mo.observe(document.body, { childList: true });
-  return () => mo.disconnect();
+  return () => {
+    mo.disconnect();
+    // Windows underneath stay put through the closing tap's click.
+    untagTimer = setTimeout(() => html.removeAttribute("data-scanning"), 600);
+  };
 }
+let untagTimer: ReturnType<typeof setTimeout> | undefined;
 
 const toBlob = (d: Blob | ArrayBuffer | Uint8Array, type: string) => (d instanceof Blob ? d : new Blob([d as BlobPart], { type }));
 
@@ -65,8 +77,14 @@ const toBlob = (d: Blob | ArrayBuffer | Uint8Array, type: string) => (d instance
  */
 export async function scan(opts: { source: Source; image?: Blob; title: string }): Promise<ScanResult | null> {
   if (demoExpired()) throw new ScannerUnavailable("demo");
-  const m = await loadScanner();
   const untag = tagLayer();
+  let m: Sdk;
+  try {
+    m = await loadScanner();
+  } catch (e) {
+    untag();
+    throw e;
+  }
   try {
     const r = await m.scanWithConfiguration({
       ...LOOK,

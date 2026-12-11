@@ -3,6 +3,7 @@
  * --use-file-for-fake-video-capture (scanner checks without a real camera).
  *
  *   node scripts/perf/fake-camera.mjs            -> perf-artifacts/scan/homework.y4m (+ .png)
+ *   W=1280 H=720 NAME=webcam node scripts/perf/fake-camera.mjs   (a laptop webcam)
  *
  * The page is drawn as HTML (lined paper, handwritten-style math), tilted in
  * 3D on a dark wooden desk with a soft shadow, then encoded as raw YUV 4:2:0
@@ -15,7 +16,8 @@ import { mkdirSync, writeFileSync, openSync, writeSync, closeSync } from "node:f
 
 const OUT = "perf-artifacts/scan";
 mkdirSync(OUT, { recursive: true });
-const W = 720, H = 1280, FPS = 15, SECONDS = 6;
+const W = Number(process.env.W ?? 720), H = Number(process.env.H ?? 1280), FPS = 15, SECONDS = 6;
+const NAME = process.env.NAME ?? "homework";
 
 const lines = [
   "Algebra II · HW 7.3 · Due Fri",
@@ -34,7 +36,7 @@ const html = `<!doctype html><html><body style="margin:0;width:${W}px;height:${H
 background:radial-gradient(ellipse at 40% 35%,#7a5536 0%,#5b3d25 55%,#3b2616 100%);">
 <div style="position:absolute;inset:0;background:repeating-linear-gradient(92deg,rgba(0,0,0,.06) 0 3px,transparent 3px 11px),
 repeating-linear-gradient(88deg,rgba(255,255,255,.035) 0 2px,transparent 2px 23px)"></div>
-<div style="position:absolute;left:50%;top:50%;width:520px;height:690px;transform:translate(-50%,-48%) perspective(1100px) rotateX(16deg) rotateZ(-7deg);
+<div style="position:absolute;left:50%;top:50%;width:520px;height:690px;transform:translate(-50%,-48%) scale(${Math.min(1, H / 1000)}) perspective(1100px) rotateX(16deg) rotateZ(-7deg);
 box-shadow:0 30px 60px rgba(0,0,0,.55),0 8px 16px rgba(0,0,0,.35);
 background:#fbfaf4 repeating-linear-gradient(180deg,transparent 0 33px,#a9c4e6 33px 34px);background-position:0 70px;">
 <div style="position:absolute;left:56px;top:0;bottom:0;width:2px;background:#e59a9a"></div>
@@ -51,11 +53,11 @@ const page = await browser.newPage({ viewport: { width: W, height: H } });
 await page.setContent(html);
 const png = await page.screenshot();
 await browser.close();
-writeFileSync(`${OUT}/homework.png`, png);
+writeFileSync(`${OUT}/${NAME}.png`, png);
 
 const raw = await sharp(png).removeAlpha().raw().toBuffer();
 const frames = FPS * SECONDS;
-const fd = openSync(`${OUT}/homework.y4m`, "w");
+const fd = openSync(`${OUT}/${NAME}.y4m`, "w");
 writeSync(fd, `YUV4MPEG2 W${W} H${H} F${FPS}:1 Ip A1:1 C420jpeg\n`);
 const Y = Buffer.alloc(W * H), U = Buffer.alloc((W / 2) * (H / 2)), V = Buffer.alloc((W / 2) * (H / 2));
 for (let f = 0; f < frames; f++) {
@@ -81,4 +83,4 @@ for (let f = 0; f < frames; f++) {
   writeSync(fd, Y); writeSync(fd, U); writeSync(fd, V);
 }
 closeSync(fd);
-console.log(`${OUT}/homework.y4m: ${frames} frames ${W}x${H}`);
+console.log(`${OUT}/${NAME}.y4m: ${frames} frames ${W}x${H}`);

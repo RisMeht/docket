@@ -297,6 +297,16 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
     window.history.replaceState(window.history.state, "", u.toString());
     queueMicrotask(() => setScanStart({ kind: "camera" }));
   }, []);
+  // Warm the scanner while the student reads the assignment, so Scan opens
+  // fast. Not on Save-Data or slow connections (the SDK is ~4 MB gzipped).
+  useEffect(() => {
+    if (!canUpload || !pdfAllowed) return;
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (c?.saveData || (c?.effectiveType && c.effectiveType !== "4g")) return;
+    const ric = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1500));
+    const id = ric(() => warmScanner(), { timeout: 4000 } as IdleRequestOptions);
+    return () => (window.cancelIdleCallback ?? window.clearTimeout)(id);
+  }, [canUpload, pdfAllowed]);
   // "Turn in to Canvas" from the scan: the PDF joins the turn-in, then the
   // panel's own submit runs once it's in the list.
   const turnInScan = useRef<File | null>(null);
@@ -545,18 +555,18 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
 
   // Latest handlers for the window-wide listeners below.
   const actions = useRef({ addFiles, submit, canSubmit, writerOpen });
+  useEffect(() => {
+    actions.current = { addFiles, submit, canSubmit, writerOpen };
+  });
   // The scan's "Turn in to Canvas" (already confirmed in its sheet): send as
   // soon as the PDF is in the list.
   useEffect(() => {
     const pdf = turnInScan.current;
     if (!pdf || !files.includes(pdf) || !canSubmit) return;
     turnInScan.current = null;
-    void submit();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void actions.current.submit();
+     
   }, [files, canSubmit]);
-  useEffect(() => {
-    actions.current = { addFiles, submit, canSubmit, writerOpen };
-  });
 
   // Attach from anywhere: paste a screenshot or link (⌘V), or drop files
   // anywhere on the window. This is the only drop handler — the drop zone
@@ -711,6 +721,12 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                     </span>
                     {exts && <span className="hidden text-[12px] font-medium text-foreground-subtle md:inline">{formatExtensions(exts)} files only</span>}
                   </button>
+                  {/* Scan: the SDK's camera, review and PDF. */}
+                  {pdfAllowed && (
+                    <button type="button" onClick={() => setScanStart({ kind: "camera" })} onPointerEnter={warmScanner} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
+                      <ScanIcon className="size-4 text-accent" /> Scan homework
+                    </button>
+                  )}
                   {/* iPhone: Apple's own Scan Documents, through the system file picker. */}
                   {pdfAllowed && appleTouch && (
                     <button type="button" onClick={() => iphoneScanRef.current?.click()} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
@@ -927,10 +943,10 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
           onPointerEnter={warmScanner}
           onFocus={warmScanner}
           aria-label="Scan homework"
-          className="glass-control flex h-12 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold text-foreground transition-transform active:scale-[0.97]"
+          title="Scan homework"
+          className="glass-control grid size-12 shrink-0 place-items-center rounded-full text-foreground transition-transform active:scale-[0.97]"
         >
           <ScanIcon className="size-[18px] text-accent" />
-          <span className={cn(files.length ? "sr-only" : "")}>Scan</span>
         </button>
       )}
       <button
