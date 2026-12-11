@@ -12,7 +12,9 @@ import { DateTime } from "luxon";
 import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sun, CalendarRange, Users, Star, Palette, X, Flame, Megaphone, Heart, type IconWeight } from "@/components/icons";
 import { SettingsRow, IconTile } from "@/components/settings/grouped";
 import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
-import { Monogram } from "@/components/app-shell/monogram";
+import { initialsOf } from "@/components/app-shell/monogram";
+import { RewardAvatar } from "@/components/rewards/reward-avatar";
+import { useRewards } from "@/lib/use-rewards";
 import { SlidingPill } from "@/components/motion/sliding-pill";
 import { SECTIONS, sectionFor, searchSettings, type SectionId } from "@/lib/settings-sections";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
@@ -728,6 +730,8 @@ function SearchSettings({ query, onQuery, onPick }: { query: string; onQuery: (q
 
 function ProfileCard({ me, onClick, selected }: { me: NavProps["me"]; onClick: () => void; selected?: boolean }) {
   const user = me?.user;
+  // Their own picture, as in the top bar (a chosen one always shows).
+  const rewards = useRewards();
   return (
     <button
       type="button"
@@ -735,7 +739,7 @@ function ProfileCard({ me, onClick, selected }: { me: NavProps["me"]; onClick: (
       aria-current={selected ? "page" : undefined}
       className="hover-surface group relative z-[1] flex w-full items-center gap-3 rounded-[12px] p-2 text-left"
     >
-      <Monogram name={user?.name || "You"} className="size-11 text-[15px]" />
+      <RewardAvatar initials={initialsOf(user?.name || "You")} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} avatar={rewards.enabled ? rewards.picture : null} className="size-11" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold text-foreground">{user?.name || "Your account"}</span>
         <span className="block truncate text-[12px] text-foreground-subtle">{user ? displayEmail(user.email) : " "}</span>

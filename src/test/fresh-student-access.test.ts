@@ -1,0 +1,56 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { prisma } from "@/lib/prisma";
+import { isAdminEmail } from "@/lib/admin";
+import { ROLLOUT_KEYS } from "@/lib/rollouts";
+import { flagAllows, prefsOf } from "@/lib/canvas-email/server";
+import { DEFAULT_WELLBEING } from "@/lib/wellbeing-prefs";
+import { DEFAULT_PREFS as REWARD_DEFAULTS } from "@/lib/rewards/catalog";
+import { holidayOn } from "@/lib/rewards/holiday";
+import { eventOn } from "@/lib/rewards/holiday-event";
+import { quoteFor } from "@/lib/daily-quote";
+
+/* A brand-new student who isn't an admin and was never put on any list:
+   every feature must be there for them by default (Dec 11 wrap-up). */
+const EMAIL = "fresh-student-access@school.test";
+let user: { id: string; email: string; notificationEmail: string | null; workspaceEmoji: string | null };
+
+beforeAll(async () => {
+  await prisma.user.deleteMany({ where: { email: EMAIL } });
+  user = await prisma.user.create({ data: { email: EMAIL, passwordHash: "x", name: "Fresh Student" } });
+});
+afterAll(async () => {
+  await prisma.user.delete({ where: { id: user.id } });
+});
+
+describe("a fresh non-admin student", () => {
+  it("is not an admin and has no saved prefs", () => {
+    expect(isAdminEmail(user.email)).toBe(false);
+    expect(user.workspaceEmoji).toBeNull();
+  });
+
+  it("only Canvas emails still has a rollout switch (group projects and the holiday event are on for all)", () => {
+    expect(ROLLOUT_KEYS).toEqual(["canvas-emails"]);
+  });
+
+  it("gets Canvas emails once the switch is on for everyone, with the default mix", () => {
+    expect(flagAllows({ everyone: true, emails: [] }, [user.email, user.notificationEmail])).toBe(true);
+    const p = prefsOf(user);
+    expect(p.off).toBe(false);
+    expect(p.kinds).toMatchObject({ graded: "instant", announcement: "instant", due: "instant", newWork: "digest", updated: "digest", comment: "digest", missing: "digest" });
+  });
+
+  it("has wellbeing nudges and the daily quote on", () => {
+    expect(DEFAULT_WELLBEING).toMatchObject({ quote: true, focusBreak: true, lateNight: true, overload: true, lateWeek: true });
+    expect(quoteFor("2026-12-11").text.length).toBeGreaterThan(0);
+  });
+
+  it("has rewards and the league on", () => {
+    expect(REWARD_DEFAULTS.enabled).toBe(true);
+    expect(REWARD_DEFAULTS.leagueOut).toBe(false);
+  });
+
+  it("sees the holidays and the Holiday event without a preview", () => {
+    expect(holidayOn("2026-12-11", false)).toBe(true);
+    expect(eventOn("2026-12-11")).toBe(true);
+  });
+});
