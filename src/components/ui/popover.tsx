@@ -4,6 +4,7 @@ import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { cn } from "@/lib/utils";
 import { popperPadding } from "@/lib/safe-area";
+import { MenuGrabber } from "./menu-grabber";
 
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
@@ -18,6 +19,7 @@ export function PopoverContent({
   align = "center",
   sideOffset = 8,
   phone = "sheet",
+  children,
   ...props
 }: React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content> & { phone?: "sheet" | "anchored" }) {
   return (
@@ -32,7 +34,10 @@ export function PopoverContent({
           className
         )}
         {...props}
-      />
+      >
+        {phone === "sheet" && <MenuGrabber />}
+        {children}
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   );
 }

@@ -5,6 +5,15 @@ import { useEffect, type RefObject } from "react";
 const PHONE = "(max-width: 767px)";
 const SKIP = "input, textarea, select, [contenteditable=''], [contenteditable='true'], [data-no-sheet-drag], [role='slider'], canvas, iframe";
 
+/** Can anything between the finger and the sheet scroll at all? */
+function canScroll(target: Element | null, sheet: HTMLElement): boolean {
+  for (let el = target; el && el !== sheet.parentElement; el = el.parentElement) {
+    if (el instanceof HTMLElement && el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY !== "visible") return true;
+    if (el === sheet) break;
+  }
+  return false;
+}
+
 /** Does anything between the finger and the sheet scroll, and is it
  * scrolled away from the top? Then the touch belongs to that scroller,
  * not to the sheet. */
@@ -42,11 +51,15 @@ const SPRING_BACK = "translate 460ms var(--m-spring)";
  * changes, confirmations) still decides; if it refuses, the sheet springs
  * back.
  */
-export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boolean) {
+export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boolean, kind: "dialog" | "menu" = "dialog") {
   useEffect(() => {
-    // Called from an element inside the sheet, which mounts with it.
-    const sheet = inside.current?.closest<HTMLElement>(".dialog-surface");
+    // Called from an element inside the sheet, which mounts with it. Menus,
+    // pickers and popovers are bottom sheets on phones too (styles/mobile.css),
+    // unless they stay anchored to their button.
+    const sheet = inside.current?.closest<HTMLElement>(kind === "menu" ? ".menu-surface:not([data-anchored])" : ".dialog-surface");
     if (!sheet || !enabled) return;
+    // A menu's backdrop is its wrapper's ::before, driven by --scrim.
+    const wrapper = kind === "menu" ? sheet.parentElement : null;
     const media = window.matchMedia(PHONE);
 
     let startY = 0;
@@ -62,32 +75,49 @@ export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boo
       frame = 0;
       const y = dy > 0 ? dy : -Math.sqrt(-dy) * 2.5;
       imp(sheet, "translate", `0 ${y.toFixed(1)}px`);
-      if (overlay) imp(overlay, "opacity", String(Math.max(0, 1 - Math.max(0, y) / Math.max(320, sheet.offsetHeight))));
+      const o = String(Math.max(0, 1 - Math.max(0, y) / Math.max(320, sheet.offsetHeight)));
+      if (overlay) imp(overlay, "opacity", o);
+      wrapper?.style.setProperty("--scrim", o);
+    };
+    const scrimTo = (o: number, transition: string) => {
+      if (overlay) {
+        imp(overlay, "transition", transition);
+        imp(overlay, "opacity", String(o));
+      }
+      wrapper?.style.setProperty("--scrim-t", transition);
+      wrapper?.style.setProperty("--scrim", String(o));
+    };
+    // The finger that dragged mustn't also pick the row it started on.
+    let swallow = false;
+    const onClick = (e: MouseEvent) => {
+      if (!swallow) return;
+      swallow = false;
+      e.preventDefault();
+      e.stopPropagation();
     };
     const clear = () => {
       window.clearTimeout(settle);
       for (const p of ["translate", "transition", "will-change"]) sheet.style.removeProperty(p);
       sheet.removeAttribute("data-dragging");
       if (overlay) for (const p of ["opacity", "transition"]) overlay.style.removeProperty(p);
+      for (const p of ["--scrim", "--scrim-t"]) wrapper?.style.removeProperty(p);
     };
     const springBack = () => {
       sheet.removeAttribute("data-dragging");
       imp(sheet, "transition", SPRING_BACK);
       imp(sheet, "translate", "0 0");
-      if (overlay) {
-        imp(overlay, "transition", "opacity 300ms var(--m-ease-out)");
-        imp(overlay, "opacity", "1");
-      }
+      scrimTo(1, "opacity 300ms var(--m-ease-out)");
       settle = window.setTimeout(clear, 480);
     };
 
     const onStart = (e: TouchEvent) => {
       mode = "off";
+      swallow = false;
       if (!media.matches || e.touches.length !== 1 || sheet.getAttribute("data-state") === "closed") return;
       const target = e.target as Element | null;
       if (target?.closest(SKIP)) return;
       // A sheet stacked on top of this one handles its own touches.
-      if (target && target.closest(".dialog-surface") !== sheet) return;
+      if (target && target.closest(kind === "menu" ? ".menu-surface" : ".dialog-surface") !== sheet) return;
       if (scrolledAway(target, sheet)) return;
       const t = e.touches[0];
       startY = t.clientY;
@@ -105,8 +135,9 @@ export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boo
       const ddy = t.clientY - startY;
       if (mode === "maybe") {
         const dx = Math.abs(t.clientX - startX);
-        // Sideways, or pushing up to scroll: not a dismiss.
-        if (ddy < 0 || dx > Math.abs(ddy)) {
+        // Sideways, or pushing up to scroll: not a dismiss. Pushing up on
+        // a sheet with nothing to scroll stretches it a little, like iOS.
+        if ((ddy < 0 && canScroll(e.target as Element | null, sheet)) || dx > Math.abs(ddy)) {
           mode = "off";
           return;
         }
@@ -114,13 +145,15 @@ export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boo
         // scrolling (and rubber-banding) the content on the first move it
         // isn't told otherwise, after which the sheet can't take it back.
         e.preventDefault();
-        if (ddy < 4) return;
+        if (Math.abs(ddy) < 4) return;
         mode = "drag";
+        swallow = true;
         window.clearTimeout(settle);
         sheet.setAttribute("data-dragging", "");
         imp(sheet, "transition", "none");
         imp(sheet, "will-change", "translate");
         if (overlay) imp(overlay, "transition", "none");
+        wrapper?.style.setProperty("--scrim-t", "none");
         // Start from the finger, not from the threshold, so it doesn't jump.
         startY = t.clientY - ddy;
       }
@@ -163,10 +196,7 @@ export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boo
       // motion now) and keep the sheet mounted exactly as long as it moves.
       imp(sheet, "transform", "none");
       imp(sheet, "animation-duration", `${ms}ms`);
-      if (overlay) {
-        imp(overlay, "transition", `opacity ${ms}ms ease-out`);
-        imp(overlay, "opacity", "0");
-      }
+      scrimTo(0, `opacity ${ms}ms ease-out`);
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
       // The dialog chose to stay open (unsaved work, a confirm step).
       window.setTimeout(() => {
@@ -181,7 +211,9 @@ export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boo
     sheet.addEventListener("touchmove", onMove, { passive: false });
     sheet.addEventListener("touchend", onEnd);
     sheet.addEventListener("touchcancel", onEnd);
+    sheet.addEventListener("click", onClick, true);
     return () => {
+      sheet.removeEventListener("click", onClick, true);
       sheet.removeEventListener("touchstart", onStart);
       sheet.removeEventListener("touchmove", onMove);
       sheet.removeEventListener("touchend", onEnd);
@@ -190,5 +222,5 @@ export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boo
       clear();
       for (const p of ["transform", "animation-duration"]) sheet.style.removeProperty(p);
     };
-  }, [inside, enabled]);
+  }, [inside, enabled, kind]);
 }
