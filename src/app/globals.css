@@ -5779,13 +5779,15 @@ html[data-tab-hidden] :is(.scene-backdrop, .xmas-garland, .snow-layer) :is(*, *:
 html[data-calm] .xmas-bulb-string { animation: none; }
 /* A festive accent while the Christmas Eve background is showing, unless the
    student picked their own. Over a wallpaper, the wallpaper keeps its own. */
-html[data-xmas][data-xmas-scene]:not([data-accent]) { --accent:#c0392b; --accent-hover:#a5281c; --accent-soft:#c0392b17; --accent-ring:#c0392b55; }
-html[data-xmas][data-xmas-scene][data-theme="dark"]:not([data-accent]) { --accent:#f87171; --accent-hover:#fca5a5; --accent-soft:#f8717120; --accent-ring:#f8717155; }
+html:is([data-xmas][data-xmas-scene], :has(.xmas-garland[data-scene])):not([data-accent]) { --accent:#c0392b; --accent-hover:#a5281c; --accent-soft:#c0392b17; --accent-ring:#c0392b55; }
+html:is([data-xmas][data-xmas-scene], :has(.xmas-garland[data-scene]))[data-theme="dark"]:not([data-accent]) { --accent:#f87171; --accent-hover:#fca5a5; --accent-soft:#f8717120; --accent-ring:#f8717155; }
 /* (The snow strip on page headings is gone: it covered the glass rim and
    read as a stray white line, Rishaan Nov 29.) */
 /* Santa hat on the Docket mark. */
+/* Christmas touches key off html[data-xmas] (set after load) or the
+   server-rendered garland, so they're there from the first frame. */
 .xmas-hat { display: none; }
-html[data-xmas] .xmas-hat { display: block; }
+html:is([data-xmas], :has(.xmas-garland)) .xmas-hat { display: block; }
 
 /* ---------------------------------------------------------------------------
    Rewards (Nov 24): Duolingo's layout in Docket's own design. Cards are
@@ -5866,12 +5868,12 @@ html[data-perf="lite"] .rw-root :is(.glass-note, .glass-text) { -webkit-backdrop
   box-shadow: inset 0 0 0 1px rgba(22, 163, 74, .25);
 }
 /* Frost on the top edge of glass panels, like a cold window. */
-html[data-xmas] .app-frame .glass { background-image: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 14px); }
-html[data-xmas][data-theme="dark"] .app-frame .glass { background-image: linear-gradient(180deg, rgba(200, 225, 255, .1), transparent 14px); }
+html:is([data-xmas], :has(.xmas-garland)) .app-frame .glass { background-image: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 14px); }
+html:is([data-xmas], :has(.xmas-garland))[data-theme="dark"] .app-frame .glass { background-image: linear-gradient(180deg, rgba(200, 225, 255, .1), transparent 14px); }
 /* Candy-cane stripe on the primary button. */
-html[data-xmas] .new-task-btn { background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .16) 0 8px, transparent 8px 16px); }
+html:is([data-xmas], :has(.xmas-garland)) .new-task-btn { background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .16) 0 8px, transparent 8px 16px); }
 /* The string of lights: a warmer wire and a soft glow down onto the page. */
-html[data-xmas] .xmas-garland::after { content: ""; position: absolute; inset: 0 0 -14px; background: linear-gradient(180deg, rgba(255, 214, 120, .14), transparent); pointer-events: none; }
+html:is([data-xmas], :has(.xmas-garland)) .xmas-garland::after { content: ""; position: absolute; inset: 0 0 -14px; background: linear-gradient(180deg, rgba(255, 214, 120, .14), transparent); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .xmas-icon-bulb { animation: none; } }
 /* Village glass: see the scene overrides in src/styles/liquid-glass.css. */
 /* Until the background catches up on first load, Christmas mode hides the

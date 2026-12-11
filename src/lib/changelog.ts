@@ -46,6 +46,25 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.12.0",
+    date: "2026-12-10",
+    title: "Opens ready, nothing jumps",
+    summary: "Every page now opens already finished: no pieces popping in, no banners flashing, no list getting pushed down.",
+    highlights: [
+      { icon: "zap", title: "Opens finished", text: "Today, Calendar, Inbox, your classes and the rest arrive with everything in place, so the first thing you see is the page itself, not a skeleton that fills in." },
+      { icon: "motion", title: "Nothing jumps", text: "The greeting, quote and Up next no longer push your list down, banners don't flash in and out, and your classes are in the sidebar from the start." },
+      { icon: "sparkles", title: "Lighter and quicker", text: "Less to download on every page, long lists like Done only draw what's on screen, and starring or checking off a task does less work." },
+    ],
+    items: [
+      "Pages open with their content already there, instead of loading in pieces.",
+      "No more jumps or flashes when a page opens: banners, the greeting card and the sidebar are right from the first frame.",
+      "One calm fade as the app opens, instead of many separate animations.",
+      "Long lists (Done, Missing, Starred) scroll smoother, and starring or checking off a task is quicker.",
+      "Less to download on every page.",
+      "Group projects are on for everyone.",
+    ],
+  },
+  {
     version: "3.11.1",
     date: "2026-12-10",
     title: "Smoother everywhere",

@@ -61,7 +61,9 @@ function gradeColor(score: number | null): string {
 
 const pct = (a: AssignmentDTO) => (a.score != null && a.pointsPossible ? (a.score / a.pointsPossible) * 100 : null);
 
-export default function GradesPage() {
+/** `aiOn`: the server knows whether AI is set up, so the AI card is either
+ * there from the first frame or never (it used to appear, then vanish). */
+export default function GradesPage({ aiOn = true }: { aiOn?: boolean }) {
   const router = useRouter();
   const { courses, loaded, error: coursesError } = useCourses();
   const courseIds = useMemo(() => courses.filter((c) => c.isActive && !c.archived).map((c) => c.id), [courses]);
@@ -224,10 +226,6 @@ export default function GradesPage() {
             </StaggerItem>
           )}
 
-          <StaggerItem>
-            <BiggestWins courses={active} assignments={assignments} />
-          </StaggerItem>
-
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
             {/* Every class in one list, always in the same place. Tap to see its grades. */}
             <StaggerItem>
@@ -383,11 +381,16 @@ export default function GradesPage() {
           </div>
 
           {/* AI: where every class is heading, one read for the whole term. */}
-          {active.length > 0 && (
+          {aiOn && active.length > 0 && (
             <StaggerItem>
               <AiGradesOverview courses={active} onOpen={(id) => router.push(`/courses/${id}?tab=grades`)} />
             </StaggerItem>
           )}
+
+          {/* Last on the page: it needs a live Canvas read per class and may
+              find nothing worth showing, so it arrives (or doesn't) without
+              moving anything else. */}
+          <BiggestWins courses={active} assignments={assignments} />
         </StaggerGroup>
         </motion.div>
       )}

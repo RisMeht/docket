@@ -53,7 +53,7 @@ function Bar({ done, total }: { done: number; total: number }) {
 /* ---------- the page ---------- */
 
 export function ProjectsView({ openId }: { openId?: string | null }) {
-  const { data, off, error, mutate, isLoading } = useSharedList();
+  const { data, off, error, mutate } = useSharedList();
   const [open, setOpen] = useState<string | null>(openId ?? null);
   const [creating, setCreating] = useState(false);
   const [showDone, setShowDone] = useState(false);
@@ -66,7 +66,9 @@ export function ProjectsView({ openId }: { openId?: string | null }) {
 
   if (off) return <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Shared projects aren&rsquo;t on for your account yet.</p>;
   if (error) return <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">We couldn&rsquo;t load your projects. Pull down or come back in a minute.</p>;
-  if (isLoading || !data) return <div className="flex items-center justify-center gap-2 py-12 text-[13px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Loading</div>;
+  // Only with nothing to show: the server's copy is `data` from the first
+  // frame, and SWR re-checking it must not swap the page for "Loading".
+  if (!data) return <div className="flex items-center justify-center gap-2 py-12 text-[13px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Loading</div>;
 
   const invites = data.projects.filter((p) => p.myStatus === "invited");
   const live = data.projects.filter((p) => p.myStatus === "active" && !p.doneAt && !p.doneForMe);
