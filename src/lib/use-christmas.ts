@@ -6,6 +6,7 @@ import { useMe } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { holidayOn } from "@/lib/rewards/holiday";
 import { holidayPreviewHost } from "@/lib/holiday-preview-client";
+import { useBootEnv, useBootRaw } from "@/components/boot-provider";
 
 /**
  * Christmas mode: on by default while the holidays are on (Dec 1 to Jan 4,
@@ -20,13 +21,19 @@ export function useChristmas() {
   const today = DateTime.now().toISODate()!;
   // The server can't see the host, so the first (hydrating) render says
   // "no preview" on both sides; the real answer follows right after.
-  const host = useSyncExternalStore(noop, holidayPreviewHost, () => false);
+  const bootEnv = useBootEnv();
+  const host = useSyncExternalStore(noop, holidayPreviewHost, () => bootEnv.previewHost);
   const preview = !!me?.user?.isAdmin || host;
   const season = holidayOn(today, preview);
   // Until their saved settings arrive, go by what this browser last saw
   // (ChristmasMode keeps it). Guessing "on" painted Christmas Eve over the
   // student's own theme on every reload until the server answered.
-  const cached = useSyncExternalStore(noop, readCache, () => "");
+  const bootXmas = useBootRaw("docket-xmas");
+  const bootOld = useBootRaw("docket-xmas-scene");
+  const bootX = bootXmas ?? bootOld;
+  const bootScene = useBootRaw(XMAS_SCENE_KEY);
+  const serverCache = bootX === null && bootScene === null ? "" : (bootX ?? "0") + (bootScene ?? "0");
+  const cached = useSyncExternalStore(noop, readCache, () => serverCache);
   const on = season && (r.loaded ? r.prefs.xmas !== false : cached[0] === "1");
   const scene = r.loaded ? on && r.prefs.xmasScene === true : on && cached[1] === "1";
   return {

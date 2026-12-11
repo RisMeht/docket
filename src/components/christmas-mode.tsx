@@ -34,7 +34,7 @@ export function ChristmasMode() {
   }, [on, scene, loaded, known]);
   if (!on) return null;
   return (
-    <div className="xmas-garland" aria-hidden>
+    <div className="xmas-garland" data-scene={scene || undefined} aria-hidden>
       <svg viewBox="0 0 1000 26" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-[26px] w-full">
         <path d="M0 4 Q 25 18 50 6 T 100 6 T 150 6 T 200 6 T 250 6 T 300 6 T 350 6 T 400 6 T 450 6 T 500 6 T 550 6 T 600 6 T 650 6 T 700 6 T 750 6 T 800 6 T 850 6 T 900 6 T 950 6 T 1000 6" fill="none" stroke="rgba(30,41,59,.55)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
       </svg>

@@ -10,6 +10,7 @@ import { BellRing, Share, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { disablePush, enablePush, getPushState, refreshPushSubscription, type PushState } from "@/lib/push-client";
+import { useBootRaw } from "@/components/boot-provider";
 
 // Last known state. Checking it is async, so without a remembered answer
 // Today drew first and then dropped the notifications card in on top. It's
@@ -34,9 +35,10 @@ function readCached(): PushState | null {
 }
 
 function usePushState() {
-  // The remembered answer is available on the very first client render
-  // (the server renders nothing), then the live check confirms it.
-  const cached = useSyncExternalStore(noSubscribe, readCached, () => null);
+  // The remembered answer, on the server too (cookie, lib/boot.ts), then
+  // the live check confirms it.
+  const boot = useBootRaw(STATE_KEY) as PushState | null;
+  const cached = useSyncExternalStore(noSubscribe, readCached, () => boot);
   const [live, setLive] = useState<PushState | null>(knownPushState);
   const setState = (s: PushState) => {
     remember(s);
@@ -165,16 +167,14 @@ const DISMISS_KEY = "docket-push-prompt-dismissed";
 
 /** A one-time card inviting the student to turn notifications on. */
 export function PushPrompt() {
-  const [state, setState, fromCache] = usePushState();
-  // Nothing renders until the push state loads client-side, so reading
-  // storage here can't cause a hydration mismatch.
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      return typeof window !== "undefined" && localStorage.getItem(DISMISS_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
+  const [state, setState] = usePushState();
+  // Decided for the first paint, from what this browser last knew (boot
+  // cookies, lib/boot.ts): the card is in the page from the start or not
+  // at all this visit. It never drops in on top of Today after it drew.
+  const bootDismissed = useBootRaw(DISMISS_KEY) === "1";
+  const bootState = useBootRaw(STATE_KEY);
+  const [shownAtBoot] = useState(() => !bootDismissed && bootState === "off");
+  const [dismissed, setDismissed] = useState(bootDismissed);
 
   function dismiss() {
     setDismissed(true);
@@ -186,13 +186,13 @@ export function PushPrompt() {
   }
 
   // On an iPhone that hasn't installed Docket yet, the install card covers this.
-  const show = !dismissed && state === "off";
+  const show = shownAtBoot && !dismissed && state === "off";
   return (
     <AnimatePresence initial={false}>
       {show && (
-        <Collapse noEnter={fromCache}>
+        <Collapse noEnter>
         <motion.div
-          initial={fromCache ? false : { opacity: 0, y: -6 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="glass relative flex items-center gap-3 rounded-[var(--radius-lg)] py-2.5 pl-4 pr-2.5"

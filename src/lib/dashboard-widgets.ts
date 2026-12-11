@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useBootValue } from "@/components/boot-provider";
 
 export interface DashboardWidgetSettings {
   missingAlerts: boolean;
@@ -18,18 +19,23 @@ const DEFAULTS: DashboardWidgetSettings = { missingAlerts: true, starred: true, 
 let cached: DashboardWidgetSettings | null = null;
 const listeners = new Set<() => void>();
 
+function parse(raw: string | null): DashboardWidgetSettings {
+  try {
+    return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS;
+  } catch {
+    return DEFAULTS;
+  }
+}
+
 function read(): DashboardWidgetSettings {
   if (typeof window === "undefined") return DEFAULTS;
   if (cached) return cached;
-  let next: DashboardWidgetSettings = DEFAULTS;
+  let raw: string | null = null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) next = { ...DEFAULTS, ...JSON.parse(raw) };
-  } catch {
-    next = DEFAULTS;
-  }
-  cached = next;
-  return next;
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch {}
+  cached = parse(raw);
+  return cached;
 }
 
 function write(next: DashboardWidgetSettings) {
@@ -59,7 +65,8 @@ function subscribe(listener: () => void) {
 }
 
 export function useDashboardWidgets(): [DashboardWidgetSettings, (patch: Partial<DashboardWidgetSettings>) => void] {
-  const settings = useSyncExternalStore(subscribe, read, () => DEFAULTS);
+  const boot = useBootValue(STORAGE_KEY, parse);
+  const settings = useSyncExternalStore(subscribe, read, () => boot);
   function update(patch: Partial<DashboardWidgetSettings>) {
     write({ ...read(), ...patch });
   }

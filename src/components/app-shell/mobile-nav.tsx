@@ -61,6 +61,11 @@ export function MobileNav() {
   // the route has actually changed.
   const shown = over ?? (pending && pending.from === pathname ? pending.idx : routeIdx);
 
+  // Until the bar is measured, CSS puts the lens under the current tab (its
+  // own width per step), so the first frame is right even before scripts
+  // run. Measuring hands it to `x` in the same frame.
+  const [measured, setMeasured] = useState(false);
+
   // Measure once the bar is on screen and whenever it resizes (rotation).
   useLayoutEffect(() => {
     const el = trackRef.current;
@@ -70,6 +75,7 @@ export function MobileNav() {
       if (!drag.current) x.set(shown * itemW.current);
     };
     measure();
+    setMeasured(true);
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
@@ -182,7 +188,7 @@ export function MobileNav() {
         <motion.span
           aria-hidden
           className="tab-lens pointer-events-none absolute inset-y-0 left-0"
-          style={{ x, scaleX, scaleY, width: `${100 / ITEMS.length}%` }}
+          style={{ x, scaleX, scaleY, width: `${100 / ITEMS.length}%`, translate: measured ? undefined : `${routeIdx * 100}% 0` }}
         />
         <div className="relative z-10 flex h-full items-stretch">
           {ITEMS.map((item, i) => {

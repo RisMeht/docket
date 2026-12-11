@@ -25,7 +25,7 @@ export function SlidingPill({ watch, className }: { watch: string; className?: s
     if (!pill || !host) return;
     const place = (animate: boolean) => {
       const el = host.querySelector<HTMLElement>("[aria-current]:not([aria-current='false'])");
-      if (!el) { pill.style.opacity = "0"; placed.current = false; return; }
+      if (!el) { pill.style.opacity = "0"; placed.current = false; host.removeAttribute("data-pill"); return; }
       // Offsets relative to the host, which is the items' offset parent.
       let x = 0, y = 0;
       for (let node: HTMLElement | null = el; node && node !== host; node = node.offsetParent as HTMLElement | null) { x += node.offsetLeft; y += node.offsetTop; }
@@ -35,6 +35,9 @@ export function SlidingPill({ watch, className }: { watch: string; className?: s
       pill.style.height = `${el.offsetHeight}px`;
       pill.style.opacity = "1";
       placed.current = true;
+      // Until now the current row showed its own (identical) fill, so the
+      // selection is there from the first paint, not when the app loads.
+      host.setAttribute("data-pill", "");
     };
     place(true);
     // Only real size changes re-place instantly. ResizeObserver also reports

@@ -1,18 +1,12 @@
-import { headers } from "next/headers";
-import { withSharedUser } from "@/lib/auth";
-import { EARLY_URLS } from "@/lib/batch-fetch";
-import { preloadReads } from "@/lib/batch-routes";
+import { preloadPage } from "@/lib/app-preload";
 import { SwrFallback } from "@/components/swr-fallback";
 import TodayPage from "./today-client";
 
-/* Today renders its first data on the server: the same quick reads the app
- * would fetch after booting (your account, assignments, classes, tasks,
- * rewards) are answered here and handed to SWR, so the HTML is already the
- * page and the phone paints it before any script runs. */
+/* Today renders with its data: the app layout already read the shell's
+ * data (account, assignments, classes, tasks, rewards, plan, inbox); this
+ * adds Today's own (group work), so the HTML is the finished page. */
 export default async function Today() {
-  const h = await headers();
-  const base = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost"}`;
-  const fallback = await withSharedUser(() => preloadReads(EARLY_URLS, base, h));
+  const fallback = await preloadPage(["/api/shared?work=1"]);
   return (
     <SwrFallback fallback={fallback}>
       <TodayPage />

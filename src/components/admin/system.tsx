@@ -6,6 +6,7 @@ import { ScrollText, Power, CheckCircle2, AlertTriangle } from "@/components/ico
 import { AskMark } from "@/components/ui/ask-mark";
 import { fetcher } from "@/lib/types";
 import { Switch } from "@/components/ui/switch";
+import { ROLLOUTS, ROLLOUT_KEYS, type RolloutKey } from "@/lib/rollouts";
 import { Bars, Card, Chip, Empty, Initials, Kpi, timeAgo } from "@/components/admin/ui";
 import { SiteSettingsTab } from "@/components/admin/legacy";
 
@@ -98,7 +99,7 @@ export function AuditSection({ openUser }: { openUser: (id: string) => void }) {
   );
 }
 
-type Flags = { flags: { ai_assistant: boolean; signups: boolean }; tablesReady: boolean; tables: string[] };
+type Flags = { flags: { ai_assistant: boolean; signups: boolean }; rollouts?: Record<RolloutKey, boolean>; tablesReady: boolean; tables: string[] };
 
 export function SiteSection() {
   const { data, mutate } = useSWR<Flags>("/api/admin/flags", fetcher);
@@ -106,6 +107,12 @@ export function SiteSection() {
     const res = await fetch("/api/admin/flags", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, value }) });
     if (!res.ok) return toast.error("Couldn't change that");
     toast.success("Saved");
+    void mutate();
+  }
+  async function setRollout(rollout: RolloutKey, everyone: boolean) {
+    const res = await fetch("/api/admin/flags", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rollout, everyone }) });
+    if (!res.ok) return toast.error("Couldn't change that");
+    toast.success(everyone ? "On for everyone (within a minute)" : "Back to admins and listed emails");
     void mutate();
   }
   async function ensure() {
@@ -120,6 +127,9 @@ export function SiteSection() {
         <ul className="flex flex-col divide-y divide-border">
           <FlagRow title="AI assistant" hint="Turn the assistant off for everyone (to save credits or if it misbehaves)." on={data?.flags.ai_assistant ?? true} onChange={(v) => set("ai_assistant", v)} icon={<AskMark className="size-4" />} />
           <FlagRow title="New email sign-ups" hint="Pause new accounts. Canvas sign-in for existing students keeps working." on={data?.flags.signups ?? true} onChange={(v) => set("signups", v)} />
+          {ROLLOUT_KEYS.map((k) => (
+            <FlagRow key={k} title={ROLLOUTS[k].title} hint={ROLLOUTS[k].hint} on={data?.rollouts?.[k] ?? false} onChange={(v) => setRollout(k, v)} />
+          ))}
         </ul>
       </Card>
       <SiteSettingsTab />

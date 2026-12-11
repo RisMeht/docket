@@ -56,7 +56,9 @@ export function BiggestWins({ courses, assignments, single = false, model }: { c
       .slice(0, single ? 4 : 6);
   }, [data, pool, single]);
 
-  if (!ids.length || (data && !wins.length)) return null;
+  // Nothing until it's known there's something to show (no placeholder that
+  // might turn out empty and vanish).
+  if (!ids.length || !data || !wins.length) return null;
   return (
     <section className="glass overflow-hidden rounded-[var(--radius-lg)]">
       <header className="flex items-center gap-2 px-5 pb-1 pt-4">
@@ -64,11 +66,6 @@ export function BiggestWins({ courses, assignments, single = false, model }: { c
         <h2 className="t-title3 text-foreground">What raises your grade most</h2>
       </header>
       <p className="px-5 text-[13px] text-foreground-muted">How much of the class grade each one is worth, from your teacher&apos;s categories and weights.</p>
-      {!data ? (
-        <div className="flex flex-col gap-2 p-4">
-          {[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-[14px] bg-overlay-hover" />)}
-        </div>
-      ) : (
         <ul className="flex flex-col p-2">
           {wins.map(({ a, swing }) => {
             const missing = a.status === "missing";
@@ -93,7 +90,6 @@ export function BiggestWins({ courses, assignments, single = false, model }: { c
             );
           })}
         </ul>
-      )}
     </section>
   );
 }

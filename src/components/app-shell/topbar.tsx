@@ -33,13 +33,13 @@ import type { CustomizationSection } from "@/components/dashboard/customize-dial
 import { ChristmasDialog, ChristmasTree } from "@/components/christmas-button";
 import { useChristmas } from "@/lib/use-christmas";
 import { useTheme } from "@/components/theme-provider";
-import { useMe, useAssignments } from "@/lib/hooks";
+import { useMe } from "@/lib/hooks";
 import { NotificationCenter } from "@/components/app-shell/notification-center";
 import { relativeSyncLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { RotatingHint, SHORT_HINTS } from "@/components/app-shell/rotating-hint";
 import { useInviteGems } from "@/lib/use-invite-gems";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { fetcher } from "@/lib/types";
 import dynamic from "next/dynamic";
 import { useIdlePreload, useOpenedOnce } from "@/lib/lazy";
@@ -89,29 +89,41 @@ function usePage(): { title: string; subtitle?: string } {
 
 /** True once the page has scrolled past its own heading, so the phone top
  * bar can take over the title (the iOS large-title pattern). */
-function useScrolledPastHeading() {
+/** Marks the top bar once the page has scrolled past its own heading
+ * (data-past), so CSS swaps the search hint for the page title. Written
+ * straight to the element: crossing the line never re-renders the bar. */
+function useScrolledPastHeading(ref: React.RefObject<HTMLElement | null>) {
   const pathname = usePathname();
-  const [past, setPast] = useState(false);
   useEffect(() => {
     const main = document.querySelector("main");
-    if (!main) return;
-    const on = () => setPast(main.scrollTop > 72);
+    const bar = ref.current;
+    if (!main || !bar) return;
+    let past: boolean | null = null;
+    const on = () => {
+      const next = main.scrollTop > 72;
+      if (next === past) return;
+      past = next;
+      bar.toggleAttribute("data-past", next);
+    };
     on();
     main.addEventListener("scroll", on, { passive: true });
     return () => main.removeEventListener("scroll", on);
-  }, [pathname]);
-  return past;
+  }, [pathname, ref]);
 }
 
 export function TopBar() {
   const { title } = usePage();
   const [, updateSidebar] = useSidebarPreferences();
   const mod = useModKey();
-  const scrolledPast = useScrolledPastHeading();
+  const barRef = useRef<HTMLElement>(null);
+  useScrolledPastHeading(barRef);
   const router = useRouter();
   const { data: me, mutate: mutateMe } = useMe();
-  const { timezone: assignmentsTimezone, mutate: mutateAssignments } = useAssignments();
-  const tz = assignmentsTimezone ?? "America/New_York";
+  // Not useAssignments(): reading the list here re-rendered the whole bar on
+  // every check-off and star. The time zone comes with your account.
+  const { mutate: globalMutate } = useSWRConfig();
+  const mutateAssignments = () => globalMutate("/api/assignments");
+  const tz = me?.user?.timezone ?? "America/New_York";
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { theme, toggle: toggleTheme } = useTheme();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -178,7 +190,10 @@ export function TopBar() {
           return;
         }
         const res = await fetch(kind === "full" ? "/api/canvas/sync" : "/api/canvas/sync-light", { method: "POST" });
-        if (res.ok) await Promise.all([mutateAssignments(), mutateMe()]);
+        // The server drops a sync that another tab or device just ran
+        // (skipped): nothing changed, so don't refetch every assignment.
+        const body = res.ok ? ((await res.json().catch(() => null)) as { skipped?: boolean } | null) : null;
+        if (res.ok && !body?.skipped) await Promise.all([mutateAssignments(), mutateMe()]);
       } catch {
         // silent — the manual sync button and lastSyncedAt/lastSyncError in Settings surface real failures
       } finally {
@@ -309,7 +324,7 @@ export function TopBar() {
 
   return (
     <>
-      <header className="app-topbar sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.5rem+var(--sat))] md:px-4 lg:pt-[calc(0.75rem+var(--sat))]">
+      <header ref={barRef} className="group/top app-topbar sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.5rem+var(--sat))] md:px-4 lg:pt-[calc(0.75rem+var(--sat))]">
         <div className="glass material-chrome flex h-14 items-center lg:h-14 gap-1.5 rounded-[var(--r-xl)] pl-1.5 pr-1.5 sm:gap-2 sm:pl-3 md:pl-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)_minmax(max-content,1fr)] lg:gap-4 lg:pr-2">
         {/* Phones and tablets: the logo, then a big search bar. Once the page
             has scrolled past its own heading the bar names the page (like
@@ -326,8 +341,8 @@ export function TopBar() {
             className="relative grid h-full min-w-0 flex-1 items-center pl-10 pr-1 text-left text-[16px] max-md:!text-[16px]"
           >
             <Search className="absolute left-3.5 size-[18px] text-foreground-muted" />
-            <span className={cn("col-start-1 row-start-1 flex min-w-0 text-foreground-subtle transition-[opacity,translate] duration-200 ease-out", scrolledPast && "-translate-y-1 opacity-0")}><RotatingHint hints={SHORT_HINTS} /></span>
-            <span aria-hidden className={cn("col-start-1 row-start-1 truncate font-semibold tracking-tight text-foreground transition-[opacity,translate] duration-200 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
+            <span className={cn("col-start-1 row-start-1 flex min-w-0 text-foreground-subtle transition-[opacity,translate] duration-200 ease-out group-data-[past]/top:-translate-y-1 group-data-[past]/top:opacity-0")}><RotatingHint hints={SHORT_HINTS} /></span>
+            <span aria-hidden className={cn("col-start-1 row-start-1 truncate font-semibold tracking-tight text-foreground transition-[opacity,translate] duration-200 ease-out translate-y-1 opacity-0 group-data-[past]/top:translate-y-0 group-data-[past]/top:opacity-100")}>{title}</span>
           </button>
           <button type="button" onClick={() => openUi("assistant")} aria-label="Ask Docket" data-tour="assistant" className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-full">
             <LivingOrb state="idle" className="size-8" />
@@ -341,7 +356,7 @@ export function TopBar() {
           <button type="button" data-sidebar-toggle aria-label="Show sidebar" title={`Show sidebar (${mod === "⌘" ? "⌘\\" : "Ctrl \\"})`} onClick={() => updateSidebar({ collapsed: false })} className="sidebar-show size-9 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground">
             <SidebarIcon className="size-[18px]" />
           </button>
-          <span aria-hidden className={cn("min-w-0 truncate pl-1 text-[14px] font-semibold tracking-[-0.01em] text-foreground transition-[opacity,translate] duration-300 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
+          <span aria-hidden className={cn("min-w-0 truncate pl-1 text-[14px] font-semibold tracking-[-0.01em] text-foreground transition-[opacity,translate] duration-300 ease-out translate-y-1 opacity-0 group-data-[past]/top:translate-y-0 group-data-[past]/top:opacity-100")}>{title}</span>
         </div>
 
         {/* Centre: one bar to find anything or ask. Type to search; the Ask

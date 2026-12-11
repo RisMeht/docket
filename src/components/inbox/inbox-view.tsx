@@ -26,6 +26,7 @@ import { AnnouncementTodos } from "@/components/inbox/announcement-todos";
 import type { DiscussionTopicDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { canUseCanvasApi } from "@/lib/canvas/source";
+import { useBootEnv } from "@/components/boot-provider";
 
 const URL_RE = /(https?:\/\/[^\s<>"')]+)/g;
 
@@ -303,6 +304,7 @@ export function InboxView({ courseId, className, initialId, initialView }: { cou
   const { items, isLoading, refreshThreads } = useInboxFeed(courseId);
   // Phones show the list and the reading pane one at a time, so the pane
   // slides in from the side like an iOS push; on wide screens it settles.
+  const phoneGuess = useBootEnv().phone;
   const isPhone = useSyncExternalStore(
     (cb) => {
       const mq = window.matchMedia("(max-width: 1023px)");
@@ -310,7 +312,9 @@ export function InboxView({ courseId, className, initialId, initialView }: { cou
       return () => mq.removeEventListener("change", cb);
     },
     () => window.matchMedia("(max-width: 1023px)").matches,
-    () => false
+    // The server guesses from the device (lib/boot.ts), so phones render
+    // the phone layout from the first paint.
+    () => phoneGuess
   );
   const { data: me } = useMe();
   const tz = me?.user?.timezone ?? "America/New_York";

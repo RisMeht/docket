@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Heart, X } from "@/components/icons";
-import { useAssignments, useTasks } from "@/lib/hooks";
+import { DateTime } from "luxon";
+import { useAssignments, useMe, useTasks } from "@/lib/hooks";
 import { useWellbeing, type Mood } from "@/lib/wellbeing-prefs";
 import { dayKey, moodReply, pickNudge, type NudgeKind } from "@/lib/wellbeing";
 import { focusRunMinutes } from "@/lib/focus-run";
@@ -12,6 +13,14 @@ import { ExtensionEmail, type DueItem } from "@/components/wellbeing/extension-e
 import { CALM_TRANSITION } from "@/lib/motion";
 
 const DAY_MS = 86_400_000;
+
+/** The student's wall clock as a Date (its local fields are their time
+ * zone's), so the server and the browser agree on the day and the hour and
+ * the card never swaps after the page draws. */
+function wallClock(t: number, tz: string): Date {
+  const d = DateTime.fromMillis(t).setZone(tz);
+  return d.isValid ? new Date(d.year, d.month - 1, d.day, d.hour, d.minute, d.second) : new Date(t);
+}
 const MOODS: { mood: Mood; emoji: string; label: string }[] = [
   { mood: 1, emoji: "😞", label: "Rough" },
   { mood: 2, emoji: "😕", label: "Meh" },
@@ -49,15 +58,20 @@ export function TodayWellbeing() {
   }, []);
   const due = useDueSoon(now);
   const assignmentsDue = due.filter((d) => (d as DueItem & { kind: string }).kind === "a");
-  const date = new Date(now);
+  const { data: me } = useMe();
+  const date = wallClock(now, me?.user?.timezone ?? "America/New_York");
   const today = dayKey(date);
 
-  // Pick today's nudge once; it then stays until dismissed.
+  // Pick today's nudge once; it then stays until dismissed. It's picked in
+  // the browser (focus time lives there), so a newly picked nudge shows
+  // from the next time Today opens: whatever is on the card was already
+  // decided when the page was drawn, and nothing slides in above the list.
+  const [atOpen] = useState(() => (prefs.nudgeDay === today && prefs.nudge ? prefs.nudge.kind : null));
   const fresh = prefs.nudgeDay === today ? null : pickNudge({ now: date, prefs, focusMinutes: focusRunMinutes(now), dueSoon: due.length });
   useEffect(() => {
     if (fresh) set({ nudgeDay: today, nudge: { ...fresh, done: false } });
   }, [fresh?.kind, today]); // eslint-disable-line react-hooks/exhaustive-deps
-  const nudge = prefs.nudgeDay === today && prefs.nudge && !prefs.nudge.done && prefs[prefs.nudge.kind as NudgeKind] ? prefs.nudge : null;
+  const nudge = prefs.nudgeDay === today && prefs.nudge && prefs.nudge.kind === atOpen && !prefs.nudge.done && prefs[prefs.nudge.kind as NudgeKind] ? prefs.nudge : null;
   const dismiss = () => set((cur) => ({ nudge: cur.nudge ? { ...cur.nudge, done: true } : null }));
 
   const evening = date.getHours() >= 19 || date.getHours() < 2;

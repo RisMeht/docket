@@ -1,12 +1,12 @@
 "use client";
-import { TodayWellbeing } from "@/components/wellbeing/today-wellbeing";
-import { TodayShared } from "@/components/shared/today-shared";
+import { TodayWellbeing as TodayWellbeingRaw } from "@/components/wellbeing/today-wellbeing";
+import { TodayShared as TodaySharedRaw } from "@/components/shared/today-shared";
 import { friendlyCourseName } from "@/lib/course-name";
 import { CALM_EASE } from "@/lib/motion";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { TodayHero, type HeroFigure } from "@/components/today/today-hero";
-import { TodayEventBanner } from "@/components/rewards/holiday-event/event-banner";
+import { TodayEventBanner as TodayEventBannerRaw } from "@/components/rewards/holiday-event/event-banner";
 import { WhatsNext } from "@/components/today/whats-next";
 import { formatMinutes, usePlan } from "@/lib/plan";
 import { openUi } from "@/lib/ui-bus";
@@ -18,11 +18,11 @@ import { CatchUpFocus, CatchUpRow, lateLabel, type CatchUpItem } from "@/compone
 import { DueStyleContext, dueStyleFor } from "@/components/today/due-style";
 import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { PushPrompt } from "@/components/push/push-controls";
-import { InstallPrompt } from "@/components/install-prompt";
-import { InvitePrompt } from "@/components/share/invite-prompt";
-import { CanvasHealthAlert } from "@/components/canvas-health-alert";
-import { FirstRunTips } from "@/components/onboarding/first-run-tips";
+import { PushPrompt as PushPromptRaw } from "@/components/push/push-controls";
+import { InstallPrompt as InstallPromptRaw } from "@/components/install-prompt";
+import { InvitePrompt as InvitePromptRaw } from "@/components/share/invite-prompt";
+import { CanvasHealthAlert as CanvasHealthAlertRaw } from "@/components/canvas-health-alert";
+import { FirstRunTips as FirstRunTipsRaw } from "@/components/onboarding/first-run-tips";
 import { daysUntil, useChristmas } from "@/lib/use-christmas";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
@@ -44,6 +44,7 @@ import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-di
 import { useAssignmentActions, useTaskActions, useTasks, useMe } from "@/lib/hooks";
 import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
+import { useBootRaw } from "@/components/boot-provider";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 
 /**
@@ -125,6 +126,16 @@ function TodayTabsCard({ jump, onTab, onRelease, pointerProps, horizonCount, cal
 
 /** Up next takes no props: memoized so a tab switch doesn't re-render it. */
 const WhatsNextCard = memo(WhatsNext);
+// Today's prop-less pieces read their own data; memoized so a star or a
+// check-off (which re-renders the page) doesn't render them all again.
+const TodayWellbeing = memo(TodayWellbeingRaw);
+const TodayShared = memo(TodaySharedRaw);
+const TodayEventBanner = memo(TodayEventBannerRaw);
+const PushPrompt = memo(PushPromptRaw);
+const InstallPrompt = memo(InstallPromptRaw);
+const InvitePrompt = memo(InvitePromptRaw);
+const CanvasHealthAlert = memo(CanvasHealthAlertRaw);
+const FirstRunTips = memo(FirstRunTipsRaw);
 
 
 type Row = { kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: TaskDTO };
@@ -358,13 +369,11 @@ export default function TodayPage() {
   // click moves the highlight without re-rendering this page; the list
   // follows in a transition (and a quick second click interrupts the first
   // list instead of queueing). `jump` is how this page moves the bar.
-  const [listTab, setListTab] = useState(() => {
-    try {
-      return toTab(localStorage.getItem("docket-today-tab"));
-    } catch {
-      return "todo";
-    }
-  });
+  // The saved tab and grouping are boot cookies too (lib/boot.ts), so the
+  // server renders the list the student left, and hydration keeps it.
+  const bootTab = useBootRaw("docket-today-tab");
+  const bootGroup = useBootRaw("docket-everything-by");
+  const [listTab, setListTab] = useState(() => toTab(bootTab));
   const [jump, setJump] = useState({ tab: listTab, n: 0 });
   const setTab = useCallback((v: string) => {
     setListTab(v);
@@ -381,13 +390,7 @@ export default function TodayPage() {
       setJump((j) => ({ tab: next, n: j.n + 1 }));
     }
   }
-  const [groupBy, setGroupBy] = useState<"date" | "class">(() => {
-    try {
-      return localStorage.getItem("docket-everything-by") === "class" ? "class" : "date";
-    } catch {
-      return "date";
-    }
-  });
+  const [groupBy, setGroupBy] = useState<"date" | "class">(() => (bootGroup === "class" ? "class" : "date"));
 
 
   const [widgets] = useDashboardWidgets();
@@ -690,7 +693,7 @@ const TodayRail = memo(function TodayRail({
 }) {
   const starredCount = starredAssignments.length + starredTasks.length;
   return (
-    <aside className={cn("today-rail side-enter order-2 flex min-h-0 flex-col gap-4 @max-[68rem]/today:empty:hidden @min-[68rem]/today:sticky @min-[68rem]/today:top-6 @min-[68rem]/today:max-h-[calc(100dvh-3rem)]", !sideOthers && "@max-[68rem]/today:hidden")}>
+    <aside className={cn("today-rail order-2 flex min-h-0 flex-col gap-4 @max-[68rem]/today:empty:hidden @min-[68rem]/today:sticky @min-[68rem]/today:top-6 @min-[68rem]/today:max-h-[calc(100dvh-3rem)]", !sideOthers && "@max-[68rem]/today:hidden")}>
       <AnimatePresence initial={false}>
       {hasSide && (
       <motion.div key="side" className="lg-fade flex min-h-0 flex-col" initial={{ "--lg-fade": 0 }} animate={{ "--lg-fade": 1 }} exit={{ "--lg-fade": 0 }} transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}>
@@ -718,7 +721,7 @@ const TodayRail = memo(function TodayRail({
                 <AnimatePresence initial={false}>
                   {catchUpItems.map((item) => (
                     <Collapse key={`${item.kind}:${item.id}`}>
-                      <CatchUpRow item={item} now={now} onOpen={() => onOpenItem(item)} onDone={() => onDoneItem(item)} onHide={item.kind === "assignment" ? () => onHideItem(item) : undefined} />
+                      <CatchUpEntry item={item} now={now} onOpenItem={onOpenItem} onDoneItem={onDoneItem} onHideItem={onHideItem} />
                     </Collapse>
                   ))}
                 </AnimatePresence>
@@ -812,6 +815,17 @@ const TodayRail = memo(function TodayRail({
   );
 });
 
+/** A Catch up row that only renders again when its own item changes (the
+ * list is rebuilt from scratch on every star or check-off elsewhere). */
+const sameCatchUp = (a: CatchUpItem, b: CatchUpItem) =>
+  a.id === b.id && a.kind === b.kind && a.title === b.title && a.course === b.course && a.color === b.color && a.needsSubmission === b.needsSubmission && a.how === b.how && +a.due === +b.due;
+const CatchUpEntry = memo(
+  function CatchUpEntry({ item, now, onOpenItem, onDoneItem, onHideItem }: { item: CatchUpItem; now: DateTime; onOpenItem: (i: CatchUpItem) => void; onDoneItem: (i: CatchUpItem) => void; onHideItem: (i: CatchUpItem) => void }) {
+    return <CatchUpRow item={item} now={now} onOpen={() => onOpenItem(item)} onDone={() => onDoneItem(item)} onHide={item.kind === "assignment" ? () => onHideItem(item) : undefined} />;
+  },
+  (a, b) => sameCatchUp(a.item, b.item) && +a.now === +b.now && a.onOpenItem === b.onOpenItem && a.onDoneItem === b.onDoneItem && a.onHideItem === b.onHideItem
+);
+
 type RowActions = {
   tz: string;
   completeAssignment: (id: string, next: boolean) => void;
@@ -833,7 +847,7 @@ type RowCtx = { actions: RowActions; liveAssignments: Map<string, AssignmentDTO>
  */
 const TodayRow = memo(function TodayRow({ row, live, held, actions }: { row: Row; live: AssignmentDTO | TaskDTO; held: boolean; actions: RowActions }) {
   return (
-    <div data-lingering={held || undefined} className="today-row">
+    <div data-lingering={held || undefined} data-kind={row.kind} className="today-row">
       {row.kind === "assignment" ? (
         <AssignmentRow glideOnMove={false} assignment={live as AssignmentDTO} timezone={actions.tz} onToggleComplete={actions.completeAssignment} onToggleStar={actions.toggleStar} onUpdated={actions.update} />
       ) : (
@@ -867,8 +881,10 @@ const HorizonPanel = memo(function HorizonPanel({ view, groups, groupBy, ctx, we
       ) : (
         <div className="flex flex-col">
           <AnimatePresence initial={false}>
-            {groups.map((g) => (
-              <Collapse group key={g.key} id={`${h.value}-${g.key}`} className="scroll-mt-24">
+            {groups.map((g, gi) => (
+              // The first days are on screen: laid out for real from the first
+              // frame (see .today-row's content-visibility).
+              <Collapse group key={g.key} id={`${h.value}-${g.key}`} className="scroll-mt-24" data-near={gi < 3 || undefined}>
                 <div className="relative border-b border-border/70 pb-1 last:border-b-0">
                   <CalmDayHeader title={g.title} date={g.highlight ? "" : /^\d{4}-\d{2}-\d{2}$/.test(g.key) && !g.title.startsWith("Week of") ? DateTime.fromISO(g.key).toFormat(g.title === DateTime.fromISO(g.key).toFormat("cccc") ? "LLL d" : "cccc, LLL d") : g.date} count={g.assignments.length + g.tasks.length} tone={g.highlight ? "accent" : undefined} color={g.color} />
                   <DueStyleContext.Provider value={groupBy === "class" || g.title.startsWith("Week of") || g.key === "undated" ? "full" : dueStyleFor([...g.assignments.map((a) => a.dueAt), ...g.tasks.map((t) => t.dueAt)], tz)}>

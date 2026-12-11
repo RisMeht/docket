@@ -15,6 +15,16 @@ import { CALM_EASE_CSS, MOTION } from "@/lib/motion";
 // Blocks that have already made their entrance — never animated twice.
 const seen = new WeakSet<Element>();
 
+// Nothing makes an entrance by itself before the student has touched the
+// page: the first paint is the finished page (with the app's one opening
+// fade), and anything settling in during hydration read as a flicker.
+// After the first tap, key, wheel or touch, switches get their entrance.
+let touched = false;
+if (typeof window !== "undefined") {
+  const on = () => { touched = true; };
+  for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) window.addEventListener(type, on, { capture: true, once: true, passive: true });
+}
+
 const GLASS = ".glass, .glass-control, .glass-tint, .glass-field, .reward-glass, .reward-chip, .ai-glow, .segment-pill, .tab-indicator";
 
 export function revealBlocks(
@@ -35,7 +45,7 @@ export function revealBlocks(
     steadyGlass?: boolean;
   } = {}
 ) {
-  if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (typeof window === "undefined" || !touched || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const lite = document.documentElement.dataset.perf === "lite";
   const vh = window.innerHeight;
   const blocks: { el: HTMLElement; top: number; left: number }[] = [];
@@ -114,7 +124,8 @@ export function revealAndWatch(root: HTMLElement, opts?: Parameters<typeof revea
     raf = requestAnimationFrame(() => revealBlocks(root, opts));
   });
   mo.observe(root, { childList: true, subtree: true });
-  const t = setTimeout(() => mo.disconnect(), watchMs);
+  // Stop watching, and drop a reveal already queued for the next frame.
+  const t = setTimeout(() => { mo.disconnect(); cancelAnimationFrame(raf); }, watchMs);
   return () => {
     clearTimeout(t);
     cancelAnimationFrame(raf);

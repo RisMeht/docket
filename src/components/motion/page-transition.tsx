@@ -32,11 +32,15 @@ export function PageTransition({ children }: { children: ReactNode }) {
       if (scroller) scroller.scrollTop = 0;
     }
     first.current = false;
+    // The first open is already the finished page (server-rendered, with
+    // the app's one opening fade). Watching it at all let a change made
+    // during hydration re-fade headings that were already on screen.
+    if (!initial) return;
     // The new page lands at once with its glass already frosted; only the
     // words inside each card settle: a 4px rise and fade, top rows a beat
     // ahead of lower ones (20ms a row, at most three rows), all done in
     // under 300ms so switching never feels slow.
-    return revealAndWatch(el, { steadyGlass: true, distance: 4, fromOpacity: 0.4, stagger: 20, maxSteps: 3, duration: 220 }, 0, initial);
+    return revealAndWatch(el, { steadyGlass: true, distance: 4, fromOpacity: 0.4, stagger: 20, maxSteps: 3, duration: 220 }, 0, true);
   }, [pathname]);
 
   useEffect(() => {

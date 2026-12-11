@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { DEFAULT_DISPLAY, parseDisplay, writeDisplay, type DisplayPreferences } from "@/lib/display-settings";
 export { DEFAULT_DISPLAY, parseDisplay, type DisplayPreferences } from "@/lib/display-settings";
 import { saveLookSoon } from "@/lib/look-client";
+import { useBootValue } from "@/components/boot-provider";
 export const DISPLAY_KEY = "docket-display";
 
 export function applyDisplay(preferences: DisplayPreferences) {
@@ -32,9 +33,9 @@ function subscribe(listener: () => void) {
     if (!listeners.size) window.removeEventListener("storage", onStorage);
   };
 }
-const server = () => DEFAULT_DISPLAY;
 export function useDisplayPreferences(): [DisplayPreferences, (patch: Partial<DisplayPreferences>) => void] {
-  const preferences = useSyncExternalStore(subscribe, read, server);
+  const boot = useBootValue(DISPLAY_KEY, parseDisplay);
+  const preferences = useSyncExternalStore(subscribe, read, () => boot);
   return [preferences, (patch) => {
     cached = parseDisplay(JSON.stringify({ ...read(), ...patch }));
     try { localStorage.setItem(DISPLAY_KEY, JSON.stringify(cached)); } catch { /* Still apply for this visit. */ }

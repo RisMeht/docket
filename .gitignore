@@ -61,3 +61,5 @@ next-env.d.ts
 
 # OpenCV.js for the scanner, copied from node_modules at build time
 /public/vendor/opencv-*.js
+/perf-artifacts/
+/.next-after/

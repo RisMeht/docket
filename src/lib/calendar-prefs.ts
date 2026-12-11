@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { useBootValue } from "@/components/boot-provider";
 
 /**
  * The Calendar's display choices, remembered per device: which view, what
@@ -28,6 +29,20 @@ const listeners = new Set<() => void>();
 let cache: CalendarPrefs | null = null;
 let raw: string | null = null;
 
+function parsePrefs(text: string | null): CalendarPrefs {
+  try {
+    const parsed = text ? (JSON.parse(text) as Partial<CalendarPrefs>) : {};
+    return {
+      view: parsed.view && ["day", "week", "month", "list"].includes(parsed.view) ? parsed.view : null,
+      dues: parsed.dues && ["auto", "list", "lane", "grid"].includes(parsed.dues) ? parsed.dues : "auto",
+      off: Array.isArray(parsed.off) ? parsed.off.filter((s): s is string => typeof s === "string").slice(0, 60) : [],
+      showDone: parsed.showDone !== false,
+    };
+  } catch {
+    return { ...DEFAULTS };
+  }
+}
+
 function read(): CalendarPrefs {
   let text: string | null = null;
   try {
@@ -37,17 +52,7 @@ function read(): CalendarPrefs {
   }
   if (cache && text === raw) return cache;
   raw = text;
-  try {
-    const parsed = text ? (JSON.parse(text) as Partial<CalendarPrefs>) : {};
-    cache = {
-      view: parsed.view && ["day", "week", "month", "list"].includes(parsed.view) ? parsed.view : null,
-      dues: parsed.dues && ["auto", "list", "lane", "grid"].includes(parsed.dues) ? parsed.dues : "auto",
-      off: Array.isArray(parsed.off) ? parsed.off.filter((s): s is string => typeof s === "string").slice(0, 60) : [],
-      showDone: parsed.showDone !== false,
-    };
-  } catch {
-    cache = { ...DEFAULTS };
-  }
+  cache = parsePrefs(text);
   return cache;
 }
 
@@ -70,6 +75,7 @@ export function toggleShown(key: string) {
 }
 
 export function useCalendarPrefs(): CalendarPrefs {
+  const boot = useBootValue(KEY, parsePrefs);
   return useSyncExternalStore(
     (cb) => {
       listeners.add(cb);
@@ -81,6 +87,6 @@ export function useCalendarPrefs(): CalendarPrefs {
       };
     },
     read,
-    () => DEFAULTS
+    () => boot
   );
 }

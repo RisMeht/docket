@@ -24,7 +24,10 @@ import { isCurrentUserAdmin } from "@/lib/admin";
 import { getCurrentUser, getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { SwrProvider } from "@/components/swr-provider";
-import { EARLY_DATA_SCRIPT } from "@/lib/batch-fetch";
+import { preloadShell } from "@/lib/app-preload";
+import { readBoot } from "@/lib/boot-server";
+import { BootProvider } from "@/components/boot-provider";
+import { SwrFallback } from "@/components/swr-fallback";
 import { DocketViewer } from "@/components/docket-viewer";
 import { DeepLinks } from "@/components/deep-links";
 import { PrivatePreview } from "@/components/private-preview";
@@ -45,6 +48,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // a layout render — only from a Server Action or Route Handler — so the
   // stale cookie just sits there; every request re-derives null from it
   // until a fresh login or reactivation replaces it.)
+  // The first paint's data (lib/app-preload.ts) is read alongside the
+  // checks below, not after them.
+  const early = Promise.all([preloadShell(), readBoot()]);
+  early.catch(() => {});
   const user = await getCurrentUser();
   if (!user) {
     const session = await getSession();
@@ -68,12 +75,20 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     return <MaintenanceScreen message={settings.maintenanceMessage} />;
   }
 
+  // The shell's first data, read here so the first paint is the finished
+  // page (lib/app-preload.ts).
+  // And the browser-side choices it depends on (lib/boot.ts).
+  const [fallback, boot] = await early;
+
   return (
+    <BootProvider boot={boot}>
     <SwrProvider>
-    {/* Starts the page's first data read while the scripts are still
-        downloading, so lists paint as soon as the app boots. */}
-    <script dangerouslySetInnerHTML={{ __html: EARLY_DATA_SCRIPT }} />
+    <SwrFallback fallback={fallback}>
     <TourProvider>
+      {/* Hold the first paint until the whole shell (page included) has
+          been parsed: a big page otherwise paints half-parsed, then its
+          lower half pops in a beat later (Chrome; other browsers ignore it). */}
+      <link rel="expect" href="#app-shell-end" blocking="render" />
       <div className="app-frame app-veil flex h-dvh w-full overflow-hidden">
       <RootFlag name="app" />
       <ChristmasMode />
@@ -90,6 +105,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <MobileNav />
         <EdgeSwipeBack />
       </div>
+      <div id="app-shell-end" hidden />
       <LazyAgentLauncher />
       {/* Until the current Terms are accepted, their window is the only
           pop-up: launch tours and announcements wait behind it. */}
@@ -104,6 +120,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <AppRuntime />
       <IdleExtras />
     </TourProvider>
+    </SwrFallback>
     </SwrProvider>
+    </BootProvider>
   );
 }

@@ -5,7 +5,7 @@ import { preload } from "react-dom";
 import useSWR from "swr";
 import { X } from "@/components/icons";
 import { Fluent } from "@/components/rewards/fluent";
-import { dropScene, timeLeft, useNow } from "@/components/rewards/holiday-event/event-shop";
+import { dropScene, timeLeft, useNow } from "@/components/rewards/holiday-event/event-time";
 import { liveHolidayDrop } from "@/lib/rewards/catalog";
 import { eventOn } from "@/lib/rewards/holiday-event";
 import { fetcher } from "@/lib/types";

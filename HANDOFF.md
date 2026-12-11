@@ -1,5 +1,51 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Overnight log: perf + smoothness pass (2026-12-10, `web/perf-pass`, merged into `test` after each phase, not on `main`)
+Rishaan: on Today the list painted first, then greeting/quote/Up next popped in and pushed it down; invite banner flashed on reload; sidebar classes empty then filled; greeting card resized; header collapse jumped; laggy. Goal: first paint is final, zero jumping. Report with numbers: `docs/PERF_REPORT.md`. Harness: `scripts/perf/` (README in each file's header).
+
+**Result (all on `test`, not `main`; ships as What's new 3.12.0 when test is merged into main)**
+- CLS 0.000 on every route on desktop, phone and throttled phone (before: up to 0.163 Inbox, 0.055 Grades). Visible jumps after the first frame on Today: 21 → 5, and the 5 left are the one opening rise, the orb's fade and a pixel-identical highlight hand-off.
+- LCP = FCP everywhere: the first paint is the finished page. Throttled phone LCP: Today 0.70 s (target < 2.0 s), Calendar 2.43 → 0.61 s, Rewards 2.61 → 0.68 s, Shop 6.1 → 1.9 s. Lighthouse mobile Today 35 → 50 (TBT 6.0 s → 1.0 s), desktop 84–88 → 89–92.
+- INP (median of 5): everything under 200 ms on every device; throttled phone star 208 → 120 ms. Tab switch and opening Calendar are 112–120 ms on the throttled phone (target was < 100 ms).
+- Trade-off: TTFB/FCP up ~30–120 ms (the server reads the data before sending the page). Paired numbers and reasoning in `docs/PERF_REPORT.md` ("A note on the server wait").
+
+**Five biggest fixes**
+1. Server-rendered first paint: the `(app)` layout and each page read their data on the server and hand it to SWR (`lib/app-preload.ts`, `<Preloaded>`), so nothing fills in after load.
+2. Boot cookies (`dkb_*`) mirror browser-only choices, so banners, sidebar, Today widgets and prefs are right in the first frame (no invite banner flash, no empty class list).
+3. Paint held until the shell is parsed (`link rel=expect`), measured content-visibility sizes, Inter `optional`: no half-drawn page, no 24 px list growth.
+4. One calm opening instead of many: per-piece load animations removed, and entrances never run before the student touches the page (`motion/reveal.ts`). That stopped the re-fades on More and Projects.
+5. Late appear/vanish removed piece by piece: Projects' "Loading" frame, Grades' cards, the Notes count, the Christmas hat and tint, the phone tab highlight, plus DiceBear dropped from Today.
+
+**Left / ideas**
+- Tab switch and Calendar open on the throttled phone (112–120 ms) are still over the 100 ms target. The Shop still has a 400–550 ms long task on load (rendering every item card).
+- The opt-in Christmas Eve background still switches in after load (it reads an attribute set by script).
+- The flow harness can't reach phone controls (both builds); use `scripts/perf/inp.mjs` for INP.
+- TTFB: cache the shell reads per user for a few seconds if the server wait becomes noticeable on production (cold Neon wake dominates there anyway).
+
+**Decisions (made without asking, per the brief)**
+- Old `web/perf-pass` branch was already fully in `test`; reset it to `test` (`git checkout -B`).
+- Harness: Playwright 1.49.1 pinned as a devDependency (its Chromium 1148 was already cached). Artifacts in `perf-artifacts/` (gitignored).
+- Demo student `seedtest-perf@example.com` (seedtest- prefix). Its Canvas `lastSyncedAt` is set in the future so auto-sync never fails and opens "Fix your Canvas connection" in the middle of a measurement. The harness marks the one-time tips/welcomes as seen (a returning student), so first-run pop-ups don't skew every cold load. Deleted at the end (`npx tsx scripts/perf/seed.ts delete`).
+- First paint is decided on the server: the `(app)` layout reads the shell's data (account, classes, assignments, tasks, rewards, workspaces, plan, discussions, inbox, read state, friend and referral counts) in-process through the same route handlers `/api/batch` uses, and hands them to SWR (`lib/app-preload.ts`). Pages add their own reads through `<Preloaded urls>` (calendar, inbox, class page, projects, more, grades, settings, rewards event tab, notes). Database-only reads only: nothing that waits on Canvas holds up a page. Trade-off: the server answers later (it waits for the data) but the page that arrives is finished.
+- Browser-only choices the server couldn't see (sidebar, Today widgets/tab/group by, wellbeing, calendar/display prefs, invite snooze, push/install state, seen version, Christmas mode, first tips, time-zone note) are mirrored into small `dkb_*` cookies (`lib/boot*.ts`, `components/boot-provider.tsx`), so the server renders what the browser will. All localStorage writes of those keys are mirrored by wrapping `Storage.prototype.setItem/removeItem` once (simplest way to catch every writer). Device hints (phone, iOS, standalone, time zone, installable) come from the user agent / client hints plus a `dkb_env` cookie.
+- Banners are first paint or never: invite, push and install prompts are decided from the boot values; if something only becomes eligible after load, it shows from the next page open. Android "Install" only shows once the browser has offered install on an earlier visit. The wellbeing nudge picked during a visit shows from the next time Today opens. Unread badges that need Canvas (`/api/submissions` comments) can still update after load (accepted: it's a count, not layout).
+- Chrome paints big HTML half-parsed. `<link rel="expect" href="#app-shell-end" blocking="render">` holds the first paint until the shell (page included) is parsed. Other browsers ignore it.
+- Inter `display: "optional"` instead of `swap`: no reflow when the font lands; a first visit on a slow network keeps the size-matched fallback for that page view.
+- The opening is one motion for the whole app: a background-coloured veil lifts (300 ms) while the page rises 6 px (transform only, so glass stays frosted). The per-piece load animations (daily quote, Today rail cards, class stats/bars/meter) are gone. Ask orb fades up instead of popping.
+- Kept height-based collapse for rows leaving lists (it is what closes the gap below without the page jumping; a transform version can't move content outside the list). Logged as a known per-frame layout cost.
+- Same call for the other open/close sections (notes, What's new, submit panel, event dialog): they run only when you tap, and pushing content down is the point. Progress-bar fills that animate `width` stay too: each sits in its own clipped track, so nothing around it moves, and a `scaleX` version squashes the rounded ends.
+- Content-visibility sizes are the measured row heights (Today rows 70/64 px desktop, 74/67 phone). The first three day groups on Today and the first two groups on Done/Missing/Starred are always laid out for real, because Chrome draws the first frame at the size guess.
+- Tried moving the two-tone (duotone) icons into an on-demand chunk (`5cbc66a3`). Reverted: a re-render during hydration swapped the server's icon for an empty placeholder, then back, a flash on every page through the top bar's palette icon. Zero flashing beats ~180 KB of parsed JS. The icons are back in the main bundle.
+- Nothing animates by itself before the student touches the page (`motion/reveal.ts`: entrances wait for the first pointer, key, wheel or touch). The page entrance used to watch the first load for changes and re-fade headings that were already painted, a dim-and-return on More and Projects. Page switches and tab switches keep their entrance.
+- Grades: "What raises your grade most" needs a live Canvas read per class. It used to sit above the Report card with a skeleton, then either filled in or vanished (extension-only connections always vanished), moving the Report card. It's now last on the page and only appears once it has something. The AI outlook is rendered only when the server has AI set up (no appear-then-vanish).
+- Projects showed "Loading" for a frame over the server's data (it checked SWR's `isLoading`, true while re-checking preloaded data). It now waits only for missing data.
+- Christmas touches (logo hat, glass tint, striped New task) keyed off `html[data-xmas]`, which a script sets after load, so they arrived late. The CSS now also matches the server-rendered garland (`html:has(.xmas-garland)`). Known leftover: the opt-in Christmas Eve background still switches in after load for students who turned it on.
+- More preloads notes, so the Notes tile count is there from the first frame.
+- Today's self-contained pieces are `memo`ized, and the Done list passes a stable update callback, so a star or check-off doesn't re-render the banners and side cards.
+- Group projects only showed for Rishaan on the live site because SiteFlag `shared-projects` was off there (not the perf pass). Added Admin > Site > Switches rows for the three rollout flags (`lib/rollouts.ts`, `bd986b63`), then flipped **Group projects for everyone** on test.docketplanner.me (shared database) on 2026-12-10 22:43 UTC. Audit log: `shared-projects → everyone`. Canvas emails and the Holiday event were already on for everyone.
+
+**Commits:** `4f3b9513` harness and before report; `e76117d7` first paint is the finished page; `5cbc66a3` calmer Today re-renders (its icon split since reverted); `bd986b63` admin rollout switches; then the 3.12.0 commit with the last flash fixes. All merged into `test` and pushed.
+
 ## Smoothness fix 3.11.1 (2026-12-10, `web/smooth`)
 Rishaan on his iPhone: "insanely laggy", revert the bottom bar and New task. Done:
 - Reverted Phase 4 (tab bar lens/velocity, hide on scroll, press/bounce, View Transitions with `view-transition-name` on main and the dock) and Phase 5 (keyboard accessory New task, `prime-keyboard`, quick-add parsing additions). Tab bar and New task are back to 3.10.0.
