@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Activity, startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CALM_EASE_CSS } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -66,6 +66,17 @@ export function SwapPanels<T extends string>({
     setDir(Math.sign(order.indexOf(value) - order.indexOf(shown)) || 1);
     if (!visited.includes(value)) setVisited([...visited, value]);
   }
+
+  // Instant lists (Today) get every view ready once the page is idle: hidden
+  // <Activity> renders at low priority, so the first switch to a tab is a
+  // show, not a mount (it was ~120 ms on a throttled phone).
+  useEffect(() => {
+    if (!instant) return;
+    const ric = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1500));
+    const cic = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = ric(() => startTransition(() => setVisited((v) => (order.every((o) => v.includes(o)) ? v : [...v, ...order.filter((o) => !v.includes(o))]))), { timeout: 3000 } as IdleRequestOptions);
+    return () => cic(id);
+  }, [instant, order]);
 
   const outer = useRef<HTMLDivElement>(null);
   const panels = useRef(new Map<T, HTMLDivElement>());

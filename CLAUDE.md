@@ -1,1 +1,7 @@
 @AGENTS.md
+
+## New features
+- A new feature is on for everyone by default, for existing and brand-new accounts. Defaults live in code (prefs default to on), so nobody needs a backfill to get it.
+- A SiteFlag is only a temporary rollout: add it to `lib/rollouts.ts` (so it shows in Admin > Site > Switches), note who owns it and when it comes out, and delete the flag code once it's on for everyone.
+- No owner-email or admin-only paths for student features (`isAdminEmail` is for the admin dashboard only).
+- Before calling it done, check it as a fresh non-admin account (see `src/test/fresh-student-access.test.ts`) and add the feature there.
