@@ -8,6 +8,7 @@ import { DEFAULT_PREFS as REWARD_DEFAULTS } from "@/lib/rewards/catalog";
 import { holidayOn } from "@/lib/rewards/holiday";
 import { eventOn } from "@/lib/rewards/holiday-event";
 import { quoteFor } from "@/lib/daily-quote";
+import { readFileSync } from "node:fs";
 
 /* A brand-new student who isn't an admin and was never put on any list:
    every feature must be there for them by default (Dec 11 wrap-up). */
@@ -52,5 +53,15 @@ describe("a fresh non-admin student", () => {
   it("sees the holidays and the Holiday event without a preview", () => {
     expect(holidayOn("2026-12-11", false)).toBe(true);
     expect(eventOn("2026-12-11")).toBe(true);
+  });
+
+  it("gets the one Canvas connect window and the Reconnect bar, with no switch or admin check", () => {
+    const layout = readFileSync("src/app/(app)/layout.tsx", "utf8");
+    expect(layout).toContain("<CanvasTokenBar />");
+    expect(layout).toContain("<CanvasConnectHost />");
+    for (const f of ["src/components/canvas/canvas-connect-dialog.tsx", "src/components/canvas-token-bar.tsx", "src/lib/canvas/connect-store.ts", "src/components/canvas/settings-canvas-connect.tsx", "src/components/onboarding/v2/canvas-connect.tsx"]) {
+      const src = readFileSync(f, "utf8");
+      expect(src, f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
+    }
   });
 });
