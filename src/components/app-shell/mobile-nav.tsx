@@ -56,9 +56,10 @@ export function MobileNav() {
   const todayCount = assignments.filter((a) => !a.hidden && (a.status === "missing" || a.status === "overdue" || a.status === "due_today")).length;
   // Reading down a long list, the dock slides away; any scroll up, the top
   // of the page or a new page brings it back.
-  const [tucked, setTucked] = useState(false);
+  // Kept per page, so a new page always starts with the dock showing.
+  const [tuckedOn, setTuckedOn] = useState<string | null>(null);
+  const tucked = tuckedOn === pathname;
   useEffect(() => {
-    setTucked(false);
     const main = document.querySelector("main");
     if (!main) return;
     let last = main.scrollTop;
@@ -69,7 +70,7 @@ export function MobileNav() {
         frame = 0;
         const y = main.scrollTop;
         const next = dockShouldHide(last, y, main.scrollHeight - main.clientHeight);
-        if (next !== null) setTucked(next);
+        if (next !== null) setTuckedOn(next ? pathname : null);
         if (next !== null) last = y;
       });
     };

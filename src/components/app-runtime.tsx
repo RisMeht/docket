@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CloudOff } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
+import { draftFromShare, setQuickAddDraft } from "@/lib/quick-add-draft";
 // Imported early so the browser's one-time install offer is never missed.
 import "@/lib/install";
 
@@ -68,6 +69,15 @@ export function AppRuntime() {
   // ?action=new-task etc. (from the app icon's shortcuts menu).
   useEffect(() => {
     const url = new URL(window.location.href);
+    // Shared to Docket (manifest share_target): a new task, filled in.
+    const shared = ["share_title", "share_text", "share_url"].some((k) => url.searchParams.has(k));
+    if (shared) {
+      const d = draftFromShare({ title: url.searchParams.get("share_title"), text: url.searchParams.get("share_text"), url: url.searchParams.get("share_url") });
+      for (const k of ["share_title", "share_text", "share_url"]) url.searchParams.delete(k);
+      window.history.replaceState(null, "", url.pathname + url.search);
+      if (d) { setQuickAddDraft(d); setTimeout(() => openUi("new-task"), 400); }
+      return;
+    }
     const target = ACTIONS[url.searchParams.get("action") ?? ""];
     if (!target) return;
     url.searchParams.delete("action");

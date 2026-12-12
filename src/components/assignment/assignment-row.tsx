@@ -243,7 +243,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         )}
 
         {canScan && (
-          <button type="button" onClick={(e) => { e.stopPropagation(); openScan(assignment.id); }} title="Scan homework" aria-label={`Scan homework for ${assignment.name}`} className="hit-44 relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-accent">
+          <button type="button" onClick={(e) => { e.stopPropagation(); openScan(assignment.id); }} title="Scan homework" aria-label={`Scan homework for ${assignment.name}`} className="hit-44 relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-accent max-sm:hidden">
             <ScanIcon className="size-[18px]" />
           </button>
         )}
@@ -254,7 +254,9 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
             e.stopPropagation();
             toggleStarNow();
           }}
-          className={cn("relative z-10", !starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")}
+          // Phones: the title gets the room. Swipe left stars it, and the
+          // scan button lives in the assignment view and the + menu.
+          className={cn("relative z-10", !starred && "max-sm:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")}
         />
       </div>
       </SwipeRow>

@@ -6462,9 +6462,11 @@ html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width
   .auth-frame { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {
-  .auth-v2 { --a-pad: 10px; }
-  .auth-frame { border-radius: 22px; padding: 8px; }
-  .auth-left { padding: 8px 10px 4px; }
+  /* Phones: the form is the screen, edge to edge (no card on grey), like
+     a native sign-in. Safe areas still pad it. */
+  .auth-v2 { --a-pad: 0px; background: var(--a-frame); }
+  .auth-frame { border-radius: 0; padding: 0; border: 0; box-shadow: none; }
+  .auth-left { padding: 14px 20px 10px; }
   .auth-main { padding-top: clamp(8px, calc((100dvh - 620px) * .3), 60px); }
 }
 
@@ -6562,4 +6564,33 @@ html[data-perf="lite"] .scan-glass { -webkit-backdrop-filter: none; backdrop-fil
 }
 @media (prefers-reduced-motion: reduce) {
   .scan-page-in { animation: none; }
+}
+
+/* Phones: page titles are iOS large titles on the page itself, not a glass
+   card under the top bar (~70 pt back for content). A shop glow keeps its
+   card (it needs one to glow in). A soft halo keeps the title readable
+   over busy scenes. */
+@media (max-width: 640px) {
+  .page-heading.glass:not(.has-glow) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 4px 4px 2px;
+    overflow: visible;
+  }
+  .page-heading.glass:not(.has-glow)::before,
+  .page-heading.glass:not(.has-glow)::after {
+    display: none;
+  }
+  .page-heading:not(.has-glow) h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    text-shadow: 0 1px 14px color-mix(in srgb, var(--background) 75%, transparent);
+  }
+  .page-heading:not(.has-glow) h1 + div {
+    text-shadow: 0 1px 10px color-mix(in srgb, var(--background) 80%, transparent);
+  }
 }

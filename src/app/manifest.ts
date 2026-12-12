@@ -19,13 +19,16 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     display: "standalone",
     display_override: phone ? ["standalone", "minimal-ui"] : ["fullscreen", "window-controls-overlay", "standalone", "minimal-ui"],
     categories: ["education", "productivity"],
-    // Long-press the app icon.
+    // Long-press the app icon (Android and computers; iOS doesn't show them).
     shortcuts: [
       { name: "New task", short_name: "New task", url: "/today?action=new-task", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
-      { name: "Plan tomorrow", short_name: "Plan", url: "/today?action=plan", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
-      { name: "Calendar", short_name: "Calendar", url: "/calendar", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
-      { name: "Inbox", short_name: "Inbox", url: "/inbox", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
+      { name: "Scan homework", short_name: "Scan", url: "/scans?scan=1", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
+      { name: "Today", short_name: "Today", url: "/today", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
+      { name: "Ask Docket", short_name: "Ask", url: "/today?action=assistant", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
     ],
+    // Share a link or text to Docket from another app (Android, Chrome):
+    // it opens New task filled in (AppRuntime reads the share_* params).
+    share_target: { action: "/today", method: "GET", params: { title: "share_title", text: "share_text", url: "share_url" } },
     // Opening it again (or a notification) reuses the open app window.
     launch_handler: { client_mode: ["navigate-existing", "auto"] },
     orientation: "portrait",

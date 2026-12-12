@@ -5,6 +5,7 @@ import { CanvasConnectHost } from "@/components/canvas/canvas-connect-dialog";
 import { FocusRoom } from "@/components/focus/focus-room";
 import type { ReactNode } from "react";
 import { AppRuntime } from "@/components/app-runtime";
+import { PushNudge } from "@/components/push/push-nudge";
 import { IdleExtras } from "@/components/app-shell/idle-extras";
 import { DeferredOverlays } from "@/components/app-shell/deferred-overlays";
 import { RootFlag } from "@/components/app-shell/root-flag";
@@ -122,6 +123,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <LookSync />
       <WorkspaceThemeSync />
       <AppRuntime />
+      <PushNudge />
       <IdleExtras />
     </TourProvider>
     </SwrFallback>

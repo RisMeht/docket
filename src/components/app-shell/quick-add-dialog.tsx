@@ -8,7 +8,9 @@ import { signal } from "@/lib/ui-bus";
 import { AnimatePresence, motion } from "framer-motion";
 import { DateTime } from "luxon";
 import { usePathname } from "next/navigation";
-import { CalendarClock, Flag, X, Loader2, AlignLeft, CornerDownLeft, Sun, Sunrise, CalendarRange, CalendarDays, Circle, ListChecks, Link2, BookOpen, Bell, Repeat, Check, Plus } from "@/components/icons";
+import { CalendarClock, Flag, X, Loader2, AlignLeft, CornerDownLeft, Sun, Sunrise, CalendarRange, CalendarDays, Circle, ListChecks, Link2, BookOpen, Bell, Repeat, Check, Plus, Mic } from "@/components/icons";
+import { takeQuickAddDraft } from "@/lib/quick-add-draft";
+import { listen, voiceSupported } from "@/lib/voice";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { LinksEditor } from "@/components/task/task-links";
@@ -86,6 +88,34 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
     }
   }, [open]);
   useEffect(() => () => { if (resetTimer.current) clearTimeout(resetTimer.current); }, []);
+
+  // Opened with something already in it (shared to Docket).
+  useEffect(() => {
+    if (!open) return;
+    const d = takeQuickAddDraft();
+    if (!d) return;
+    queueMicrotask(() => {
+      setText(d.text);
+      if (d.notes) { setNotes(d.notes); setOpen_((cur) => ({ ...cur, notes: true })); }
+      if (d.url) { setLinks([{ id: `share-${Date.now()}`, url: d.url, title: null }]); setOpen_((cur) => ({ ...cur, links: true })); }
+    });
+  }, [open]);
+
+  // Say it instead of typing: "Read chapter 4 by Friday" parses like typing it.
+  const [canTalk] = useState(() => voiceSupported());
+  const [talking, setTalking] = useState(false);
+  const stopTalk = useRef<(() => void) | null>(null);
+  useEffect(() => { if (!open) stopTalk.current?.(); }, [open]);
+  function talk() {
+    if (talking) { stopTalk.current?.(); return; }
+    setTalking(true);
+    navigator.vibrate?.(10);
+    stopTalk.current = listen((t) => setText(t), (err) => {
+      setTalking(false);
+      stopTalk.current = null;
+      if (err === "not-allowed" || err === "service-not-allowed") toast.error("Docket can't use the microphone. Allow it in your browser's settings.");
+    });
+  }
 
   const parsed = useMemo(() => parseTask(text), [text]);
   const due = dueOverride === undefined ? parsed.due : dueOverride;
@@ -188,10 +218,22 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void submit();
                 }}
-                placeholder="What do you need to do?"
+                placeholder={talking ? "Listening…" : "What do you need to do?"}
                 aria-label="Task"
                 className="min-w-0 flex-1 bg-transparent py-1 text-[20px] font-semibold tracking-tight text-foreground outline-none placeholder:font-medium placeholder:text-foreground-subtle"
               />
+              {canTalk && (
+                <button
+                  type="button"
+                  onClick={talk}
+                  aria-label={talking ? "Stop listening" : "Say the task"}
+                  aria-pressed={talking}
+                  className={cn("relative mt-0.5 grid size-9 shrink-0 place-items-center rounded-full transition-colors", talking ? "bg-danger text-white" : "text-foreground-subtle hover:bg-[var(--lg-fill-platter)] hover:text-foreground")}
+                >
+                  {talking && <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-danger/40 motion-reduce:hidden" />}
+                  <Mic className="relative size-[18px]" weight={talking ? "bold" : "linear"} />
+                </button>
+              )}
             </div>
 
             {/* What Docket understood — tap ✕ to drop it. */}
