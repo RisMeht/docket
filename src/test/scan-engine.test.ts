@@ -4,7 +4,7 @@ import { enhance, extreme, fillHoles, med5, paperModel } from "@/lib/scan/enhanc
 import { sharpEnough, sharpness } from "@/lib/scan/sharpness";
 import { NEW_PAGE, pageThumb, thumbDistance } from "@/lib/scan/same-page";
 import { pick, refine, refineStill, sane, share, support, toGray } from "@/lib/scan/fit";
-import { autoTorch } from "@/lib/scan/camera";
+import { autoTorch, openCamera } from "@/lib/scan/camera";
 
 /** A white page with dark "text" stripes; `seed` moves the stripes. */
 function page(w: number, h: number, seed: number, shade: (x: number, y: number) => number = () => 1): Pixels {
@@ -197,5 +197,25 @@ describe("scanner building blocks", () => {
     const rough = page.map((p, k) => ({ x: p.x + (k % 2 ? 7 : -6), y: p.y + (k < 2 ? 6 : -7) })) as Quad;
     const r = refineStill(d, W, H, rough);
     for (let k = 0; k < 4; k++) expect(Math.hypot(r[k].x - page[k].x, r[k].y - page[k].y)).toBeLessThan(3);
+  });
+});
+
+describe("camera stream size", () => {
+  it("never asks the live camera for more than 1920x1440 (12 MP froze and crashed iPhones in 3.17.0)", async () => {
+    const asked: MediaStreamConstraints[] = [];
+    const track = { getCapabilities: () => ({}), applyConstraints: async () => {} };
+    const stub = { getUserMedia: async (c: MediaStreamConstraints) => { asked.push(c); return { getVideoTracks: () => [track] } as unknown as MediaStream; } };
+    const nav = globalThis.navigator as unknown as { mediaDevices?: unknown };
+    const had = Object.getOwnPropertyDescriptor(globalThis.navigator, "mediaDevices");
+    Object.defineProperty(globalThis.navigator, "mediaDevices", { value: stub, configurable: true });
+    try {
+      await openCamera();
+    } finally {
+      if (had) Object.defineProperty(globalThis.navigator, "mediaDevices", had); else delete nav.mediaDevices;
+    }
+    const v = asked[0].video as MediaTrackConstraints;
+    const ideal = (x: unknown) => (typeof x === "object" && x ? (x as { ideal?: number }).ideal ?? 0 : Number(x ?? 0));
+    expect(ideal(v.width)).toBeLessThanOrEqual(1920);
+    expect(ideal(v.height)).toBeLessThanOrEqual(1440);
   });
 });

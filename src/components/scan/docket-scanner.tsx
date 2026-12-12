@@ -353,7 +353,8 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
       const v = video.current!;
       v.srcObject = s;
       await v.play().catch(() => {});
-      const ready = () => { if (!dead && v.videoWidth) setSize({ w: v.videoWidth, h: v.videoHeight }); };
+      // The picture is live: say so now, not once the page finder has loaded.
+      const ready = () => { if (!dead && v.videoWidth) { setSize({ w: v.videoWidth, h: v.videoHeight }); setStatus((st) => (st === "start" ? "look" : st)); } };
       if (v.videoWidth) ready(); else v.addEventListener("loadedmetadata", ready, { once: true });
       setCanTorch(torchSupported(s));
     }).catch((e: unknown) => {

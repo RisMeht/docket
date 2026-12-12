@@ -55,3 +55,5 @@
 
 Why: it's the method every paper and app converges on, it is deterministic and explainable, it runs in plain TypeScript in the
 existing worker (no 8 MB OpenCV.js download), and it is testable in Node. Timings and old-vs-new outputs: `docs/scanner-compare/`.
+
+**3.17.1:** the live stream is back to 1920x1440. At 4032x3024 an iPhone stalled on the per-frame canvas copy (no outline) and iOS killed the page at capture (grey screen, ~150 MB of frames). Full-size stills only through `takePhoto` (Chrome on Android); iPhone keeps the sharpest of 3 frames at 1920x1440.
