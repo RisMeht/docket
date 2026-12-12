@@ -1,5 +1,23 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Session log: scanner filters + phone overhaul (2026-12-11, `web/tour-restore`, `web/scanner-filters`, then `web/phone-overhaul`; merged into `test`, not on `main`)
+**Read this first.**
+
+Tour (3.16.2, `web/tour-restore`): Rishaan asked why sign-up showed three small corner tips instead of the tutorial from Settings > Help. Onboarding v2 (`c4a938ce`, Dec 8) marked `docket-tour-seen` on Done and showed `FirstRunTips`. Now finishing setup leaves the tour unseen, so Today opens the full welcome card (rule: `shouldAutoTour` in `lib/tour.ts`, first 3 days). Tips removed. Checked with two fresh local accounts (new code shows the tour, old flag doesn't; screenshot taken), then deleted them.
+
+Scanner filters (3.17.0, `web/scanner-filters`), research in `docs/SCANNER_FILTERS.md`, old vs new in `docs/scanner-compare/index.html` (images: `npx tsx scripts/perf/scan-compare.mts`, gitignored):
+- Cause of the brown blotches: 3.16 divided brightness only and white-balanced the page once, so a shadow lit by bluer/warmer light kept its tint. Now each colour channel is divided by its own paper estimate (closing + median on a ~640 px copy).
+- Highlighter fill: wide colour (highlighter) would pass for paper, so cells far more colourful than the paper and **bright** (vs. around them and vs. the page's paper) are filled from the paper around them (push-pull). The brightness test matters: without the page-level part a big warm shadow was taken for highlighter (seen in the fake-camera run, fixed). B&W skips the fill (highlighter goes white).
+- Glare: additive estimate where the paper is near-white, neutral and above its wide surroundings.
+- Capture: stream asks 4032x3024; `ImageCapture.takePhoto` where it exists (Chrome Android; skipped while the torch is on, since it can switch it off), else sharpest of 3 frames. Auto capture also waits until the frame is ≥85% as sharp as the best seen while holding.
+- Corners: `refineStill` (coarse ±3 px probe, then ±1 px) on a ≤2200 px copy of the photo; `trimTable` cuts desk strips/wedges per line. Inset now 0.5% + 3 px (was 1.2%).
+- Speed: Safari ran the first version at 2.1 s/page on a Mac; closures, comparator sorts and page-sized R/G/B planes were the cost. Now two plain passes: ~0.6 s + 0.08 s JPEG in WebKit (`node scripts/perf/scan-timing.mjs`). Expect ~1-1.4 s on a mid iPhone (not measured on a device).
+- Measured on shadowed paper (`scripts/perf/scan-shadow-metric.mts`): cast 23 → 0 (IMG_1307), 53 → 1 (IMG_1312), 20 → 0 (IMG_1308); paper 233-253 → 255.
+- Decisions: no OpenCV.js (8 MB, and the plain TS is testable and fast enough); no curl dewarp (needs a 3-D/text-line model). B&W lightens light-blue ruled lines (3.16 dropped them; Sauvola alone kept them dark).
+- Known limits: detection still sometimes picks a sheet underneath or cuts a page edge (IMG_1310/1311/1307 top); that's the detectors, unchanged here. Very hard-edged synthetic finger shadows leave thin rims (real ones didn't). Highlighter inside a deep shadow loses its colour.
+- Perf (Today, paired, load avg 8-17): CLS 0.000 everywhere; LCP desktop 1910/1314 → 1289/1327 ms, phone 659/868 → 743/617 ms.
+- Not verified: a real phone camera (torch + takePhoto on Android, 4032x3024 on iPhone Safari).
+
 ## Session log: Canvas connect funnel, error screens, Scans (2026-12-11, `web/connect-funnel`, merged into `test`, not on `main`)
 **Read this first.** Releases 3.14.2 → 3.16.1. All read-only on production data; no real users emailed; extension not published.
 

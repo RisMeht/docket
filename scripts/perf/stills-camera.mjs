@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { openSync, writeSync, closeSync } from "node:fs";
 
 const [out, secs, ...files] = process.argv.slice(2);
-const W = 480, H = 640, FPS = 10;
+const W = Number(process.env.W ?? 480), H = Number(process.env.H ?? 640), FPS = Number(process.env.FPS ?? 10);
 const fd = openSync(out, "w");
 writeSync(fd, `YUV4MPEG2 W${W} H${H} F${FPS}:1 Ip A1:1 C420jpeg\n`);
 for (const f of files) {
