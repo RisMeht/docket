@@ -1,4 +1,4 @@
-import { batchable, batchFetch } from "@/lib/batch-fetch";
+import { batchable, batchFetch, readJson } from "@/lib/batch-fetch";
 import type { AssignmentStatus } from "@/lib/status";
 
 export interface CourseDTO {
@@ -169,7 +169,4 @@ export interface CoursePageDTO {
 export const fetcher = (url: string, options?: RequestInit) =>
   // Plain reads of quick data share one request with others asked for at
   // the same moment (see lib/batch-fetch).
-  !options && batchable(url) ? batchFetch(url) : fetch(url, options).then((res) => {
-    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-    return res.json();
-  });
+  !options && batchable(url) ? batchFetch(url) : fetch(url, options).then((res) => readJson(url, res));

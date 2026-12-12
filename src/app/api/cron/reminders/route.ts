@@ -7,6 +7,8 @@ import { RECIPIENT_SELECT, sendTemplateToUsers } from "@/lib/email-campaigns";
 import { sendEmail } from "@/lib/email";
 import { syncLeagueMembers } from "@/lib/rewards/league";
 import { familyDigest, familyFromJson, familySnapshot } from "@/lib/family";
+import { unsubscribeUrl } from "@/lib/email";
+import { CONNECT_REMINDER_FLAG, connectReminderEmail, reminderDue, remindersOn, withReminderSent } from "@/lib/connect-reminders";
 
 export const maxDuration = 300;
 
@@ -82,7 +84,28 @@ export async function GET(request: NextRequest) {
     } catch {}
   }
 
+  // Connect-Canvas reminders (day 1, day 3): OFF unless the switch says
+  // everyone. Nothing here runs while it's off.
+  let connectSent = 0;
+  const flag = await prisma.siteFlag.findUnique({ where: { key: CONNECT_REMINDER_FLAG } }).catch(() => null);
+  if (remindersOn(flag?.value)) {
+    const fresh = await prisma.user.findMany({
+      where: { isActive: true, createdAt: { gte: new Date(now.getTime() - 5 * 86400_000) }, canvasConnection: null },
+      select: { id: true, name: true, email: true, notificationEmail: true, createdAt: true, isActive: true, emailNotificationsEnabled: true, workspaceEmoji: true },
+    });
+    for (const u of fresh) {
+      const kind = reminderDue({ createdAt: u.createdAt, connected: false, isActive: u.isActive, emailOk: u.emailNotificationsEnabled, workspaceEmoji: u.workspaceEmoji }, now.getTime());
+      if (!kind) continue;
+      const { subject, html } = connectReminderEmail(kind, u.name?.split(" ")[0] ?? null, appUrl, unsubscribeUrl(u.id));
+      // Marked first, so a retry or a second cron run never sends twice.
+      await prisma.user.update({ where: { id: u.id }, data: { workspaceEmoji: withReminderSent(u.workspaceEmoji, kind, now.getTime()) } });
+      await sendEmail({ to: u.notificationEmail ?? u.email, subject, html, userId: u.id });
+      connectSent++;
+    }
+  }
+
   return NextResponse.json({
+    connectReminders: { on: remindersOn(flag?.value), sent: connectSent },
     family: { sent: familySent },
     usersChecked: users.length,
     weekly: { sent: weekly.sent, skipped: weekly.skipped },

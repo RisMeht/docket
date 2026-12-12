@@ -5,3 +5,10 @@ export function clearOfflineData() {
     navigator.serviceWorker?.controller?.postMessage("clear-data");
   } catch {}
 }
+
+/** Signing out only: the scans kept on this device go too (lib/scan/library). */
+export function clearScansOnDevice() {
+  try {
+    indexedDB.deleteDatabase("docket-scans");
+  } catch {}
+}

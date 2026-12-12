@@ -8,6 +8,9 @@ import type { WellbeingPrefs } from "@/lib/wellbeing-prefs";
 export type NudgeKind = "focusBreak" | "lateNight" | "overload" | "lateWeek";
 export type Nudge = { kind: NudgeKind; title: string; body: string };
 
+/** A focus-break nudge stops being true once the run is this old. */
+export const FOCUS_NUDGE_TTL_MS = 2 * 60 * 60_000;
+
 export const FOCUS_NUDGE_MIN = 180;
 export const OVERLOAD_COUNT = 6;
 export const LATE_WEEK_COUNT = 3;
@@ -67,6 +70,36 @@ export function pickNudge({ now, prefs, focusMinutes, dueSoon }: NudgeInput): Nu
     return { kind: "lateWeek", title: "A few late nights this week", body: "Want to plan tonight so you can stop a little earlier?" };
   }
   return null;
+}
+
+/**
+ * Whether a nudge picked earlier still describes right now. Today keeps the
+ * day's nudge until it's dismissed, but some are only true for a while: "It's
+ * late on a school night" picked at 1 AM must not still be there at 10:30 AM.
+ * `now` is the student's wall clock (local fields in their time zone).
+ */
+export function nudgeIsCurrent(nudge: { kind: string; at?: number | null }, now: Date, nowMs: number): boolean {
+  switch (nudge.kind) {
+    case "lateNight": return lateSchoolNight(now) !== null;
+    case "focusBreak": return typeof nudge.at === "number" && nowMs - nudge.at >= 0 && nowMs - nudge.at < FOCUS_NUDGE_TTL_MS;
+    case "overload":
+    case "lateWeek": return true;
+    default: return false;
+  }
+}
+
+/** The student's wall clock as a Date whose local fields are `tz`'s, so the
+ * same rules give the same answer on the server and in the browser. An
+ * unknown zone gives null: better no time-based nudge than a wrong one. */
+export function wallClockIn(ms: number, tz: string | null | undefined): Date | null {
+  if (!tz) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).formatToParts(new Date(ms));
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    return new Date(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+  } catch {
+    return null;
+  }
 }
 
 /** A kind reply to the evening check-in. Never a label, never advice-heavy. */

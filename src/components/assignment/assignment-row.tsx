@@ -1,5 +1,6 @@
 "use client";
 
+import { useScanDevice } from "@/lib/scan/device";
 import { openScan, scannable } from "@/components/scan/scan-picker";
 import { ScanIcon } from "@/components/scan/scan-icon";
 import { SwipeRow } from "@/components/motion/swipe-row";
@@ -134,7 +135,8 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
 
   const dueLabel = useDueLabel();
   // File-upload work due in the next 3 days gets a scan button.
-  const canScan = !isDone && scannable([assignment], Date.now(), 3).length > 0;
+  const scanHere = useScanDevice();
+  const canScan = scanHere && !isDone && scannable([assignment], Date.now(), 3).length > 0;
   // How it gets turned in (upload, quiz, on paper, nothing…) at a glance.
   const kind = primarySubmissionType(assignment.submissionTypes);
 

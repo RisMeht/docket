@@ -3,7 +3,7 @@
 import { IntentLink as Link } from "@/components/ui/intent-link";
 
 import { markSynced, pickAutoSync, readSyncTimes } from "@/lib/auto-sync";
-import { clearOfflineData } from "@/lib/offline-data";
+import { clearOfflineData, clearScansOnDevice } from "@/lib/offline-data";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
@@ -75,6 +75,7 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/flashcards": { title: "Flashcards", subtitle: "Study a few minutes a day" },
   "/activity": { title: "Recent activity", subtitle: "Grades, feedback and updates from your classes" },
   "/files": { title: "My files", subtitle: "Your Canvas files" },
+  "/scans": { title: "Scans", subtitle: "Your homework scans" },
   "/groups": { title: "Groups", subtitle: "Your Canvas groups" },
   "/office-hours": { title: "Office hours", subtitle: "Sign up for time with your teachers" },
   "/settings": { title: "Settings", subtitle: "Your account, Canvas and notifications" },
@@ -305,6 +306,7 @@ export function TopBar() {
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     clearOfflineData();
+    clearScansOnDevice();
     router.push("/login");
     router.refresh();
   }

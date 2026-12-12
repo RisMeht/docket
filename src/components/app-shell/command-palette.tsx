@@ -68,6 +68,7 @@ const PAGES: PageEntry[] = [
   { href: "/starred", label: "Starred", icon: Star, keywords: "favorites saved important pinned" },
   { href: "/hidden", label: "Hidden", icon: EyeOff, keywords: "hidden unhide removed" },
   { href: "/files", label: "My files", icon: FileText, keywords: "uploads documents pdf attachments canvas files" },
+  { href: "/scans", label: "Scans", icon: FileText, keywords: "scan scanner homework worksheet pdf camera" },
   { href: "/activity", label: "Recent activity", icon: RefreshCw, keywords: "feedback updates recent grades posted" },
   { href: "/analytics", label: "Insights", icon: ListChecks, keywords: "stats statistics analytics workload charts" },
   { href: "/groups", label: "Groups", icon: UsersRound, keywords: "group project team members leader classmates" },

@@ -46,6 +46,69 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.16.1",
+    date: "2026-12-11",
+    title: "Smoother setup",
+    summary: "Small fixes to coming back to setup.",
+    items: [
+      "Coming back to setup goes straight to the step you left, without the welcome screen flashing first, and only for your own account on a shared computer.",
+      "Clearer words on the Connect step and on Today's Connect Canvas card.",
+    ],
+  },
+  {
+    version: "3.16.0",
+    date: "2026-12-11",
+    title: "Scans, and a steadier scanner",
+    summary: "Every scan is kept in a new Scans page, pages come out like Adobe Scan's, and the outline stops jumping around.",
+    highlights: [
+      { icon: "sparkles", title: "Scans", text: "Every scan you make is kept on your phone or iPad. Open, share, save to Canvas or delete them from Scans (in More)." },
+      { icon: "zap", title: "Auto color", text: "Scans now start in Auto color, the look Adobe Scan and CamScanner use: white paper, crisp ink, and your red pen and highlighter kept." },
+    ],
+    items: [
+      "The live outline is steady: it smooths out shaky hands, stays put through a missed frame and ignores a one-off jump.",
+      "\"Hold still\" finishes much more reliably, since normal hand shake now counts as holding still. While it's still finding the page, the outline is dashed and says so.",
+      "Scanning is now on phones and tablets only, where the back camera is. On a laptop, upload a file instead.",
+    ],
+  },
+  {
+    version: "3.15.1",
+    date: "2026-12-11",
+    title: "No more surprise error screens",
+    summary: "Docket updates itself quietly instead of showing \"can't reach its data\".",
+    items: [
+      "Fixed: after Docket updated, a tab you'd left open could show \"Docket can't reach its data right now\" and stay stuck there. It now loads the new version by itself in a second.",
+      "Fixed: Inbox and some class pages could fail to open on the first load when they had an announcement or page from your teacher.",
+      "Fixed: a short hiccup reaching Docket's database no longer fails the whole page; Docket quietly tries again.",
+      "When you're offline, Docket says so and carries on as soon as you're back.",
+    ],
+  },
+  {
+    version: "3.15.0",
+    date: "2026-12-11",
+    title: "Connecting Canvas, made easier",
+    summary: "Setting up Docket picks up where you left off, finds your school's real Canvas, and always shows you a way that works.",
+    items: [
+      "Setup remembers where you were: leave on the Connect step and you come back to it, with your school already picked.",
+      "Docket finds your school's Canvas from where your classmates connected, so Providence and Sequoia students land on the right one.",
+      "An out-of-date Docket extension no longer stops you: Docket goes straight to the bookmark (or the access key on a phone).",
+      "If Canvas says no to an access key, Docket tells you why and lets you paste it again right there.",
+      "No Canvas yet? Today shows a Connect Canvas card with a preview of your planner instead of saying you're done, and a short line on other pages until you connect.",
+      "On a phone, \"I'll finish on my computer\" takes you in and keeps Connect Canvas one tap away.",
+    ],
+  },
+  {
+    version: "3.14.2",
+    date: "2026-12-11",
+    title: "Right on time",
+    summary: "Notes on Today follow your own clock, and your Canvas status is always the real one.",
+    items: [
+      "Fixed: the \"It's late on a school night\" note could stay on Today the next morning. It now only shows late at night in your own time zone, and goes away by itself.",
+      "Fixed: the sidebar could say \"Canvas not connected\" after your laptop woke up offline, even though Canvas was fine. An old saved copy can't replace what's on screen anymore.",
+      "If Canvas stops working (your key ran out or Canvas refused it), the sidebar now says \"Canvas needs a quick fix\" instead of a green dot.",
+      "The \"missing work you already did\" pop-up has a \"Don't show this again\" box that works on all your devices.",
+    ],
+  },
+  {
     version: "3.14.1",
     date: "2026-12-11",
     title: "A better scanner and smoother sheets",

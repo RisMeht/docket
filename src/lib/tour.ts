@@ -159,7 +159,7 @@ export function welcomeLine(input: {
   assignments: { dueAt: string | null; courseId?: string | null; done?: boolean }[];
   now: number;
 }): string {
-  if (!input.connected) return "Connect Canvas any time in Settings and your assignments show up here on their own.";
+  if (!input.connected) return "Connect Canvas from the card on Today (about a minute) and your assignments show up here on their own.";
   const week = input.now + 7 * 86400_000;
   const due = input.assignments.filter((a) => {
     if (a.done || !a.dueAt) return false;

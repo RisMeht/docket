@@ -3,7 +3,7 @@
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
-import { Sun, Crown, Flame, Target, UserRound, Users, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BookOpen, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, Lightbulb, Layers, Megaphone } from "@/components/icons";
+import { Sun, Crown, Flame, Target, UserRound, Users, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BookOpen, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, Lightbulb, Layers, Megaphone, Camera } from "@/components/icons";
 import { useAssignments, useMe } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
 import { useRewards } from "@/lib/use-rewards";
@@ -62,6 +62,7 @@ export default function MorePage() {
       { href: "/flashcards", label: "Flashcards", icon: Layers },
       { href: "/activity", label: "Recent activity", icon: History },
       { href: "/files", label: "My files", icon: Folder },
+      { href: "/scans", label: "Scans", icon: Camera },
       { href: "/office-hours", label: "Office hours", icon: CalendarClock },
       { href: "/groups", label: "Groups", icon: UsersRound },
       ...(shared.data ? [{ href: "/projects", label: "Projects", icon: Users, detail: sharedDetail }] : []),

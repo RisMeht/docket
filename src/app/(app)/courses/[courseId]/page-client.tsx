@@ -45,7 +45,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SwapPanels } from "@/components/motion/swap-panels";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { SyllabusView } from "@/components/course/syllabus-view";
 import { FileBrowser } from "@/components/files/file-browser";
 import { CourseGrades } from "@/components/grades/course-grades";
@@ -142,7 +142,7 @@ function PageDetailDialog({ courseId, page: current, onOpenChange }: { courseId:
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
               {body ? (
-                <div className="canvas-content max-w-[68ch] text-[15px] leading-[1.75] text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(body) }} />
+                <CanvasHtml className="canvas-content max-w-[68ch] text-[15px] leading-[1.75] text-foreground" html={body} />
               ) : (
                 <p className="py-10 text-center text-[13px] text-foreground-subtle">Loading…</p>
               )}

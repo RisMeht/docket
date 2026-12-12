@@ -15,6 +15,7 @@ import "../styles/themes.css";
 // Phones: safe areas, the live viewport and sheet presentation.
 import "../styles/mobile.css";
 import { ViewportSync } from "@/components/viewport-sync";
+import { StaleBuildGuard } from "@/components/stale-build-guard";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -122,6 +123,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="wco-drag" aria-hidden="true" />
           <ThemeColorSync />
           <ViewportSync />
+          <StaleBuildGuard />
           {children}
           <AppToaster />
         </ThemeProvider>

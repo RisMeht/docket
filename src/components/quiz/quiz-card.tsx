@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { toast } from "sonner";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, ExternalLink, Flag, HelpCircle, Loader2, X } from "@/components/icons";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { canvasWrite, useCanvas } from "@/lib/use-canvas";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
@@ -424,7 +424,7 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
                           </button>
                         )}
                       </div>
-                      <div className="canvas-content break-words text-[15px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(q.question_text ?? "") }} />
+                      <CanvasHtml className="canvas-content break-words text-[15px] leading-relaxed text-foreground" html={q.question_text ?? ""} />
                       <div className="mt-3">
                         <AnswerInput q={q} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} />
                       </div>
@@ -510,7 +510,7 @@ function AnswerInput({ q, value, onChange }: { q: Question; value: unknown; onCh
             return (
               <button key={a.id} role="radio" aria-checked={on} onClick={() => onChange(a.id)} className={cn(opt, on ? "border-accent bg-accent-soft" : "border-border hover:bg-overlay-hover")}>
                 <span className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border", on ? "border-accent bg-accent" : "border-border-strong")}>{on && <span className="size-2 rounded-full bg-white" />}</span>
-                <span className="canvas-content min-w-0 break-words" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(a.html || a.text || "") }} />
+                <CanvasHtml as="span" className="canvas-content min-w-0 break-words" html={a.html || a.text || ""} />
               </button>
             );
           })}
@@ -526,7 +526,7 @@ function AnswerInput({ q, value, onChange }: { q: Question; value: unknown; onCh
             return (
               <button key={a.id} role="checkbox" aria-checked={on} onClick={() => onChange(on ? picked.filter((x) => x !== a.id) : [...picked, a.id])} className={cn(opt, on ? "border-accent bg-accent-soft" : "border-border hover:bg-overlay-hover")}>
                 <span className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border", on ? "border-accent bg-accent text-accent-foreground" : "border-border-strong")}>{on && <Check className="size-3.5" weight="bold" />}</span>
-                <span className="canvas-content min-w-0 break-words" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(a.html || a.text || "") }} />
+                <CanvasHtml as="span" className="canvas-content min-w-0 break-words" html={a.html || a.text || ""} />
               </button>
             );
           })}

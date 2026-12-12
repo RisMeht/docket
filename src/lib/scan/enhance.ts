@@ -6,17 +6,21 @@ import type { Pixels } from "@/lib/scan/geometry";
  * each pixel is divided by it, so shadows and a yellow lamp vanish before
  * the look is applied. Pure (plain RGBA arrays), so it runs in the worker
  * and in tests.
+ *  - color ("Auto color", the default): what Adobe Scan applies to every
+ *    page by default (its Auto-color) and CamScanner's one-tap colour
+ *    enhance does. Paper pure white, ink crisp and dark, pen colours and
+ *    highlighter kept and a little richer. Checked against a real Adobe
+ *    Scan PDF of a graded test (Dec 11).
  *  - bw: strong black and white. White paper, solid ink, smooth edges.
  *  - gray: clean grayscale that keeps pencil and shading.
- *  - color: white paper, colours kept and a little brighter.
  *  - original: the flattened photo as taken.
  */
 export type ScanFilter = "bw" | "gray" | "color" | "original";
-export const DEFAULT_FILTER: ScanFilter = "bw";
+export const DEFAULT_FILTER: ScanFilter = "color";
 export const FILTERS: { id: ScanFilter; label: string }[] = [
+  { id: "color", label: "Auto color" },
   { id: "bw", label: "B&W" },
   { id: "gray", label: "Grayscale" },
-  { id: "color", label: "Color" },
   { id: "original", label: "Original" },
 ];
 
@@ -114,15 +118,17 @@ export function enhance(p: Pixels, f: ScanFilter): Pixels {
       const v = 255 * Math.pow(t, 1.25);
       out[i] = out[i + 1] = out[i + 2] = v;
     } else {
-      // Colour: divide out the light, push near-white paper to white, and
-      // lift saturation a touch.
+      // Auto color: divide out the light, then a contrast curve on brightness
+      // (paper to pure white, ink to near black, pencil stays mid-gray) with
+      // the colour put back on top, richer, and faded out on the paper so
+      // its grain doesn't turn into coloured noise.
       const k = 255 / bg[o];
-      let r = data[i] * k * wr, g = data[i + 1] * k * wg, b = data[i + 2] * k * wb;
+      const r = data[i] * k * wr, g = data[i + 1] * k * wg, b = data[i + 2] * k * wb;
       const l = 0.299 * r + 0.587 * g + 0.114 * b;
-      const lift = smooth(200, 245, l) * (255 - l);
-      r = l + (r - l) * 1.25 + lift; g = l + (g - l) * 1.25 + lift; b = l + (b - l) * 1.25 + lift;
-      const dark = Math.pow(Math.min(1, l / 255), 0.15); // keep ink dark
-      out[i] = clamp255(r * dark); out[i + 1] = clamp255(g * dark); out[i + 2] = clamp255(b * dark);
+      const x = Math.min(1, l / 255);
+      const y = 255 * Math.pow(smooth(0.3, 0.93, x), 1.8);
+      const sat = 1.45 * (1 - smooth(0.86, 0.97, x));
+      out[i] = clamp255(y + (r - l) * sat); out[i + 1] = clamp255(y + (g - l) * sat); out[i + 2] = clamp255(y + (b - l) * sat);
     }
     out[i + 3] = 255;
   }

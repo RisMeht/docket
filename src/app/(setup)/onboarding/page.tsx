@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Moon } from "@/components/icons";
+import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Lock, Moon } from "@/components/icons";
+import { funnel } from "@/lib/funnel-client";
 import { MarketingAnalytics } from "@/components/marketing/marketing-analytics";
 import { DocketWordmark } from "@/components/logo";
 import { useMe } from "@/lib/hooks";
@@ -31,6 +32,17 @@ const STEPS = ["Welcome", "School", "Connect", "Build", "Done"] as const;
 type Step = 0 | 1 | 2 | 3 | 4;
 const noSubscribe = () => () => {};
 const readPickedSchool = () => { try { return localStorage.getItem("docket-school") ?? undefined; } catch { return undefined; } };
+// Where the student was (School or Connect, and the school), so coming
+// back to setup picks up there instead of at Welcome. Kept a week.
+const RESUME_KEY = "docket-onboarding-resume";
+type Resume = { step: 1 | 2; school: { host: string; name: string } | null; at: number; uid?: string };
+function readResume(): Resume | null {
+  try {
+    const r = JSON.parse(localStorage.getItem(RESUME_KEY) ?? "null") as Resume | null;
+    return r && (r.step === 1 || r.step === 2) && Date.now() - r.at < 7 * 86_400_000 ? r : null;
+  } catch { return null; }
+}
+const isPhone = () => typeof navigator !== "undefined" && /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent);
 // Setup counts as finished once it's saved; until then, coming back to
 // Docket brings you here instead of to an empty planner.
 const markSetup = (state: "connected" | "skipped") => fetch("/api/user/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state }) }).catch(() => {});
@@ -66,8 +78,40 @@ export default function OnboardingPage() {
 
   // School: a pick from the landing page wins, then the email's domain.
   const picked = useSyncExternalStore(noSubscribe, readPickedSchool, () => undefined);
-  const guess = schoolSearchFor(picked, me?.user?.email);
+  // The Canvas classmates with the same school email use (2+), when known.
+  const { data: learned } = useSWR<{ host: string | null }>(me?.user ? "/api/canvas/school-guess" : null, fetcher, { revalidateOnFocus: false });
+  const guess = schoolSearchFor(picked, me?.user?.email, learned?.host);
   const [school, setSchool] = useState<{ host: string; name: string } | null>(null);
+
+  // Back after leaving part way: pick up on the School or Connect step.
+  // Until then, a saved spot hides the Welcome step, so it doesn't flash,
+  // and the jump remounts the column so Welcome's exit animation doesn't play.
+  const resumed = useRef(false);
+  const hasResume = useSyncExternalStore(noSubscribe, () => readResume() !== null, () => false);
+  const [settled, setSettled] = useState(false);
+  const [jumped, setJumped] = useState(false);
+  const uid = me?.user?.id;
+  useEffect(() => {
+    if (resumed.current || !uid) return;
+    resumed.current = true;
+    const r = readResume();
+    const t = setTimeout(() => {
+      // Only this account's spot (a shared computer has someone else's).
+      if (r && (!r.uid || r.uid === uid)) {
+        if (r.school) setSchool(r.school);
+        setDir(1);
+        setStep(r.step === 2 && r.school ? 2 : 1);
+        setJumped(true);
+      }
+      setSettled(true);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [uid]);
+  useEffect(() => {
+    if (step !== 1 && step !== 2) return;
+    try { localStorage.setItem(RESUME_KEY, JSON.stringify({ step, school, at: Date.now(), uid } satisfies Resume)); } catch { /* fine */ }
+    if (step === 2 && school) { funnel("school_found"); funnel("connect_shown"); }
+  }, [step, school, uid]);
 
   // Welcome (+ Terms, folded in).
   const [accepting, setAccepting] = useState(false);
@@ -99,7 +143,7 @@ export default function OnboardingPage() {
   // nothing from Canvas) comes back here with the error and other ways.
   const build = useCanvasBuild({
     onStart: () => { setDir(1); setStep(3); },
-    onFail: () => { setDir(-1); setStep(2); },
+    onFail: () => { setDir(-1); setStep(2); funnel("connect_error", "build_failed"); },
   });
   const { job, run, progress, outcome, startedAt } = build;
   const connectError = build.error;
@@ -112,9 +156,10 @@ export default function OnboardingPage() {
   // the extension saves its key: /api/canvas/connect.
   const connectToken = useCallback((value: string, opts: TokenOpts = {}) => {
     const expires = opts.expiresOn;
+    if (opts.via === "bookmark") funnel("bookmark_used");
     void run(opts.via ?? "token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: school?.host ?? "", token: value, background: true, ...(expires ? { expiresOn: expires } : {}) }) }));
   }, [run, school]);
-  const bookmarkSaved = useCallback(() => { void run("bookmark", async () => new Response("{}", { status: 200 })); }, [run]);
+  const bookmarkSaved = useCallback(() => { funnel("bookmark_used"); void run("bookmark", async () => new Response("{}", { status: 200 })); }, [run]);
   const connectExtension = useCallback((result: Promise<Response>, cancel: () => void) => { void run("extension", () => result, cancel); }, [run]);
 
   // Building: classes show the moment they're in, then their work, polled
@@ -170,9 +215,11 @@ export default function OnboardingPage() {
 
   // Done.
   const [leaving, setLeaving] = useState(false);
+  useEffect(() => { if (job?.state === "done") funnel("token_saved"); }, [job?.state]);
   const finish = useCallback(() => {
     setLeaving(true);
     try {
+      localStorage.removeItem(RESUME_KEY);
       localStorage.setItem(FIRST_TIPS_KEY, "pending");
       // The three tips on Today replace the long tour for new students.
       localStorage.setItem("docket-tour-seen", "1");
@@ -180,8 +227,10 @@ export default function OnboardingPage() {
     void markSetup("connected").finally(() => { router.push("/today"); router.refresh(); });
   }, [router]);
   const [skipping, setSkipping] = useState(false);
-  async function skip() {
+  async function skip(later = false) {
     setSkipping(true);
+    funnel(later ? "finish_later" : "skipped");
+    try { localStorage.removeItem(RESUME_KEY); if (later) localStorage.setItem("docket-connect-later", "1"); } catch { /* fine */ }
     await markSetup("skipped");
     router.push("/today");
     router.refresh();
@@ -208,15 +257,15 @@ export default function OnboardingPage() {
     switch (step) {
       case 0: return <>{first ? `Hi ${first}. ` : ""}Welcome to <em>Docket</em>.</>;
       case 1: return guess ? <>Is this your <em>school</em>?</> : <>Which <em>school</em> do you go to?</>;
-      case 2: return mode === "feed" ? <>Connect Canvas in <em>one paste</em>.</> : mode === "manual" ? <>Connect with an <em>access key</em>.</> : mode === "blocked" ? <>{BLOCKED_COPY[blocked].title.replace(/ No problem\.$/, "")} <em>No problem.</em></> : mode === "bookmark" ? <>Connect with <em>a bookmark</em>.</> : <>Connect Canvas in <em>one click</em>.</>;
+      case 2: return mode === "feed" ? <>Connect Canvas in <em>one paste</em>.</> : mode === "manual" ? <>Connect with an <em>access key</em>.</> : mode === "blocked" ? <>{BLOCKED_COPY[blocked].title.replace(/ No problem\.$/, "")} <em>No problem.</em></> : mode === "bookmark" ? <>Connect with <em>a bookmark</em>.</> : <>Connect your <em>Canvas</em>.</>;
       case 3: return empty ? <>You&apos;re <em>connected</em>.</> : phase === "ready" ? <>Your planner is <em>built</em>.</> : <>Building your <em>planner</em>…</>;
       case 4: return <>{first ? `You're all set, ${first}.` : "You're all set."} Your planner is <em>ready</em>.</>;
     }
   })();
   const sub = [
     "Every assignment from Canvas, in one calm place. Setup takes about a minute.",
-    guess ? "We found it from your email. Tap to confirm, or search for yours." : "Type a few letters, or paste any link from your school's Canvas.",
-    mode === "feed" ? "Due dates only: no grades, missing or done work. Your Canvas Calendar Feed has every due date for every class." : mode === "manual" ? "Make a key in Canvas settings and paste it here. It brings in everything: missing work, what's done and grades." : mode === "blocked" ? BLOCKED_COPY[blocked].line : mode === "bookmark" ? "Works where extensions are blocked, and brings in the same things: missing work, what's done and grades." : mode === "install" ? "First, add the free Docket extension. School blocks extensions? There's another way right below." : "Docket brings in every assignment, what's missing, what's done and your grades.",
+    guess ? "Tap your school to confirm, or search for yours." : "Type a few letters, or paste any link from your school's Canvas.",
+    mode === "feed" ? "Due dates only: no grades, missing or done work. Your Canvas Calendar Feed has every due date for every class." : mode === "manual" ? "Make a key in Canvas settings and paste it here. It brings in everything: missing work, what's done and grades." : mode === "blocked" ? BLOCKED_COPY[blocked].line : mode === "bookmark" ? "Works where extensions are blocked, and brings in the same things: missing work, what's done and grades." : mode === "install" ? "Add the free Docket extension, then one click and every class is in. About a minute." : "One click brings in every class, due date, missing assignment and grade.",
     empty ? "Canvas has nothing due yet. New work shows up here as soon as teachers post it." : partial ? "Your classes are in. The rest keeps arriving in the background while you look around." : loaded ? "Every class and due date is in. Two quick taps and Docket writes your first plan." : slow ? "Still reading Canvas. Big schedules take a little longer." : "Docket is reading your classes and due dates from Canvas.",
     empty ? "Nothing is due yet, so Today starts clear." : "Everything from Canvas is in. Here's your Today.",
   ][step];
@@ -224,7 +273,7 @@ export default function OnboardingPage() {
   return (
     <div className="ob2">
       <MarketingAnalytics />
-      <section className="ob2-left" aria-labelledby="ob2-title">
+      <section key={jumped ? "resumed" : "fresh"} className="ob2-left" aria-labelledby="ob2-title" style={hasResume && !settled ? { visibility: "hidden" } : undefined}>
         <div className="ob2-top">
           <Link href="/today" aria-label="Docket home" className="-ml-1 rounded-full p-1"><DocketWordmark size={26} /></Link>
           {canBack && (
@@ -283,7 +332,13 @@ export default function OnboardingPage() {
                 <SchoolStep guess={guess} picked={school} onPick={pickSchool} onConfirm={() => { if (school) go(2); }} />
               )}
               {step === 2 && host && (
-                <CanvasConnect host={host} busy={!!job} error={connectError} onMode={setMode} onExtensionAllowed={connectExtension} onFeed={connectFeed} onToken={connectToken} pageTitle onBookmarkSaved={bookmarkSaved} />
+                <>
+                  <CanvasConnect host={host} busy={!!job} error={connectError} onMode={setMode} onExtensionAllowed={connectExtension} onFeed={connectFeed} onToken={connectToken} pageTitle onBookmarkSaved={bookmarkSaved} />
+                  <p className="ob2-trust"><Lock className="mt-0.5 size-3.5 shrink-0" />Docket never sees your Canvas password, and you can remove Docket from Canvas any time.</p>
+                  {mode === "manual" && isPhone() && (
+                    <button type="button" disabled={skipping} onClick={() => void skip(true)} className="glass-control mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-[15px] font-semibold text-foreground">I&apos;ll finish on my computer</button>
+                  )}
+                </>
               )}
               {step === 3 && (
                 <>
@@ -309,7 +364,7 @@ export default function OnboardingPage() {
 
         <div className="ob2-foot">
           {(step === 1 || step === 2) && (
-            <button type="button" disabled={skipping} onClick={() => void skip()} title="Use Docket for your own tasks and calendar. Connect Canvas any time in Settings." className="ob2-link -ml-2">Continue without Canvas</button>
+            <button type="button" disabled={skipping} onClick={() => void skip()} title="Use Docket for your own tasks and calendar. Today keeps a Connect Canvas button ready." className="ob2-link -ml-2">Skip for now</button>
           )}
         </div>
       </section>

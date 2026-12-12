@@ -1,5 +1,31 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Session log: Canvas connect funnel, error screens, Scans (2026-12-11, `web/connect-funnel`, merged into `test`, not on `main`)
+**Read this first.** Releases 3.14.2 → 3.16.1. All read-only on production data; no real users emailed; extension not published.
+
+Findings (production, read-only):
+- **Late-night wellbeing note**: the nudge was picked once a day and kept all day, and the time check used a New York default instead of the student's timezone. Fixed in 3.14.2 (`today-wellbeing.tsx`, `src/test/wellbeing-time.test.ts`).
+- **"Canvas not connected" in the sidebar for connected students**: the service worker served a stale offline copy of `/api/auth/me`. Fixed in 3.14.2.
+- **Not connected**: 107 users, 40 not connected, all 40 real (0 fake/broken-state). Separately 14 show "connected" but are broken (7 sync errors, 7 expired keys).
+- **Funnel, Nov 11-Dec 11** (full write-up `docs/CONNECT_FUNNEL.md`): 54 signups, 45 reached setup, 28 saved a key (52%), 27 got classes. Of the 26 never connected: 19 left during setup, 18 never opened another page, 7 skipped into an empty app (1 back on day 2, 0 on day 7). Connected students: 18/22 back on day 7 (82%) vs 0/12 not connected. Wrong school guesses (Providence, Sequoia) sent people to the wrong Canvas.
+- **Chrome Web Store** serves extension 1.2.0 = repo 1.2.0. Nothing to publish.
+- **"Docket can't reach its data" screens**, three causes from Vercel logs: (1) `/inbox` crashed on the server 4x (`addHook is not a function`: DOMPurify has no DOM on the server); (2) one Neon TLS drop on `/today` (Dec 11 18:06 UTC); (3) after each deploy, open tabs asked for old code files that 404, and the error screen retried forever.
+
+Shipped (all on `test`):
+- 3.14.2: wellbeing + sidebar status fixes; "Don't show this again" on the missing-work pop-up.
+- 3.15.0 connect funnel: one ladder everywhere (old extension → bookmark/manual with "out of date" note), shorter connect copy + trust line, refused-key message names the school's Canvas and allows retry, school guess from classmates' email domain (`/api/canvas/school-guess`) plus `KNOWN_CANVAS` fixes, setup resumes where you left it (7 days), phone "I'll finish on my computer", Today Connect card with a labelled preview, banner on other pages until connected, step tracking (`/api/funnel`) + Admin > Health "Connect funnel" chart (worst drop in red), day-1/day-3 reminder emails behind SiteFlag `connect-reminders` (**OFF**, drafts in `docs/CONNECT_REMINDER_EMAILS.md`, remove flag by 2027-02-01).
+- 3.15.1 error screens: `CanvasHtml` renders Canvas HTML only in the browser (16 call sites), sanitize returns "" without a DOM; Prisma retries once on connection blips; `StaleBuildGuard` reloads once on missing code files and makes the next click a full page load when a new build is out (`/api/build`); `error.tsx` says "Updating Docket" / "You're offline" / "This page didn't load" and reports to `/api/client-error` (shows in Vercel logs as `[client-error]`).
+- 3.16.0 Scans: every scan kept on the device (IndexedDB `docket-scans`, cleared on sign-out) with a `/scans` page (More, sidebar, ⌘K): open, share/download, save to Canvas files, delete. Default filter Auto color (Adobe Scan's default; CamScanner's one-tap colour enhance), tuned against Rishaan's Adobe Scan PDF. Live outline tracker (`lib/scan/tracker.ts`): 2-frame confirm, smoothing, rides out 450 ms misses, ignores one-frame jumps, stillness against an anchor, dashed until locked. Scanning only on iPhone/iPad/Android (`lib/scan/device.ts`).
+- 3.16.1: setup resume no longer flashes Welcome first, and only resumes for the same account.
+
+Verified on test.docketplanner.me (built-in browser): fresh signup (Funnel Walk B, `example.com`) desktop + 375x812: school search, Connect step with trust line, resume after reload, phone shows access key first, "I'll finish on my computer" → Today card; Calendar banner → connect window; `/api/funnel` 200. Stale tab: simulated missing code file reloaded once and reported (200); after the 3.16.0 deploy the old tab's next sidebar click loaded the new build. Scans page on phone (sample scans, delete) and no Scan button on a Mac.
+Not verified: a real Canvas connect end to end (didn't link Rishaan's Canvas to a test account; stopped before Allow), the scanner on a real phone camera, reminder emails in a real inbox.
+
+Only Rishaan:
+- Turn on **Admin > Site > Switches > "Connect Canvas reminder emails"** if you want the day-1/day-3 emails (read the drafts first).
+- Try Scans + the new outline on your phone (test site), then merge `test` → `main` when happy.
+- Test accounts on test: funnel.walk.1211a@ and funnel.walk.1211b@example.com (no Canvas). Delete them when done if you like.
+
 ## Session log: website wrap-up (2026-12-10/11, `web/scanner-v3` + `web/wrap-up`, merged into `test`, not on `main`)
 **Read this first.** What changed, what's left, and what only Rishaan can do.
 

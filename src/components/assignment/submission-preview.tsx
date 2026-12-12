@@ -15,7 +15,7 @@ import { FileText, Link2, MessageSquare, Mic, Paperclip, Video } from "@/compone
 import { openDocketTarget } from "@/components/docket-viewer";
 import { useSubmission } from "@/components/assignment/submission-history";
 import { formatBytes } from "@/components/assignment/submit-panel";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import type { SubmissionAttemptView } from "@/lib/canvas/submissions";
 import { cn } from "@/lib/utils";
 import "./submission-preview.css";
@@ -121,7 +121,7 @@ export function SubmissionPreview({ assignmentId, timezone, score, grade, points
 
   const when = latest?.submittedAt ? DateTime.fromISO(latest.submittedAt).setZone(timezone) : null;
   const attempts = data.attempts.length;
-  const text = latest?.type === "online_text_entry" && latest.body ? sanitizeCanvasHtml(latest.body) : null;
+  const text = latest?.type === "online_text_entry" && latest.body ? latest.body : null;
 
   return (
     <section className="sub-preview desc-in" aria-label="Your submission">
@@ -178,7 +178,7 @@ export function SubmissionPreview({ assignmentId, timezone, score, grade, points
 
       {text && (
         <div className="sub-text">
-          <div className={cn("canvas-content", !textOpen && "is-clamped")} dangerouslySetInnerHTML={{ __html: text }} />
+          <CanvasHtml className={cn("canvas-content", !textOpen && "is-clamped")} html={text} />
           {text.replace(/<[^>]+>/g, "").length > 260 && <button type="button" className="sub-more" onClick={() => setTextOpen((v) => !v)} aria-expanded={textOpen}>{textOpen ? "Show less" : "Show all"}</button>}
         </div>
       )}

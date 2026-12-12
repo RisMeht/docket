@@ -7,6 +7,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { getHomeContext } from "@/lib/workspace-access";
 import { parseAppearance } from "@/lib/workspace-appearance";
+import { hiddenTipsOf } from "@/lib/account-state";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -62,10 +63,12 @@ export async function GET() {
       inWorkspaceGroup: Boolean(user.workspaceGroupId),
       createdAt: user.createdAt,
       look: lookFromJson(user.workspaceEmoji),
+      hiddenTips: hiddenTipsOf(user.workspaceEmoji),
       // Set when you're viewing someone else's shared workspace.
       sharedViewer: viewer ? { id: viewer.id, name: viewer.name } : null,
     },
-    canvasConnection: connection,
+    // keyExpired: the Canvas key ran out, so it's connected in name only.
+    canvasConnection: connection ? { ...connection, keyExpired: !!connection.tokenExpiresAt && connection.tokenExpiresAt.getTime() < Date.now() } : null,
     googleCalendarConnection,
   });
 }

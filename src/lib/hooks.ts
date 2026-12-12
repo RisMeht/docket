@@ -35,6 +35,7 @@ export function useMe() {
       createdAt?: string;
       look?: import("@/lib/saved-look").SavedLook | null;
       sharedViewer?: { id: string; name: string } | null;
+      hiddenTips?: string[];
     } | null;
     canvasConnection: {
       baseUrl: string;
@@ -43,6 +44,7 @@ export function useMe() {
       lastSyncStatus: string | null;
       lastSyncError: string | null;
       tokenExpiresAt?: string | null;
+      keyExpired?: boolean;
       createdAt: string;
       connectionSource: string;
     } | null;

@@ -7,6 +7,10 @@
    switch for outgoing mail. */
 export const ROLLOUTS = {
   "canvas-emails": { title: "Canvas emails for everyone", hint: "Grade, announcement and due-date emails from Canvas. Off: only admins and listed emails." },
+  // Owner: Rishaan. Added 2026-12-11, OFF. Strict: sends only with
+  // everyone on (no test-site or admin default). Remove by 2027-02-01: keep
+  // it on and delete the flag, or delete the reminders.
+  "connect-reminders": { title: "Connect Canvas reminder emails", hint: "Day 1 and day 3 emails to new students who haven't connected Canvas. Off: nobody gets them (not even admins)." },
 } as const;
 export type RolloutKey = keyof typeof ROLLOUTS;
 export const ROLLOUT_KEYS = Object.keys(ROLLOUTS) as RolloutKey[];

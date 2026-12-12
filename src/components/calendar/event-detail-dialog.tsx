@@ -7,7 +7,7 @@ import { setEventColor, useEventColors } from "@/lib/event-colors";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLastDefined } from "@/lib/use-last-defined";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import type { TimelineItem } from "@/components/calendar/day-view";
 import { useHiddenEvents } from "@/components/calendar/hidden-events";
 
@@ -86,7 +86,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
             </Row>
             {item.description && (
               <Row icon={<AlignLeft className="size-4" />}>
-                <div className="canvas-content line-clamp-[10] text-[13px] leading-relaxed text-foreground-muted" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(item.description) }} />
+                <CanvasHtml className="canvas-content line-clamp-[10] text-[13px] leading-relaxed text-foreground-muted" html={item.description} />
               </Row>
             )}
             <div className="mt-1 grid grid-cols-2 gap-2">
@@ -138,7 +138,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
             {item.description && (
               <Row icon={<AlignLeft className="size-4" />}>
                 {isHtml ? (
-                  <div className="canvas-content text-[14px] leading-relaxed text-foreground-muted" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(item.description) }} />
+                  <CanvasHtml className="canvas-content text-[14px] leading-relaxed text-foreground-muted" html={item.description} />
                 ) : (
                   <p className="whitespace-pre-line break-words text-[14px] leading-relaxed text-foreground-muted">{item.description}</p>
                 )}

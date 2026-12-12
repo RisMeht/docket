@@ -53,3 +53,34 @@ describe("batched reads", () => {
     expect(calls.map((x) => x.url)).toEqual(["/api/notes"]);
   });
 });
+
+// The service worker answers from a saved copy when the network is down and
+// marks it. That copy may be days old ("Canvas not connected" from before a
+// reconnect), so it may fill an empty screen but never replace live data.
+describe("saved copies never replace live data", () => {
+  beforeEach(() => {
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("navigator", {});
+    vi.resetModules();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const saved = (body: unknown) => new Response(JSON.stringify(body), { headers: { "X-Docket-Saved-Copy": "1" } });
+
+  it("uses a saved copy when nothing live was shown yet (opening offline)", async () => {
+    const { readJson } = await import("@/lib/batch-fetch");
+    expect(await readJson("/api/auth/me", saved({ canvasConnection: null }))).toEqual({ canvasConnection: null });
+  });
+
+  it("refuses a saved copy once live data was shown, from the server's first paint or a fetch", async () => {
+    const { readJson, markLive } = await import("@/lib/batch-fetch");
+    markLive(["/api/auth/me"]);
+    await expect(readJson("/api/auth/me", saved({ canvasConnection: null }))).rejects.toThrow(/Offline/);
+    expect(await readJson("/api/tasks", new Response(JSON.stringify({ tasks: [] })))).toEqual({ tasks: [] });
+    await expect(readJson("/api/tasks", saved({ tasks: ["old"] }))).rejects.toThrow(/Offline/);
+  });
+
+  it("still fails plainly on server errors", async () => {
+    const { readJson } = await import("@/lib/batch-fetch");
+    await expect(readJson("/api/auth/me", new Response("{}", { status: 500 }))).rejects.toThrow(/500/);
+  });
+});

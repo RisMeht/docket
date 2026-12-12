@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Heart, X } from "@/components/icons";
-import { DateTime } from "luxon";
 import { useAssignments, useMe, useTasks } from "@/lib/hooks";
 import { useWellbeing, type Mood } from "@/lib/wellbeing-prefs";
-import { dayKey, moodReply, pickNudge, type NudgeKind } from "@/lib/wellbeing";
+import { dayKey, moodReply, nudgeIsCurrent, pickNudge, wallClockIn, type NudgeKind } from "@/lib/wellbeing";
+import { useBootEnv } from "@/components/boot-provider";
 import { focusRunMinutes } from "@/lib/focus-run";
 import { askDocket, openUi } from "@/lib/ui-bus";
 import { BreakTimer } from "@/components/wellbeing/break-timer";
@@ -14,12 +14,16 @@ import { CALM_TRANSITION } from "@/lib/motion";
 
 const DAY_MS = 86_400_000;
 
-/** The student's wall clock as a Date (its local fields are their time
- * zone's), so the server and the browser agree on the day and the hour and
- * the card never swaps after the page draws. */
-function wallClock(t: number, tz: string): Date {
-  const d = DateTime.fromMillis(t).setZone(tz);
-  return d.isValid ? new Date(d.year, d.month - 1, d.day, d.hour, d.minute, d.second) : new Date(t);
+const noSub = () => () => {};
+const deviceZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; } };
+
+/** The time zone "now" is read in. In the browser: the device's own zone (the
+ * student's real local time). On the server: the zone that device reported
+ * last visit (boot cookie), then the account's. Never the server's own clock
+ * zone (UTC on Vercel), and never a guessed default. */
+function useStudentZone(account: string | undefined): string | null {
+  const reported = useBootEnv().tz;
+  return useSyncExternalStore(noSub, deviceZone, () => reported ?? account ?? null);
 }
 const MOODS: { mood: Mood; emoji: string; label: string }[] = [
   { mood: 1, emoji: "😞", label: "Rough" },
@@ -59,22 +63,27 @@ export function TodayWellbeing() {
   const due = useDueSoon(now);
   const assignmentsDue = due.filter((d) => (d as DueItem & { kind: string }).kind === "a");
   const { data: me } = useMe();
-  const date = wallClock(now, me?.user?.timezone ?? "America/New_York");
+  const zone = useStudentZone(me?.user?.timezone);
+  const clock = wallClockIn(now, zone);
+  const date = clock ?? new Date(now);
   const today = dayKey(date);
 
-  // Pick today's nudge once; it then stays until dismissed. It's picked in
-  // the browser (focus time lives there), so a newly picked nudge shows
-  // from the next time Today opens: whatever is on the card was already
-  // decided when the page was drawn, and nothing slides in above the list.
+  // Pick today's nudge once; it then stays until dismissed or until it stops
+  // being true (a late-night note ends at 5 AM, a break note after 2 hours),
+  // checked again on every load and every minute. It's picked in the browser
+  // (focus time lives there), so a newly picked nudge shows from the next
+  // time Today opens: whatever is on the card was already decided when the
+  // page was drawn, and nothing slides in above the list. With no known
+  // time zone nothing time-based is picked or shown.
   const [atOpen] = useState(() => (prefs.nudgeDay === today && prefs.nudge ? prefs.nudge.kind : null));
-  const fresh = prefs.nudgeDay === today ? null : pickNudge({ now: date, prefs, focusMinutes: focusRunMinutes(now), dueSoon: due.length });
+  const fresh = !clock || prefs.nudgeDay === today ? null : pickNudge({ now: date, prefs, focusMinutes: focusRunMinutes(now), dueSoon: due.length });
   useEffect(() => {
-    if (fresh) set({ nudgeDay: today, nudge: { ...fresh, done: false } });
+    if (fresh) set({ nudgeDay: today, nudge: { ...fresh, done: false, at: now } });
   }, [fresh?.kind, today]); // eslint-disable-line react-hooks/exhaustive-deps
-  const nudge = prefs.nudgeDay === today && prefs.nudge && prefs.nudge.kind === atOpen && !prefs.nudge.done && prefs[prefs.nudge.kind as NudgeKind] ? prefs.nudge : null;
+  const nudge = clock && prefs.nudgeDay === today && prefs.nudge && prefs.nudge.kind === atOpen && !prefs.nudge.done && prefs[prefs.nudge.kind as NudgeKind] && nudgeIsCurrent(prefs.nudge, date, now) ? prefs.nudge : null;
   const dismiss = () => set((cur) => ({ nudge: cur.nudge ? { ...cur.nudge, done: true } : null }));
 
-  const evening = date.getHours() >= 19 || date.getHours() < 2;
+  const evening = !!clock && (date.getHours() >= 19 || date.getHours() < 2);
   const checkedIn = prefs.moods.some((m) => m.day === today);
   const showMood = prefs.mood && evening && (!checkedIn || moodPicked !== null);
 

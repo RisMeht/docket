@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Check, FileText, Loader2, Send, Users } from "@/components/icons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { openDocketTarget } from "@/components/docket-viewer";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { canvasWrite, useCanvas } from "@/lib/use-canvas";
 import type { AssignmentDTO } from "@/lib/types";
 
@@ -52,7 +52,7 @@ function ReviewDialog({ assignment, review, onClose, onDone }: { assignment: Ass
             <Loader2 className="mx-auto size-5 animate-spin text-foreground-subtle" />
           ) : (
             <div className="flex flex-col gap-3">
-              {data?.body && <div className="canvas-content break-words rounded-[14px] bg-overlay-hover px-4 py-3 text-[14px] leading-relaxed" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(data.body) }} />}
+              {data?.body && <CanvasHtml className="canvas-content break-words rounded-[14px] bg-overlay-hover px-4 py-3 text-[14px] leading-relaxed" html={data.body} />}
               {data?.url && (
                 <a href={data.url} target="_blank" rel="noopener noreferrer" className="break-all text-[14px] font-medium text-accent underline">
                   {data.url}

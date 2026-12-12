@@ -98,6 +98,10 @@ export function WorkspaceSwitcher() {
   // "nueva.instructure.com" → "nueva.instructure.com", shown as the
   // workspace's subtitle so you can tell spaces apart at a glance.
   const canvasHost = me?.canvasConnection?.baseUrl ? me.canvasConnection.baseUrl.replace(/^https?:\/\//, "").replace(/\/.*$/, "") : null;
+  // Connected but not working (Canvas refused the key, or it ran out): say
+  // so instead of a green dot. 14 accounts were in that state on Dec 11.
+  const conn = me?.canvasConnection;
+  const needsFix = !!conn && (conn.lastSyncStatus === "error" || conn.keyExpired === true);
 
   async function switchTo(userId: string) {
     if (switching) return;
@@ -149,8 +153,8 @@ export function WorkspaceSwitcher() {
                   </>
                 ) : (
                   <>
-                    <span className={cn("size-1.5 shrink-0 rounded-full", canvasHost ? "bg-success" : "bg-foreground-subtle/50")} />
-                    <span className="truncate">{canvasHost ?? "Canvas not connected"}</span>
+                    <span className={cn("size-1.5 shrink-0 rounded-full", needsFix ? "bg-warning" : canvasHost ? "bg-success" : "bg-foreground-subtle/50")} />
+                    <span className="truncate">{needsFix ? "Canvas needs a quick fix" : canvasHost ?? "Canvas not connected"}</span>
                   </>
                 )}
               </span>

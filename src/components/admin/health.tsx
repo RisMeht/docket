@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ConnectFunnelCard } from "@/components/admin/connect-funnel";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -119,6 +120,8 @@ export function HealthSection({ go, openUser }: { go: (id: string) => void; open
         <Tap onClick={() => open("active7", "Active this week")} className="rounded-[18px]"><Kpi label="Active this week" value={f.active7} sub={`${f.activeToday} today`} /></Tap>
         <Tap onClick={() => open("syncErrors", "Canvas sync errors")} className="rounded-[18px]"><Kpi label="Canvas sync errors" value={errors} tone={errors ? "var(--danger)" : undefined} sub={`${failedRuns} of ${runs} syncs failed in 24h`} /></Tap>
       </div>
+
+      <ConnectFunnelCard />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Student journey">

@@ -4,7 +4,7 @@
  *  - Push notifications.
  * Everything is network-first, so online you always see fresh data; the
  * cache is only a fallback. Bump VERSION to drop old caches. */
-const VERSION = "v5";
+const VERSION = "v6";
 // Classes the student saved for offline. Not versioned, so a new build of
 // the app keeps them (sign-out clears them).
 const KEEP = "keep-docket-classes";
@@ -85,7 +85,7 @@ function cacheable(res) {
 }
 
 /** Network first; on failure (or a slow network) fall back to the cache. */
-async function networkFirst(request, cacheName, timeoutMs) {
+async function networkFirst(request, cacheName, timeoutMs, markSaved) {
   const cache = await caches.open(cacheName);
   try {
     const res = await (timeoutMs
@@ -95,6 +95,11 @@ async function networkFirst(request, cacheName, timeoutMs) {
     return res;
   } catch (err) {
     const hit = await cache.match(request, { ignoreVary: true });
+    if (hit && markSaved) {
+      const headers = new Headers(hit.headers);
+      headers.set("X-Docket-Saved-Copy", "1");
+      return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
+    }
     if (hit) return hit;
     throw err;
   }
@@ -161,7 +166,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (DATA_PATHS.some((p) => url.pathname === p || url.pathname.startsWith(p + "/"))) {
-    event.respondWith(networkFirst(req, DATA, 8000));
+    // A saved copy is marked, so the app never lets it replace newer data
+    // already on screen (a laptop waking up offline once swapped a connected
+    // account for a days-old "Canvas not connected" copy).
+    event.respondWith(networkFirst(req, DATA, 8000, true));
     return;
   }
 

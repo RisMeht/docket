@@ -22,7 +22,7 @@ export type WellbeingPrefs = {
   /** Day (YYYY-MM-DD) a nudge last showed, so there's at most one a day. */
   nudgeDay: string | null;
   /** Today's nudge, kept so it stays put until dismissed. */
-  nudge: { kind: string; title: string; body: string; done: boolean } | null;
+  nudge: { kind: string; title: string; body: string; done: boolean; at?: number | null } | null;
   /** Late check-offs (after 12:30 AM on a school night), by day, last 7 days. */
   lateDays: string[];
   /** Evening check-ins, last 7 days only. */
@@ -57,7 +57,7 @@ export function parseWellbeing(raw: string | null): WellbeingPrefs {
     mood: bool("mood"),
     nudgeDay: typeof v.nudgeDay === "string" && DAY.test(v.nudgeDay) ? v.nudgeDay : null,
     nudge: v.nudge && typeof v.nudge === "object" && typeof (v.nudge as { kind?: unknown }).kind === "string" && typeof (v.nudge as { title?: unknown }).title === "string" && typeof (v.nudge as { body?: unknown }).body === "string"
-      ? { kind: (v.nudge as { kind: string }).kind, title: (v.nudge as { title: string }).title, body: (v.nudge as { body: string }).body, done: (v.nudge as { done?: unknown }).done === true }
+      ? { kind: (v.nudge as { kind: string }).kind, title: (v.nudge as { title: string }).title, body: (v.nudge as { body: string }).body, done: (v.nudge as { done?: unknown }).done === true, at: typeof (v.nudge as { at?: unknown }).at === "number" ? (v.nudge as { at: number }).at : null }
       : null,
     lateDays: Array.isArray(v.lateDays) ? [...new Set(v.lateDays.filter((d): d is string => typeof d === "string" && DAY.test(d)))].slice(-14) : [],
     moods: Array.isArray(v.moods)

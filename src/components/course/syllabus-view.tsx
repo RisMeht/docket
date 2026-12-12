@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Check, CalendarPlus } from "@/components/icons";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { extractSyllabusDates } from "@/lib/syllabus-dates";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +66,7 @@ export function SyllabusView({ html, courseId, color }: { html: string; courseId
           )}
         </section>
       )}
-      <div className="canvas-content max-w-[68ch] text-[15px] leading-[1.75] text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(html) }} />
+      <CanvasHtml className="canvas-content max-w-[68ch] text-[15px] leading-[1.75] text-foreground" html={html} />
     </div>
   );
 }

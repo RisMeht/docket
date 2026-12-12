@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { LiveThread, type DiscussionContext } from "@/components/discuss/live-thread";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { canvasWrite, useCanvas } from "@/lib/use-canvas";
 import { cn } from "@/lib/utils";
 
@@ -56,7 +56,7 @@ export function TopicDialog({ context, topic, tz, isAnnouncement, onClose }: { c
               </p>
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-4">
-              {shown.message ? <div className="canvas-content break-words text-[15px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(shown.message) }} /> : null}
+              {shown.message ? <CanvasHtml className="canvas-content break-words text-[15px] leading-relaxed text-foreground" html={shown.message} /> : null}
               <LiveThread className="mt-6" context={context} topicId={String(shown.id)} tz={tz} isAnnouncement={isAnnouncement} />
             </div>
           </>

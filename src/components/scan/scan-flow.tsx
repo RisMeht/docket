@@ -7,6 +7,7 @@ import { FileText, Loader2, X } from "@/components/icons";
 import { ScanIcon } from "@/components/scan/scan-icon";
 import type { DocketScanner as Scanner, ScanDone } from "@/components/scan/docket-scanner";
 import { MAX_SCAN_PDF, scanFileName, withPdf } from "@/lib/scan/files";
+import { saveScan, updateScan } from "@/lib/scan/library";
 import { cn } from "@/lib/utils";
 
 /** How a scan starts: the camera, or files the student already picked (the
@@ -31,10 +32,15 @@ export const warmScanner = () => { void loadScannerUi().then((m) => m.warmEngine
  * sheet (preview, rename, Turn in to Canvas with a confirm, or Save to
  * notes).
  */
-export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTurnIn, onSave }: {
+export function ScanFlow({ start, onClose, assignmentName, assignmentId, courseName, saveLabel, alsoSending = 0, onTurnIn, onSave }: {
   start: ScanStart | null;
   onClose: () => void;
   assignmentName: string;
+  /** Kept with the scan in Scans. */
+  assignmentId?: string | null;
+  courseName?: string | null;
+  /** The Save button's words (default "Save to notes"). */
+  saveLabel?: string;
   /** Files already attached, which go with the scan when it's turned in. */
   alsoSending?: number;
   /** Adds the PDF to the turn-in and sends it, through the panel's own flow. */
@@ -50,7 +56,13 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
   const picker = useRef<HTMLInputElement>(null);
   const title = scanFileName(assignmentName).replace(/\.pdf$/i, "");
 
+  const savedId = useRef<string | null>(null);
   function finish(r: ScanDone | { pdf: Blob; pages: number; firstPage: Blob | null }) {
+    // Every scan is kept in Scans on this device, whatever happens next.
+    savedId.current = null;
+    void saveScan({ name: scanFileName(assignmentName), pages: r.pages, size: r.pdf.size, assignmentId: assignmentId ?? null, assignmentName, courseName: courseName ?? null, pdf: r.pdf, thumb: r.firstPage })
+      .then((id) => { savedId.current = id; })
+      .catch(() => { /* private mode or storage full: the scan still works */ });
     setResult((old) => {
       if (old?.preview) URL.revokeObjectURL(old.preview);
       return { pdf: r.pdf, pages: r.pages, preview: r.firstPage ? URL.createObjectURL(r.firstPage) : null };
@@ -88,6 +100,7 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start]);
 
+  const mark = (status: "turned-in" | "saved", name: string) => { const id = savedId.current; if (id) void updateScan(id, { status, name }).catch(() => {}); };
   const close = () => {
     if (result?.preview) URL.revokeObjectURL(result.preview);
     setResult(null);
@@ -126,8 +139,9 @@ export function ScanFlow({ start, onClose, assignmentName, alsoSending = 0, onTu
           alsoSending={alsoSending}
           onClose={close}
           onRescan={() => openScanner()}
-          onTurnIn={onTurnIn ? (f) => { onTurnIn(f); close(); } : undefined}
-          onSave={onSave ? async (f) => { await onSave(f); close(); } : undefined}
+          saveLabel={saveLabel}
+          onTurnIn={onTurnIn ? (f) => { onTurnIn(f); mark("turned-in", f.name); close(); } : undefined}
+          onSave={onSave ? async (f) => { await onSave(f); mark("saved", f.name); close(); } : undefined}
         />
       )}
     </>
@@ -149,8 +163,9 @@ function Opening({ onCancel }: { onCancel: () => void }) {
   );
 }
 
-function ConfirmSheet({ result, assignmentName, alsoSending, onClose, onRescan, onTurnIn, onSave }: {
+function ConfirmSheet({ result, assignmentName, saveLabel, alsoSending, onClose, onRescan, onTurnIn, onSave }: {
   result: { pdf: Blob; pages: number; preview: string | null };
+  saveLabel?: string;
   assignmentName: string;
   alsoSending: number;
   onClose: () => void;
@@ -176,6 +191,7 @@ function ConfirmSheet({ result, assignmentName, alsoSending, onClose, onRescan, 
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
             <p className="text-[14px] font-semibold text-foreground">{result.pages ? `${result.pages} page${result.pages === 1 ? "" : "s"}` : "PDF"} · <span className="tabular-nums">{mb(result.pdf.size)}</span></p>
             <p className="line-clamp-2 text-[13px] text-foreground-muted">For {assignmentName}</p>
+            <p className="text-[12px] text-foreground-subtle">Kept in Scans on this device</p>
             <button type="button" onClick={onRescan} className="mt-1 self-start text-[13px] font-semibold text-accent">Scan again</button>
           </div>
         </div>
@@ -198,7 +214,7 @@ function ConfirmSheet({ result, assignmentName, alsoSending, onClose, onRescan, 
             {onTurnIn && <button type="button" onClick={() => setConfirming(true)} className="glass-tint h-12 rounded-full text-[15px] font-semibold text-accent-foreground">Turn in to Canvas</button>}
             {onSave && (
               <button type="button" disabled={saving} onClick={async () => { setSaving(true); try { await onSave(file()); } finally { setSaving(false); } }} className={cn("glass-control h-11 rounded-full text-[14px] font-semibold text-foreground disabled:opacity-60")}>
-                {saving ? "Saving…" : "Save to notes"}
+                {saving ? "Saving…" : saveLabel ?? "Save to notes"}
               </button>
             )}
           </div>
