@@ -10,10 +10,12 @@ type TorchCaps = MediaTrackCapabilities & { torch?: boolean; focusMode?: string[
 
 export async function openCamera(): Promise<MediaStream> {
   const tries: MediaStreamConstraints[] = [
-    // The biggest 4:3 picture the camera gives (12 MP on most phones): pages
-    // come out ~280 DPI instead of ~170 from 1920x1440. Browsers pick the
-    // closest size they support.
-    { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 4032 }, height: { ideal: 3024 }, aspectRatio: { ideal: 4 / 3 } } },
+    // 1920x1440 and no bigger. The live loop copies a frame onto a canvas
+    // every 60 ms; at 12 MP (4032x3024, tried in 3.17.0) an iPhone stalls on
+    // that copy (no outline, "Opening the camera…" stuck), and three
+    // full-size frames at capture used enough memory for iOS to kill the
+    // page (it went grey). Full-size stills come from takePhoto instead,
+    // where the browser has it (grabStill).
     { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 }, aspectRatio: { ideal: 4 / 3 } } },
     { audio: false, video: { facingMode: { ideal: "environment" } } },
     { audio: false, video: true },
@@ -93,7 +95,8 @@ const nextFrame = (v: HTMLVideoElement) => new Promise<void>((r) => {
  * real still (ImageCapture.takePhoto: Chrome on Android), that's used at
  * the camera's top photo size; its picture must match the video's shape
  * so the live outline still fits. Otherwise (Safari) 3 frames are taken
- * ~one frame apart at the stream's full size and the sharpest is kept.
+ * ~one frame apart at the stream's size (1920x1440) and the sharpest is
+ * kept; only the best frame stays in memory.
  * `score` rates a frame's sharpness (lib/scan/sharpness).
  */
 export async function grabStill(v: HTMLVideoElement, stream: MediaStream | null, score: (c: HTMLCanvasElement) => number, torchOn = false): Promise<{ photo: ImageBitmap; how: "photo" | "frames"; scale: number }> {
@@ -123,7 +126,12 @@ export async function grabStill(v: HTMLVideoElement, stream: MediaStream | null,
     if (k) await nextFrame(v);
     const c = frameCanvas(v);
     const s = score(c);
-    if (s > bestScore) { best = c; bestScore = s; }
+    if (s > bestScore) {
+      if (best) best.width = best.height = 0; // let the old one go now
+      best = c; bestScore = s;
+    } else c.width = c.height = 0;
   }
-  return { photo: await createImageBitmap(best!), how: "frames", scale: 1 };
+  const photo = await createImageBitmap(best!);
+  best!.width = best!.height = 0;
+  return { photo, how: "frames", scale: 1 };
 }

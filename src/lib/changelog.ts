@@ -46,6 +46,17 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.17.1",
+    date: "2026-12-11",
+    title: "The scanner works on iPhone again",
+    summary: "Scanning on an iPhone no longer freezes or goes grey.",
+    items: [
+      "The camera opens faster and the outline follows your page again.",
+      "Taking a page no longer makes the scanner go grey.",
+      "\"Opening the camera\" goes away as soon as the picture is live.",
+    ],
+  },
+  {
     version: "3.17.0",
     date: "2026-12-11",
     title: "Cleaner scans",
