@@ -13,7 +13,6 @@ import { createPortal } from "react-dom";
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, Plus, RotateCcw, Trash2, X, Zap } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { autoTorch, brightness, grabStill, openCamera, setTorch, stopCamera, torchSupported, type Flash } from "@/lib/scan/camera";
@@ -37,6 +36,8 @@ type Page = {
   found: boolean;
   turns: number;
   preview: string | null;
+  /** What `preview` shows ("v|filter|shadows"), to tell when it's catching up. */
+  shown?: string;
   /** Bumped on every change, so stale renders are dropped. */
   v: number;
 };
@@ -118,11 +119,34 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
         setPages((ps) => ps.map((x) => {
           if (x.id !== p.id) return x;
           if (x.preview) URL.revokeObjectURL(x.preview);
-          return { ...x, preview: url };
+          return { ...x, preview: url, shown: key };
         }));
       }).catch(() => {});
     }
   }, [pages, filter, shadows]);
+
+  // The look buttons show the current page in each look: tiny renders
+  // (~120 px, a few ms each), redone when the page or the shadow setting
+  // changes, not when the look does.
+  const [looks, setLooks] = useState<Partial<Record<ScanFilter, string>>>({});
+  const lookFor = pages[at];
+  const lookKey = lookFor ? `${lookFor.id}|${lookFor.v}|${shadows}` : "";
+  useEffect(() => {
+    if (!lookFor) return;
+    let dead = false;
+    const made: string[] = [];
+    void (async () => {
+      for (const f of FILTERS) {
+        const r = await render({ source: lookFor.photo, quad: lookFor.quad, turns: lookFor.turns, filter: f.id, shadows, maxSide: 120, quality: 0.8 }).catch(() => null);
+        if (dead || !r) continue;
+        const url = URL.createObjectURL(r.blob);
+        made.push(url);
+        setLooks((l) => ({ ...l, [f.id]: url }));
+      }
+    })();
+    return () => { dead = true; setTimeout(() => made.forEach((u) => URL.revokeObjectURL(u)), 1500); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookKey]);
 
   const update = useCallback((id: number, patch: Partial<Page>) => {
     setPages((ps) => ps.map((x) => (x.id === id ? { ...x, ...patch, v: x.v + 1 } : x)));
@@ -233,6 +257,7 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
           setFilter={setFilter}
           shadows={shadows}
           setShadows={setShadows}
+          looks={looks}
           saving={saving}
           loading={!!initialFiles?.length && !pages.length}
           onAddMore={() => setScreen("camera")}
@@ -615,7 +640,7 @@ function GlassButton({ label, onClick, children, on, big }: { label: string; onC
 
 /* ------------------------------------------------------------- review */
 
-function ReviewScreen({ pages, at, setAt, filter, setFilter, shadows, setShadows, saving, loading, onAddMore, onImport, onCrop, onTurn, onDelete, onSave, onClose }: {
+function ReviewScreen({ pages, at, setAt, filter, setFilter, shadows, setShadows, looks, saving, loading, onAddMore, onImport, onCrop, onTurn, onDelete, onSave, onClose }: {
   pages: Page[];
   at: number;
   setAt: (i: number) => void;
@@ -623,6 +648,7 @@ function ReviewScreen({ pages, at, setAt, filter, setFilter, shadows, setShadows
   setFilter: (f: ScanFilter) => void;
   shadows: number;
   setShadows: (v: number) => void;
+  looks: Partial<Record<ScanFilter, string>>;
   saving: boolean;
   loading: boolean;
   onAddMore: () => void;
@@ -669,14 +695,13 @@ function ReviewScreen({ pages, at, setAt, filter, setFilter, shadows, setShadows
         </Button>
       </header>
 
-      <Pager pages={pages} v={v} go={go} loading={loading} onAddMore={onAddMore} onImport={onImport} />
+      <Pager pages={pages} v={v} go={go} loading={loading} onAddMore={onAddMore} onImport={onImport} want={`${filter}|${shadows}`} />
 
       {n > 0 && <ThumbStrip pages={pages} v={v} go={go} onAdd={onAddMore} />}
 
-      <div className="flex justify-center px-4 pt-3">
-        <SegmentedControl label="Look of your pages" fill className="w-full max-w-md" value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ value: f.id, label: f.label }))} />
-      </div>
-      {filter !== "original" && <ShadowSlider value={shadows} onChange={setShadows} />}
+      <Looks value={filter} onChange={setFilter} looks={looks} />
+      {/* Always there, greyed for Original, so the tools never jump. */}
+      <ShadowSlider value={shadows} onChange={setShadows} disabled={filter === "original"} />
 
       <nav aria-label="Page tools" className="glass material-chrome mx-3 mb-[calc(var(--sab,0px)+10px)] mt-3 grid grid-cols-4 gap-1 rounded-[var(--r-xl)] p-1.5 sm:mx-auto sm:w-[28rem]">
         <Tool label="Crop" onClick={onCrop} disabled={!onPage}><CropIcon /></Tool>
@@ -688,9 +713,36 @@ function ReviewScreen({ pages, at, setAt, filter, setFilter, shadows, setShadows
   );
 }
 
+/* The four looks as buttons, each showing the current page in that look
+   (like Adobe Scan's filter row), so picking one needs no guessing. */
+function Looks({ value, onChange, looks }: { value: ScanFilter; onChange: (f: ScanFilter) => void; looks: Partial<Record<ScanFilter, string>> }) {
+  return (
+    <div role="radiogroup" aria-label="Look of your pages" className="mx-auto grid w-full max-w-md grid-cols-4 gap-2 px-4 pt-3">
+      {FILTERS.map((f) => {
+        const on = f.id === value;
+        return (
+          <button
+            key={f.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => { if (!on) { navigator.vibrate?.(8); onChange(f.id); } }}
+            className="group flex flex-col items-center gap-1.5 outline-none"
+          >
+            <span className={cn("relative block h-[60px] w-full overflow-hidden rounded-[10px] bg-white transition-[box-shadow,transform] duration-200 group-active:scale-95", on ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent)]" : "shadow-[0_0_0_.5px_var(--lg-hairline-strong)]")}>
+              {looks[f.id] ? <img src={looks[f.id]} alt="" draggable={false} className="scan-page-in pointer-events-none size-full object-cover object-top" /> : <span className="lg-skeleton block size-full !rounded-none" />}
+            </span>
+            <span className={cn("text-[12px] font-semibold leading-tight transition-colors", on ? "text-accent" : "text-foreground-muted")}>{f.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /* "Remove shadows": how much of the uneven light to take out. Moves freely
    and only re-renders the pages once it rests (they take a moment each). */
-function ShadowSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+function ShadowSlider({ value, onChange, disabled }: { value: number; onChange: (v: number) => void; disabled?: boolean }) {
   const [v, setV] = useState(value);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -700,13 +752,13 @@ function ShadowSlider({ value, onChange }: { value: number; onChange: (v: number
     timer.current = window.setTimeout(() => onChange(next), 220);
   };
   return (
-    <label className="mx-auto mt-2 flex w-full max-w-md items-center gap-3 px-5">
+    <label className={cn("mx-auto mt-1 flex w-full max-w-md items-center gap-3 px-5 transition-opacity duration-200", disabled && "pointer-events-none opacity-35")} aria-disabled={disabled || undefined}>
       <span className="t-footnote shrink-0 font-semibold text-foreground-muted">Remove shadows</span>
       <input
-        type="range" min={0} max={100} step={5} value={Math.round(v * 100)}
+        type="range" min={0} max={100} step={5} value={Math.round(v * 100)} disabled={disabled}
         onChange={(e) => set(Number(e.target.value) / 100)}
         aria-valuetext={`${Math.round(v * 100)}%`}
-        className="h-11 min-w-0 flex-1 cursor-pointer accent-[var(--accent)]"
+        className="h-10 min-w-0 flex-1 cursor-pointer accent-[var(--accent)]"
       />
       <span className="t-footnote t-num w-9 shrink-0 text-right text-foreground-muted">{Math.round(v * 100)}%</span>
     </label>
@@ -715,7 +767,7 @@ function ShadowSlider({ value, onChange }: { value: number; onChange: (v: number
 
 /* One page at a time: drag or swipe sideways (works inside windows that lock
    scrolling, unlike a scrolling strip), arrows on a computer. */
-function Pager({ pages, v, go, loading, onAddMore, onImport }: { pages: Page[]; v: number; go: (k: number) => void; loading: boolean; onAddMore: () => void; onImport: () => void }) {
+function Pager({ pages, v, go, loading, onAddMore, onImport, want }: { pages: Page[]; v: number; go: (k: number) => void; loading: boolean; onAddMore: () => void; onImport: () => void; want: string }) {
   const reduce = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
@@ -761,11 +813,18 @@ function Pager({ pages, v, go, loading, onAddMore, onImport }: { pages: Page[]; 
           }}
         >
           {pages.map((p, k) => (
-            <div key={p.id} className="grid h-full shrink-0 place-items-center px-6 py-4" style={{ width: w }} aria-hidden={k !== v}>
+            // Flex with a fixed height (not a grid cell, whose row grows with
+            // the picture): the whole sheet always fits, never cut off.
+            <div key={p.id} className="relative flex h-full shrink-0 items-center justify-center px-5 py-3" style={{ width: w }} aria-hidden={k !== v}>
               {p.preview ? (
-                <img src={p.preview} alt={`Page ${k + 1}`} draggable={false} className="pointer-events-none max-h-full max-w-full select-none rounded-[6px] bg-white object-contain shadow-[var(--lg-shadow-4)] ring-1 ring-black/5" />
+                <img key={p.preview} src={p.preview} alt={`Page ${k + 1}`} draggable={false} className="scan-page-in pointer-events-none h-auto max-h-full w-auto max-w-full select-none rounded-[6px] bg-white object-contain shadow-[var(--lg-shadow-4)] ring-1 ring-black/5" />
               ) : (
-                <div className="lg-skeleton aspect-[8.5/11] h-[78%] !rounded-[6px]" />
+                <div className="lg-skeleton aspect-[8.5/11] max-h-full max-w-full h-[78%] !rounded-[6px]" />
+              )}
+              {p.preview && p.shown !== `${p.v}|${want}` && (
+                <span className="glass-control t-footnote pointer-events-none absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold text-foreground">
+                  <Loader2 className="size-3.5 animate-spin" /> Applying
+                </span>
               )}
             </div>
           ))}
@@ -838,7 +897,7 @@ function ThumbStrip({ pages, v, go, onAdd }: { pages: Page[]; v: number; go: (k:
             className={cn("relative h-[56px] w-[42px] shrink-0 overflow-hidden rounded-[8px] bg-white transition-[scale,opacity,box-shadow] duration-200", k === v ? "opacity-100 shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent)]" : "opacity-70 shadow-[0_0_0_.5px_var(--lg-hairline-strong)] hover:opacity-100")}
           >
             {p.preview ? <img src={p.preview} alt="" draggable={false} className="pointer-events-none size-full object-cover object-top" /> : <span className="lg-skeleton block size-full !rounded-none" />}
-            <span className="absolute inset-x-0 bottom-0 bg-black/45 text-center text-[10px] font-semibold leading-4 text-white t-num">{k + 1}</span>
+            <span className="t-num absolute bottom-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-black/60 px-1 text-[10px] font-semibold leading-none text-white">{k + 1}</span>
           </button>
         ))}
         <button type="button" aria-label="Add a page" onClick={() => { if (!dragged.current) onAdd(); }} className="glass-control grid h-[56px] w-[42px] shrink-0 place-items-center rounded-[8px] text-accent">
