@@ -52,6 +52,8 @@ export const RELEASES: Release[] = [
     summary: "Docket updates itself quietly instead of showing \"can't reach its data\".",
     items: [
       "Fixed: after Docket updated, a tab you'd left open could show \"Docket can't reach its data right now\" and stay stuck there. It now loads the new version by itself in a second.",
+      "Fixed: Inbox and some class pages could fail to open on the first load when they had an announcement or page from your teacher.",
+      "Fixed: a short hiccup reaching Docket's database no longer fails the whole page; Docket quietly tries again.",
       "When you're offline, Docket says so and carries on as soon as you're back.",
     ],
   },

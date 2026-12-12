@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, BookOpen, Check, ChevronLeft, Loader2, Upload } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { wordCount } from "@/lib/drafts";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
@@ -99,7 +99,7 @@ export function Writer({
             <div className="min-h-0 overflow-hidden"><aside className="h-full max-h-[38vh] overflow-y-auto border-b border-border bg-overlay-hover/40 px-5 py-4 lg:max-h-none lg:w-[400px] lg:border-b-0 lg:border-r lg:px-6 lg:py-6">
               <p className="mb-2 text-[12px] font-semibold text-foreground-subtle">Instructions</p>
               {description ? (
-                <div className="canvas-content text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(description) }} />
+                <CanvasHtml className="canvas-content text-[14px] leading-relaxed text-foreground" html={description} />
               ) : (
                 <p className="text-[14px] text-foreground-muted">No instructions were added for this one.</p>
               )}

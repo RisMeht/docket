@@ -33,10 +33,12 @@ export function reloadForNewBuild(now = Date.now()): boolean {
   return true;
 }
 
-/** The build this page came from (Next puts it on <html>). */
+/** The build this page came from. Next reads data-dpl-id off <html> at
+ * start-up (and removes it), keeping it as self.NEXT_DEPLOYMENT_ID. */
 export function pageBuild(): string | null {
-  if (typeof document === "undefined") return null;
-  return document.documentElement.dataset.dplId ?? null;
+  if (typeof window === "undefined") return null;
+  const id = (window as unknown as { NEXT_DEPLOYMENT_ID?: unknown }).NEXT_DEPLOYMENT_ID;
+  return typeof id === "string" && id ? id : (document.documentElement.dataset.dplId ?? null);
 }
 
 /** Tells the server what went wrong, so causes show up in the logs. No

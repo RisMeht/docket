@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { FileBrowser } from "@/components/files/file-browser";
 import { NewTopicDialog, TopicDialog, type Topic } from "@/components/discuss/discuss-hub";
 import type { DiscussionContext } from "@/components/discuss/live-thread";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { canvasWrite, useCanvas } from "@/lib/use-canvas";
 import { cn } from "@/lib/utils";
@@ -98,7 +98,7 @@ function GroupPages({ groupId, tz }: { groupId: number; tz: string }) {
         {page.loading ? <Loader2 className="mx-auto size-4 animate-spin" /> : (
           <>
             <h3 className="mb-2 px-1 text-[17px] font-semibold text-foreground">{page.data?.title}</h3>
-            {page.data?.body ? <div className="canvas-content break-words px-1 text-[15px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(page.data.body) }} /> : <p className="px-1 text-[14px] text-foreground-muted">This page is empty.</p>}
+            {page.data?.body ? <CanvasHtml className="canvas-content break-words px-1 text-[15px] leading-relaxed text-foreground" html={page.data.body} /> : <p className="px-1 text-[14px] text-foreground-muted">This page is empty.</p>}
           </>
         )}
       </div>

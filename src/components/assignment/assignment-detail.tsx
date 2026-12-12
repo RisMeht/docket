@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { acceptsCanvasSubmission, canvasSubmissionWindow, hasCanvasSubmission, needsCanvasSubmission } from "@/lib/status";
 import { acceptsSentence, primarySubmissionType } from "@/lib/submission-types";
 import { cn } from "@/lib/utils";
@@ -486,10 +486,10 @@ export function AssignmentDetail({
               <AiSummary loading={summarizing} text={aiSummary} sources={summarySources} onDismiss={() => { setAiSummary(null); setSummarySources(null); }} />
 
               {description ? (
-                <div
+                <CanvasHtml
                   className="desc-in canvas-content max-w-[68ch] leading-[1.75] text-foreground"
                   style={{ fontSize: textSize }}
-                  dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(description) }}
+                  html={description}
                 />
               ) : descLoading ? (
                 <div className="flex flex-col gap-2.5 py-1">

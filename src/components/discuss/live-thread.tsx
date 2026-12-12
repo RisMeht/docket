@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
 import { Bell, Heart, Loader2, Pencil, Reply, Send, Trash2 } from "@/components/icons";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { canvasWrite, useCanvas } from "@/lib/use-canvas";
 import { cn } from "@/lib/utils";
 
@@ -210,7 +210,7 @@ export function LiveThread({ context, topicId, tz, isAnnouncement, className }: 
           {editing === e.id ? (
             <Composer autoFocus initial={toText(edited[e.id] ?? e.message ?? "")} action="Save" placeholder="Your post" onSend={(t) => edit(e, t)} onCancel={() => setEditing(null)} />
           ) : (
-            <div className="canvas-content break-words text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(edited[e.id] ?? e.message ?? "") }} />
+            <CanvasHtml className="canvas-content break-words text-[14px] leading-relaxed text-foreground" html={edited[e.id] ?? e.message ?? ""} />
           )}
           <div className="mt-2 flex items-center gap-1 text-[13px] font-semibold">
             <button onClick={() => void like(e)} aria-pressed={isLiked} className={cn("flex items-center gap-1 rounded-full px-2 py-1 transition-colors hover:bg-overlay-hover", isLiked ? "text-danger" : "text-foreground-muted")}>

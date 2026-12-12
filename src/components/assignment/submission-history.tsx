@@ -11,7 +11,7 @@ import { DateTime } from "luxon";
 import { ArrowUp, ChevronDown, ExternalLink, FileText, Link2, MessageSquare, Paperclip, Trash2 } from "@/components/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { fetcher } from "@/lib/types";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { submissionPhrase } from "@/lib/submission-types";
 import { useAllSubmissions, useMe } from "@/lib/hooks";
 import type { SubmissionAttemptView, SubmissionView } from "@/lib/canvas/submissions";
@@ -154,9 +154,9 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
       ))}
 
       {attempt.type === "online_text_entry" && attempt.body && (
-        <div
+        <CanvasHtml
           className="canvas-content max-h-64 overflow-y-auto rounded-[var(--radius-md)] border border-border bg-surface/60 px-3 py-2.5 text-[14px] leading-relaxed text-foreground"
-          dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(attempt.body) }}
+          html={attempt.body}
         />
       )}
 

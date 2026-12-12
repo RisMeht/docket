@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Download, ExternalLink, FileText, Loader2, Share, X } from "@/components/icons";
 import { PdfPages } from "@/components/file-viewer/pdf-pages";
 import { fetcher, type CoursePageDTO } from "@/lib/types";
-import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { CanvasHtml } from "@/components/canvas-html";
 import { useMe } from "@/lib/hooks";
 import { parseCanvasLink, type DocketTarget } from "@/lib/canvas/links";
 import { useLastDefined } from "@/lib/use-last-defined";
@@ -223,7 +223,7 @@ function PageViewer({ page: current, onClose }: { page: { courseId: string; page
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           {body ? (
-            <div className="canvas-content max-w-[68ch] text-[15px] leading-[1.75] text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(body) }} />
+            <CanvasHtml className="canvas-content max-w-[68ch] text-[15px] leading-[1.75] text-foreground" html={body} />
           ) : (
             <p className="py-10 text-center text-[13px] text-foreground-subtle">{data ? "This page is empty." : "Loading…"}</p>
           )}
