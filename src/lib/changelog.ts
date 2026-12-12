@@ -46,6 +46,18 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.14.2",
+    date: "2026-12-11",
+    title: "Right on time",
+    summary: "Notes on Today follow your own clock, and your Canvas status is always the real one.",
+    items: [
+      "Fixed: the \"It's late on a school night\" note could stay on Today the next morning. It now only shows late at night in your own time zone, and goes away by itself.",
+      "Fixed: the sidebar could say \"Canvas not connected\" after your laptop woke up offline, even though Canvas was fine. An old saved copy can't replace what's on screen anymore.",
+      "If Canvas stops working (your key ran out or Canvas refused it), the sidebar now says \"Canvas needs a quick fix\" instead of a green dot.",
+      "The \"missing work you already did\" pop-up has a \"Don't show this again\" box that works on all your devices.",
+    ],
+  },
+  {
     version: "3.14.1",
     date: "2026-12-11",
     title: "A better scanner and smoother sheets",

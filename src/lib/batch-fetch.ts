@@ -19,14 +19,32 @@ export function batchable(url: string): boolean {
   return ALLOWED.has(url.split("?")[0]);
 }
 
-const single = (url: string) =>
-  fetch(url).then((res) => {
-    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-    return res.json();
-  });
+/*
+ * Live answers seen on this page (server first paint included). The service
+ * worker answers from its saved copy when the network is down or slow and
+ * marks it; that copy may be days old, so it only fills an empty screen
+ * (opening offline) and never replaces live data already shown.
+ */
+const live = new Set<string>();
+const keyOf = (url: string) => new URL(url, "http://x").pathname + new URL(url, "http://x").search;
+export function markLive(urls: Iterable<string>) {
+  for (const u of urls) live.add(keyOf(u));
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- callers type it, like res.json()
+export async function readJson(url: string, res: Response): Promise<any> {
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  const saved = res.headers.get("X-Docket-Saved-Copy") === "1";
+  if (saved && live.has(keyOf(url))) throw new Error("Offline: keeping what's on screen");
+  const body = await res.json();
+  if (!saved) live.add(keyOf(url));
+  return body;
+}
+
+const single = (url: string) => fetch(url).then((res) => readJson(url, res));
 
 // The service worker's data cache, whatever version it's on.
-async function offlineCache(): Promise<Cache | null> {
+export async function offlineCache(): Promise<Cache | null> {
   try {
     if (!("caches" in window) || !navigator.serviceWorker?.controller) return null;
     const name = (await caches.keys()).find((k) => k.startsWith("docket-data-"));
@@ -56,6 +74,7 @@ async function flush() {
     return;
   }
   const byUrl = new Map(urls.map((u, i) => [u, results[i]]));
+  for (const [u, r] of byUrl) if (r && r.status >= 200 && r.status < 300) live.add(keyOf(u));
   for (const p of batch) {
     const r = byUrl.get(p.url);
     if (r && r.status >= 200 && r.status < 300) p.resolve(r.body);
@@ -66,6 +85,18 @@ async function flush() {
     for (const [u, r] of byUrl) {
       if (r.status >= 200 && r.status < 300 && OFFLINE_PATHS.has(u.split("?")[0])) void cache.put(new URL(u, location.origin).toString(), new Response(JSON.stringify(r.body), { headers: { "Content-Type": "application/json" } })).catch(() => {});
     }
+  }
+}
+
+/** The server's first-paint answers are live data: mark them, and refresh
+ * the offline copies with them (a page drawn by the server never fetched,
+ * so the saved copies could otherwise stay days old). */
+export async function keepFirstPaint(fallback: Record<string, unknown>) {
+  markLive(Object.keys(fallback));
+  const cache = await offlineCache();
+  if (!cache) return;
+  for (const [u, body] of Object.entries(fallback)) {
+    if (OFFLINE_PATHS.has(u.split("?")[0])) void cache.put(new URL(u, location.origin).toString(), new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } })).catch(() => {});
   }
 }
 
