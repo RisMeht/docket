@@ -73,4 +73,10 @@ describe("a fresh non-admin student", () => {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
     }
   });
+
+  it("gets Scans and the phone/tablet scanner with no switch or admin check", () => {
+    for (const f of ["src/app/(app)/scans/page.tsx", "src/lib/scan/library.ts", "src/lib/scan/device.ts", "src/lib/scan/tracker.ts", "src/components/scan/scan-flow.tsx"]) {
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
+    }
+  });
 });

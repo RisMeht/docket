@@ -46,6 +46,21 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.16.0",
+    date: "2026-12-11",
+    title: "Scans, and a steadier scanner",
+    summary: "Every scan is kept in a new Scans page, pages come out like Adobe Scan's, and the outline stops jumping around.",
+    highlights: [
+      { icon: "sparkles", title: "Scans", text: "Every scan you make is kept on your phone or iPad. Open, share, save to Canvas or delete them from Scans (in More)." },
+      { icon: "zap", title: "Auto color", text: "Scans now start in Auto color, the look Adobe Scan and CamScanner use: white paper, crisp ink, and your red pen and highlighter kept." },
+    ],
+    items: [
+      "The live outline is steady: it smooths out shaky hands, stays put through a missed frame and ignores a one-off jump.",
+      "\"Hold still\" finishes much more reliably, since normal hand shake now counts as holding still. While it's still finding the page, the outline is dashed and says so.",
+      "Scanning is now on phones and tablets only, where the back camera is. On a laptop, upload a file instead.",
+    ],
+  },
+  {
     version: "3.15.1",
     date: "2026-12-11",
     title: "No more surprise error screens",

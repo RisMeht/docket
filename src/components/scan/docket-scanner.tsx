@@ -20,7 +20,8 @@ import { autoTorch, brightness, openCamera, setTorch, stopCamera, torchSupported
 import { detectBest, detectLive, share, warmEngine } from "@/lib/scan/engine";
 import { render } from "@/lib/scan/darkroom";
 import { DEFAULT_FILTER, FILTERS, type ScanFilter } from "@/lib/scan/enhance";
-import { insetQuad, steady, type Pt, type Quad } from "@/lib/scan/geometry";
+import { insetQuad, type Pt, type Quad } from "@/lib/scan/geometry";
+import { locked as isLocked, newTracker, stillFor, track } from "@/lib/scan/tracker";
 import { NEW_PAGE, pageThumb, thumbDistance } from "@/lib/scan/same-page";
 import { jpegsToPdf } from "@/lib/images-to-pdf";
 import { MAX_SCAN_PDF, shrinkStep } from "@/lib/scan/files";
@@ -39,7 +40,7 @@ type Page = {
   v: number;
 };
 
-const HOLD_MS = 900;
+const HOLD_MS = 800;
 const LIVE_SIDE = 480;
 const PREVIEW_SIDE = 1400;
 const MAX_PAGES = 30;
@@ -284,9 +285,10 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
   const stream = useRef<MediaStream | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const poly = useRef<SVGPolygonElement>(null);
+  const lockedRef = useRef(false);
   const dots = useRef<(SVGCircleElement | null)[]>([]);
   const [hold, setHold] = useState(0);
-  const [status, setStatus] = useState<"start" | "look" | "closer" | "hold" | "dark" | "taken" | "move">("start");
+  const [status, setStatus] = useState<"start" | "look" | "finding" | "closer" | "hold" | "dark" | "taken" | "move">("start");
   const [auto, setAuto] = useState(true);
   const [flash, setFlash] = useState<Flash>("auto");
   const [torchOn, setTorchOn] = useState(false);
@@ -349,8 +351,8 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
     small.width = Math.round(size.w * k);
     small.height = Math.round(size.h * k);
     const g = small.getContext("2d", { willReadFrequently: true })!;
-    let last: Quad | null = null;
-    let steadySince = 0;
+    let tracker = newTracker();
+    const diag = Math.hypot(size.w, size.h);
     let darkSince = 0;
     let shotThumb: Float32Array | null = null;
     let shotQuad: Quad | null = null;
@@ -373,12 +375,16 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
         let q: Quad | null = null;
         try { q = (await detectLive(small))?.quad ?? null; } catch { q = null; }
         if (dead) return;
-        const full = q ? scaleQuad(q, 1 / k) : null;
+        const raw = q ? scaleQuad(q, 1 / k) : null;
+        // Steadied: smoothed corners, short misses and one-off jumps ridden out.
+        tracker = track(tracker, raw, now, diag);
+        const full = tracker.quad;
+        const sure = isLocked(tracker);
         target.current = full;
+        lockedRef.current = sure;
         if (!full) {
           lostSince = lostSince || now;
           if (now - lostSince > 300) armed = true;
-          steadySince = 0;
           setHold(0);
           setStatus(light < 55 && !torchRef.current ? "dark" : "look");
         } else {
@@ -391,27 +397,26 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
             differs = moved > 0.05 || thumbDistance(shotThumb, pageThumb(frame(), q)) > NEW_PAGE ? differs + 1 : 0;
             if (differs >= 3) armed = true;
           }
-          if (big && steady(last, full, size.w, 0.025)) steadySince = steadySince || now;
-          else steadySince = 0;
-          const held = steadySince ? Math.min(1, (now - steadySince) / HOLD_MS) : 0;
+          const held = big && sure ? Math.min(1, stillFor(tracker, now) / HOLD_MS) : 0;
           if (!armed) { setHold(0); setStatus("move"); }
           else if (!big) { setHold(0); setStatus("closer"); }
+          else if (!sure) { setHold(0); setStatus("finding"); }
           else if (autoRef.current) {
             setHold(held);
             setStatus("hold");
-            if (held >= 1) {
+            // Take it on a frame where the page was really seen.
+            if (held >= 1 && raw) {
               capture.current(full);
               shotThumb = q ? pageThumb(frame(), q) : null;
               shotQuad = full;
               differs = 0;
               armed = false;
-              steadySince = 0;
+              tracker = { ...tracker, anchor: null };
               setHold(0);
               setStatus("taken");
             }
           } else { setHold(0); setStatus("hold"); }
         }
-        last = full;
       }
       if (!dead) window.setTimeout(() => void tick(), 60);
     };
@@ -431,6 +436,8 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
       if (pg) {
         pg.style.opacity = cur ? "1" : "0";
         if (cur) pg.setAttribute("points", pts(cur));
+        // Dashed while it's still making sure, solid once it has the page.
+        pg.style.strokeDasharray = lockedRef.current ? "none" : `${size ? size.w / 40 : 12} ${size ? size.w / 60 : 8}`;
       }
       dots.current.forEach((d, i) => {
         if (!d) return;
@@ -446,6 +453,7 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
   const words: Record<typeof status, string> = {
     start: "Opening the camera…",
     look: "Point at your page",
+    finding: "Finding the edges…",
     closer: "Move a little closer",
     hold: auto ? "Hold still" : "Tap the button to scan",
     dark: canTorch ? "Too dark. Turn on the flash" : "Too dark. Find more light",

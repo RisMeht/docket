@@ -1,6 +1,8 @@
 "use client";
 import { ScanFlow, warmScanner, type ScanStart } from "@/components/scan/scan-flow";
 import { ScanIcon } from "@/components/scan/scan-icon";
+import { friendlyCourseName } from "@/lib/course-name";
+import { scanDevice, useScanDevice } from "@/lib/scan/device";
 import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useRef, useState } from "react";
@@ -288,23 +290,25 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
   // Docket's scanner, also opened straight from Today's scan
   // icon or the + menu (?scan=1). A new `scanStart` object is a new scan.
   const [scanStart, setScanStart] = useState<ScanStart | null>(null);
+  const scanHere = useScanDevice();
   useEffect(() => {
     const u = new URL(window.location.href);
     if (u.searchParams.get("scan") !== "1") return;
     u.searchParams.delete("scan");
     window.history.replaceState(window.history.state, "", u.toString());
-    queueMicrotask(() => setScanStart({ kind: "camera" }));
+    // Phones and tablets only: a laptop just gets the upload.
+    if (scanDevice(navigator.userAgent, navigator.maxTouchPoints || 0)) queueMicrotask(() => setScanStart({ kind: "camera" }));
   }, []);
   // Warm the scanner while the student reads the assignment, so Scan opens
   // fast. Not on Save-Data or slow connections (the SDK is ~4 MB gzipped).
   useEffect(() => {
-    if (!canUpload || !pdfAllowed) return;
+    if (!canUpload || !pdfAllowed || !scanHere) return;
     const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     if (c?.saveData || (c?.effectiveType && c.effectiveType !== "4g")) return;
     const ric = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1500));
     const id = ric(() => warmScanner(), { timeout: 4000 } as IdleRequestOptions);
     return () => (window.cancelIdleCallback ?? window.clearTimeout)(id);
-  }, [canUpload, pdfAllowed]);
+  }, [canUpload, pdfAllowed, scanHere]);
   // "Turn in to Canvas" from the scan: the PDF joins the turn-in, then the
   // panel's own submit runs once it's in the list.
   const turnInScan = useRef<File | null>(null);
@@ -720,7 +724,7 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                     {exts && <span className="hidden text-[12px] font-medium text-foreground-subtle md:inline">{formatExtensions(exts)} files only</span>}
                   </button>
                   {/* Scan: Docket's camera, review and PDF. */}
-                  {pdfAllowed && (
+                  {pdfAllowed && scanHere && (
                     <button type="button" onClick={() => setScanStart({ kind: "camera" })} onPointerEnter={warmScanner} className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground">
                       <ScanIcon className="size-4 text-accent" /> Scan homework
                     </button>
@@ -917,7 +921,7 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
 
       <div className="flex gap-2">
       {/* Scan homework sits next to Turn in: one tap opens the camera. */}
-      {canUpload && pdfAllowed && phase === "idle" && (
+      {canUpload && pdfAllowed && scanHere && phase === "idle" && (
         <button
           type="button"
           onClick={() => setScanStart({ kind: "camera" })}
@@ -960,6 +964,8 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
           start={scanStart}
           onClose={() => setScanStart(null)}
           assignmentName={assignment.name}
+          assignmentId={assignment.id}
+          courseName={friendlyCourseName(assignment.course.courseCode, assignment.course.name)}
           alsoSending={files.length}
           onTurnIn={(pdf) => { turnInScan.current = pdf; void addFiles([pdf]); }}
           onSave={(pdf) => saveScanToNotes(pdf, assignment)}

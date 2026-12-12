@@ -13,6 +13,7 @@ export const SIDEBAR_PAGES = [
   { id: "upcoming", href: "/upcoming", label: "Upcoming", hint: "What is coming up next", icon: "calendar" },
   { id: "completed", href: "/completed", label: "Done", hint: "Finished assignments and tasks", icon: "check" },
   { id: "files", href: "/files", label: "My files", hint: "Your files from Canvas", icon: "folder" },
+  { id: "scans", href: "/scans", label: "Scans", hint: "Every homework scan you've made", icon: "camera" },
   { id: "activity", href: "/activity", label: "Recent activity", hint: "Grades, feedback and updates", icon: "history" },
   { id: "groups", href: "/groups", label: "Groups", hint: "Your groups and who leads them", icon: "groups" },
   { id: "office-hours", href: "/office-hours", label: "Office hours", hint: "Find a time with your teacher", icon: "clock" },

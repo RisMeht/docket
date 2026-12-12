@@ -4,6 +4,7 @@ import { useAssignments } from "@/lib/hooks";
 import { openAssignment } from "@/lib/open-item";
 import { ScanIcon } from "@/components/scan/scan-icon";
 import { friendlyCourseName } from "@/lib/course-name";
+import { useScanDevice } from "@/lib/scan/device";
 
 /** Assignments that take a file, not done, due in the next `days`. */
 export function scannable<T extends { status: string; hidden: boolean; submissionTypes: string[]; dueAt: string | null }>(list: T[], now = Date.now(), days = 7): T[] {
@@ -21,8 +22,9 @@ export function openScan(id: string) {
 /** In the + window: "Scan homework for…" with the work that takes a file. */
 export function ScanPicker({ onPick }: { onPick: () => void }) {
   const { assignments } = useAssignments();
+  const scanHere = useScanDevice();
   const list = useMemo(() => scannable(assignments).sort((a, b) => (a.dueAt ?? "").localeCompare(b.dueAt ?? "")).slice(0, 4), [assignments]);
-  if (!list.length) return null;
+  if (!scanHere || !list.length) return null;
   return (
     <div className="border-t border-border px-5 py-3 sm:px-6">
       <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle"><ScanIcon className="size-3.5" />Scan homework for</p>

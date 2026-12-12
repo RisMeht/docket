@@ -2,13 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import { Reorder, useDragControls, useReducedMotion } from "framer-motion";
-import { ArrowDown, ArrowUp, GripVertical, Plus, Search, Sun, CalendarRange, Mail, Flame, GraduationCap, StickyNote, Star, AlertTriangle, CheckCircle2, Folder, History, CalendarClock, BarChart3, EyeOff, UsersRound, Megaphone, Layers } from "@/components/icons";
+import { ArrowDown, ArrowUp, GripVertical, Plus, Search, Sun, CalendarRange, Mail, Flame, GraduationCap, StickyNote, Star, AlertTriangle, CheckCircle2, Folder, History, CalendarClock, BarChart3, EyeOff, UsersRound, Megaphone, Layers, Camera } from "@/components/icons";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
 import { useSidebarPreferences } from "@/lib/sidebar-prefs";
 import { DEFAULT_SIDEBAR, SIDEBAR_PAGES, moveSidebarItem, orderSidebarClasses } from "@/lib/sidebar-settings";
 
-export const SIDEBAR_ICONS = { sun: Sun, calendar: CalendarRange, mail: Mail, flame: Flame, grades: GraduationCap, notes: StickyNote, star: Star, alert: AlertTriangle, check: CheckCircle2, folder: Folder, history: History, clock: CalendarClock, groups: UsersRound, chart: BarChart3, hidden: EyeOff, sparkles: Megaphone, layers: Layers };
+export const SIDEBAR_ICONS = { sun: Sun, calendar: CalendarRange, mail: Mail, flame: Flame, grades: GraduationCap, notes: StickyNote, star: Star, alert: AlertTriangle, check: CheckCircle2, folder: Folder, history: History, clock: CalendarClock, groups: UsersRound, chart: BarChart3, hidden: EyeOff, sparkles: Megaphone, layers: Layers, camera: Camera };
 
 /** One row in an iOS-style edit list: a remove button on the left, the
  * name in full, and a grip on the right to drag. Arrow keys still move it
