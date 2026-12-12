@@ -6550,6 +6550,8 @@ html[data-perf="lite"] .scan-glass { -webkit-backdrop-filter: none; backdrop-fil
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-launched] #launch-splash .ls-icon { transform: none; }
+}
+
 /* Scanner review: a fresh render of a page fades in over the old one. */
 @keyframes scan-page-in {
   from { opacity: 0.35; }
