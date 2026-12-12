@@ -15,6 +15,7 @@ import "../styles/themes.css";
 // Phones: safe areas, the live viewport and sheet presentation.
 import "../styles/mobile.css";
 import { ViewportSync } from "@/components/viewport-sync";
+import { LaunchSplash } from "@/components/launch-splash";
 import { StaleBuildGuard } from "@/components/stale-build-guard";
 
 const inter = Inter({
@@ -117,6 +118,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script id="theme-init" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased" suppressHydrationWarning>
+        <LaunchSplash />
         <MotionPreferences>
         <ThemeProvider>
           <SceneBackground />

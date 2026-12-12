@@ -9,6 +9,8 @@ import { NAVIGATE_EVENT } from "@/components/motion/page-transition";
 import { warmRoute } from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
 import { useInboxFeed } from "@/lib/inbox-feed";
+import { useAssignments } from "@/lib/hooks";
+import { dockShouldHide } from "@/lib/dock-scroll";
 
 // The middle slot is the big + (New), an action rather than a tab: the lens
 // never rests on it. Classes moved into More.
@@ -48,6 +50,32 @@ export function MobileNav() {
   const [pending, setPending] = useState<{ idx: number; from: string } | null>(null);
   // New words from teachers show here as a badge (Today no longer lists them).
   const { unreadCount } = useInboxFeed();
+  // Today's badge: what's due today or missing (the same count as the app
+  // icon's badge in AppRuntime).
+  const { assignments } = useAssignments();
+  const todayCount = assignments.filter((a) => !a.hidden && (a.status === "missing" || a.status === "overdue" || a.status === "due_today")).length;
+  // Reading down a long list, the dock slides away; any scroll up, the top
+  // of the page or a new page brings it back.
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    setTucked(false);
+    const main = document.querySelector("main");
+    if (!main) return;
+    let last = main.scrollTop;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = main.scrollTop;
+        const next = dockShouldHide(last, y, main.scrollHeight - main.clientHeight);
+        if (next !== null) setTucked(next);
+        if (next !== null) last = y;
+      });
+    };
+    main.addEventListener("scroll", onScroll, { passive: true });
+    return () => { main.removeEventListener("scroll", onScroll); cancelAnimationFrame(frame); };
+  }, [pathname]);
 
   // No preloading every tab up front (each is a full server render): a tab
   // loads as the finger touches it, below.
@@ -163,6 +191,8 @@ export function MobileNav() {
     if (!cancelled) go(idx);
   }
 
+  const badge = (href: string) => (href === "/inbox" ? unreadCount : href === "/today" ? todayCount : 0);
+
   function onKeyDown(e: KeyboardEvent, idx: number) {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -173,7 +203,7 @@ export function MobileNav() {
   return (
     // The dock: the tab bar, and beside it the one thing students do most,
     // add a task, where the thumb already is (iOS 26's tab bar accessory).
-    <div className="mobile-dock lg:hidden">
+    <div className="mobile-dock lg:hidden" data-tucked={tucked ? "" : undefined}>
     <nav
       aria-label="Main"
       className="mobile-tabbar select-none"
@@ -207,15 +237,15 @@ export function MobileNav() {
                 key={item.href}
                 role="link"
                 tabIndex={0}
-                aria-label={item.href === "/inbox" && unreadCount > 0 ? `${item.label}, ${unreadCount} unread` : item.label}
+                aria-label={badge(item.href) > 0 ? `${item.label}, ${badge(item.href)} ${item.href === "/inbox" ? "unread" : "due"}` : item.label}
                 aria-current={i === routeIdx ? "page" : undefined}
                 onKeyDown={(e) => onKeyDown(e, i)}
                 className="flex flex-1 flex-col items-center justify-center gap-[3px] text-[11px] font-semibold tracking-[-0.01em] outline-none"
               >
                 <span className="relative">
                   <item.icon className={cn("size-[23px] transition-[color,transform] duration-300", active ? "scale-100 text-accent" : "scale-95 text-foreground-subtle")} weight={active ? "bold" : "linear"} />
-                  {item.href === "/inbox" && unreadCount > 0 && (
-                    <span aria-hidden className="t-num absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white">{unreadCount > 9 ? "9+" : unreadCount}</span>
+                  {badge(item.href) > 0 && (
+                    <span aria-hidden className="t-num absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white">{badge(item.href) > 9 ? "9+" : badge(item.href)}</span>
                   )}
                 </span>
                 <span className={cn("transition-colors duration-300", active ? "text-accent" : "text-foreground-subtle")}>{item.label}</span>

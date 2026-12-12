@@ -4279,7 +4279,8 @@ html[data-app] body {
   margin-inline: auto;
   padding: 4px;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--surface-glass) 56%, transparent);
+  /* 72%: labels stay readable over busy rows even where blur is weak. */
+  background: color-mix(in srgb, var(--surface-glass) 72%, transparent);
   -webkit-backdrop-filter: blur(26px) saturate(2) brightness(1.04);
   backdrop-filter: blur(26px) saturate(2) brightness(1.04);
   box-shadow:
@@ -6492,3 +6493,61 @@ button.scan-glass:active:not(:disabled) { scale: .94; transition-duration: var(-
 .scan-glass[data-on] { background-color: var(--accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), var(--lg-shadow-accent); }
 html[data-perf="lite"] .scan-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgb(24 26 32 / .78); }
 .scan-scene { background: radial-gradient(120% 60% at 50% -8%, var(--accent-soft), transparent 62%), var(--background); }
+
+/* The dock tucks away while reading down a list (mobile-nav.tsx) and comes
+   back on any scroll up: the same move and timing as iOS 26's tab bar. */
+.mobile-dock {
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), opacity 260ms ease;
+}
+.mobile-dock[data-tucked] {
+  transform: translateY(calc(var(--tabbar-clear) + 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-dock { transition: opacity 160ms linear; }
+  .mobile-dock[data-tucked] { transform: none; }
+}
+
+/* Launch hand-off (components/launch-splash.tsx): the same picture as the
+   iOS launch screen (app/splash/[size]), then a cross-fade into the page. */
+#launch-splash {
+  display: none;
+}
+:root[data-launching] #launch-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#launch-splash .ls-icon {
+  width: 26vw;
+  height: 26vw;
+  border-radius: 6.24vw;
+  overflow: hidden;
+  display: flex;
+  box-shadow: 0 10vw 26vw -6.5vw rgba(35, 131, 226, 0.55);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#launch-splash .ls-name {
+  margin-top: 8.3vw;
+  font-size: 7.8vw;
+  font-weight: 700;
+  color: #1f2937;
+  letter-spacing: -0.02em;
+}
+:root[data-launched] #launch-splash {
+  opacity: 0;
+  pointer-events: none;
+}
+:root[data-launched] #launch-splash .ls-icon {
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-launched] #launch-splash .ls-icon { transform: none; }
+}
