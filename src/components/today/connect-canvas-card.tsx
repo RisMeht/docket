@@ -26,7 +26,7 @@ export function ConnectCanvasCard() {
   return (
     <section aria-labelledby="connect-canvas-title" className="glass mb-4 grid gap-5 rounded-[26px] p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-center">
       <div className="min-w-0">
-        <p className="text-[13px] font-semibold text-accent">{later ? "Welcome back" : "One step left"}</p>
+        <p className="text-[13px] font-semibold text-accent">{later ? "Finish on a computer, or here" : "One step left"}</p>
         <h2 id="connect-canvas-title" className="mt-1 text-balance text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground">Connect Canvas to fill your planner <span className="whitespace-nowrap text-foreground-muted">(1 min)</span></h2>
         <p className="mt-2 max-w-[34rem] text-pretty text-[15px] leading-snug text-foreground-muted">Every class, due date, missing assignment and grade lands here by itself, and stays up to date.</p>
         <button type="button" onClick={connect} className="glass-tint mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-accent-foreground transition-[scale] active:scale-[0.97]">

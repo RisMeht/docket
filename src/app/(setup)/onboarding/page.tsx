@@ -35,7 +35,7 @@ const readPickedSchool = () => { try { return localStorage.getItem("docket-schoo
 // Where the student was (School or Connect, and the school), so coming
 // back to setup picks up there instead of at Welcome. Kept a week.
 const RESUME_KEY = "docket-onboarding-resume";
-type Resume = { step: 1 | 2; school: { host: string; name: string } | null; at: number };
+type Resume = { step: 1 | 2; school: { host: string; name: string } | null; at: number; uid?: string };
 function readResume(): Resume | null {
   try {
     const r = JSON.parse(localStorage.getItem(RESUME_KEY) ?? "null") as Resume | null;
@@ -84,23 +84,32 @@ export default function OnboardingPage() {
   const [school, setSchool] = useState<{ host: string; name: string } | null>(null);
 
   // Back after leaving part way: pick up on the School or Connect step.
+  // Until then, a saved spot hides the Welcome step, so it doesn't flash
+  // and cross-fade into the step you left on.
   const resumed = useRef(false);
+  const hasResume = useSyncExternalStore(noSubscribe, () => readResume() !== null, () => false);
+  const [settled, setSettled] = useState(false);
+  const uid = me?.user?.id;
   useEffect(() => {
-    if (resumed.current || !me?.user) return;
+    if (resumed.current || !uid) return;
     resumed.current = true;
     const r = readResume();
-    if (!r) return;
     const t = setTimeout(() => {
-      if (r.school) setSchool(r.school);
-      setStep(r.step === 2 && r.school ? 2 : 1);
+      // Only this account's spot (a shared computer has someone else's).
+      if (r && (!r.uid || r.uid === uid)) {
+        if (r.school) setSchool(r.school);
+        setDir(1);
+        setStep(r.step === 2 && r.school ? 2 : 1);
+      }
+      setSettled(true);
     }, 0);
     return () => clearTimeout(t);
-  }, [me?.user]);
+  }, [uid]);
   useEffect(() => {
     if (step !== 1 && step !== 2) return;
-    try { localStorage.setItem(RESUME_KEY, JSON.stringify({ step, school, at: Date.now() } satisfies Resume)); } catch { /* fine */ }
+    try { localStorage.setItem(RESUME_KEY, JSON.stringify({ step, school, at: Date.now(), uid } satisfies Resume)); } catch { /* fine */ }
     if (step === 2 && school) { funnel("school_found"); funnel("connect_shown"); }
-  }, [step, school]);
+  }, [step, school, uid]);
 
   // Welcome (+ Terms, folded in).
   const [accepting, setAccepting] = useState(false);
@@ -262,7 +271,7 @@ export default function OnboardingPage() {
   return (
     <div className="ob2">
       <MarketingAnalytics />
-      <section className="ob2-left" aria-labelledby="ob2-title">
+      <section className="ob2-left" aria-labelledby="ob2-title" style={hasResume && !settled ? { visibility: "hidden" } : undefined}>
         <div className="ob2-top">
           <Link href="/today" aria-label="Docket home" className="-ml-1 rounded-full p-1"><DocketWordmark size={26} /></Link>
           {canBack && (
@@ -323,7 +332,7 @@ export default function OnboardingPage() {
               {step === 2 && host && (
                 <>
                   <CanvasConnect host={host} busy={!!job} error={connectError} onMode={setMode} onExtensionAllowed={connectExtension} onFeed={connectFeed} onToken={connectToken} pageTitle onBookmarkSaved={bookmarkSaved} />
-                  <p className="ob2-trust"><Lock className="mt-0.5 size-3.5 shrink-0" />Docket never sees your Canvas password. You say yes in Canvas, and you can remove Docket there any time.</p>
+                  <p className="ob2-trust"><Lock className="mt-0.5 size-3.5 shrink-0" />Docket never sees your Canvas password, and you can remove Docket from Canvas any time.</p>
                   {mode === "manual" && isPhone() && (
                     <button type="button" disabled={skipping} onClick={() => void skip(true)} className="glass-control mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-[15px] font-semibold text-foreground">I&apos;ll finish on my computer</button>
                   )}

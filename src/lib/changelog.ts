@@ -46,6 +46,16 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.16.1",
+    date: "2026-12-11",
+    title: "Smoother setup",
+    summary: "Small fixes to coming back to setup.",
+    items: [
+      "Coming back to setup goes straight to the step you left, without the welcome screen flashing first, and only for your own account on a shared computer.",
+      "Clearer words on the Connect step and on Today's Connect Canvas card.",
+    ],
+  },
+  {
     version: "3.16.0",
     date: "2026-12-11",
     title: "Scans, and a steadier scanner",
