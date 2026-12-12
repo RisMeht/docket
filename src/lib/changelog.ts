@@ -46,6 +46,17 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.17.3",
+    date: "2026-12-11",
+    title: "Save to scans",
+    summary: "After a scan, Save to scans keeps it, under the name you typed, in Scans.",
+    items: [
+      "The button that said Save to notes now says Save to scans and keeps the scan on this device.",
+      "Renaming it before you save changes its name in Scans too.",
+      "Tap Open on the message to jump straight to it.",
+    ],
+  },
+  {
     version: "3.17.2",
     date: "2026-12-11",
     title: "See the whole page before you save",
