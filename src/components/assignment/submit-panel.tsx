@@ -252,23 +252,6 @@ function send(
 
 type Phase = "idle" | "uploading" | "sending" | "done";
 
-/** "Save to notes": the scan goes to the student's Canvas files (folder
- * "Docket scans") and a note in the class says where it is. */
-async function saveScanToNotes(pdf: File, assignment: AssignmentDTO) {
-  const id = toast.loading("Saving your scan…");
-  try {
-    const { uploadUserFile } = await import("@/lib/upload-user-file");
-    await uploadUserFile(pdf, { folderPath: "Docket scans" });
-    const res = await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: `Scan: ${assignment.name}`.slice(0, 200), body: `Scanned ${new Date().toLocaleDateString()}. Saved to your Canvas files, folder "Docket scans": ${pdf.name}`, courseId: assignment.courseId }) });
-    if (!res.ok) throw new Error();
-    void globalMutate("/api/notes");
-    toast.success("Saved to your notes and Canvas files", { id });
-  } catch {
-    toast.error("Couldn't save the scan. Try again.", { id });
-    throw new Error("save failed");
-  }
-}
-
 export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { assignment: AssignmentDTO; allowedExtensions?: string[] | null; onSubmitted?: () => void }) {
   const supported = docketSubmitTypes(assignment.submissionTypes);
   const canUpload = supported.includes("online_upload");
@@ -968,7 +951,7 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
           courseName={friendlyCourseName(assignment.course.courseCode, assignment.course.name)}
           alsoSending={files.length}
           onTurnIn={(pdf) => { turnInScan.current = pdf; void addFiles([pdf]); }}
-          onSave={(pdf) => saveScanToNotes(pdf, assignment)}
+          saveToScans
         />
       )}
 
