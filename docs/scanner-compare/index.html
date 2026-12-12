@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docket scanner: old vs new</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f5f5f7; --card: #fff; --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --accent: #3b6fe0; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111; --card: #1c1c1e; --ink: #f5f5f7; --muted: #98989d; --line: #38383a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 2; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); padding: 14px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0 12px 0 0; }
+  .seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  label { color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  main { padding: 20px; display: grid; gap: 28px; max-width: 1500px; margin: 0 auto; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+  section h2 { font-size: 16px; margin: 0; }
+  .meta { color: var(--muted); font-size: 13px; margin: 2px 0 12px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .frame { border: 1px solid var(--line); border-radius: 10px; overflow: auto; max-height: 78vh; background: #777; }
+  .frame img { display: block; width: 100%; height: auto; }
+  body.zoom .frame img { width: auto; max-width: none; }
+  .note { color: var(--muted); max-width: 900px; }
+  code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Scanner: old (3.16) vs new</h1>
+  <div class="seg" id="filters" role="group" aria-label="Filter"></div>
+  <label><input type="checkbox" id="zoom"> Actual pixels (scroll together)</label>
+</header>
+<main id="main">
+  <p class="note">Old: a 1920×1440 video frame, outline from a 1000 px copy, 1.2% inset, 2000 px pages, the 3.16 filters.
+  New: the full photo, corners refined on it, desk strips trimmed, 2600 px pages, shadow-flattening filters
+  (<code>docs/SCANNER_FILTERS.md</code>). Images are made by <code>npx tsx scripts/perf/scan-compare.mts</code> and are
+  gitignored; this page and <code>data.json</code> are committed. Times shown are Node on an Apple-silicon Mac under load (warp + filter, one page).
+  In WebKit (Safari's engine, <code>node scripts/perf/scan-timing.mjs</code>) the same Mac takes ~0.6 s per page plus ~0.08 s JPEG;
+  shadowed paper measured by <code>scripts/perf/scan-shadow-metric.mts</code>: colour cast 23 → 0 (IMG_1307), 53 → 1 (IMG_1312).</p>
+</main>
+<script>
+const state = { filter: "color" };
+const main = document.getElementById("main");
+const seg = document.getElementById("filters");
+fetch("data.json").then((r) => r.json()).then(({ rows, made }) => {
+  const labels = rows[0].filters.map((f) => [f.id, f.label]);
+  for (const [id, label] of labels) {
+    const b = document.createElement("button");
+    b.textContent = label; b.dataset.id = id;
+    b.onclick = () => { state.filter = id; draw(); };
+    seg.append(b);
+  }
+  const sections = rows.map((r) => {
+    const s = document.createElement("section");
+    s.innerHTML = `<h2>${r.name}</h2><div class="meta"></div><div class="pair">
+      <figure><figcaption>Old</figcaption><div class="frame"><img loading="lazy" alt="old"></div></figure>
+      <figure><figcaption>New</figcaption><div class="frame"><img loading="lazy" alt="new"></div></figure></div>`;
+    const frames = s.querySelectorAll(".frame");
+    frames.forEach((f, i) => f.addEventListener("scroll", () => { const o = frames[1 - i]; if (Math.abs(o.scrollTop - f.scrollTop) > 1) { o.scrollTop = f.scrollTop; o.scrollLeft = f.scrollLeft; } }));
+    main.append(s);
+    return { r, s };
+  });
+  function draw() {
+    seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === state.filter)));
+    for (const { r, s } of sections) {
+      const f = r.filters.find((x) => x.id === state.filter);
+      const [o, n] = s.querySelectorAll("img");
+      o.src = f.oldFile; n.src = f.newFile;
+      s.querySelector(".meta").textContent = `${r.note} · new page ${r.w}×${r.h} · ${f.ms} ms · ${f.oldKB} → ${f.newKB} KB · corners refined by up to ${r.quadMoved} px in ${r.refineMs} ms · trim ${r.trimmed}`;
+    }
+  }
+  draw();
+  document.getElementById("zoom").onchange = (e) => document.body.classList.toggle("zoom", e.target.checked);
+  main.querySelector(".note").append(` Made ${new Date(made).toLocaleString()}.`);
+});
+</script>
+</body>
+</html>

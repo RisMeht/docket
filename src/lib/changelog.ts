@@ -46,6 +46,22 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.17.0",
+    date: "2026-12-11",
+    title: "Cleaner scans",
+    summary: "Shadows, blur and bits of desk are gone from scanned pages.",
+    highlights: [
+      { icon: "sparkles", title: "No more shadows", text: "A hand or phone shadow across the page comes out as clean white paper in every look, without the brown patch it used to leave." },
+      { icon: "zap", title: "Sharper pages", text: "The scanner takes the camera's full-size picture, waits for focus and keeps the sharpest of three frames." },
+    ],
+    items: [
+      "Corners are fitted on the full picture and any strip of desk left at an edge is trimmed.",
+      "Highlighter and faint red pen stay in Auto color. Light blue lines on lined paper fade out in B&W, and pencil stays.",
+      "Glare on glossy covers is toned down.",
+      "New Remove shadows slider in review, for when you want some of the shading kept.",
+    ],
+  },
+  {
     version: "3.16.2",
     date: "2026-12-11",
     title: "The full tour is back",

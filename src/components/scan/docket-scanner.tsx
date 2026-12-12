@@ -16,13 +16,14 @@ import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { autoTorch, brightness, openCamera, setTorch, stopCamera, torchSupported, type Flash } from "@/lib/scan/camera";
+import { autoTorch, brightness, grabStill, openCamera, setTorch, stopCamera, torchSupported, type Flash } from "@/lib/scan/camera";
 import { detectBest, detectLive, share, warmEngine } from "@/lib/scan/engine";
-import { render } from "@/lib/scan/darkroom";
+import { refineCorners, render } from "@/lib/scan/darkroom";
 import { DEFAULT_FILTER, FILTERS, type ScanFilter } from "@/lib/scan/enhance";
 import { insetQuad, type Pt, type Quad } from "@/lib/scan/geometry";
 import { locked as isLocked, newTracker, stillFor, track } from "@/lib/scan/tracker";
 import { NEW_PAGE, pageThumb, thumbDistance } from "@/lib/scan/same-page";
+import { decayPeak, sharpEnough, sharpness } from "@/lib/scan/sharpness";
 import { jpegsToPdf } from "@/lib/images-to-pdf";
 import { MAX_SCAN_PDF, shrinkStep } from "@/lib/scan/files";
 
@@ -43,6 +44,9 @@ type Page = {
 const HOLD_MS = 800;
 const LIVE_SIDE = 480;
 const PREVIEW_SIDE = 1400;
+/** Saved pages: 2600 px on the long side, ~250 DPI for a letter page. */
+const SAVE_SIDE = 2600;
+const SAVE_QUALITY = 0.82;
 const MAX_PAGES = 30;
 
 let nextId = 1;
@@ -50,6 +54,11 @@ const scaleQuad = (q: Quad, k: number): Quad => q.map((p) => ({ x: p.x * k, y: p
 const lerpQuad = (a: Quad, b: Quad, t: number): Quad => a.map((p, i) => ({ x: p.x + (b[i].x - p.x) * t, y: p.y + (b[i].y - p.y) * t })) as Quad;
 /** How far an outline moved: the average distance its corners went. */
 const movedBy = (a: Quad, b: Quad) => a.reduce((s, p, i) => s + Math.hypot(p.x - b[i].x, p.y - b[i].y), 0) / 4;
+const bounds = (q: Quad) => {
+  const xs = q.map((p) => p.x), ys = q.map((p) => p.y);
+  const x = Math.max(0, Math.min(...xs)), y = Math.max(0, Math.min(...ys));
+  return { x, y, w: Math.max(1, Math.max(...xs) - x), h: Math.max(1, Math.max(...ys) - y) };
+};
 const pts = (q: Quad) => q.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
 /** The photo of a page as a canvas (for the detectors). */
@@ -73,6 +82,8 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
   const [screen, setScreen] = useState<"camera" | "review" | "crop">(initialFiles?.length ? "review" : "camera");
   const [pages, setPages] = useState<Page[]>([]);
   const [filter, setFilter] = useState<ScanFilter>(DEFAULT_FILTER);
+  /** "Remove shadows": 1 = all of the local lighting, 0 = none. */
+  const [shadows, setShadows] = useState(1);
   const [at, setAt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [askDiscard, setAskDiscard] = useState(false);
@@ -98,10 +109,10 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
   const asked = useRef(new Map<number, string>());
   useEffect(() => {
     for (const p of pages) {
-      const key = `${p.v}|${filter}`;
+      const key = `${p.v}|${filter}|${shadows}`;
       if (asked.current.get(p.id) === key) continue;
       asked.current.set(p.id, key);
-      void render({ source: p.photo, quad: p.quad, turns: p.turns, filter, maxSide: PREVIEW_SIDE, quality: 0.82 }).then((r) => {
+      void render({ source: p.photo, quad: p.quad, turns: p.turns, filter, shadows, maxSide: PREVIEW_SIDE, quality: 0.82 }).then((r) => {
         if (asked.current.get(p.id) !== key) return;
         const url = URL.createObjectURL(r.blob);
         setPages((ps) => ps.map((x) => {
@@ -111,7 +122,7 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
         }));
       }).catch(() => {});
     }
-  }, [pages, filter]);
+  }, [pages, filter, shadows]);
 
   const update = useCallback((id: number, patch: Partial<Page>) => {
     setPages((ps) => ps.map((x) => (x.id === id ? { ...x, ...patch, v: x.v + 1 } : x)));
@@ -123,7 +134,11 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
     const page: Page = { id, photo, quad: hint ?? insetQuad(photo.width, photo.height, 0.02), found: !!hint, turns: 0, preview: null, v: 0 };
     setPages((ps) => [...ps, page].slice(0, MAX_PAGES));
     const best = await detectBest(photo, hint).catch(() => null);
-    if (best && (!hint || best.found)) update(id, { quad: best.quad, found: best.found });
+    const found = best && (!hint || best.found) ? best : hint ? { quad: hint, found: true } : null;
+    if (!found?.found) { if (found) update(id, found); return; }
+    // Exact on the full photo, so no sliver of desk shows.
+    const exact = await refineCorners(photo, found.quad).catch(() => found.quad);
+    update(id, { quad: exact, found: true });
   }, [update]);
 
   const addFiles = useCallback(async (files: File[]) => {
@@ -149,9 +164,9 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
     if (!pages.length || saving) return;
     setSaving(true);
     try {
-      let side = 2000, quality = 0.8;
+      let side = SAVE_SIDE, quality = SAVE_QUALITY;
       for (let tries = 0; tries < 4; tries++) {
-        const out = await Promise.all(pages.map((p) => render({ source: p.photo, quad: p.quad, turns: p.turns, filter, maxSide: side, quality })));
+        const out = await Promise.all(pages.map((p) => render({ source: p.photo, quad: p.quad, turns: p.turns, filter, shadows, maxSide: side, quality })));
         const jpegs = await Promise.all(out.map(async (r) => ({ jpeg: new Uint8Array(await r.blob.arrayBuffer()), w: r.width, h: r.height })));
         const pdf = jpegsToPdf(jpegs, `${title}.pdf`, { margin: 0 });
         if (pdf.size <= MAX_SCAN_PDF || tries === 3) {
@@ -216,6 +231,8 @@ export function DocketScanner({ title, initialFiles, onDone, onCancel, onBlocked
           setAt={setAt}
           filter={filter}
           setFilter={setFilter}
+          shadows={shadows}
+          setShadows={setShadows}
           saving={saving}
           loading={!!initialFiles?.length && !pages.length}
           onAddMore={() => setScreen("camera")}
@@ -300,15 +317,30 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
   const torchRef = useRef(false);
   const target = useRef<Quad | null>(null);
   const capture = useRef<(hint: Quad | null) => void>(() => {});
+  const busy = useRef(false);
 
   useLayoutEffect(() => {
     capture.current = (hint) => {
       const v = video.current;
-      if (!v || !v.videoWidth) return;
-      const c = toCanvas(v, v.videoWidth, v.videoHeight);
+      if (!v || !v.videoWidth || busy.current) return;
+      busy.current = true;
       setBlink((b) => b + 1);
       navigator.vibrate?.(12);
-      void createImageBitmap(c).then((bmp) => onCapture(bmp, hint));
+      // Sharpness is judged on the page's middle, where the writing is.
+      const score = (c: HTMLCanvasElement) => {
+        const box = hint ? bounds(hint) : { x: 0, y: 0, w: c.width, h: c.height };
+        const k = Math.min(1, 900 / Math.max(box.w, box.h));
+        const sw = Math.max(8, Math.round(box.w * 0.6 * k)), sh = Math.max(8, Math.round(box.h * 0.6 * k));
+        const t = document.createElement("canvas");
+        t.width = sw; t.height = sh;
+        const g = t.getContext("2d", { willReadFrequently: true })!;
+        g.drawImage(c, box.x + box.w * 0.2, box.y + box.h * 0.2, box.w * 0.6, box.h * 0.6, 0, 0, sw, sh);
+        return sharpness(g.getImageData(0, 0, sw, sh).data, sw, sh);
+      };
+      void grabStill(v, stream.current, score, torchRef.current)
+        .then(({ photo, scale }) => onCapture(photo, hint ? scaleQuad(hint, scale) : null))
+        .catch(() => createImageBitmap(toCanvas(v, v.videoWidth, v.videoHeight)).then((bmp) => onCapture(bmp, hint)))
+        .finally(() => { busy.current = false; });
     };
   });
 
@@ -359,6 +391,7 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
     let armed = true;
     let differs = 0;
     let lostSince = 0;
+    let peak = 0;
     const tick = async () => {
       if (dead) return;
       const v = video.current;
@@ -398,6 +431,15 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
             if (differs >= 3) armed = true;
           }
           const held = big && sure ? Math.min(1, stillFor(tracker, now) / HOLD_MS) : 0;
+          // Focus gate: only take it once this frame is about as sharp as
+          // the best seen while holding (focus settled, hand not moving).
+          let sharp = true;
+          if (held > 0 && q) {
+            const b = bounds(q), f = g.getImageData(Math.round(b.x + b.w * 0.2), Math.round(b.y + b.h * 0.2), Math.max(8, Math.round(b.w * 0.6)), Math.max(8, Math.round(b.h * 0.6)));
+            const now2 = sharpness(f.data, f.width, f.height);
+            peak = decayPeak(peak, now2);
+            sharp = sharpEnough(now2, peak);
+          } else peak = 0;
           if (!armed) { setHold(0); setStatus("move"); }
           else if (!big) { setHold(0); setStatus("closer"); }
           else if (!sure) { setHold(0); setStatus("finding"); }
@@ -405,7 +447,7 @@ function CameraScreen({ pages, onCapture, onReview, onClose, onImport, onBlocked
             setHold(held);
             setStatus("hold");
             // Take it on a frame where the page was really seen.
-            if (held >= 1 && raw) {
+            if (held >= 1 && raw && sharp) {
               capture.current(full);
               shotThumb = q ? pageThumb(frame(), q) : null;
               shotQuad = full;
@@ -572,12 +614,14 @@ function GlassButton({ label, onClick, children, on, big }: { label: string; onC
 
 /* ------------------------------------------------------------- review */
 
-function ReviewScreen({ pages, at, setAt, filter, setFilter, saving, loading, onAddMore, onImport, onCrop, onTurn, onDelete, onSave, onClose }: {
+function ReviewScreen({ pages, at, setAt, filter, setFilter, shadows, setShadows, saving, loading, onAddMore, onImport, onCrop, onTurn, onDelete, onSave, onClose }: {
   pages: Page[];
   at: number;
   setAt: (i: number) => void;
   filter: ScanFilter;
   setFilter: (f: ScanFilter) => void;
+  shadows: number;
+  setShadows: (v: number) => void;
   saving: boolean;
   loading: boolean;
   onAddMore: () => void;
@@ -631,6 +675,7 @@ function ReviewScreen({ pages, at, setAt, filter, setFilter, saving, loading, on
       <div className="flex justify-center px-4 pt-3">
         <SegmentedControl label="Look of your pages" fill className="w-full max-w-md" value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ value: f.id, label: f.label }))} />
       </div>
+      {filter !== "original" && <ShadowSlider value={shadows} onChange={setShadows} />}
 
       <nav aria-label="Page tools" className="glass material-chrome mx-3 mb-[calc(var(--sab,0px)+10px)] mt-3 grid grid-cols-4 gap-1 rounded-[var(--r-xl)] p-1.5 sm:mx-auto sm:w-[28rem]">
         <Tool label="Crop" onClick={onCrop} disabled={!onPage}><CropIcon /></Tool>
@@ -639,6 +684,31 @@ function ReviewScreen({ pages, at, setAt, filter, setFilter, saving, loading, on
         <Tool label="Delete" onClick={() => { onDelete(); go(Math.min(v, n - 2)); }} disabled={!onPage} danger><Trash2 className="size-5" /></Tool>
       </nav>
     </div>
+  );
+}
+
+/* "Remove shadows": how much of the uneven light to take out. Moves freely
+   and only re-renders the pages once it rests (they take a moment each). */
+function ShadowSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const [v, setV] = useState(value);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const set = (next: number) => {
+    setV(next);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => onChange(next), 220);
+  };
+  return (
+    <label className="mx-auto mt-2 flex w-full max-w-md items-center gap-3 px-5">
+      <span className="t-footnote shrink-0 font-semibold text-foreground-muted">Remove shadows</span>
+      <input
+        type="range" min={0} max={100} step={5} value={Math.round(v * 100)}
+        onChange={(e) => set(Number(e.target.value) / 100)}
+        aria-valuetext={`${Math.round(v * 100)}%`}
+        className="h-11 min-w-0 flex-1 cursor-pointer accent-[var(--accent)]"
+      />
+      <span className="t-footnote t-num w-9 shrink-0 text-right text-foreground-muted">{Math.round(v * 100)}%</span>
+    </label>
   );
 }
 

@@ -69,3 +69,6 @@ next-env.d.ts
 
 # rendered email previews (scripts/render-connect-reminders.ts)
 /tmp/
+
+# Scanner old-vs-new images (made by scripts/perf/scan-compare.mts)
+/docs/scanner-compare/img/
