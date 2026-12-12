@@ -33,6 +33,14 @@ export default function ScansPage() {
   const { data: me } = useMe();
   const connected = !!me?.canvasConnection;
   const [start, setStart] = useState<ScanStart | null>(null);
+  // /scans?scan=1 (the app icon's Scan shortcut): straight to the camera.
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get("scan") !== "1") return;
+    u.searchParams.delete("scan");
+    window.history.replaceState(window.history.state, "", u.pathname + u.search);
+    if (scanHere) queueMicrotask(() => setStart({ kind: "camera" }));
+  }, [scanHere]);
 
   return (
     <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">

@@ -98,7 +98,11 @@ export const THEME_INIT_SCRIPT = `
   } catch (e) {}
   try {
     // The installed Home Screen app (no browser bars), before first paint.
-    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) document.documentElement.setAttribute('data-standalone', '');
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+      document.documentElement.setAttribute('data-standalone', '');
+      // Once per launch: the launch screen carries on into the page (LaunchSplash).
+      if (!sessionStorage.getItem('docket-launched')) { sessionStorage.setItem('docket-launched', '1'); document.documentElement.setAttribute('data-launching', ''); }
+    }
   } catch (e) {}
   try {
     // Christmas mode's background, remembered so it's there from the first

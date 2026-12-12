@@ -80,6 +80,11 @@ describe("a fresh non-admin student", () => {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
     }
   });
+  it("gets the phone features (launch hand-off, dock, shortcuts, share, voice) with no switch or admin check", () => {
+    for (const f of ["src/components/launch-splash.tsx", "src/lib/dock-scroll.ts", "src/components/app-shell/mobile-nav.tsx", "src/lib/quick-add-draft.ts", "src/lib/voice.ts", "src/components/app-runtime.tsx", "src/app/manifest.ts", "src/lib/push-nudge.ts", "src/components/push/push-nudge.tsx"]) {
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
+    }
+  });
   it("gets the full tour on Today after onboarding, with no switch or admin check", () => {
     const base = { joined: new Date(), now: Date.now(), seen: false, running: false, deepLink: false, onboarding: false };
     expect(shouldAutoTour(base)).toBe(true);
