@@ -46,6 +46,25 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.18.0",
+    date: "2026-12-11",
+    title: "Docket feels more like an app on your phone",
+    summary: "Say a task out loud, share links into Docket, and more room on every screen.",
+    highlights: [
+      { icon: "sparkles", title: "Say it", text: "Tap the microphone in New task and say it: \"Read chapter 4 by Friday\" fills in the date too." },
+      { icon: "zap", title: "Share to Docket", text: "Share a link or some text from another app and it opens as a new task (Android)." },
+    ],
+    items: [
+      "Page titles are big and simple on phones, without a box around them, so lists start higher.",
+      "Rows show the whole title on phones. Swipe left to star.",
+      "The tab bar slides away while you read down a list and comes back when you scroll up.",
+      "Today shows a badge for what's due today or missing.",
+      "Long-press the app icon for New task, Scan, Today or Ask Docket (Android and computers).",
+      "Docket offers reminders once, right after you add a task, never on your first day.",
+      "Sign in fills the whole screen on phones.",
+    ],
+  },
+  {
     version: "3.17.3",
     date: "2026-12-11",
     title: "Save to scans",
