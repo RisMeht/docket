@@ -23,7 +23,6 @@ import { BookmarkDemo, ConsentDemo, TokenDemo } from "@/components/onboarding/v2
 import { FeedDemo } from "@/components/onboarding/v2/feed-demo";
 import { BuildPanel, type BuildPhase } from "@/components/onboarding/v2/build-step";
 import { FloatingTags, PlannerAssembly, SchoolVisual, TodayPreview, classColor, type PreviewRow } from "@/components/onboarding/v2/visuals";
-import { FIRST_TIPS_KEY } from "@/components/onboarding/first-run-tips";
 import { BuildStage, OnboardingLight } from "@/components/onboarding/v2/feel";
 import { useCanvasBuild } from "@/components/onboarding/v2/use-canvas-build";
 import "@/components/onboarding/v2/onboarding.css";
@@ -220,10 +219,9 @@ export default function OnboardingPage() {
     setLeaving(true);
     try {
       localStorage.removeItem(RESUME_KEY);
-      localStorage.setItem(FIRST_TIPS_KEY, "pending");
-      // The three tips on Today replace the long tour for new students.
-      localStorage.setItem("docket-tour-seen", "1");
-    } catch { /* tips are a nicety */ }
+    } catch { /* storage can be off */ }
+    // Today opens the full tour on its own for a new account
+    // (components/onboarding/tour-context.tsx, first 3 days).
     void markSetup("connected").finally(() => { router.push("/today"); router.refresh(); });
   }, [router]);
   const [skipping, setSkipping] = useState(false);

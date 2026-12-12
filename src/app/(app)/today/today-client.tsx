@@ -21,7 +21,6 @@ import { cn } from "@/lib/utils";
 import { PushPrompt as PushPromptRaw } from "@/components/push/push-controls";
 import { InstallPrompt as InstallPromptRaw } from "@/components/install-prompt";
 import { InvitePrompt as InvitePromptRaw } from "@/components/share/invite-prompt";
-import { FirstRunTips as FirstRunTipsRaw } from "@/components/onboarding/first-run-tips";
 import { daysUntil, useChristmas } from "@/lib/use-christmas";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
@@ -134,7 +133,6 @@ const TodayEventBanner = memo(TodayEventBannerRaw);
 const PushPrompt = memo(PushPromptRaw);
 const InstallPrompt = memo(InstallPromptRaw);
 const InvitePrompt = memo(InvitePromptRaw);
-const FirstRunTips = memo(FirstRunTipsRaw);
 
 
 type Row = { kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: TaskDTO };
@@ -547,7 +545,6 @@ export default function TodayPage() {
         <div className="mb-4 flex flex-col empty:hidden [&>*~*]:hidden">
           <InvitePrompt /><InstallPrompt /><PushPrompt />
         </div>
-        <FirstRunTips />
         {/* The greeting card from the calm redesign: date, greeting, one quiet
             line of figures, the streak, Customize Today and one "•••" menu
             (Plan tonight, Focus timer, Share my week). */}

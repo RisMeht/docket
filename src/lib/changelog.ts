@@ -46,6 +46,15 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.16.2",
+    date: "2026-12-11",
+    title: "The full tour is back",
+    summary: "New students get the full guided tour again when they finish setup.",
+    items: [
+      "Finishing setup opens the full tour on Today, the same one as Settings > Help > Replay the tour, instead of three small tips in the corner.",
+    ],
+  },
+  {
     version: "3.16.1",
     date: "2026-12-11",
     title: "Smoother setup",

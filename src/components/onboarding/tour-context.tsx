@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { openUi, useUiEvent } from "@/lib/ui-bus";
 import { useMe } from "@/lib/hooks";
 import { holdPrompt, releasePrompt } from "@/lib/prompt-queue";
-import { CHAPTER_IDS, finishedChapters, parseRun, parseSeenChapters, planFor, type ChapterId, type SavedRun } from "@/lib/tour";
+import { CHAPTER_IDS, finishedChapters, parseRun, parseSeenChapters, planFor, shouldAutoTour, type ChapterId, type SavedRun } from "@/lib/tour";
 
 /** What the tour knows while it runs (e.g. the practice task you added). */
 export interface TourVars {
@@ -387,12 +387,10 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   // First visit: open the welcome card on its own.
   useEffect(() => {
-    if (onboarding || !joined || Date.now() - new Date(joined).getTime() > 3 * 86400_000) return;
-    if (read(SEEN_KEY) === "1" || read(RUN_KEY, "session")) return;
     // A link to one assignment or message (from a notification or email)
     // shows that first; the tour would navigate away from it.
     const deepLink = /[?&](assignment|comment|message|event|task)=/.test(location.search);
-    if (deepLink) return;
+    if (!shouldAutoTour({ joined, now: Date.now(), seen: read(SEEN_KEY) === "1", running: !!read(RUN_KEY, "session"), deepLink, onboarding })) return;
     const t = setTimeout(() => start(), 900);
     return () => clearTimeout(t);
   }, [onboarding, joined, start]);

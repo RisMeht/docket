@@ -9,6 +9,7 @@ import { holidayOn } from "@/lib/rewards/holiday";
 import { eventOn } from "@/lib/rewards/holiday-event";
 import { quoteFor } from "@/lib/daily-quote";
 import { readFileSync } from "node:fs";
+import { shouldAutoTour } from "@/lib/tour";
 
 /* A brand-new student who isn't an admin and was never put on any list:
    every feature must be there for them by default (Dec 11 wrap-up). */
@@ -76,6 +77,19 @@ describe("a fresh non-admin student", () => {
 
   it("gets Scans and the phone/tablet scanner with no switch or admin check", () => {
     for (const f of ["src/app/(app)/scans/page.tsx", "src/lib/scan/library.ts", "src/lib/scan/device.ts", "src/lib/scan/tracker.ts", "src/components/scan/scan-flow.tsx"]) {
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
+    }
+  });
+  it("gets the full tour on Today after onboarding, with no switch or admin check", () => {
+    const base = { joined: new Date(), now: Date.now(), seen: false, running: false, deepLink: false, onboarding: false };
+    expect(shouldAutoTour(base)).toBe(true);
+    expect(shouldAutoTour({ ...base, onboarding: true })).toBe(false);
+    expect(shouldAutoTour({ ...base, seen: true })).toBe(false);
+    expect(shouldAutoTour({ ...base, joined: new Date(Date.now() - 4 * 86400_000) })).toBe(false);
+    // Finishing onboarding mustn't mark the tour as seen (Dec 8 swapped it for three tips).
+    const onboarding = readFileSync("src/app/(setup)/onboarding/page.tsx", "utf8");
+    expect(onboarding).not.toMatch(/docket-tour-seen/);
+    for (const f of ["src/components/onboarding/tour-context.tsx", "src/lib/tour.ts"]) {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
     }
   });
