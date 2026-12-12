@@ -46,6 +46,18 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.17.2",
+    date: "2026-12-11",
+    title: "See the whole page before you save",
+    summary: "Scan review shows every page in full, and the looks show your own page.",
+    items: [
+      "The whole sheet fits on screen in review, never cut off at the bottom.",
+      "Each look (Auto color, B&W, Grayscale, Original) shows a little preview of your page.",
+      "Switching looks says Applying while it works, then fades the page in.",
+      "Remove shadows stays put (greyed for Original), so the buttons below never jump.",
+    ],
+  },
+  {
     version: "3.17.1",
     date: "2026-12-11",
     title: "The scanner works on iPhone again",
