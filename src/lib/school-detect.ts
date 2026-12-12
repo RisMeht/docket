@@ -17,6 +17,30 @@ const PREFIXES = new Set(["students", "student", "stu", "s", "g", "go", "mail", 
 /** US state codes, which sit between the district and k12 ("pusd.k12.ca.us"). */
 const STATES = /^(a[klrz]|c[aot]|d[ce]|fl|ga|hi|i[adln]|k[sy]|la|m[adeinost]|n[cdehjmvy]|o[hkr]|pa|ri|s[cd]|t[nx]|ut|v[at]|w[aivy])$/;
 
+/**
+ * Email domains whose name points at the wrong Canvas. Seen in real signups
+ * (docs/CONNECT_FUNNEL.md): providenceschools.instructure.com is a different
+ * district's Canvas, and seq.instructure.com is a state agency in Mexico.
+ */
+export const KNOWN_CANVAS: Record<string, string> = {
+  "providenceschools.org": "providencepsd.instructure.com",
+  "seq.org": "sequoia.instructure.com",
+};
+
+/** The email's domain, lower case, without a students./stu. prefix. */
+export function emailDomain(email?: string | null): string | null {
+  const d = email?.split("@")[1]?.trim().toLowerCase();
+  if (!d || !d.includes(".")) return null;
+  const parts = d.split(".");
+  return PREFIXES.has(parts[0]) && parts.length > 2 ? parts.slice(1).join(".") : d;
+}
+
+/** A personal mailbox (gmail and friends) says nothing about the school. */
+export function personalDomain(domain: string): boolean {
+  const parts = domain.split(".");
+  return parts.some((p) => PERSONAL.has(p)) && parts.length <= 3;
+}
+
 /** "maya@students.nuevaschool.org" → "nuevaschool"; null for gmail and friends. */
 export function schoolFromEmail(email?: string | null): string | null {
   const domain = email?.split("@")[1]?.trim().toLowerCase() ?? "";
@@ -31,9 +55,13 @@ export function schoolFromEmail(email?: string | null): string | null {
 }
 
 /** The search to run on the School step: a school picked on the landing
- * page wins, then the email guess. */
-export function schoolSearchFor(picked: string | null | undefined, email: string | null | undefined): string | null {
+ * page wins, then the Canvas classmates with the same email domain use
+ * (`learned`), then a known fix, then the email guess. */
+export function schoolSearchFor(picked: string | null | undefined, email: string | null | undefined, learned?: string | null): string | null {
   const p = picked?.trim();
   if (p) return p;
+  if (learned) return learned;
+  const d = emailDomain(email);
+  if (d && KNOWN_CANVAS[d]) return KNOWN_CANVAS[d];
   return schoolFromEmail(email);
 }

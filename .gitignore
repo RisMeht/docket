@@ -66,3 +66,6 @@ next-env.d.ts
 
 # Extra local production builds (NEXT_DIST_DIR=.next-*), e.g. perf comparisons
 /.next-*/
+
+# rendered email previews (scripts/render-connect-reminders.ts)
+/tmp/

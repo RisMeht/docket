@@ -10,6 +10,7 @@ export const TIP_IDS = ["missing-tip", "connect-banner"] as const;
 export type TipId = (typeof TIP_IDS)[number];
 
 export const FUNNEL_STEPS = [
+  "school_found",
   "connect_shown",
   "ext_detected",
   "ext_outdated",
@@ -22,6 +23,7 @@ export const FUNNEL_STEPS = [
   "token_saved",
   "connect_error",
   "skipped",
+  "finish_later",
   "demo_seen",
   "connect_card_clicked",
   "banner_clicked",
@@ -74,4 +76,16 @@ export function withFunnelSteps(raw: string | null | undefined, steps: FunnelSte
 export function funnelErrorsOf(raw: string | null | undefined): string[] {
   const e = parse(raw).funnelErrors;
   return Array.isArray(e) ? e.filter((x): x is string => typeof x === "string") : [];
+}
+
+/** Where the student first set up (device and browser kinds only). */
+export type FunnelEnv = { device: string; browser: string };
+export function funnelEnvOf(raw: string | null | undefined): FunnelEnv | null {
+  const e = parse(raw).funnelEnv as Partial<FunnelEnv> | undefined;
+  return e && typeof e.device === "string" && typeof e.browser === "string" ? { device: e.device, browser: e.browser } : null;
+}
+/** Sets the env once (the first device a student set up on). */
+export function withFunnelEnv(raw: string | null | undefined, env: FunnelEnv): string | null {
+  if (funnelEnvOf(raw)) return null;
+  return JSON.stringify({ ...parse(raw), funnelEnv: env });
 }

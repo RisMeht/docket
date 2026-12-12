@@ -29,8 +29,8 @@ describe("a fresh non-admin student", () => {
     expect(user.workspaceEmoji).toBeNull();
   });
 
-  it("only Canvas emails still has a rollout switch (group projects and the holiday event are on for all)", () => {
-    expect(ROLLOUT_KEYS).toEqual(["canvas-emails"]);
+  it("only Canvas emails and the (off) connect reminders have rollout switches", () => {
+    expect(ROLLOUT_KEYS).toEqual(["canvas-emails", "connect-reminders"]);
   });
 
   it("gets Canvas emails once the switch is on for everyone, with the default mix", () => {
@@ -62,6 +62,15 @@ describe("a fresh non-admin student", () => {
     for (const f of ["src/components/canvas/canvas-connect-dialog.tsx", "src/components/canvas-token-bar.tsx", "src/lib/canvas/connect-store.ts", "src/components/canvas/settings-canvas-connect.tsx", "src/components/onboarding/v2/canvas-connect.tsx"]) {
       const src = readFileSync(f, "utf8");
       expect(src, f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
+    }
+  });
+
+  it("without Canvas gets the Today connect card, the banner, resume and funnel tracking, with no switch or admin check", () => {
+    const layout = readFileSync("src/app/(app)/layout.tsx", "utf8");
+    expect(layout).toContain("<ConnectCanvasBanner />");
+    expect(readFileSync("src/app/(app)/today/today-client.tsx", "utf8")).toContain("<ConnectCanvasCard />");
+    for (const f of ["src/components/today/connect-canvas-card.tsx", "src/components/connect-canvas-banner.tsx", "src/app/(setup)/onboarding/page.tsx", "src/app/api/funnel/route.ts", "src/app/api/canvas/school-guess/route.ts", "src/lib/funnel-client.ts"]) {
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
     }
   });
 });

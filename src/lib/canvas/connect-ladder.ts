@@ -69,7 +69,9 @@ export function firstWay({ device, extensionHost, extension, schoolBlocks }: {
   const style = bookmarkStyle(device);
   const next: Way = style === "none" ? "manual" : "bookmark";
   if (!device.chromium || !extensionHost || schoolBlocks) return next;
-  if (extension === "found" || extension === "old") return "extension";
+  // An old extension can't do one-click: the next way works today.
+  if (extension === "old") return next;
+  if (extension === "found") return "extension";
   // A Chromebook without the extension is almost always a managed one that
   // can't add it: lead with the way that works there.
   if (extension === "missing" && device.chromebook) return next;

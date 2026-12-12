@@ -46,6 +46,20 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.15.0",
+    date: "2026-12-11",
+    title: "Connecting Canvas, made easier",
+    summary: "Setting up Docket picks up where you left off, finds your school's real Canvas, and always shows you a way that works.",
+    items: [
+      "Setup remembers where you were: leave on the Connect step and you come back to it, with your school already picked.",
+      "Docket finds your school's Canvas from where your classmates connected, so Providence and Sequoia students land on the right one.",
+      "An out-of-date Docket extension no longer stops you: Docket goes straight to the bookmark (or the access key on a phone).",
+      "If Canvas says no to an access key, Docket tells you why and lets you paste it again right there.",
+      "No Canvas yet? Today shows a Connect Canvas card with a preview of your planner instead of saying you're done, and a short line on other pages until you connect.",
+      "On a phone, \"I'll finish on my computer\" takes you in and keeps Connect Canvas one tap away.",
+    ],
+  },
+  {
     version: "3.14.2",
     date: "2026-12-11",
     title: "Right on time",

@@ -44,6 +44,7 @@ import { useAssignmentActions, useTaskActions, useTasks, useMe } from "@/lib/hoo
 import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { useBootRaw } from "@/components/boot-provider";
+import { ConnectCanvasCard } from "@/components/today/connect-canvas-card";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 
 /**
@@ -361,6 +362,8 @@ export default function TodayPage() {
   const { tasks: currentTasks } = useTasks();
   const tasks = useDeferredValue(currentTasks);
   const { data: me } = useMe();
+  // No Canvas yet: Today leads with Connect Canvas and never claims you're done.
+  const noCanvas = !!me?.user && !me.canvasConnection;
   // Catch up mode: a snapshot of what's missing, gone through one at a time.
   const [focusItems, setFocusItems] = useState<CatchUpItem[] | null>(null);
   // The list's tab. The tab bar keeps its own copy (TodayTabsCard), so a
@@ -484,9 +487,9 @@ export default function TodayPage() {
       ) : v === "missing" ? (
         <MissingPanel groups={missingByClass} overdueTasks={overdueTaskList} ctx={rowCtx} />
       ) : (
-        <HorizonPanel view={v as HorizonValue} groups={horizonGroups[v as HorizonValue]} groupBy={groupBy} ctx={rowCtx} weekDone={v === "todo" ? weekDone : null} />
+        <HorizonPanel view={v as HorizonValue} groups={horizonGroups[v as HorizonValue]} groupBy={groupBy} ctx={rowCtx} weekDone={v === "todo" && !noCanvas ? weekDone : null} noCanvas={noCanvas} />
       ),
-    [completedRows, missingByClass, overdueTaskList, horizonGroups, groupBy, rowCtx, weekDone]
+    [completedRows, missingByClass, overdueTaskList, horizonGroups, groupBy, rowCtx, weekDone, noCanvas]
   );
 
   // Today's plan (from Plan tonight, or yesterday's Plan tomorrow), in order,
@@ -565,6 +568,7 @@ export default function TodayPage() {
         {/* Wellbeing: at most one gentle note a day, and the evening check-in. */}
         <TodayWellbeing />
         <TodayShared />
+        {noCanvas && <ConnectCanvasCard />}
         {/* Plan tonight opens from the hero's menu and Up next; this only listens. */}
         <PlanTomorrowTrigger headless />
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />
@@ -575,7 +579,7 @@ export default function TodayPage() {
           teachers). The rail is sticky and never runs off the screen. */}
       <TodayCols hasSide={hasSide}>
         <div className="order-1 min-w-0">
-        <WhatsNextCard />
+        {!noCanvas && <WhatsNextCard />}
         <TodayTabsCard
           jump={jump}
           onTab={setListTab}
@@ -861,7 +865,7 @@ const assignmentRow = (item: AssignmentDTO, ctx: RowCtx) => todayRow({ kind: "as
 const taskRow = (item: TaskDTO, ctx: RowCtx) => todayRow({ kind: "task", item }, ctx);
 
 /** This week, Next week or Everything: days (or classes) as sections. */
-const HorizonPanel = memo(function HorizonPanel({ view, groups, groupBy, ctx, weekDone }: { view: HorizonValue; groups: Group[]; groupBy: "date" | "class"; ctx: RowCtx; weekDone: WeekDoneProps | null }) {
+const HorizonPanel = memo(function HorizonPanel({ view, groups, groupBy, ctx, weekDone, noCanvas }: { view: HorizonValue; groups: Group[]; groupBy: "date" | "class"; ctx: RowCtx; weekDone: WeekDoneProps | null; noCanvas?: boolean }) {
   const h = HORIZONS.find((x) => x.value === view) ?? HORIZONS[0];
   const tz = ctx.actions.tz;
   return (
@@ -870,7 +874,7 @@ const HorizonPanel = memo(function HorizonPanel({ view, groups, groupBy, ctx, we
         <WeekDone {...weekDone} />
       ) : groups.length === 0 ? (
         <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
-          <p className="text-[15px] font-medium text-foreground">{h.empty}</p>
+          <p className="text-[15px] font-medium text-foreground">{noCanvas ? "Your Canvas work shows up here once Canvas is connected." : h.empty}</p>
           <button type="button" onClick={() => openUi("new-task")} className="glass-control inline-flex h-9 items-center rounded-full px-4 text-[13px] font-semibold text-foreground">Add a task</button>
         </div>
       ) : (

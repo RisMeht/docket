@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, Bookmark, Check, ClipboardPaste, Copy, ExternalL
 import { classifyPaste, pasteHint, type PasteKind } from "@/lib/canvas/feed-link";
 import { connectErrorText, connectWithExtension, isInstructureHost, pingExtension, tokenSettingsUrl, watchForExtension, type ConnectErrorReason, type ExtensionInfo } from "@/lib/canvas/extension-connect";
 import { bookmarkletHref } from "@/lib/canvas/bookmarklet";
+import { funnel } from "@/lib/funnel-client";
 import { BOOKMARK_ACK, BOOKMARK_WAIT_MS, CONNECT_CHANNEL, EXTENSION_BRIDGE_MS, bookmarkStyle, deviceFrom, firstWay, giveUpAfter, readBookmarkMessage, wayNumber, type Device, type Way } from "@/lib/canvas/connect-ladder";
 import { CHROME_EXTENSION_URL } from "@/lib/seo";
 import { canvasHost } from "@/lib/canvas/host";
@@ -88,7 +89,15 @@ export function CanvasConnect({ host, busy, error, pageTitle, autoStart, renew, 
   const [mode, setModeState] = useState<ConnectMode>("check");
   const [blocked, setBlocked] = useState<BlockedReason>("school");
   const [manualWhy, setManualWhy] = useState<ManualReason>(null);
-  const setMode = useCallback((m: ConnectMode, reason?: BlockedReason) => {
+  const [oldExtension, setOldExtension] = useState(false);
+  const setMode = useCallback((raw: ConnectMode, reason?: BlockedReason) => {
+    // An out-of-date extension can't do one-click: go straight to the next
+    // way (bookmark, or the key on a device without bookmarks) with a note.
+    let m = raw;
+    if (raw === "old") { setOldExtension(true); funnel("ext_outdated"); m = bookmarkStyle(readDevice()) === "none" ? "manual" : "bookmark"; }
+    if (m === "ext") funnel("ext_detected");
+    else if (m === "bookmark" || m === "blocked") funnel("bookmark_shown");
+    else if (m === "manual") funnel("token_shown");
     if (reason) setBlocked(reason);
     if (m === "bookmark" || m === "manual" || m === "feed") lastWay.set(host, m); else if (m !== "blocked") lastWay.delete(host);
     setModeState(m);
@@ -160,6 +169,7 @@ export function CanvasConnect({ host, busy, error, pageTitle, autoStart, renew, 
       if (e.stage === "signin" || e.stage === "ask") setExt({ kind: "waiting", stage: e.stage });
       else if (e.stage === "opened") setExt({ kind: "waiting" });
       else if (e.stage === "allowed") {
+        funnel("allow_clicked");
         let resolve!: (r: Response) => void;
         const promise = new Promise<Response>((r) => { resolve = r; });
         deferred = { promise, resolve };
@@ -305,7 +315,7 @@ export function CanvasConnect({ host, busy, error, pageTitle, autoStart, renew, 
             <div className="min-w-0 flex-1">
               <p>Add Docket for Canvas to Chrome</p>
               <small>Free, and it only runs on Canvas and Docket.</small>
-              <a href={CHROME_EXTENSION_URL} target="_blank" rel="noopener noreferrer" data-track="extension_install_clicked" data-track-placement="onboarding" onClick={() => setInstalling(true)} className="glass-tint mt-2.5 inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-accent-foreground">
+              <a href={CHROME_EXTENSION_URL} target="_blank" rel="noopener noreferrer" data-track="extension_install_clicked" data-track-placement="onboarding" onClick={() => { setInstalling(true); funnel("ext_install_clicked"); }} className="glass-tint mt-2.5 inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-accent-foreground">
                 Add to Chrome <ExternalLink className="size-3.5" />
               </a>
             </div>
@@ -343,6 +353,13 @@ export function CanvasConnect({ host, busy, error, pageTitle, autoStart, renew, 
           {pageTitle && <p>Drag a button to your bookmarks bar, open Canvas, click it. Same Allow card, same everything.</p>}
           <button type="button" onClick={toBookmark} autoFocus className="glass-tint ob2-cta">{style === "none" ? "Use an access key instead" : "Use the bookmark instead"} <ArrowRight className="size-4" /></button>
           {extensionAvailable && <button type="button" onClick={recheck} className="ob2-link -ml-2 self-start">Try the extension anyway</button>}
+        </div>
+      )}
+
+      {oldExtension && (mode === "bookmark" || mode === "manual") && (
+        <div className="ob2-kind" role="status">
+          <b>Your Docket extension is out of date</b>
+          <span>It can&apos;t do one-click yet, so use this way now. Chrome updates the extension by itself within a day.</span>
         </div>
       )}
 
@@ -524,11 +541,19 @@ function TokenGuide({ host, busy, onToken, onFeed }: { host: string; busy: boole
       if (kind.kind !== "token") return;
       // Check it with Canvas first, so a wrong key is caught right here.
       setCheck({ token: key, state: "checking" });
+      funnel("token_pasted");
       try {
         const res = await fetch("/api/canvas/token-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: key }) });
         const data = (await res.json().catch(() => ({}))) as { name?: string; error?: string };
         if (!live) return;
-        if (!res.ok) { setCheck({ token: key, state: "bad", text: data.error ?? "Canvas didn't accept that key." }); return; }
+        if (!res.ok) {
+          // Most refused keys were made on a different Canvas (a district has
+          // more than one) or were cut short when copied: say so plainly.
+          funnel("connect_error", res.status === 401 || res.status === 422 ? "key_refused" : "key_check_failed");
+          setCheck({ token: key, state: "bad", text: res.status === 401 || res.status === 422 ? `Canvas said no to that key. Make sure you made it on ${host} (the Canvas you log in to), copy the whole key, and paste it again.` : data.error ?? "Canvas didn't accept that key. Paste it again." });
+          sent.current = "";
+          return;
+        }
         setCheck({ token: key, state: "ok", text: data.name ? `Works. Hi, ${data.name.split(" ")[0]}!` : "Works." });
       } catch {
         if (!live) return;

@@ -41,6 +41,7 @@ describe("which way first", () => {
     expect(firstWay({ device: chrome, extensionHost: true, extension: "missing" })).toBe("extension");
     expect(firstWay({ device: chrome, extensionHost: false, extension: "unknown" })).toBe("bookmark");
     expect(firstWay({ device: chrome, extensionHost: true, extension: "missing", schoolBlocks: true })).toBe("bookmark");
+    expect(firstWay({ device: chrome, extensionHost: true, extension: "old" })).toBe("bookmark");
     expect(firstWay({ device: deviceFrom(UA.safariMac), extensionHost: true, extension: "unknown" })).toBe("bookmark");
     expect(firstWay({ device: deviceFrom(UA.firefox), extensionHost: true, extension: "unknown" })).toBe("bookmark");
     expect(firstWay({ device: deviceFrom(UA.ipad, 5), extensionHost: true, extension: "unknown" })).toBe("bookmark");
