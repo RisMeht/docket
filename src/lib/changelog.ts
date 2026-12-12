@@ -46,6 +46,16 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.15.1",
+    date: "2026-12-11",
+    title: "No more surprise error screens",
+    summary: "Docket updates itself quietly instead of showing \"can't reach its data\".",
+    items: [
+      "Fixed: after Docket updated, a tab you'd left open could show \"Docket can't reach its data right now\" and stay stuck there. It now loads the new version by itself in a second.",
+      "When you're offline, Docket says so and carries on as soon as you're back.",
+    ],
+  },
+  {
     version: "3.15.0",
     date: "2026-12-11",
     title: "Connecting Canvas, made easier",
