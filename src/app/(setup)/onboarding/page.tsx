@@ -84,11 +84,12 @@ export default function OnboardingPage() {
   const [school, setSchool] = useState<{ host: string; name: string } | null>(null);
 
   // Back after leaving part way: pick up on the School or Connect step.
-  // Until then, a saved spot hides the Welcome step, so it doesn't flash
-  // and cross-fade into the step you left on.
+  // Until then, a saved spot hides the Welcome step, so it doesn't flash,
+  // and the jump remounts the column so Welcome's exit animation doesn't play.
   const resumed = useRef(false);
   const hasResume = useSyncExternalStore(noSubscribe, () => readResume() !== null, () => false);
   const [settled, setSettled] = useState(false);
+  const [jumped, setJumped] = useState(false);
   const uid = me?.user?.id;
   useEffect(() => {
     if (resumed.current || !uid) return;
@@ -100,6 +101,7 @@ export default function OnboardingPage() {
         if (r.school) setSchool(r.school);
         setDir(1);
         setStep(r.step === 2 && r.school ? 2 : 1);
+        setJumped(true);
       }
       setSettled(true);
     }, 0);
@@ -271,7 +273,7 @@ export default function OnboardingPage() {
   return (
     <div className="ob2">
       <MarketingAnalytics />
-      <section className="ob2-left" aria-labelledby="ob2-title" style={hasResume && !settled ? { visibility: "hidden" } : undefined}>
+      <section key={jumped ? "resumed" : "fresh"} className="ob2-left" aria-labelledby="ob2-title" style={hasResume && !settled ? { visibility: "hidden" } : undefined}>
         <div className="ob2-top">
           <Link href="/today" aria-label="Docket home" className="-ml-1 rounded-full p-1"><DocketWordmark size={26} /></Link>
           {canBack && (
