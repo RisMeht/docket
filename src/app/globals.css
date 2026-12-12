@@ -6492,3 +6492,15 @@ button.scan-glass:active:not(:disabled) { scale: .94; transition-duration: var(-
 .scan-glass[data-on] { background-color: var(--accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), var(--lg-shadow-accent); }
 html[data-perf="lite"] .scan-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgb(24 26 32 / .78); }
 .scan-scene { background: radial-gradient(120% 60% at 50% -8%, var(--accent-soft), transparent 62%), var(--background); }
+
+/* Scanner review: a fresh render of a page fades in over the old one. */
+@keyframes scan-page-in {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+.scan-page-in {
+  animation: scan-page-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-page-in { animation: none; }
+}
