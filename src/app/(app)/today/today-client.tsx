@@ -44,6 +44,8 @@ import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { useBootRaw } from "@/components/boot-provider";
 import { ConnectCanvasCard } from "@/components/today/connect-canvas-card";
+import { MoreBanners } from "@/components/today/more-banners";
+import { BannerScope, createBannerClaims, type BannerClaims } from "@/lib/today-banners";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 
 /**
@@ -362,6 +364,7 @@ export default function TodayPage() {
   const { data: me } = useMe();
   // No Canvas yet: Today leads with Connect Canvas and never claims you're done.
   const noCanvas = !!me?.user && !me.canvasConnection;
+  const [bannerClaims] = useState<BannerClaims>(createBannerClaims);
   // Catch up mode: a snapshot of what's missing, gone through one at a time.
   const [focusItems, setFocusItems] = useState<CatchUpItem[] | null>(null);
   // The list's tab. The tab bar keeps its own copy (TodayTabsCard), so a
@@ -540,11 +543,6 @@ export default function TodayPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl @container/today px-4 pb-10 pt-6 md:px-8 md:pt-8">
-        {/* Nudges (invite a classmate, install, notifications) lead the page,
-            one at a time, each dismissible and on its own schedule. */}
-        <div className="mb-4 flex flex-col empty:hidden [&>*~*]:hidden">
-          <InvitePrompt /><InstallPrompt /><PushPrompt />
-        </div>
         {/* The greeting card from the calm redesign: date, greeting, one quiet
             line of figures, the streak, Customize Today and one "•••" menu
             (Plan tonight, Focus timer, Share my week). */}
@@ -560,12 +558,23 @@ export default function TodayPage() {
           plan={planRows.length ? { count: planRows.length, time: `about ${formatMinutes(planMinutes)}` } : null}
           hour={now.hour}
         />
-        {/* Holiday event (flagged): one dismissible line, nothing louder. */}
-        <TodayEventBanner />
-        {/* Wellbeing: at most one gentle note a day, and the evening check-in. */}
-        <TodayWellbeing />
+        {/* One banner at a time, in one place under the greeting (3.20.0).
+            They render in rank order (Connect Canvas, wellbeing, holiday,
+            invite, install, notifications): the first that wants to show
+            takes the place, the rest wait in the More row
+            (lib/today-banners.ts). */}
+        <BannerScope.Provider value={bannerClaims}>
+          {noCanvas && <ConnectCanvasCard />}
+          <TodayWellbeing />
+          <TodayEventBanner />
+          {!noCanvas && (
+            <div className="mt-3 flex flex-col gap-3 empty:hidden">
+              <InvitePrompt /><InstallPrompt /><PushPrompt />
+            </div>
+          )}
+          <MoreBanners />
+        </BannerScope.Provider>
         <TodayShared />
-        {noCanvas && <ConnectCanvasCard />}
         {/* Plan tonight opens from the hero's menu and Up next; this only listens. */}
         <PlanTomorrowTrigger headless />
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />

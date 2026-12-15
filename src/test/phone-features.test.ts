@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { draftFromShare, setQuickAddDraft, takeQuickAddDraft } from "@/lib/quick-add-draft";
-import { dockShouldHide } from "@/lib/dock-scroll";
+import { readFileSync } from "node:fs";
 import { shouldNudgePush } from "@/lib/push-nudge";
 
 describe("sharing to Docket", () => {
@@ -26,15 +26,11 @@ describe("sharing to Docket", () => {
   });
 });
 
-describe("dock tucks on scroll", () => {
-  it("hides scrolling down, shows scrolling up or near the top", () => {
-    expect(dockShouldHide(200, 230, 2000)).toBe(true);
-    expect(dockShouldHide(230, 200, 2000)).toBe(false);
-    expect(dockShouldHide(100, 20, 2000)).toBe(false);
-  });
-  it("ignores jitter and the rubber band at the bottom", () => {
-    expect(dockShouldHide(200, 204, 2000)).toBeNull();
-    expect(dockShouldHide(1950, 1990, 2000)).toBeNull();
+describe("the dock", () => {
+  it("never hides on scroll; only full-screen flows cover it", () => {
+    const nav = readFileSync("src/components/app-shell/mobile-nav.tsx", "utf8");
+    expect(nav).not.toMatch(/tucked|addEventListener\("scroll"/);
+    expect(readFileSync("src/app/globals.css", "utf8")).toContain("html[data-dialog-open] .mobile-dock");
   });
 });
 

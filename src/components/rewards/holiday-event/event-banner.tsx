@@ -11,6 +11,7 @@ import { eventOn } from "@/lib/rewards/holiday-event";
 import { fetcher } from "@/lib/types";
 import type { RewardsState } from "@/lib/use-rewards";
 import "./holiday.css";
+import { useBannerTurn } from "@/lib/today-banners";
 
 /** The small festive way in, on Today and Rewards. Dismissible (saved). */
 export function EventBanner({ earned, onOpen, onHide }: { earned?: number; onOpen: () => void; onHide: () => void }) {
@@ -46,13 +47,15 @@ export function TodayEventBanner() {
   const { data, mutate } = useSWR<Payload>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
   const w = data?.state?.prefs.winter;
   const today = new Date().toLocaleDateString("en-CA");
-  if (!data?.event || data.shared || !w || w.bannerHidden || data.state?.prefs.enabled === false || !eventOn(today)) return null;
+  const on = !!data?.event && !data.shared && !!w && !w.bannerHidden && data.state?.prefs.enabled !== false && eventOn(today);
+  const turn = useBannerTurn("holiday", on);
+  if (!on || !turn) return null;
   const hide = () => {
     void mutate((cur) => (cur?.state?.prefs.winter ? { ...cur, state: { ...cur.state, prefs: { ...cur.state.prefs, winter: { ...cur.state.prefs.winter, bannerHidden: true } } } } : cur), { revalidate: false });
     void fetch("/api/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "event-seen", banner: true }) });
   };
   return (
-    <div className="mb-4">
+    <div className="mt-3">
       <EventBanner onOpen={() => router.push("/rewards?tab=event")} onHide={hide} />
     </div>
   );

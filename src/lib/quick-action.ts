@@ -13,6 +13,7 @@
  */
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { sendOrQueue } from "@/lib/outbox";
 
 /** Runs `fn` once the browser has painted the current frame. */
 export function afterPaint(fn: () => void): void {
@@ -34,13 +35,9 @@ export function quietSaveFailed(): void {
 
 /** A JSON request that throws when the server says no (so callers roll back). */
 export async function saveJson<T = unknown>(url: string, method: "PATCH" | "POST" | "PUT" | "DELETE", body?: unknown): Promise<T | null> {
-  const res = await fetch(url, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    // A tap right before closing the tab still saves.
-    keepalive: true,
-  });
+  // A tap right before closing the tab still saves (keepalive); with no
+  // signal it waits in the outbox (lib/outbox.ts) and returns { queued }.
+  const res = await sendOrQueue(url, method, body, { keepalive: true });
   if (!res.ok) throw new Error(`Save failed (${res.status})`);
   return (await res.json().catch(() => null)) as T | null;
 }

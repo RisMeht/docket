@@ -25,6 +25,7 @@ import { formatClock, formatMinutes, isActiveNow, startFocus, stopFocus, useFocu
 import { cn } from "@/lib/utils";
 import { reminderOptions } from "@/lib/task-reminders";
 import type { TaskDTO } from "@/lib/types";
+import { sendOrQueue } from "@/lib/outbox";
 
 type Step = TaskDTO["subtasks"][number];
 type Patch = Partial<Omit<TaskDTO, "subtasks">> & { subtasks?: Step[] | null };
@@ -65,9 +66,11 @@ function TaskDeepLinkInner() {
     const { addFocusMinutes, ...visible } = patch;
     await mutate(
       async (cur) => {
-        const res = await fetch(`/api/tasks/${taskId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+        const res = await sendOrQueue(`/api/tasks/${taskId}`, "PATCH", patch);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error ?? "Couldn't save");
+        // No signal: kept in the outbox; the change on screen stands.
+        if (data.queued) return cur ? { tasks: cur.tasks.map((t) => (t.id === taskId ? ({ ...t, ...visible, subtasks: visible.subtasks ?? t.subtasks, links: visible.links ?? t.links } as TaskDTO) : t)) } : { tasks: [] };
         // The server's copy (a finished repeating task also adds the next one).
         const saved = data.task as TaskDTO;
         const list = cur ? cur.tasks.map((t) => (t.id === saved.id ? saved : t)) : [saved];
@@ -111,7 +114,7 @@ function TaskDeepLinkInner() {
     void mutate((cur) => (cur ? { tasks: cur.tasks.filter((t) => t.id !== taskId) } : cur), { revalidate: false });
     const commit = () => {
       window.removeEventListener("pagehide", commit);
-      void fetch(`/api/tasks/${taskId}`, { method: "DELETE", keepalive: true }).then(() => mutate());
+      void sendOrQueue(`/api/tasks/${taskId}`, "DELETE", undefined, { keepalive: true }).then((r) => { if (r.status !== 202) void mutate(); });
     };
     const timer = setTimeout(commit, 5000);
     window.addEventListener("pagehide", commit);

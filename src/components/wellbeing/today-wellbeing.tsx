@@ -11,6 +11,7 @@ import { askDocket, openUi } from "@/lib/ui-bus";
 import { BreakTimer } from "@/components/wellbeing/break-timer";
 import { ExtensionEmail, type DueItem } from "@/components/wellbeing/extension-email";
 import { CALM_TRANSITION } from "@/lib/motion";
+import { useBannerTurn } from "@/lib/today-banners";
 
 const DAY_MS = 86_400_000;
 
@@ -87,11 +88,12 @@ export function TodayWellbeing() {
   const checkedIn = prefs.moods.some((m) => m.day === today);
   const showMood = prefs.mood && evening && (!checkedIn || moodPicked !== null);
 
+  const turn = useBannerTurn("wellbeing", !!nudge || showMood);
   const kind = nudge?.kind as NudgeKind | undefined;
   return (
     <>
       <AnimatePresence initial={false}>
-        {nudge && (
+        {turn && nudge && (
           <motion.section key="nudge" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.15 } }} transition={CALM_TRANSITION} className="glass relative mt-3 rounded-[var(--r-xl)] p-4 pr-12 sm:p-5 sm:pr-14" aria-label="A gentle note">
             <button type="button" onClick={dismiss} aria-label="Dismiss" className="absolute right-2 top-2 grid size-11 place-items-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground"><X className="size-4" /></button>
             <p className="flex items-center gap-1.5 text-[15px] font-semibold text-foreground"><Heart className="size-4 text-rose-500" />{nudge.title}</p>
@@ -110,7 +112,7 @@ export function TodayWellbeing() {
             </div>
           </motion.section>
         )}
-        {showMood && (
+        {turn && showMood && (
           <motion.section key="mood" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={CALM_TRANSITION} className="glass relative mt-3 rounded-[var(--r-xl)] p-4 sm:p-5" aria-label="Evening check-in">
             {moodPicked === null ? (
               <>

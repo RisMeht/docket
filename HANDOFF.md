@@ -1,5 +1,21 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## OVERNIGHT LOG: polish-all (2026-12-14/15, branch `web/polish-all`, merged into `test`, not on `main`)
+**Read this first.** Rishaan was asleep; decisions are logged here. Morning checklist at the end of this section.
+
+### Part 2: scanner stability (3.19.0) — DONE, on test
+Root causes found in code (the real-iPhone failures: black/white flashes, preview shrinking, shadow removal reverting, 10/10 crashes before save):
+- Torch and zoom used `applyConstraints({advanced:[...]})` without the stream size. applyConstraints replaces the whole set and Safari falls back to 640x480: the "preview shrinks and resolution drops". Now every change repeats the opened constraints, and zoom/focus are only set when not already right (`lib/scan/camera.ts`, tested).
+- The camera was stopped and re-opened between pages (camera screen unmounted on review): black flash + renegotiation. Now one stream per scan; the camera layer stays mounted (hidden after the review fades in over it).
+- Every page was a full-size ImageBitmap, every render copied it, and Save rendered all pages at once; the darkroom worker had a 10 s timeout counted from submit, so a 5-page save on an iPhone timed out and **all pages fell back to the main thread at once** (memory spike = iOS kills the tab). Now: pages are JPEG blobs (≤2500 px, `lib/scan/budget.ts` steps down for 15+/25+ pages, ≤2 GB devices, or after a worker crash), one worker for everything (`lib/scan/scan.worker.ts` + `jobs.ts` + `pipeline.ts`: priority queue, cancellation, one page's pixels held at a time, canvases shrunk after use, worker terminated when the scanner closes), a 30 s *stuck* watchdog instead of the submit timeout.
+- Stale renders: render requests carry ids; only the newest ask per page is shown. Pages render once per change at save size; that JPEG is both preview and saved page, so Save just waits for pages in flight ("2 of 5") and builds the PDF.
+- Shutter: white blink replaced by a soft dim, haptic (`lib/haptics.ts`: vibrate on Android, iOS 18 switch-input trick), thumbnail flies into the stack with a quick photo from the moment.
+- Crash safety: every page goes to IndexedDB `docket-scan-session` as it's taken (`lib/scan/session.ts`). Opening the scanner with an unsaved scan asks "Resume your scan?". After a reload mid-scan, `ScanRecovery` (in AppRuntime) reports `scan-interrupted` once and shows "Your scan was interrupted. All N pages are safe · Resume". Cleared on save/discard/sign-out.
+- Crash log: `lib/client-report.ts` (uncaught errors, rejections, max 8/page load, noise filtered, emails blanked, device info, no images) → `/api/client-error` (now also stores) → additive table `ClientReport` (created on first use, `lib/client-reports-server.ts`, 60-day retention) → **Admin > System > Crash log**.
+- Verified: Chromium (fake camera device) and WebKit (canvas-stream camera), 10 scans × 5 pages each, every scan saved, no errors (`node scripts/perf/scan-stress.mjs`, `ENGINE=webkit ...`). Memory (RSS of the browser's processes, MB): Chromium new 596 → 855 (scan 1) → 561 (scan 10) → 471 settled; old code (same harness, webpack dev) 564 → 920 (scan 10) and stayed. WebKit new 848 → 1373 (scan 1) → 788 (scan 10) → 576 settled. Reload mid-scan → toast → Resume → "Page 1 of 2" (both pages back). Frame-by-frame (`scripts/perf/flashcheck.mjs`, which flags 1-4 frame flashes and blank frames; validated on a synthetic 1-frame flash): 0 flash frames in the scan flow. Found and fixed in that review: review opened by sliding from page 1 to the last page; camera bars showed over the review for 240 ms.
+- Perf (paired prod builds, Today): CLS 0.000; desktop LCP 229 → 232 ms (9 runs), phone-slow 1289 → 1120 ms.
+- **Not verified on a real iPhone** (the Simulator has no camera). See the morning checklist.
+
 ## Session log: scanner filters + phone overhaul (2026-12-11, `web/tour-restore`, `web/scanner-filters`, then `web/phone-overhaul`; merged into `test`, not on `main`)
 **Read this first.**
 - 3.16.2 full tour after sign-up again; 3.17.0 scanner filters (no shadows, sharper, desk strips trimmed); 3.17.1 iPhone scanner fix (12 MP stream froze/crashed it); 3.17.2 whole page in scan review + look previews; 3.17.3 Save to scans; 3.18.0 phone overhaul. All on `test`, none on `main`. Details below.

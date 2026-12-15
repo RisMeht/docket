@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { SWRConfig } from "swr";
+import { outboxBusy } from "@/lib/outbox";
 
 /** After this long with no touch, key or scroll, background refreshes stop. */
 const IDLE_PAUSE_MS = 10 * 60_000;
@@ -23,10 +24,14 @@ if (typeof window !== "undefined") {
  *
  * A tab nobody is using stops refreshing in the background: the database
  * sleeps after 5 minutes without a query, and a window left open overnight
- * re-woke it (and was billed for it) every 15 minutes. */
+ * re-woke it (and was billed for it) every 15 minutes.
+ *
+ * While changes made offline wait to be sent (lib/outbox.ts), refreshes
+ * pause too, so an old copy can't undo them on screen; the outbox reads the
+ * lists again once it has sent everything. */
 export function SwrProvider({ children }: { children: ReactNode }) {
   return (
-    <SWRConfig value={{ focusThrottleInterval: 2 * 60_000, dedupingInterval: 10_000, isPaused: () => Date.now() - lastActivity > IDLE_PAUSE_MS }}>
+    <SWRConfig value={{ focusThrottleInterval: 2 * 60_000, dedupingInterval: 10_000, isPaused: () => Date.now() - lastActivity > IDLE_PAUSE_MS || outboxBusy() }}>
       {children}
     </SWRConfig>
   );

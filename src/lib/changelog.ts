@@ -46,6 +46,25 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.20.0",
+    date: "2026-12-15",
+    title: "Feels like an app on your phone",
+    summary: "The tab bar stays put, the app opens straight into Today, one banner at a time, and changes made offline sync by themselves.",
+    highlights: [
+      { icon: "phone", title: "Tab bar always there", text: "It no longer slides away while you scroll. It only steps aside for the scanner and open windows." },
+      { icon: "zap", title: "Opens straight into Today", text: "The Home Screen app shows your Today right away, then freshens it. Launch screens for every iPhone and iPad, light and dark." },
+      { icon: "today", title: "One banner at a time", text: "Today shows the most important note and tucks the rest into a small More row you can open or hide for the day." },
+      { icon: "zap", title: "Works offline", text: "Check things off, star, add tasks and write notes with no signal. They sync on their own when you're back." },
+    ],
+    items: [
+      "The phone tab bar stays on screen while you scroll; it hides only behind the scanner and open windows.",
+      "Opening the Home Screen app shows your last Today instantly, then refreshes it.",
+      "Launch screens for every current iPhone and iPad, in light and dark.",
+      "Today shows one banner at a time (Connect Canvas, then wellbeing, holiday, invites); the rest wait in a More row.",
+      "Check-offs, stars, new tasks and notes made offline are saved and sync when you're back online (Offline · will sync).",
+    ],
+  },
+  {
     version: "3.19.0",
     date: "2026-12-15",
     title: "A steadier scanner and a smoother Docket",

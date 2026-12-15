@@ -25,6 +25,7 @@ export const BOOT_KEYS: Record<string, string> = {
   "docket-xmas-scene": "xo",
   "docket-xmas-scene-v2": "xs",
   "docket-tz-note-dismissed": "tz",
+  "docket-today-more-hidden": "tm",
 };
 
 export const BOOT_PREFIX = "dkb_";

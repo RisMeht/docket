@@ -22,6 +22,8 @@ import type { TaskLink } from "@/lib/task-links";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PRIORITY_META } from "@/components/status-badge";
 import { useCourses, useTasks } from "@/lib/hooks";
+import { enqueue, offline, tempId } from "@/lib/outbox";
+import type { TaskDTO } from "@/lib/types";
 import { parseTask, describeDue, type Priority } from "@/lib/parse-task";
 import { cn } from "@/lib/utils";
 
@@ -160,21 +162,35 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
   async function submit() {
     if (!title || submitting) return;
     setSubmitting(true);
+    const body = {
+      title,
+      description: notes.trim() || null,
+      dueAt: due ? due.toUTC().toISO() : null,
+      priority: priority ?? null,
+      courseId: courseId ?? null,
+      subtasks: [...realSteps, ...(stepDraft.trim() ? [{ id: newId(), title: stepDraft }] : [])].map((x) => ({ id: x.id, title: x.title.trim(), done: false })),
+      links,
+      reminderAt: reminder ? reminder.at.set({ second: 0, millisecond: 0 }).toUTC().toISO() : null,
+      repeat,
+    };
+    // No signal: the task shows now (a temporary id) and is made on the
+    // server as soon as the connection is back (lib/outbox.ts).
+    if (offline()) {
+      const id = tempId();
+      const draft: TaskDTO = { id, title: body.title, description: body.description, dueAt: body.dueAt, completed: false, completedAt: null, starred: false, priority: body.priority, listId: null, createdAt: new Date().toISOString(), subtasks: body.subtasks, courseId: body.courseId, reminderAt: body.reminderAt, repeat: body.repeat, estimateMinutes: null, focusMinutes: null, links: body.links, status: null };
+      enqueue("/api/tasks", "POST", body, { tempId: id });
+      void mutate((cur) => ({ tasks: [...(cur?.tasks ?? []), draft] }), { revalidate: false });
+      toast.success("Saved offline · will sync");
+      onOpenChange(false);
+      resetAfterClose();
+      setSubmitting(false);
+      return;
+    }
     try {
       const res = await fetch("/api/tasks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          description: notes.trim() || null,
-          dueAt: due ? due.toUTC().toISO() : null,
-          priority: priority ?? null,
-          courseId: courseId ?? null,
-          subtasks: [...realSteps, ...(stepDraft.trim() ? [{ id: newId(), title: stepDraft }] : [])].map((x) => ({ id: x.id, title: x.title.trim(), done: false })),
-          links,
-          reminderAt: reminder ? reminder.at.set({ second: 0, millisecond: 0 }).toUTC().toISO() : null,
-          repeat,
-        }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error();
       const made = await res.json().catch(() => null);
