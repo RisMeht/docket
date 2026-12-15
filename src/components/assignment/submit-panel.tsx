@@ -1,5 +1,6 @@
 "use client";
 import { ScanFlow, warmScanner, type ScanStart } from "@/components/scan/scan-flow";
+import { RESUME_EVENT } from "@/lib/scan/session";
 import { ScanIcon } from "@/components/scan/scan-icon";
 import { friendlyCourseName } from "@/lib/course-name";
 import { scanDevice, useScanDevice } from "@/lib/scan/device";
@@ -281,6 +282,11 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
     window.history.replaceState(window.history.state, "", u.toString());
     // Phones and tablets only: a laptop just gets the upload.
     if (scanDevice(navigator.userAgent, navigator.maxTouchPoints || 0)) queueMicrotask(() => setScanStart({ kind: "camera" }));
+  }, []);
+  useEffect(() => {
+    const open = () => setScanStart({ kind: "camera" });
+    window.addEventListener(RESUME_EVENT, open);
+    return () => window.removeEventListener(RESUME_EVENT, open);
   }, []);
   // Warm the scanner while the student reads the assignment, so Scan opens
   // fast. Not on Save-Data or slow connections (the SDK is ~4 MB gzipped).

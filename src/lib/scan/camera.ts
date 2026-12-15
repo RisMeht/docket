@@ -6,9 +6,18 @@
  */
 export type Flash = "auto" | "on" | "off";
 
+import { STREAM } from "@/lib/scan/budget";
+
 type TorchCaps = MediaTrackCapabilities & { torch?: boolean; focusMode?: string[]; zoom?: { min: number; max: number } };
 
+/** The constraints each stream was opened with: every later change (the
+ * flashlight) repeats them, because applyConstraints replaces the whole set
+ * and Safari falls back to 640x480 for anything left out (the preview
+ * shrank and went soft when the flash came on). */
+const opened = new WeakMap<MediaStreamTrack, MediaTrackConstraints>();
+
 export async function openCamera(): Promise<MediaStream> {
+  const video: MediaTrackConstraints = { facingMode: { ideal: "environment" }, width: { ideal: STREAM.width }, height: { ideal: STREAM.height }, aspectRatio: { ideal: 4 / 3 } };
   const tries: MediaStreamConstraints[] = [
     // 1920x1440 and no bigger. The live loop copies a frame onto a canvas
     // every 60 ms; at 12 MP (4032x3024, tried in 3.17.0) an iPhone stalls on
@@ -16,7 +25,7 @@ export async function openCamera(): Promise<MediaStream> {
     // full-size frames at capture used enough memory for iOS to kill the
     // page (it went grey). Full-size stills come from takePhoto instead,
     // where the browser has it (grabStill).
-    { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 }, aspectRatio: { ideal: 4 / 3 } } },
+    { audio: false, video },
     { audio: false, video: { facingMode: { ideal: "environment" } } },
     { audio: false, video: true },
   ];
@@ -25,12 +34,16 @@ export async function openCamera(): Promise<MediaStream> {
     try {
       const s = await navigator.mediaDevices.getUserMedia(c);
       const track = s.getVideoTracks()[0];
+      opened.set(track, typeof c.video === "object" ? c.video : {});
       const caps = (track.getCapabilities?.() ?? {}) as TorchCaps;
+      const now = (track.getSettings?.() ?? {}) as MediaTrackSettings & { focusMode?: string; zoom?: number };
       const set: Record<string, unknown> = {};
-      if (caps.focusMode?.includes("continuous")) set.focusMode = "continuous";
+      // Only what isn't already so: every applyConstraints can make a phone
+      // reconfigure the camera (a black blink).
+      if (caps.focusMode?.includes("continuous") && now.focusMode && now.focusMode !== "continuous") set.focusMode = "continuous";
       // Some phones open zoomed in; 1x is the normal lens's full view.
-      if (caps.zoom && caps.zoom.min <= 1 && caps.zoom.max >= 1) set.zoom = 1;
-      if (Object.keys(set).length) await track.applyConstraints({ advanced: [set as MediaTrackConstraintSet] }).catch(() => {});
+      if (caps.zoom && caps.zoom.min <= 1 && caps.zoom.max >= 1 && now.zoom !== undefined && now.zoom !== 1) set.zoom = 1;
+      if (Object.keys(set).length) await applyTrack(track, set);
       return s;
     } catch (e) {
       last = e;
@@ -38,6 +51,11 @@ export async function openCamera(): Promise<MediaStream> {
     }
   }
   throw last;
+}
+
+/** A change to the camera that keeps its size (see `opened`). */
+function applyTrack(track: MediaStreamTrack, set: Record<string, unknown>) {
+  return track.applyConstraints({ ...(opened.get(track) ?? {}), advanced: [set as MediaTrackConstraintSet] }).catch(() => {});
 }
 
 export function torchSupported(stream: MediaStream | null): boolean {
@@ -48,8 +66,10 @@ export function torchSupported(stream: MediaStream | null): boolean {
 export async function setTorch(stream: MediaStream | null, on: boolean): Promise<boolean> {
   const t = stream?.getVideoTracks()[0];
   if (!t || !torchSupported(stream)) return false;
+  const before = (t.getSettings?.() ?? {}) as MediaTrackSettings & { torch?: boolean };
+  if (before.torch === on) return true;
   try {
-    await t.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] });
+    await t.applyConstraints({ ...(opened.get(t) ?? {}), advanced: [{ torch: on } as MediaTrackConstraintSet] });
     return true;
   } catch {
     return false;
@@ -91,15 +111,16 @@ const nextFrame = (v: HTMLVideoElement) => new Promise<void>((r) => {
 });
 
 /**
- * The page as a photo, not a video frame. Where the browser can take a
- * real still (ImageCapture.takePhoto: Chrome on Android), that's used at
- * the camera's top photo size; its picture must match the video's shape
- * so the live outline still fits. Otherwise (Safari) 3 frames are taken
- * ~one frame apart at the stream's size (1920x1440) and the sharpest is
- * kept; only the best frame stays in memory.
- * `score` rates a frame's sharpness (lib/scan/sharpness).
+ * The page as a photo, not a video frame, kept as one JPEG (a few hundred
+ * KB, not a 10 MB bitmap). Where the browser can take a real still
+ * (ImageCapture.takePhoto: Chrome on Android), that's used at the camera's
+ * top photo size; its picture must match the video's shape so the live
+ * outline still fits (checked again when the page is made). Otherwise
+ * (Safari) 3 frames are taken ~one frame apart at the stream's size and the
+ * sharpest is kept; only the best frame stays in memory, and only until
+ * it's encoded. `score` rates a frame's sharpness (lib/scan/sharpness).
  */
-export async function grabStill(v: HTMLVideoElement, stream: MediaStream | null, score: (c: HTMLCanvasElement) => number, torchOn = false): Promise<{ photo: ImageBitmap; how: "photo" | "frames"; scale: number }> {
+export async function grabStill(v: HTMLVideoElement, stream: MediaStream | null, score: (c: HTMLCanvasElement) => number, torchOn = false): Promise<{ src: Blob; how: "photo" | "frames"; w: number; h: number }> {
   const track = stream?.getVideoTracks()[0];
   const IC = (globalThis as unknown as { ImageCapture?: new (t: MediaStreamTrack) => PhotoCapture }).ImageCapture;
   // takePhoto turns the flashlight off on some phones; keep frames then.
@@ -111,11 +132,7 @@ export async function grabStill(v: HTMLVideoElement, stream: MediaStream | null,
       const sameShape = maxW && maxH && Math.abs(maxW / maxH - v.videoWidth / v.videoHeight) < 0.02;
       if (sameShape && maxW > v.videoWidth) {
         const blob = await wait(ic.takePhoto({ imageWidth: maxW, imageHeight: maxH, fillLightMode: "off" }), 2500);
-        if (blob) {
-          const photo = await createImageBitmap(blob, { imageOrientation: "from-image" } as ImageBitmapOptions);
-          if (Math.abs(photo.width / photo.height - v.videoWidth / v.videoHeight) < 0.02) return { photo, how: "photo", scale: photo.width / v.videoWidth };
-          photo.close();
-        }
+        if (blob && blob.size > 0) return { src: blob, how: "photo", w: maxW, h: maxH };
       }
     } catch {
       // fall back to frames
@@ -131,7 +148,12 @@ export async function grabStill(v: HTMLVideoElement, stream: MediaStream | null,
       best = c; bestScore = s;
     } else c.width = c.height = 0;
   }
-  const photo = await createImageBitmap(best!);
-  best!.width = best!.height = 0;
-  return { photo, how: "frames", scale: 1 };
+  const w = best!.width, h = best!.height;
+  try {
+    return { src: await toJpeg(best!, 0.92), how: "frames", w, h };
+  } finally {
+    best!.width = best!.height = 0;
+  }
 }
+
+const toJpeg = (c: HTMLCanvasElement, q: number) => new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), "image/jpeg", q));

@@ -6556,14 +6556,19 @@ html[data-perf="lite"] .scan-glass { -webkit-backdrop-filter: none; backdrop-fil
 
 /* Scanner review: a fresh render of a page fades in over the old one. */
 @keyframes scan-page-in {
-  from { opacity: 0.35; }
+  from { opacity: 0; }
   to { opacity: 1; }
 }
 .scan-page-in {
   animation: scan-page-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* Scanner screens (review, crop) fade in over the camera, which stays
+   underneath until they cover it: no black frame between them. */
+.scan-screen-in {
+  animation: scan-page-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .scan-page-in { animation: none; }
+  .scan-page-in, .scan-screen-in { animation: none; }
 }
 
 /* Phones: page titles are iOS large titles on the page itself, not a glass

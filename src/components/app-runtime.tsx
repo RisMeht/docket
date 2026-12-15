@@ -8,6 +8,8 @@ import { CloudOff } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { draftFromShare, setQuickAddDraft } from "@/lib/quick-add-draft";
+import { installReporter } from "@/lib/client-report";
+import { ScanRecovery } from "@/components/scan/scan-recovery";
 // Imported early so the browser's one-time install offer is never missed.
 import "@/lib/install";
 
@@ -43,6 +45,9 @@ export function AppRuntime() {
     window.__docketNavigate = (path) => router.push(path);
     return () => { delete window.__docketNavigate; };
   }, [router]);
+
+  // Crashes and errors go to the admin's crash log (lib/client-report.ts).
+  useEffect(() => { installReporter(); }, []);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
@@ -87,6 +92,8 @@ export function AppRuntime() {
 
   const show = !online || backOnline;
   return (
+    <>
+    <ScanRecovery />
     <AnimatePresence>
       {show && (
         <motion.div
@@ -108,5 +115,6 @@ export function AppRuntime() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }

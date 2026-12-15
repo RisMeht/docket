@@ -46,6 +46,23 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.19.0",
+    date: "2026-12-15",
+    title: "A steadier scanner and a smoother Docket",
+    summary: "Scanning many pages no longer crashes your phone, and nothing in a scan is ever lost.",
+    highlights: [
+      { icon: "zap", title: "Scans that finish", text: "The scanner keeps each page small and makes it once, so long scans save on iPhone." },
+      { icon: "sparkles", title: "Never lose a scan", text: "Every page is kept the moment you take it. If your phone reloads, Resume brings them all back." },
+    ],
+    items: [
+      "The camera stays on for the whole scan: no black flash between pages, and the picture keeps its full sharpness when the flash turns on.",
+      "Save works any time, even while pages are still being cleaned up. It shows how many are done.",
+      "Remove shadows never jumps back: only your latest choice is shown.",
+      "A soft tap and the page flying into the stack when you take a picture.",
+      "Pages fade from one look to the next instead of blinking.",
+    ],
+  },
+  {
     version: "3.18.0",
     date: "2026-12-11",
     title: "Docket feels more like an app on your phone",

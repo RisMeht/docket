@@ -6,9 +6,11 @@ export function clearOfflineData() {
   } catch {}
 }
 
-/** Signing out only: the scans kept on this device go too (lib/scan/library). */
+/** Signing out only: the scans kept on this device go too (lib/scan/library),
+ * and any scan in progress (lib/scan/session). */
 export function clearScansOnDevice() {
   try {
     indexedDB.deleteDatabase("docket-scans");
+    indexedDB.deleteDatabase("docket-scan-session");
   } catch {}
 }

@@ -67,6 +67,7 @@ export const AREAS = [
     views: [
       { id: "site", label: "Settings", desc: "Switches, maintenance mode, accounts and tables." },
       { id: "audit", label: "Audit log", desc: "A record of every admin action." },
+      { id: "reports", label: "Crash log", desc: "Crashes, errors, cut-off scans and glitch reports from students' devices." },
     ],
   },
 ] as const;
