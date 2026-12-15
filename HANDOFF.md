@@ -16,6 +16,33 @@ Root causes found in code (the real-iPhone failures: black/white flashes, previe
 - Perf (paired prod builds, Today): CLS 0.000; desktop LCP 229 → 232 ms (9 runs), phone-slow 1289 → 1120 ms.
 - **Not verified on a real iPhone** (the Simulator has no camera). See the morning checklist.
 
+### Part 4: reading room (3.21.0) — DONE, on test
+- `assignment-detail.tsx`: the window scrolls as one (desktop too); the top row is a sticky `.detail-bar` that cross-fades the class chip to title + status pill once the title passes under it (IntersectionObserver, opacity/transform only), glass once anything scrolls under it. Details panel sticky beside the reading. Focus reading (book icon): header + panel hidden, 72ch column, floating Turn in. Short screens (≤760 px tall): 24 px title, 2-line clamp, no progress hints. Phones: hide/share/Canvas icons step aside in the compact bar.
+- `components/image-viewer.tsx`: pictures in teacher HTML (`[data-canvas-html]`) open full screen (pinch/wheel zoom, pan, double-tap, swipe next/prev, swipe down/Esc, Open original), stacked above the assignment window. Checked 1440x900, 1280x720, 390x844 (Chromium). Not checked: iPad, CJK titles, PDFs (PDFs still use the existing file viewer).
+
+### NOT DONE (ran out of usage) — next session
+- Part 1 glitch hunt across all flows + `docs/GLITCH_LIST.md` (found so far, fixed: Today banners swapping after load; scanner review sliding from page 1; camera bars over review. Open: first launch on a new device paints light then dark).
+- Part 5 (share target sheet, Files/Photos buttons, iOS Share Extension in APP_STORE_PLAN, scan backup/sync) and Part 6 (Report a glitch: shake/button → ClientReport kind "glitch"; Sunday reset) not started.
+- Simulator launch timing; WebKit pass of reading room; paired perf for Part 4 (Part 2/3 were CLS 0.000, LCP no worse).
+- Cleanup: `git worktree remove` the scratch worktree holding `test`; stop the :3010/:3011 prod servers; `.next-before`/`.next-after` dirs.
+
+### MORNING CHECKLIST (about 10 min)
+1. iPhone: delete Docket from the Home Screen, open the test site in Safari, Share → Add to Home Screen (startup images are read only then). Open it: you should see the Docket launch screen (dark if your phone is dark), never black. Open it again: Today should appear almost instantly. Screenshot if black.
+2. Scanner, 10 times: Scans → Scan, take 5 pages, toggle torch once, switch filter/shadows, Save. Expect: no black/white flash, preview never shrinks, filters stick, every scan saves. If anything crashes, reopen Docket: "Your scan was interrupted · Resume" should bring the pages back. Then check Admin → System → Crash log for entries.
+3. Mid-scan, swipe Docket away after 2 pages, reopen: Resume prompt, pages back.
+4. Scroll Today and a long list: tab bar must stay put. Open an assignment: it hides.
+5. Airplane mode: check something off, star one, add a task → "Offline · will sync" pill. Turn airplane mode off → pill says Syncing, then disappears; changes are still there after a refresh.
+6. Laptop: open a long assignment, scroll (slim bar with title + pill), try the book icon (Focus reading), click a picture in instructions (full screen, arrows, Esc).
+
+### Part 3: phone app feel (3.20.0) — DONE, on test
+- Tab bar: hide-on-scroll removed (`lib/dock-scroll.ts` deleted). It fades out only under the scanner (`html[data-scanning]`) and any open window/sheet (`html[data-dialog-open]`, DialogOpenMarker); `html[data-hide-dock]` for anything else full-screen.
+- Launch: `lib/splash.ts` now lists every current iPhone (13 sizes incl. Air, 16/17 Pro Max, SE 1) and iPad (9 sizes, both orientations), light + dark (`prefers-color-scheme` in the media query): 62 tags. `/splash/<w>x<h>[-dark]` draws them; `#launch-splash` matches (dark variant, vmin sizing). **iOS reads startup images when the app is added to the Home Screen: delete and re-add Docket on the iPhone to get them.**
+- Instant launch: `public/sw.js` (v7) `launchToday`: a /today navigation with no Docket window open is answered from the saved /today (same calendar day, < 8 h) and refreshed in the background; a refresh that finds no session deletes the copy and navigates to the real page. Reloads/links stay network-first (the old "slow server serves an old build" trap can't come back). `StaleBuildGuard` now checks /api/build 4 s after load. Measured (Chromium, prod build, busy Mac): launch TTFB 2-14 ms / first paint ~220 ms vs 1.8-3.2 s TTFB from the server. Why same-day only: Today renders with the device clock, so yesterday's copy would mismatch on hydration.
+- Today banners: one at a time (`lib/today-banners.ts`, `components/today/more-banners.tsx`). Decided while rendering, in rank order (Connect Canvas > wellbeing > holiday > invite > install > push), so the server HTML and first paint already agree; frame review showed the old code painting invite + holiday, then dropping invite ~1.5 s later on a slow phone. Later arrivals wait in the More row ("1 more · Invite a classmate", tap to show, × hides until midnight via boot cookie `dkb_tm`). The nudges moved from above the greeting into the one slot under it.
+- Offline: `lib/outbox.ts` + `components/offline-indicator.tsx`. Check-off/star/notes (assignments + tasks), task edits/deletes and New task go through `sendOrQueue`; offline or unreachable → queued in localStorage (per signed-in user, never sent for another account, cleared on sign-out), sent in order on online/visible/launch/20 s; a task made offline gets `tmp_…` and later edits get the real id. SWR `isPaused` while anything waits, one re-read after. Pill: "Offline · N changes will sync" / "Syncing…". Verified on the prod build: task made offline → queued → POST sent on reconnect → row in DB.
+- Perf (paired prod builds, /today, 7 runs): CLS 0.000 both; LCP desktop 283 → 268 ms, phone-slow 1833 → 1819 ms.
+- Not done in Part 3: launch timing in the iOS Simulator home-screen app (Chromium numbers above instead); the first-ever launch on a new device paints light, then the account's dark theme (no theme in localStorage yet), logged in docs/GLITCH_LIST.md.
+
 ## Session log: scanner filters + phone overhaul (2026-12-11, `web/tour-restore`, `web/scanner-filters`, then `web/phone-overhaul`; merged into `test`, not on `main`)
 **Read this first.**
 - 3.16.2 full tour after sign-up again; 3.17.0 scanner filters (no shadows, sharper, desk strips trimmed); 3.17.1 iPhone scanner fix (12 MP stream froze/crashed it); 3.17.2 whole page in scan review + look previews; 3.17.3 Save to scans; 3.18.0 phone overhaul. All on `test`, none on `main`. Details below.

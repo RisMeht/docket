@@ -14,5 +14,6 @@ const noSubscribe = () => () => {};
 export function CanvasHtml({ html, as: Tag = "div", ...rest }: { html: string | null | undefined; as?: "div" | "span" } & Omit<HTMLAttributes<HTMLElement>, "dangerouslySetInnerHTML" | "children">) {
   const browser = useSyncExternalStore(noSubscribe, () => true, () => false);
   const clean = useMemo(() => (browser ? sanitizeCanvasHtml(html) : ""), [browser, html]);
-  return <Tag {...rest} dangerouslySetInnerHTML={{ __html: clean }} />;
+  // data-canvas-html: its pictures open full screen (components/image-viewer).
+  return <Tag data-canvas-html="" {...rest} dangerouslySetInnerHTML={{ __html: clean }} />;
 }
