@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO, type CourseModuleDTO, type CoursePageDTO } from "@/lib/types";
 import { classifyAssignment } from "@/lib/status";
 import { quietSaveFailed, saveJson } from "@/lib/quick-action";
+import { sendOrQueue } from "@/lib/outbox";
 import type { SubmissionView } from "@/lib/canvas/submissions";
 import type { WorkspaceAppearance } from "@/lib/workspace-appearance";
 
@@ -184,13 +185,9 @@ export function useAssignmentActions(opts: { excludeHidden?: boolean } = {}) {
     try {
     await mutate(
       async (current) => {
-        const res = await fetch(`/api/assignments/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-          // Notes saved as the window closes still arrive.
-          keepalive: true,
-        });
+        // Notes saved as the window closes still arrive (keepalive); with
+        // no signal it waits in the outbox and goes when the signal's back.
+        const res = await sendOrQueue(`/api/assignments/${id}`, "PATCH", body, { keepalive: true });
         if (!res.ok) throw new Error("Update failed");
         const data = await res.json();
         if (data.canvasModuleSync === "marked") toast.success("Marked done on Canvas too");

@@ -6496,20 +6496,24 @@ button.scan-glass:active:not(:disabled) { scale: .94; transition-duration: var(-
 html[data-perf="lite"] .scan-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgb(24 26 32 / .78); }
 .scan-scene { background: radial-gradient(120% 60% at 50% -8%, var(--accent-soft), transparent 62%), var(--background); }
 
-/* The dock tucks away while reading down a list (mobile-nav.tsx) and comes
-   back on any scroll up: the same move and timing as iOS 26's tab bar. */
-.mobile-dock {
-  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), opacity 260ms ease;
-}
-.mobile-dock[data-tucked] {
-  transform: translateY(calc(var(--tabbar-clear) + 24px));
+/* The dock never hides on scroll. Full-screen flows step it aside: the
+   scanner (html[data-scanning]), any open window or sheet (html[data-dialog-open],
+   set by DialogOpenMarker) and the picture viewer (html[data-hide-dock]). It
+   fades out under them, so nothing glassy shows through or catches a tap. */
+.mobile-dock { transition: opacity 180ms ease, visibility 0s linear 0s; }
+html[data-scanning] .mobile-dock,
+html[data-dialog-open] .mobile-dock,
+html[data-hide-dock] .mobile-dock {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
+  transition: opacity 180ms ease, visibility 0s linear 180ms;
 }
-@media (prefers-reduced-motion: reduce) {
-  .mobile-dock { transition: opacity 160ms linear; }
-  .mobile-dock[data-tucked] { transform: none; }
-}
+
+/* Offline / syncing pill (components/offline-indicator.tsx): above the tab
+   bar on phones, bottom-left on computers. */
+.offline-pill { left: 50%; translate: -50% 0; bottom: calc(var(--tabbar-clear) + 10px); }
+@media (min-width: 1024px) { .offline-pill { left: 16px; translate: none; bottom: 16px; } }
 
 /* Launch hand-off (components/launch-splash.tsx): the same picture as the
    iOS launch screen (app/splash/[size]), then a cross-fade into the page. */
@@ -6528,21 +6532,25 @@ html[data-perf="lite"] .scan-glass { -webkit-backdrop-filter: none; backdrop-fil
   transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #launch-splash .ls-icon {
-  width: 26vw;
-  height: 26vw;
-  border-radius: 6.24vw;
+  width: 26vmin;
+  height: 26vmin;
+  border-radius: 6.24vmin;
   overflow: hidden;
   display: flex;
-  box-shadow: 0 10vw 26vw -6.5vw rgba(35, 131, 226, 0.55);
+  box-shadow: 0 10vmin 26vmin -6.5vmin rgba(35, 131, 226, 0.55);
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #launch-splash .ls-name {
-  margin-top: 8.3vw;
-  font-size: 7.8vw;
+  margin-top: 8.3vmin;
+  font-size: 7.8vmin;
   font-weight: 700;
   color: #1f2937;
   letter-spacing: -0.02em;
 }
+/* Dark (SPLASH_LOOK.dark in lib/splash.ts): the theme is set before this paints. */
+:root[data-theme="dark"][data-launching] #launch-splash { background: linear-gradient(180deg, #1f1f1f 0%, #191919 100%); }
+:root[data-theme="dark"] #launch-splash .ls-icon { box-shadow: 0 10vmin 26vmin -6.5vmin rgba(0, 0, 0, 0.7); }
+:root[data-theme="dark"] #launch-splash .ls-name { color: #f3f4f6; }
 :root[data-launched] #launch-splash {
   opacity: 0;
   pointer-events: none;

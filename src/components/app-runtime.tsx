@@ -10,6 +10,7 @@ import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { draftFromShare, setQuickAddDraft } from "@/lib/quick-add-draft";
 import { installReporter } from "@/lib/client-report";
 import { ScanRecovery } from "@/components/scan/scan-recovery";
+import { OfflineIndicator } from "@/components/offline-indicator";
 // Imported early so the browser's one-time install offer is never missed.
 import "@/lib/install";
 
@@ -94,6 +95,7 @@ export function AppRuntime() {
   return (
     <>
     <ScanRecovery />
+    <OfflineIndicator />
     <AnimatePresence>
       {show && (
         <motion.div

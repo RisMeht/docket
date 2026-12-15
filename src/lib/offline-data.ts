@@ -10,6 +10,8 @@ export function clearOfflineData() {
  * and any scan in progress (lib/scan/session). */
 export function clearScansOnDevice() {
   try {
+    // Changes made offline (lib/outbox.ts) belong to the person signing out.
+    localStorage.removeItem("docket-outbox");
     indexedDB.deleteDatabase("docket-scans");
     indexedDB.deleteDatabase("docket-scan-session");
   } catch {}

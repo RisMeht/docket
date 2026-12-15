@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { disablePush, enablePush, getPushState, refreshPushSubscription, type PushState } from "@/lib/push-client";
 import { useBootRaw } from "@/components/boot-provider";
+import { useBannerTurn } from "@/lib/today-banners";
 
 // Last known state. Checking it is async, so without a remembered answer
 // Today drew first and then dropped the notifications card in on top. It's
@@ -186,7 +187,7 @@ export function PushPrompt() {
   }
 
   // On an iPhone that hasn't installed Docket yet, the install card covers this.
-  const show = shownAtBoot && !dismissed && state === "off";
+  const show = useBannerTurn("push", shownAtBoot && !dismissed && state === "off");
   return (
     <AnimatePresence initial={false}>
       {show && (

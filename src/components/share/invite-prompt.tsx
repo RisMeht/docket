@@ -12,6 +12,7 @@ import { useRewards } from "@/lib/use-rewards";
 import { useInviteGems } from "@/lib/use-invite-gems";
 import { MOTION, CALM_EASE } from "@/lib/motion";
 import { useBootRaw } from "@/components/boot-provider";
+import { useBannerTurn } from "@/lib/today-banners";
 
 /*
  * A quiet card on Today after your first full week: send a classmate your
@@ -36,7 +37,7 @@ export function InvitePrompt() {
   const eligible = settled && rewards.enabled && !me?.user?.sharedViewer;
   // In the first paint or not this visit.
   const [atBoot] = useState(eligible);
-  const show = atBoot && !hidden && eligible;
+  const show = useBannerTurn("invite", atBoot && !hidden && eligible);
 
   function snooze() {
     setHidden(true);
