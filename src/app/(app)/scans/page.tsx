@@ -6,6 +6,7 @@ import { DateTime } from "luxon";
 import { PageHeading } from "@/components/page-heading";
 import { ScanIcon } from "@/components/scan/scan-icon";
 import { ScanFlow, type ScanStart } from "@/components/scan/scan-flow";
+import { RESUME_EVENT } from "@/lib/scan/session";
 import { Download, ExternalLink, FileText, Share, Trash2, Upload } from "@/components/icons";
 import { deleteScan, getScan, updateScan, useScans, type ScanSummary } from "@/lib/scan/library";
 import { useScanDevice } from "@/lib/scan/device";
@@ -41,6 +42,12 @@ export default function ScansPage() {
     window.history.replaceState(window.history.state, "", u.pathname + u.search);
     if (scanHere) queueMicrotask(() => setStart({ kind: "camera" }));
   }, [scanHere]);
+  // "Resume" on a scan that was cut off, while already on this page.
+  useEffect(() => {
+    const open = () => setStart({ kind: "camera" });
+    window.addEventListener(RESUME_EVENT, open);
+    return () => window.removeEventListener(RESUME_EVENT, open);
+  }, []);
 
   return (
     <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">

@@ -76,7 +76,7 @@ describe("a fresh non-admin student", () => {
   });
 
   it("gets Scans and the phone/tablet scanner with no switch or admin check", () => {
-    for (const f of ["src/app/(app)/scans/page.tsx", "src/lib/scan/library.ts", "src/lib/scan/device.ts", "src/lib/scan/tracker.ts", "src/lib/scan/enhance.ts", "src/lib/scan/sharpness.ts", "src/lib/scan/camera.ts", "src/components/scan/scan-flow.tsx", "src/components/scan/docket-scanner.tsx"]) {
+    for (const f of ["src/app/(app)/scans/page.tsx", "src/lib/scan/library.ts", "src/lib/scan/device.ts", "src/lib/scan/tracker.ts", "src/lib/scan/enhance.ts", "src/lib/scan/sharpness.ts", "src/lib/scan/camera.ts", "src/components/scan/scan-flow.tsx", "src/components/scan/docket-scanner.tsx", "src/lib/scan/session.ts", "src/lib/scan/pipeline.ts", "src/lib/scan/jobs.ts", "src/lib/scan/budget.ts", "src/components/scan/scan-recovery.tsx", "src/lib/client-report.ts", "src/app/api/client-error/route.ts"]) {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
     }
   });

@@ -139,6 +139,8 @@ export function ScanFlow({ start, onClose, assignmentName, assignmentId, courseN
           key={run}
           title={title}
           initialFiles={photos}
+          assignmentId={assignmentId}
+          assignmentName={assignmentName}
           onDone={finish}
           onCancel={close}
           onBlocked={(w) => { setWhy(w); setStage("fallback"); }}

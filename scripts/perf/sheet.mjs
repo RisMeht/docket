@@ -1,0 +1,11 @@
+import sharp from "sharp";
+import { readFileSync, readdirSync } from "node:fs";
+const [dir, from, to, step = "1", out = "/private/tmp/claude-503/s/114370951860/scratchpad/sheet.png"] = process.argv.slice(2);
+const files = readdirSync(`${dir}/frames`).sort();
+const pick = [];
+for (let k = +from; k <= +to && k < files.length; k += +step) pick.push(files[k]);
+const tw = 120, meta = await sharp(`${dir}/frames/${files[0]}`).metadata(); const th = Math.round(tw * meta.height / meta.width);
+const tiles = await Promise.all(pick.map((f) => sharp(`${dir}/frames/${f}`).resize(tw, th).toBuffer()));
+const cols = Math.min(10, tiles.length), rows = Math.ceil(tiles.length / cols);
+await sharp({ create: { width: cols * (tw + 3), height: rows * (th + 3), channels: 3, background: "#f0f" } }).composite(tiles.map((b, k) => ({ input: b, left: (k % cols) * (tw + 3), top: Math.floor(k / cols) * (th + 3) }))).png().toFile(out);
+console.log(pick.length, "frames");
