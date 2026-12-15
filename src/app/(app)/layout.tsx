@@ -32,6 +32,7 @@ import { readBoot } from "@/lib/boot-server";
 import { BootProvider } from "@/components/boot-provider";
 import { SwrFallback } from "@/components/swr-fallback";
 import { DocketViewer } from "@/components/docket-viewer";
+import { ImageViewer } from "@/components/image-viewer";
 import { DeepLinks } from "@/components/deep-links";
 import { PrivatePreview } from "@/components/private-preview";
 import { PRIVATE_PREVIEW, canSeePreview } from "@/lib/preview";
@@ -117,6 +118,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       {needsTermsAcceptance(user.workspaceEmoji) ? <TermsGate returning={isReturning(user.createdAt)} /> : <DeferredOverlays />}
       <FocusRoom />
       <DocketViewer />
+      <ImageViewer />
       <DeepLinks />
       <TestSiteBadge />
       <AppearanceSync />

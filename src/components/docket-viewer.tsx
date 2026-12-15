@@ -13,6 +13,7 @@ import { CanvasHtml } from "@/components/canvas-html";
 import { useMe } from "@/lib/hooks";
 import { parseCanvasLink, type DocketTarget } from "@/lib/canvas/links";
 import { useLastDefined } from "@/lib/use-last-defined";
+import { imageClick } from "@/components/image-viewer";
 
 /**
  * Keeps students in Docket. Any click on a Canvas link (a file, page,
@@ -65,6 +66,12 @@ export function DocketViewer() {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      // A picture in teachers' HTML (not a link): full screen.
+      if (!a && imageClick(e.target)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (!a || a.hasAttribute("download") || a.dataset.canvasOpen !== undefined) return;
       const label = `${a.textContent ?? ""} ${a.title} ${a.getAttribute("aria-label") ?? ""}`;
       if (/\bcanvas\b/i.test(label)) return;

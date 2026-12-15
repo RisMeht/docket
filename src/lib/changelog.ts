@@ -46,6 +46,18 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.21.0",
+    date: "2026-12-15",
+    title: "A reading room for assignments",
+    summary: "The assignment window gets out of the way while you read, pictures open full screen, and Focus reading hides everything but the instructions.",
+    items: [
+      "The assignment header shrinks to one slim line with a status pill as you scroll; the details panel stays beside the reading.",
+      "Pictures in instructions open full screen: pinch or double-tap to zoom, drag, swipe for the next one, swipe down or Esc to close, Open original.",
+      "Focus reading hides the header and side panel, with a floating Turn in button.",
+      "Shorter laptop screens get a compact header with the title on two lines at most.",
+    ],
+  },
+  {
     version: "3.20.0",
     date: "2026-12-15",
     title: "Feels like an app on your phone",

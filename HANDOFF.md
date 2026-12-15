@@ -16,6 +16,24 @@ Root causes found in code (the real-iPhone failures: black/white flashes, previe
 - Perf (paired prod builds, Today): CLS 0.000; desktop LCP 229 → 232 ms (9 runs), phone-slow 1289 → 1120 ms.
 - **Not verified on a real iPhone** (the Simulator has no camera). See the morning checklist.
 
+### Part 4: reading room (3.21.0) — DONE, on test
+- `assignment-detail.tsx`: the window scrolls as one (desktop too); the top row is a sticky `.detail-bar` that cross-fades the class chip to title + status pill once the title passes under it (IntersectionObserver, opacity/transform only), glass once anything scrolls under it. Details panel sticky beside the reading. Focus reading (book icon): header + panel hidden, 72ch column, floating Turn in. Short screens (≤760 px tall): 24 px title, 2-line clamp, no progress hints. Phones: hide/share/Canvas icons step aside in the compact bar.
+- `components/image-viewer.tsx`: pictures in teacher HTML (`[data-canvas-html]`) open full screen (pinch/wheel zoom, pan, double-tap, swipe next/prev, swipe down/Esc, Open original), stacked above the assignment window. Checked 1440x900, 1280x720, 390x844 (Chromium). Not checked: iPad, CJK titles, PDFs (PDFs still use the existing file viewer).
+
+### NOT DONE (ran out of usage) — next session
+- Part 1 glitch hunt across all flows + `docs/GLITCH_LIST.md` (found so far, fixed: Today banners swapping after load; scanner review sliding from page 1; camera bars over review. Open: first launch on a new device paints light then dark).
+- Part 5 (share target sheet, Files/Photos buttons, iOS Share Extension in APP_STORE_PLAN, scan backup/sync) and Part 6 (Report a glitch: shake/button → ClientReport kind "glitch"; Sunday reset) not started.
+- Simulator launch timing; WebKit pass of reading room; paired perf for Part 4 (Part 2/3 were CLS 0.000, LCP no worse).
+- Cleanup: `git worktree remove` the scratch worktree holding `test`; stop the :3010/:3011 prod servers; `.next-before`/`.next-after` dirs.
+
+### MORNING CHECKLIST (about 10 min)
+1. iPhone: delete Docket from the Home Screen, open the test site in Safari, Share → Add to Home Screen (startup images are read only then). Open it: you should see the Docket launch screen (dark if your phone is dark), never black. Open it again: Today should appear almost instantly. Screenshot if black.
+2. Scanner, 10 times: Scans → Scan, take 5 pages, toggle torch once, switch filter/shadows, Save. Expect: no black/white flash, preview never shrinks, filters stick, every scan saves. If anything crashes, reopen Docket: "Your scan was interrupted · Resume" should bring the pages back. Then check Admin → System → Crash log for entries.
+3. Mid-scan, swipe Docket away after 2 pages, reopen: Resume prompt, pages back.
+4. Scroll Today and a long list: tab bar must stay put. Open an assignment: it hides.
+5. Airplane mode: check something off, star one, add a task → "Offline · will sync" pill. Turn airplane mode off → pill says Syncing, then disappears; changes are still there after a refresh.
+6. Laptop: open a long assignment, scroll (slim bar with title + pill), try the book icon (Focus reading), click a picture in instructions (full screen, arrows, Esc).
+
 ### Part 3: phone app feel (3.20.0) — DONE, on test
 - Tab bar: hide-on-scroll removed (`lib/dock-scroll.ts` deleted). It fades out only under the scanner (`html[data-scanning]`) and any open window/sheet (`html[data-dialog-open]`, DialogOpenMarker); `html[data-hide-dock]` for anything else full-screen.
 - Launch: `lib/splash.ts` now lists every current iPhone (13 sizes incl. Air, 16/17 Pro Max, SE 1) and iPad (9 sizes, both orientations), light + dark (`prefers-color-scheme` in the media query): 62 tags. `/splash/<w>x<h>[-dark]` draws them; `#launch-splash` matches (dark variant, vmin sizing). **iOS reads startup images when the app is added to the Home Screen: delete and re-add Docket on the iPhone to get them.**
