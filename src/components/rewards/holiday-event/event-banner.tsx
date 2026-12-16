@@ -25,7 +25,10 @@ export function EventBanner({ earned, onOpen, onHide }: { earned?: number; onOpe
       <Fluent name="christmas-tree" className="size-9 shrink-0" />
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
         <span className="block text-[14px] font-semibold">The Holiday event is on</span>
-        <span className="block truncate text-[12px] text-white/80">
+        {/* A countdown: the hour can tick over between the server render and
+            hydration; accept that one-step difference instead of repainting
+            the whole page (it updates on the next tick). */}
+        <span className="block truncate text-[12px] text-white/80" suppressHydrationWarning>
           {drop ? `${drop.name} drop · leaves in ${timeLeft(new Date(`${drop.ends}T08:00:00Z`).getTime() - now)}` : "Gift Rush, event quests and the holiday collection"}
           {earned ? ` · ${earned.toLocaleString()} gems earned` : ""}
         </span>

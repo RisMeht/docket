@@ -54,7 +54,7 @@ export const RELEASES: Release[] = [
       "Share to Docket (Android, and Chrome or Edge on a computer): share files from another app to turn them in to an assignment (soonest due first, you check before it sends), attach them to a task, save them to Scans, or start a new task.",
       "On iPhone, Photos and Files buttons sit next to Scan when you turn something in.",
       "Scans are backed up to your account and show up on all your devices, with Saved, Uploading or On this device only (with Retry) on each one. Deleting one deletes it everywhere.",
-      "A new device opens in light or dark to match the device, instead of flashing light first; the Scans page no longer shifts as it loads on phones.",
+      "A new device opens in light or dark to match the device, instead of flashing light first; the Scans page no longer shifts as it loads on phones, and Today no longer redraws if the hour ticks over while it loads.",
     ],
   },
   {
