@@ -47,7 +47,7 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 export const RELEASES: Release[] = [
   {
     // The whole simplify pass in one entry (3.24.0 to 3.25.7 were only on
-    // the test site). Update the date to the ship day.
+    // the test site).
     version: "3.26.0",
     date: "2026-12-16",
     title: "A calmer Docket",
