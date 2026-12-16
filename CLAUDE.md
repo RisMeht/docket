@@ -11,3 +11,7 @@
 - **Default: Rishaan is around.** Ask (AskUserQuestion) before big or irreversible decisions. Don't do random stuff that wasn't asked for.
 - **"overnight" or "sleep": he's gone.** Work independently: decide, log every decision and open question in HANDOFF.md, never wait for him, never touch `main`, keep going through the plan until it's done or context runs low (then merge what's done and write down what's left).
 - **"back": stop at a clean point.** Give a short summary (done, decisions made, questions waiting), ask the waiting questions, and wait. If he says "overnight"/"sleep" again, continue independently.
+
+## Production is look-only (permanent rule)
+- On docketplanner.me (and any production data), only look: read pages, logs and admin views. Never click anything that changes Rishaan's account or data (Reconnect, Save, Delete, settings toggles, sign-ups, sends) unless he explicitly asks for that exact action.
+- To check a change that needs clicks, do it locally or on test with test accounts.
