@@ -59,7 +59,7 @@ export function FloatingTags() {
   const tags = [
     { text: "Due tonight", color: "#e78276", style: { top: "-20px", left: "7%", "--fx": "-18px", "--fy": "6px", animationDelay: "250ms" } },
     { text: "Plan tonight", color: "#1b76d0", style: { top: "30%", right: "-30px", "--fx": "18px", "--fy": "0px", animationDelay: "420ms" } },
-    { text: "7 day streak", color: "#f59e0b", style: { bottom: "-18px", right: "10%", "--fx": "14px", "--fy": "10px", animationDelay: "600ms" } },
+    { text: "Turned in", color: "#34a853", style: { bottom: "-18px", right: "10%", "--fx": "14px", "--fy": "10px", animationDelay: "600ms" } },
   ];
   return (
     <>

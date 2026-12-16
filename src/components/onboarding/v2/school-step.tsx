@@ -37,7 +37,7 @@ const prettyName = (h: SchoolHit) => (h.name === h.domain ? h.domain.replace(/\.
  * landing page) and shown pre-picked, so most students tap Continue. Anyone
  * else searches, or pastes any Canvas link.
  */
-export function SchoolStep({ guess, picked, onPick, onConfirm }: { guess: string | null; picked: { host: string; name: string } | null; onPick: (school: { host: string; name: string } | null) => void; onConfirm: () => void }) {
+export function SchoolStep({ guess, picked, onPick, onConfirm, onGuessMiss }: { guess: string | null; picked: { host: string; name: string } | null; onPick: (school: { host: string; name: string } | null) => void; onConfirm: () => void; onGuessMiss?: () => void }) {
   const id = useId();
   const [query, setQuery] = useState(guess ?? "");
   const [searchOpen, setSearchOpen] = useState(!guess);
@@ -54,6 +54,14 @@ export function SchoolStep({ guess, picked, onPick, onConfirm }: { guess: string
     onPick({ host: canvasHost(list[0].domain), name: prettyName(list[0]) });
   }, [guess, query, list, picked, onPick]);
   const guessed = !!guess && query === guess && list.length > 0;
+  // The email didn't lead to a school: start on an empty search rather than
+  // greeting a new student with "couldn't find" before they've typed.
+  const guessMissed = !!guess && query === guess && !searching && !list.length;
+  useEffect(() => {
+    if (!guessMissed) return;
+    const t = setTimeout(() => { setQuery(""); onGuessMiss?.(); }, 0);
+    return () => clearTimeout(t);
+  }, [guessMissed, onGuessMiss]);
 
   return (
     <div className="flex min-h-0 flex-col gap-3">
@@ -62,7 +70,7 @@ export function SchoolStep({ guess, picked, onPick, onConfirm }: { guess: string
           <label htmlFor={id} className="sr-only">School name or Canvas link</label>
           <div className="ob2-field">
             <Search className="size-4 shrink-0 text-foreground-subtle" />
-            <input id={id} value={query} autoFocus={!guessed} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Search your school, or paste a Canvas link"
+            <input id={id} value={guessMissed ? "" : query} autoFocus={!guessed} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Search your school, or paste a Canvas link"
               onChange={(e) => { setQuery(e.target.value); onPick(null); }}
               onKeyDown={(e) => { if (e.key === "Enter" && shown[0]) { e.preventDefault(); onPick({ host: canvasHost(shown[0].domain), name: prettyName(shown[0]) }); onConfirm(); } }} />
           </div>
@@ -84,7 +92,7 @@ export function SchoolStep({ guess, picked, onPick, onConfirm }: { guess: string
           );
         })}
         {searching && <p role="status" className="ob2-status py-2"><span className="ob2-spin" /> Finding your school…</p>}
-        {!searching && query.trim().length >= 2 && !list.length && (
+        {!searching && !guessMissed && query.trim().length >= 2 && !list.length && (
           <p role="status" className="rounded-[16px] bg-overlay-hover px-4 py-3 text-[14px] leading-relaxed text-foreground-muted">
             {error ? "School search didn't load." : "We couldn't find that school."} Open Canvas in your browser and paste its address here, like yourschool.instructure.com.
           </p>
