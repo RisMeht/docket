@@ -69,13 +69,13 @@ describe("gradeInsights", () => {
       { id: "e", name: "English", standing: classStanding({ currentScore: null, items: eng }), items: eng },
     ]);
     expect(out.map((i) => i.id)).toEqual(["catch:h", "up:e"]);
-    expect(out[0].title).toBe("1 missing assignment could cost History about 22.5 points");
-    expect(out[1].title).toBe("0.6 points from an A- in English");
+    expect(out[0].title).toBe("History: 1 missing, costing about 22.5 points");
+    expect(out[1].title).toBe("English: 0.6 points from an A-");
   });
 
   it("gives no numbers when there are too few grades to trust", () => {
     const few = [item({ id: "a", score: 9 }), item({ id: "b", missing: true })];
     const [i] = gradeInsights([{ id: "p", name: "Physics", standing: classStanding({ currentScore: null, items: few }), items: few }]);
-    expect(i.title).toBe("Physics has 1 missing assignment");
+    expect(i.title).toBe("Physics: 1 missing");
   });
 });

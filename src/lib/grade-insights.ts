@@ -131,14 +131,13 @@ export function gradeInsights(classes: { id: string; name: string; standing: Sta
   for (const c of classes) {
     const gain = catchUpGain(c.items);
     if (gain && gain.gain >= 1) {
-      const work = gain.count === 1 ? "1 missing assignment" : `${gain.count} missing assignments`;
       // Points maths only speaks for the class when it lands near the real
       // grade; with heavy category weights it doesn't, so give no numbers.
       const pct = c.standing.kind === "percent" ? c.standing.pct : null;
       const trusted = gain.scored >= 3 && (pct == null || Math.abs(pct - gain.after) <= 6);
       out.push({
         id: `catch:${c.id}`, courseId: c.id, tone: "warn", action: "missing", weight: 50 + Math.min(30, gain.gain),
-        title: trusted ? `${work} could cost ${c.name} about ${fmt(gain.gain)} points` : `${c.name} has ${work}`,
+        title: trusted ? `${c.name}: ${gain.count} missing, costing about ${fmt(gain.gain)} points` : `${c.name}: ${gain.count} missing`,
         detail: trusted ? `At zero you'd be near ${fmt(gain.now)}%. Turned in at your usual level, near ${fmt(gain.after)}%.` : "Missing work usually counts as a zero by the end of the term. Turning it in is the biggest win here.",
       });
     }
@@ -146,15 +145,15 @@ export function gradeInsights(classes: { id: string; name: string; standing: Sta
     const { pct } = c.standing;
     const edges = letterEdges(pct);
     if (edges.up && edges.up.by <= 1.5) {
-      out.push({ id: `up:${c.id}`, courseId: c.id, tone: "good", action: "open", weight: 40 - edges.up.by, title: `${fmt(edges.up.by)} points from ${article(edges.up.letter)} ${edges.up.letter} in ${c.name}`, detail: `You're at ${fmt(pct)}%. One strong grade on the next assignment usually covers that.` });
+      out.push({ id: `up:${c.id}`, courseId: c.id, tone: "good", action: "open", weight: 40 - edges.up.by, title: `${c.name}: ${fmt(edges.up.by)} points from ${article(edges.up.letter)} ${edges.up.letter}`, detail: `You're at ${fmt(pct)}%. One strong grade on the next assignment usually covers that.` });
     } else if (edges.cushion && edges.cushion.by < 1) {
-      out.push({ id: `edge:${c.id}`, courseId: c.id, tone: "warn", action: "open", weight: 35 - edges.cushion.by, title: `${c.name} is ${fmt(edges.cushion.by)} points above ${article(edges.cushion.letter)} ${edges.cushion.letter}`, detail: `You're at ${fmt(pct)}%, right on the line. A weak grade next would drop the letter.` });
+      out.push({ id: `edge:${c.id}`, courseId: c.id, tone: "warn", action: "open", weight: 35 - edges.cushion.by, title: `${c.name}: ${fmt(edges.cushion.by)} points above ${article(edges.cushion.letter)} ${edges.cushion.letter}`, detail: `You're at ${fmt(pct)}%, right on the line. A weak grade next would drop the letter.` });
     }
     const t = recentTrend(c.items);
     if (t && t.delta <= -4) {
-      out.push({ id: `down:${c.id}`, courseId: c.id, tone: "warn", action: "open", weight: 30 + Math.min(10, -t.delta), title: `${c.name} has slipped lately`, detail: `Your last 3 grades average ${fmt(t.recent)}%, down from ${fmt(t.before)}% before.` });
+      out.push({ id: `down:${c.id}`, courseId: c.id, tone: "warn", action: "open", weight: 30 + Math.min(10, -t.delta), title: `${c.name}: slipping lately`, detail: `Your last 3 grades average ${fmt(t.recent)}%, down from ${fmt(t.before)}% before.` });
     } else if (t && t.delta >= 4) {
-      out.push({ id: `upt:${c.id}`, courseId: c.id, tone: "good", action: "open", weight: 20 + Math.min(10, t.delta), title: `${c.name} is on the way up`, detail: `Your last 3 grades average ${fmt(t.recent)}%, up from ${fmt(t.before)}% before.` });
+      out.push({ id: `upt:${c.id}`, courseId: c.id, tone: "good", action: "open", weight: 20 + Math.min(10, t.delta), title: `${c.name}: on the way up`, detail: `Your last 3 grades average ${fmt(t.recent)}%, up from ${fmt(t.before)}% before.` });
     }
   }
   // One note per class at most, so a single class can't fill the card.

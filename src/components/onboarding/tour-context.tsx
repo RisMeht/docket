@@ -159,7 +159,7 @@ export const TOUR_STEPS: Record<string, TourStep> = {
     id: "plan-menu",
     target: "[data-tour=plan-menu]",
     title: "Let Docket plan with you",
-    body: "Plan shows your next two weeks, finds something to do in 20 free minutes, and builds a study plan for a test. You can also drag work onto a day.",
+    body: "This menu plans with you: your next two weeks, something to do in 20 free minutes, a study plan for a test, and what the calendar shows. You can also drag work onto a day.",
     advance: "next",
     route: "/calendar",
     optional: true,

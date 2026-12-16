@@ -46,6 +46,17 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.25.5",
+    date: "2026-12-16",
+    title: "Calmer Calendar and Grades",
+    summary: "Fewer buttons on Calendar and shorter notes on Grades.",
+    items: [
+      "Calendar's Show and Plan buttons are now one ••• menu: planning tools first, then what to show",
+      "In Day view, the side panel lists the week's deadlines instead of repeating the day you're looking at",
+      "Grades' What to know shows the top two notes, one short line each; See all shows the rest",
+    ],
+  },
+  {
     version: "3.25.4",
     date: "2026-12-16",
     title: "Today, side by side",
