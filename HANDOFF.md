@@ -17,6 +17,9 @@ Goal: simpler than Canvas, zero learning curve, calm planner by default, power f
 11. Google Tasks: **Google → Docket, read-only scope**, pick lists, ongoing sync, disconnect.
 12. Apple Reminders: **native iOS app later (EventKit)**; nothing ships on the web for now. Write it into `docs/APP_STORE_PLAN.md`.
 
+### Phase 1 (2026-12-15): plan approved
+`docs/SIMPLIFY_PLAN.md` + mockups `docs/simplify/mockups.html` (also an artifact: https://claude.ai/artifact/P8HgmCc7AoAfxMpRux291q). Decisions: keep the floating orb; freeze the streak in Simple; existing students get a one-time sheet (closing = keep Rewards); Sunday reset stays in Simple.
+
 Noticed while looking (to fix): Today said "21 missing" while More said "9" for the same account; blurred smear behind the Summarize row in the assignment window.
 
 ## Ship: 3.17.0 to 3.23.1 (2026-12-15)

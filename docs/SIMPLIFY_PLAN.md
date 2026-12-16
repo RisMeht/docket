@@ -1,6 +1,6 @@
 # Simplify Docket: plan (Phase 1)
 
-Status: **draft, waiting for Rishaan's approval** (2026-12-15). Branch `web/simplify`.
+Status: **approved by Rishaan 2026-12-15.** Branch `web/simplify`.
 Interview answers: top of `HANDOFF.md`. Before screenshots: `docs/simplify/before-*.jpg`. Rendered after mockups: `docs/simplify/mockups.html`.
 
 **Goal:** a planner a student understands in five seconds. Simple by default, power one tap away, games only for people who pick Fun.
@@ -299,8 +299,8 @@ Then Phase 3 (league leave confirm, Google Tasks), Phase 4 (motion system + iPho
 
 ---
 
-## 7. Open questions for you
-1. **Floating assistant orb on desktop:** remove it (Ask stays in the search bar and ⌘K)? *Recommended: remove on desktop, keep nothing extra on phone (Ask is already in the phone search bar).*
-2. **Streak while Simple:** freeze it (no loss when switching back)? *Recommended: freeze.*
-3. **Existing-user question:** a one-time sheet when they open Docket (sure to be seen) or a card in Today's banner slot (quieter, may be ignored)? *Recommended: the sheet, once.*
-4. **Sunday reset** ("Your week ahead" banner on Sunday evenings): keep it in Simple? *Recommended: keep, it's planning, not a game.*
+## 7. Decisions (2026-12-15)
+1. **Floating assistant orb: keep it** (Rishaan). Ask in the search bar stays too.
+2. **Streak while Simple: freeze it** (Simple days count as break days).
+3. **Existing students: a one-time sheet** the next time they open Docket. Closing it keeps Rewards on; it doesn't come back.
+4. **Sunday reset: keep in Simple** (not asked; recommended default, it's planning, not a game).
