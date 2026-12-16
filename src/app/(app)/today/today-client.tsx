@@ -535,8 +535,14 @@ export default function TodayPage() {
     () => ({ tz, toggleComplete, toggleStar, update, toggleTask, toggleTaskStar, deleteTask, updateTask }),
     [tz, toggleComplete, toggleStar, update, toggleTask, toggleTaskStar, deleteTask, updateTask]
   );
-  const starredCount = starredAssignments.length + starredTasks.length;
-  const sideOthers = planRows.length > 0 || (widgets.starred && starredCount > 0) || newFromTeachers.length > 0;
+  // What Up next is showing ("assignment:id" / "task:id"): the rail leaves it
+  // out of Starred and the plan, so one item isn't three places at once.
+  const [upNextKey, setUpNextKey] = useState<string | null>(null);
+  const railStarred = useMemo(() => (upNextKey ? starredAssignments.filter((a) => `assignment:${a.id}` !== upNextKey) : starredAssignments), [starredAssignments, upNextKey]);
+  const railStarredTasks = useMemo(() => (upNextKey ? starredTasks.filter((t) => `task:${t.id}` !== upNextKey) : starredTasks), [starredTasks, upNextKey]);
+  const railPlan = useMemo(() => (upNextKey ? planRows.filter((r) => `${r.kind}:${r.item.id}` !== upNextKey) : planRows), [planRows, upNextKey]);
+  const starredCount = railStarred.length + railStarredTasks.length;
+  const sideOthers = railPlan.length > 0 || (widgets.starred && starredCount > 0) || newFromTeachers.length > 0;
   const hasSide = sideOthers || (widgets.missingAlerts && calmMissing > 0);
 
 
@@ -562,11 +568,15 @@ export default function TodayPage() {
     : [];
 
   return (
-    // Wide screens: the list at a readable width plus the Focus rail, pinned
-    // (2026-12-15). Narrow: one column, the rail's counts as chips in the
+    // Wide screens (68rem of Today's own width): two columns from the top.
+    // Left: the greeting, Up next and the list. Right: production's rail
+    // (Catch up, plan, starred, teachers), pinned, running beside the
+    // greeting. Narrow: one column, the rail's counts as chips in the
     // greeting. Container query, so the sidebar's width is accounted for.
     <div className="@container/today mx-auto w-full max-w-[1320px] px-4 pb-10 pt-6 md:px-8 md:pt-8">
-    <div className="min-w-0">
+    <RowBadges.Provider value={rowBadges}>
+    <TodayCols hasSide={hasSide}>
+    <div className="order-1 min-w-0">
         {/* The greeting card from the calm redesign: date, greeting, one quiet
             line of figures, the streak, Customize Today and one "•••" menu
             (Plan tonight, Focus timer, Share my week). */}
@@ -614,16 +624,8 @@ export default function TodayPage() {
         <PlanTomorrowTrigger headless />
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />
 
-      {/* Two columns from 68rem of real content width: the work on the left
-          (What's next, then the list), and a rail on the right with your
-          week at a glance and what needs you (Catch up, plan, starred,
-          teachers). The rail is sticky and never runs off the screen. */}
-        {/* Two columns from 68rem: the list, and the rail with what needs
-            you (Missing, Starred, From your teachers), as on 3.23. */}
-        <RowBadges.Provider value={rowBadges}>
-        <TodayCols hasSide={hasSide}>
-        <div className="order-1 min-w-0">
-        {!noCanvas && <WhatsNextCard />}
+        <div className="mt-4">
+        {!noCanvas && <WhatsNextCard onPick={setUpNextKey} />}
         <TodayTabsCard
           jump={jump}
           onTab={setListTab}
@@ -649,6 +651,7 @@ export default function TodayPage() {
           <SwapPanels instant value={listTab} order={TODAY_TABS} className="mt-1" render={renderPanel} />
         </TodayTabsCard>
         </div>
+    </div>
         <TodayRail
           hasSide={hasSide}
           // Below 68rem the greeting's chips (NeedsYou) carry these counts,
@@ -663,17 +666,16 @@ export default function TodayPage() {
           onOpenItem={openCatchUpItem}
           onDoneItem={finishCatchUpItem}
           onHideItem={hideCatchUpItem}
-          planRows={planRows}
+          planRows={railPlan}
           planMinutes={planMinutes}
           showStarred={widgets.starred}
-          starredAssignments={starredAssignments}
-          starredTasks={starredTasks}
+          starredAssignments={railStarred}
+          starredTasks={railStarredTasks}
           newFromTeachers={newFromTeachers}
           actions={railActions}
         />
-        </TodayCols>
-        </RowBadges.Provider>
-    </div>
+    </TodayCols>
+    </RowBadges.Provider>
     </div>
   );
 }

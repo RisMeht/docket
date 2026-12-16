@@ -38,7 +38,7 @@ export function TodayCols({ hasSide, children }: { hasSide: boolean; children: R
     return () => window.clearTimeout(t);
   }, [moving]);
   return (
-    <div data-moving={moving || undefined} className={cn("today-cols mt-4 grid grid-cols-1 gap-5 @min-[68rem]/today:items-start", hasSide && "has-rail")}>
+    <div data-moving={moving || undefined} className={cn("today-cols grid grid-cols-1 gap-5 @min-[68rem]/today:items-start", hasSide && "has-rail")}>
       {children}
     </div>
   );

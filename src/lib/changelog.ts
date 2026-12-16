@@ -46,6 +46,16 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.25.4",
+    date: "2026-12-16",
+    title: "Today, side by side",
+    summary: "On a wide screen, the side panel now runs from the top, right beside your greeting.",
+    items: [
+      "Your greeting, Up next and your list share one column, and the side panel uses the whole height beside them",
+      "Whatever Up next is showing isn't repeated in the side panel, so each thing shows up in fewer places",
+    ],
+  },
+  {
     version: "3.25.3",
     date: "2026-12-16",
     title: "Today's side panel, back",

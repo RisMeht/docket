@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
  * in. Everything else (why this one, asking Docket, planning the night,
  * another suggestion) waits in the "•••" menu, so the card stays quiet.
  */
-export function WhatsNext({ className }: { className?: string }) {
+export function WhatsNext({ className, onPick }: { className?: string; onPick?: (key: string | null) => void }) {
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
   const { courses } = useCourses();
@@ -92,6 +92,10 @@ export function WhatsNext({ className }: { className?: string }) {
   const key = (p: NextPick) => `${p.item.kind}:${p.item.id}`;
   const at = Math.max(0, picks.findIndex((p) => key(p) === chosen));
   const pick = picks[at] ?? null;
+  // Today's rail skips whatever this card is showing, so it isn't on
+  // screen twice beside it.
+  const pickKey = pick ? key(pick) : null;
+  useEffect(() => onPick?.(pickKey), [onPick, pickKey]);
   const another = () => picks.length > 1 && setChosen(key(picks[(at + 1) % picks.length]));
 
   const open = (x: NextCandidate) => (x.kind === "assignment" ? openAssignment(x.id) : openTask(x.id));
