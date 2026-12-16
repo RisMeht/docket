@@ -34,7 +34,7 @@ export default function PrivacyPage() {
       </ul>
 
       <h2>Signing in with Google</h2>
-      <p>If you sign in with Google, Docket receives your name, email address and Google account ID, and uses them only to make and sign in to your account. If you also connect Google Calendar, Docket reads your calendars to show your events next to your schoolwork, and adds events only when you ask it to. You can disconnect Google Calendar in Settings or from your Google account at any time.</p>
+      <p>If you sign in with Google, Docket receives your name, email address and Google account ID, and uses them only to make and sign in to your account. If you also connect Google Calendar, Docket reads your calendars to show your events next to your schoolwork, and adds events only when you ask it to. You can disconnect Google Calendar in Settings or from your Google account at any time. If you connect Google Tasks, Docket only reads your task lists to show them in Docket; it never changes or deletes anything in Google Tasks. When you disconnect it, Docket stops reading them, and you choose whether the copies in Docket stay or are deleted.</p>
       <p>Docket&apos;s use and transfer of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Google data is never sold, never used for ads, and never used to train AI models.</p>
 
       <h2>AI features</h2>
@@ -70,7 +70,7 @@ export default function PrivacyPage() {
       <p>Docket uses a few services to run. Each gets only what it needs for its job and isn&apos;t allowed to use it for anything else.</p>
       <ul>
         <li>Vercel hosts the app, and Neon hosts the database, in the United States.</li>
-        <li>Google, for sign-in, Google Calendar (if you connect it) and AI features.</li>
+        <li>Google, for sign-in, Google Calendar and Google Tasks (if you connect them) and AI features.</li>
         <li>An email provider (Google, Postmark or Resend) for Docket&apos;s emails.</li>
         <li>Your school&apos;s Canvas, which Docket reads from and writes to on your behalf.</li>
       </ul>
@@ -83,7 +83,7 @@ export default function PrivacyPage() {
 
       <h2>Your choices</h2>
       <ul>
-        <li>Disconnect Canvas or Google Calendar in Settings at any time. Docket then stops reading from them.</li>
+        <li>Disconnect Canvas, Google Calendar or Google Tasks in Settings at any time. Docket then stops reading from them.</li>
         <li>Set Docket to never change anything on Canvas (Settings, Your Canvas).</li>
         <li>Turn off each kind of email and notification in Settings.</li>
         <li>Delete your account and everything stored with it yourself, any time, in Settings, Account. It happens right away.</li>

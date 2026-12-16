@@ -1,4 +1,6 @@
 "use client";
+import { useDisplayPreferences } from "@/lib/display-prefs";
+import { isPageHidden } from "@/lib/extra-pages";
 
 import { friendlyCourseName } from "@/lib/course-name";
 import { IntentLink } from "@/components/ui/intent-link";
@@ -148,7 +150,8 @@ export function Sidebar() {
     "/inbox": unreadCount,
     "/friends": (friendCount?.requests ?? 0) + (friendCount?.messages ?? 0),
   };
-  const NAV = prefs.shortcuts.map(id => SIDEBAR_PAGES.find(page => page.id === id)!).map(page => ({ href: page.href, label: page.label, icon: SIDEBAR_ICONS[page.icon], tourId: "tourId" in page ? page.tourId : undefined }));
+  const [display] = useDisplayPreferences();
+  const NAV = prefs.shortcuts.map(id => SIDEBAR_PAGES.find(page => page.id === id)!).filter(page => !isPageHidden(page.href, display.hiddenPages)).map(page => ({ href: page.href, label: page.label, icon: SIDEBAR_ICONS[page.icon], tourId: "tourId" in page ? page.tourId : undefined }));
   const path = current.split("?")[0];
   const selected = path.startsWith("/courses") ? path : path.startsWith("/settings") ? SETTINGS.href : NAV.find(item => path === item.href || path.startsWith(item.href + "/"))?.href ?? MORE.href;
   const link = (item: (typeof NAV)[number] | typeof MORE | typeof SETTINGS) => (

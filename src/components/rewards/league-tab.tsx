@@ -3,7 +3,7 @@ import { CALM_TRANSITION } from "@/lib/motion";
 import { initialsOf } from "@/components/app-shell/monogram";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUp, Check, ChevronRight, Lock, Megaphone, Star, Users } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { PersonSheet } from "@/components/rewards/person-sheet";
@@ -233,9 +233,7 @@ export function LeagueTab() {
         <span className="flex items-center gap-1.5">
           <Lock className="size-3.5" /> Shown as your first name and last initial. Only confirmed work counts.
         </span>
-        <button onClick={() => void leave()} className="font-semibold text-foreground-muted underline-offset-2 hover:text-danger hover:underline">
-          Leave the league
-        </button>
+        <LeaveLeague onLeave={leave} />
       </div>
       <PeekSheet tier={peek} mine={league.tier} ladder={league.ladder} onTier={setPeek} onClose={() => setPeek(null)} onPerson={setPerson} />
       <PersonSheet userId={person} onClose={() => setPerson(null)} />
@@ -405,3 +403,43 @@ function WeekResults({ week, last, tier }: { week: string; last: NonNullable<Lea
   );
 }
 type LeaguePeekLast = import("@/lib/rewards/league-rules").LastWeek;
+
+/** Leaving clears this week's place on the board, so it asks once, right
+ * where you tapped (no extra window). */
+function LeaveLeague({ onLeave }: { onLeave: () => Promise<unknown> }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const reduce = useReducedMotion();
+  const swap = reduce
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+    : { initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -4 } };
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {asking ? (
+        <motion.span key="ask" {...swap} transition={{ duration: 0.16 }} className="flex flex-wrap items-center gap-x-3 gap-y-1.5" role="group" aria-label="Leave the league?">
+          <span className="text-foreground">Leave? Your place this week is removed. You can join again any time.</span>
+          <span className="flex items-center gap-1.5">
+            <button type="button" autoFocus onClick={() => setAsking(false)} className="glass-control h-8 rounded-full px-3 font-semibold text-foreground">
+              Stay
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try { await onLeave(); } finally { setBusy(false); setAsking(false); }
+              }}
+              className="h-8 rounded-full bg-danger/12 px-3 font-semibold text-danger transition-[scale] active:scale-[0.97] disabled:opacity-60"
+            >
+              {busy ? "Leaving…" : "Leave"}
+            </button>
+          </span>
+        </motion.span>
+      ) : (
+        <motion.button key="leave" {...swap} transition={{ duration: 0.16 }} type="button" onClick={() => setAsking(true)} className="font-semibold text-foreground-muted underline-offset-2 hover:text-danger hover:underline">
+          Leave the league
+        </motion.button>
+      )}
+    </AnimatePresence>
+  );
+}

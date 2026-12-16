@@ -49,6 +49,24 @@ the "Share to Docket" sheet; the extension feeds the same sheet.
 - **Review note**: this is item 4 of the 4.2 list; record "share a PDF from Files → Turn in" for
   the review video.
 
+## Apple Reminders (proposal, Dec 15 2026; not built)
+The web has no way to read Reminders: there's no iCloud Reminders API, and CalDAV for Reminders
+needs an app-specific password (a bad ask for students). So Reminders comes with the native app.
+- **EventKit** in the Capacitor shell, through a small Swift plugin: `EKEventStore`
+  `requestFullAccessToReminders()` (iOS 17+; `NSRemindersFullAccessUsageDescription` in
+  Info.plist), then `fetchReminders(matching:)` per `EKCalendar` of type `.reminder`.
+- **Same shape as Google Tasks** (docs/GOOGLE_TASKS.md): one Docket list per Reminders list, the
+  student picks which, read-only one way, finishing in Reminders finishes it in Docket. The plugin
+  posts the lists to a new `/api/reminders/import` that reuses the Google Tasks map table with a
+  `source` column (or its own runtime table), keyed by `calendarItemIdentifier`.
+- **When it syncs:** on app open and on `EKEventStoreChanged` while the app is open. iOS gives no
+  background trigger for Reminders changes, so there's no sync while the app is closed; a
+  BGAppRefreshTask can catch up a few times a day.
+- **Later, two-way** (optional): complete in Docket → `EKReminder.isCompleted = true` while the app
+  is open. Needs conflict rules, so not in the first version.
+- **Mac:** the same plugin works in a Mac Catalyst build; Safari on Mac can't do it.
+- Effort: about 2 days on top of the shell (plugin, permission screen, import route, Settings row).
+
 ## Other review points
 - **Sign in with Apple** is required because Docket offers Google sign-in (guideline 4.8).
 - **Account deletion** inside the app (5.1.1(v)): Settings already has it; make sure it's reachable.

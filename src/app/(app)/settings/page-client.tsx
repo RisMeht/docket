@@ -9,7 +9,7 @@ import { Suspense, useDeferredValue, useEffect, useRef, useState, type Component
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
-import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sun, CalendarRange, Users, Star, Palette, X, Flame, Megaphone, Heart, LayoutGrid, type IconWeight } from "@/components/icons";
+import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sun, CalendarRange, Users, Star, Palette, X, Flame, Megaphone, Heart, LayoutGrid, ListChecks, type IconWeight } from "@/components/icons";
 import { SettingsRow, IconTile } from "@/components/settings/grouped";
 import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
 import { initialsOf } from "@/components/app-shell/monogram";
@@ -30,6 +30,8 @@ import { TERMS_VERSION, legalDate, legalFromJson } from "@/lib/legal";
 import { openUi } from "@/lib/ui-bus";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { ModePicker } from "@/components/settings/mode-picker";
+import { PagesSwitches } from "@/components/settings/pages-switches";
+import { GoogleTasksPanel } from "@/components/settings/google-tasks-panel";
 import { useFun } from "@/lib/use-fun";
 import { ChristmasSwitch } from "@/components/settings/christmas-switch";
 import { WhatsNew } from "@/components/settings/whats-new";
@@ -76,6 +78,14 @@ function SettingsForm() {
       toast.success("Canvas connected");
       mutate();
       router.replace("/settings?tab=canvas");
+      return;
+    }
+    const tasksOk = searchParams.get("gtasks_connected");
+    const tasksError = searchParams.get("gtasks_error");
+    if (tasksOk || tasksError) {
+      if (tasksOk) toast.success("Google Tasks connected");
+      else toast.error(tasksError!);
+      router.replace("/settings?tab=calendars");
       return;
     }
     const connected = searchParams.get("gcal_connected");
@@ -188,7 +198,7 @@ function SettingsForm() {
   // "root" is the phone's list of sections (iOS Settings), shown when no
   // section is open. Wide screens always show a section beside the list.
   const [picked, setPicked] = useState<SectionId | "root" | null>(null);
-  const fromUrl = searchParams.get("gcal_connected") || searchParams.get("gcal_error") ? "calendars" : sectionFor(searchParams.get("tab"));
+  const fromUrl = searchParams.get("gcal_connected") || searchParams.get("gcal_error") || searchParams.get("gtasks_connected") || searchParams.get("gtasks_error") ? "calendars" : sectionFor(searchParams.get("tab"));
   const explicit = picked === "root" ? null : picked ?? fromUrl;
   const tab: SectionId = explicit ?? "account";
   // The list's highlight moves first; the section's cards render just
@@ -500,6 +510,15 @@ function SettingsForm() {
                 </AnimatePresence>
               </Panel>
 
+              <Panel
+                id="set-gtasks"
+                icon={ListChecks}
+                title="Google Tasks"
+                description="Bring your Google Tasks lists into Docket. They stay in sync, and Docket never changes them."
+              >
+                <GoogleTasksPanel />
+              </Panel>
+
               <div id="set-ics" className="rounded-[var(--radius-xl)]">
                 <ExternalCalendarsCard index={1} />
               </div>
@@ -544,6 +563,14 @@ function SettingsForm() {
                 description="Simple is just your planner. Fun adds streaks, rewards, leagues and friends. Switching never loses anything you've earned."
               >
                 <ModePicker />
+              </Panel>
+              <Panel
+                id="settings-pages"
+                icon={Layers}
+                title="Pages"
+                description="Everything is on. Turn off what you don't use and it leaves More, search and the sidebar."
+              >
+                <PagesSwitches />
               </Panel>
               {funOn && (
                 <Panel

@@ -110,4 +110,24 @@ describe("a fresh non-admin student", () => {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
     }
   });
+  it("gets the Focus rail, Pages switches (all on), Google Tasks and the league leave check with no switch or admin check", () => {
+    expect(parseDisplay(null).hiddenPages).toEqual([]);
+    const today = readFileSync("src/app/(app)/today/today-client.tsx", "utf8");
+    expect(today).toContain("<FocusRail");
+    const settings = readFileSync("src/app/(app)/settings/page-client.tsx", "utf8");
+    expect(settings).toContain("<PagesSwitches />");
+    expect(settings).toContain("<GoogleTasksPanel />");
+    expect(readFileSync("src/components/rewards/league-tab.tsx", "utf8")).toContain("<LeaveLeague onLeave={leave} />");
+    for (const f of [
+      "src/components/today/focus-rail.tsx",
+      "src/components/settings/pages-switches.tsx",
+      "src/components/settings/google-tasks-panel.tsx",
+      "src/lib/google-tasks.ts",
+      "src/app/api/google-tasks/route.ts",
+      "src/app/api/google-tasks/sync/route.ts",
+      "src/app/api/google-tasks/connect/route.ts",
+    ]) {
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
+    }
+  });
 });

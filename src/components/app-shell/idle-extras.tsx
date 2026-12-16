@@ -14,6 +14,7 @@ const ActivityPing = dynamic(() => import("@/components/activity-ping").then((m)
 const ReferralClaim = dynamic(() => import("@/components/referral-claim").then((m) => m.ReferralClaim), { ssr: false });
 const IcsWarmup = dynamic(() => import("@/components/calendar/ics-warmup").then((m) => m.IcsWarmup), { ssr: false });
 const SubmissionsWarmup = dynamic(() => import("@/components/assignment/submissions-warmup").then((m) => m.SubmissionsWarmup), { ssr: false });
+const GoogleTasksWarmup = dynamic(() => import("@/components/settings/google-tasks-warmup").then((m) => m.GoogleTasksWarmup), { ssr: false });
 const PullToRefresh = dynamic(() => import("@/components/pull-to-refresh").then((m) => m.PullToRefresh), { ssr: false });
 
 export function IdleExtras() {
@@ -39,6 +40,7 @@ export function IdleExtras() {
       {fun && <><FxLayer /><SnowLayer /><XpWatcher /></>}
       <IcsWarmup />
       <SubmissionsWarmup />
+      <GoogleTasksWarmup />
       <PullToRefresh />
     </>
   );
