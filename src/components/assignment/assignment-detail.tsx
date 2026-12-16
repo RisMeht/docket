@@ -7,11 +7,13 @@ import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { mutate as globalMutate } from "swr";
-import { X, ExternalLink, Eye, EyeOff, Star, Maximize, Minimize, CloudCheck, Flag, NotebookPen, Clock, CalendarClock, AlignLeft, Layers, Users } from "@/components/icons";
+import { X, ExternalLink, Eye, EyeOff, Star, Maximize, Minimize, CloudCheck, Flag, Clock, AlignLeft, Layers, Users, MoreHorizontal, Upload } from "@/components/icons";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Collapse } from "@/components/motion/presence";
 import { sharedPost, useSharedList } from "@/components/shared/use-shared";
 import { useRouter } from "next/navigation";
 import { AskMark } from "@/components/ui/ask-mark";
-import { CompleteButton, DialogClose, IconButton, SectionLabel, SmoothHeight } from "@/components/detail/parts";
+import { CompleteButton, DialogClose, IconButton, MoreDetailsButton, SmoothHeight, useMoreDetails } from "@/components/detail/parts";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
@@ -161,8 +163,6 @@ export function AssignmentDetail({
     await Promise.allSettled([savedInstructions.retry(), retryLive()]);
     setRetryingInstructions(false);
   };
-  const descText = (description ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
-  const readMins = Math.max(1, Math.round(descText.split(" ").filter(Boolean).length / 220));
   const isDone = assignment.status === "completed";
   const currentSubmission = {
     submissionStatus: live?.submission?.workflow_state ?? assignment.submissionStatus,
@@ -361,11 +361,6 @@ export function AssignmentDetail({
               <span className="truncate">{assignment.course.name}</span>
             </span>
             <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
-              {!phone && (
-                <IconButton label={full ? "Exit full screen" : "Full screen"} onClick={() => toggleFull()}>
-                  {full ? <Minimize className="size-[17px]" /> : <Maximize className="size-[17px]" />}
-                </IconButton>
-              )}
               <IconButton
                 label={starredNow ? "Unstar" : "Star"}
                 onClick={() => {
@@ -377,35 +372,70 @@ export function AssignmentDetail({
               >
                 <Star className={cn("size-[17px] transition-transform duration-300", starredNow && "scale-110 fill-warning")} />
               </IconButton>
-              <IconButton
-                label={assignment.hidden ? "Show on Today again" : "Hide from Today"}
-                onClick={() => {
-                  setAssignmentHidden(assignment.id, assignment.name, !assignment.hidden, onUpdated);
-                }}
-              >
-                {assignment.hidden ? <Eye className="size-[17px]" /> : <EyeOff className="size-[17px]" />}
-              </IconButton>
-              {shared.data && (
-                <IconButton
-                  label="Share as a group project"
-                  onClick={async () => {
-                    const existing = shared.data?.projects.find((p) => p.title === assignment.name && p.myRole === "owner" && !p.doneAt);
-                    try {
-                      const id = existing?.id ?? (await sharedPost<{ id: string }>("/api/shared", { action: "create", kind: "project", assignmentId: assignment.id })).id;
-                      router.push(`/projects?p=${id}`);
-                    } catch (e) { toast.error((e as Error).message); }
-                  }}
-                >
-                  <Users className="size-[17px]" />
-                </IconButton>
-              )}
-              {/* Its slot is kept while the list loads, so the title doesn't shift. */}
-              {!shared.data && shared.isLoading && <span aria-hidden className="size-9 shrink-0" />}
-              {assignment.htmlUrl && (
-                <IconButton label="Open in Canvas" href={assignment.htmlUrl}>
-                  <ExternalLink className="size-[17px]" />
-                </IconButton>
-              )}
+              {/* Everything else, one tap away but out of sight. */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" aria-label="More" title="More" className="flex size-9 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,transform,scale] duration-200 hover:bg-overlay-hover hover:text-foreground active:scale-90">
+                    <MoreHorizontal className="size-[18px]" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  {!isDone && (
+                    <DropdownMenuItem onClick={() => { onOpenChange(false); askDocket(`Help me with "${assignment.name}". What does it ask for, and what do its files say?`, { assignmentId: assignment.id }); }}>
+                      <AskMark className="size-4" /> Ask Docket about this
+                    </DropdownMenuItem>
+                  )}
+                  {description && (
+                    <DropdownMenuItem disabled={summarizing} onClick={() => { setPane("instructions"); void summarize(); }}>
+                      <AlignLeft className="size-4" /> {aiSummary ? "Summarize again" : "Summarize"}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem disabled={makingCards} onClick={() => void makeNotecards()}>
+                    <Layers className="size-4" /> {makingCards ? "Making cards…" : "Make notecards"}
+                  </DropdownMenuItem>
+                  {!isDone && (
+                    <DropdownMenuItem onClick={() => openFocusRoom("assignment", assignment.id)}>
+                      <Clock className="size-4" /> Focus timer
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  {!phone && (
+                    <DropdownMenuItem onClick={() => toggleFull()}>
+                      {full ? <Minimize className="size-4" /> : <Maximize className="size-4" />} {full ? "Exit focus reading" : "Focus reading"}
+                      <DropdownMenuShortcut>F</DropdownMenuShortcut>
+                    </DropdownMenuItem>
+                  )}
+                  {description && (
+                    // Stays open, so a few taps step through the sizes.
+                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); cycleSize(); }}>
+                      <span aria-hidden className="flex w-4 items-baseline justify-center font-semibold"><span className="text-[9px]">A</span><span className="text-[13px]">A</span></span>
+                      Text size
+                      <DropdownMenuShortcut>{textSize < 16 ? "Regular" : textSize < 19 ? "Large" : "Larger"}</DropdownMenuShortcut>
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onClick={() => setAssignmentHidden(assignment.id, assignment.name, !assignment.hidden, onUpdated)}>
+                    {assignment.hidden ? <Eye className="size-4" /> : <EyeOff className="size-4" />} {assignment.hidden ? "Show on Today again" : "Hide from Today"}
+                  </DropdownMenuItem>
+                  {shared.data && (
+                    <DropdownMenuItem
+                      onClick={async () => {
+                        const existing = shared.data?.projects.find((p) => p.title === assignment.name && p.myRole === "owner" && !p.doneAt);
+                        try {
+                          const id = existing?.id ?? (await sharedPost<{ id: string }>("/api/shared", { action: "create", kind: "project", assignmentId: assignment.id })).id;
+                          router.push(`/projects?p=${id}`);
+                        } catch (e) { toast.error((e as Error).message); }
+                      }}
+                    >
+                      <Users className="size-4" /> Share as a group project
+                    </DropdownMenuItem>
+                  )}
+                  {assignment.htmlUrl && (
+                    <DropdownMenuItem asChild>
+                      <a href={assignment.htmlUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" /> Open in Canvas</a>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <DialogClose />
             </div>
           </div>
@@ -439,8 +469,21 @@ export function AssignmentDetail({
             )}
           </p>
           <div className="flex shrink-0 items-center gap-3">
+            {canTurnIn && !alreadySubmitted && !isDone ? (
+              // Turned in here, so the button takes you to where you do it.
+              <button
+                type="button"
+                onClick={() => {
+                  const el = document.querySelector<HTMLElement>("[role=dialog] .turn-in-card");
+                  el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  el?.querySelector<HTMLElement>("button, input, [tabindex]")?.focus({ preventScroll: true });
+                }}
+                className="glass-tint flex h-10 items-center gap-2 rounded-full px-4.5 text-[14px] font-semibold text-accent-foreground transition-[filter,scale] hover:brightness-105 active:scale-[0.97]"
+              >
+                <Upload className="size-4" /> Turn in
+              </button>
+            ) : (
             <CompleteButton
-              quiet={canTurnIn && !alreadySubmitted && !isDone}
               done={isDone}
               completing={completing}
               onClick={() => {
@@ -457,9 +500,11 @@ export function AssignmentDetail({
                 }
               }}
             />
+            )}
           </div>
           </div>
-          <Journey
+          {/* Progress only once there's some: not for work you've just planned. */}
+          {(!!notes.trim() || alreadySubmitted || isDone || assignment.score != null) && <Journey
             color={color}
             steps={[
               { label: "Planned", done: !!assignment.plannedFor || isDone || alreadySubmitted, hint: assignment.plannedFor ? planDayLabel(assignment.plannedFor, timezone) : undefined },
@@ -467,7 +512,7 @@ export function AssignmentDetail({
               { label: acceptsSubmission ? "Turned in" : "Done", done: alreadySubmitted || isDone, hint: submittedAt ? submittedAt.toRelative() ?? undefined : undefined },
               { label: "Graded", done: assignment.score != null, hint: assignment.score != null && assignment.pointsPossible ? `${assignment.score}/${assignment.pointsPossible}` : undefined },
             ]}
-          />
+          />}
         </header>
 
         {/* Body: reading on the left; details and turning it in on the right
@@ -497,49 +542,6 @@ export function AssignmentDetail({
             </div>
             {pane === "instructions" && (
             <section className="desc-in">
-              <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
-                <SectionLabel>
-                  Instructions
-                  {description && <span className="ml-2 font-normal normal-case tracking-normal text-foreground-subtle">· {readMins} min read</span>}
-                </SectionLabel>
-                {(description || notes.trim()) && (
-                  <div className="flex flex-wrap items-center gap-1">
-                    {description && <>
-                    {/* One tap cycles the reading size: regular → large → larger. */}
-                    <button
-                      type="button"
-                      aria-label="Text size"
-                      title="Text size"
-                      onClick={cycleSize}
-                      className="flex h-8 items-center gap-px rounded-full px-2.5 font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
-                    >
-                      <span className="text-[11px]">A</span>
-                      <span className="text-[15px]">A</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={summarize}
-                      disabled={summarizing}
-                      className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
-                    >
-                      <AlignLeft className="size-3.5" />
-                      {aiSummary ? "Summarize again" : "Summarize"}
-                    </button>
-                    </>}
-                    <button
-                      type="button"
-                      onClick={makeNotecards}
-                      disabled={makingCards}
-                      aria-busy={makingCards}
-                      className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
-                    >
-                      <Layers className={cn("size-3.5", makingCards && "animate-pulse")} />
-                      {makingCards ? "Making cards…" : "Make notecards"}
-                    </button>
-                  </div>
-                )}
-              </div>
-
               <AiSummary loading={summarizing} text={aiSummary} sources={summarySources} onDismiss={() => { setAiSummary(null); setSummarySources(null); }} />
 
               {description ? (
@@ -710,7 +712,9 @@ export function AssignmentDetail({
               <div className="divide-y divide-border/70">
                 <PropRow label="Due" value={due ? <span className={cn(overdueish && "font-semibold text-danger")}>{due.toFormat("ccc, LLL d · h:mm a")}</span> : "No due date"} />
                 {assignment.pointsPossible != null && <PropRow label="Points" value={assignment.score != null ? `${assignment.score} of ${assignment.pointsPossible}` : `${assignment.pointsPossible}`} />}
-                {submissionType && <PropRow label="Turn in by" value={submissionType.label} />}
+              </div>
+              <MoreDetails filled={!!assignment.priority || assignment.estimateMinutes != null || !!assignment.plannedFor}>
+              <div className="divide-y divide-border/70">
                 <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1 text-[14px]">
                   <span className="shrink-0 text-foreground-subtle">Priority</span>
                   <SlidingSegment
@@ -732,19 +736,8 @@ export function AssignmentDetail({
                 </div>
               </div>
               <PlanControls assignment={assignment} timezone={timezone} onUpdated={onUpdated} />
+              </MoreDetails>
             </section>
-
-            {/* The things you'd do next, one tap each. */}
-            {!isDone && (
-              <section className="grid grid-cols-2 gap-2">
-                <QuickAction icon={<Clock className="size-4" />} label="Focus on this" onClick={() => openFocusRoom("assignment", assignment.id)} />
-                <QuickAction icon={<CalendarClock className="size-4" />} label={assignment.plannedFor === DateTime.now().setZone(timezone).toISODate() ? "Planned tonight" : "Do it tonight"} onClick={() => onUpdated(assignment.id, { plannedFor: DateTime.now().setZone(timezone).toISODate()! })} />
-                <QuickAction icon={<NotebookPen className="size-4" />} label="Take notes" onClick={() => setPane("notes")} />
-                <QuickAction icon={<AlignLeft className="size-4" />} label="Summarize" onClick={() => { setPane("instructions"); void summarize(); }} />
-                {/* The assistant reads this assignment's files and links to answer. */}
-                <QuickAction className="col-span-2" icon={<AskMark className="size-4" />} label="Ask Docket about this" onClick={() => { onOpenChange(false); askDocket(`Help me with "${assignment.name}". What does it ask for, and what do its files say?`, { assignmentId: assignment.id }); }} />
-              </section>
-            )}
 
             <AssignmentFacts live={live} latePolicy={latePolicy} timezone={timezone} description={description} />
 
@@ -789,12 +782,16 @@ function PropRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function QuickAction({ icon, label, onClick, className }: { icon: React.ReactNode; label: string; onClick: () => void; className?: string }) {
+/** Priority, time and when you'll work on it: folded away until you use
+ * them. Shown anyway when any is filled in. */
+function MoreDetails({ filled, children }: { filled: boolean; children: React.ReactNode }) {
+  const [open, toggle] = useMoreDetails();
+  const shown = open || filled;
   return (
-    <button type="button" onClick={onClick} className={cn("glass-control flex h-11 items-center gap-2 rounded-[14px] px-3 text-left text-[13px] font-semibold text-foreground transition-[scale] active:scale-[0.98]", className)}>
-      <span className="text-accent">{icon}</span>
-      <span className="min-w-0 truncate">{label}</span>
-    </button>
+    <div className="mt-1 border-t border-border/70">
+      {!filled && <MoreDetailsButton open={open} onClick={toggle} />}
+      <AnimatePresence initial={false}>{shown && <Collapse key="more">{children}</Collapse>}</AnimatePresence>
+    </div>
   );
 }
 

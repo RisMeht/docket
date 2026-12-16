@@ -89,10 +89,12 @@ describe("a fresh non-admin student", () => {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
     }
   });
-  it("gets the assignment window's full-screen button (off until they choose it) with no switch or admin check", () => {
+  it("gets the assignment window's Focus reading (off until they choose it), Turn in or Mark done, and the ••• menu with no switch or admin check", () => {
     expect(parseDisplay(null).assignmentFull).toBe(false);
     const src = readFileSync("src/components/assignment/assignment-detail.tsx", "utf8");
-    expect(src).toContain('label={full ? "Exit full screen" : "Full screen"}');
+    expect(src).toContain('"Exit focus reading" : "Focus reading"');
+    expect(src).toContain("Turn in");
+    expect(src).toContain("<MoreDetails filled=");
     expect(src).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
   });
   it("gets the full tour on Today after onboarding, with no switch or admin check", () => {

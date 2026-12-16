@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { DateTime } from "luxon";
-import { CheckCircle2, Circle, X } from "@/components/icons";
+import { CheckCircle2, ChevronDown, Circle, X } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -128,5 +128,41 @@ export function SmoothHeight({ children }: { children: ReactNode }) {
     <motion.div initial={false} animate={{ height: h }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }} className="overflow-hidden">
       <div ref={inner}>{children}</div>
     </motion.div>
+  );
+}
+
+const DETAILS_KEY = "docket-more-details";
+
+/** "More details" in the assignment and task windows: folded away until you
+ * use it, then remembered open (one setting for both windows). */
+export function useMoreDetails(): [boolean, () => void] {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(DETAILS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    try {
+      localStorage.setItem(DETAILS_KEY, next ? "1" : "0");
+    } catch {}
+  };
+  return [open, toggle];
+}
+
+export function MoreDetailsButton({ open, onClick, className }: { open: boolean; onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onClick}
+      className={cn("flex min-h-10 w-full items-center justify-between gap-3 py-1 text-left text-[14px] text-foreground-subtle transition-colors hover:text-foreground", className)}
+    >
+      {open ? "Fewer details" : "More details"}
+      <ChevronDown className={cn("size-4 transition-transform duration-200", open && "rotate-180")} />
+    </button>
   );
 }

@@ -3333,6 +3333,12 @@ html[data-perf="lite"] .scene-picture {
 .assignment-detail-window {
   max-height: calc(100dvh - max(0.75rem, env(safe-area-inset-top)) - max(0.75rem, env(safe-area-inset-bottom)));
 }
+/* A reading surface: the page behind (a red banner, Today's cards) used to
+   smear through the instructions at window size. Mostly solid, with a touch
+   of the glass so it still sits in the scene. */
+.assignment-detail-window.dialog-surface {
+  background-color: color-mix(in srgb, var(--surface) 82%, var(--lg-fill-thick));
+}
 /* The big item window rises and grows slightly instead of popping from
    far away; the overlay fades with it. */
 .assignment-detail-window[data-state="open"] {
