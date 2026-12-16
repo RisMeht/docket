@@ -6,12 +6,14 @@ import { setAccent, setStill } from "@/lib/appearance-prefs";
 import { DISPLAY_KEY } from "@/lib/display-prefs";
 import { hasLocalLook, saveLookSoon } from "@/lib/look-client";
 import { useMe } from "@/lib/hooks";
+import { LOOK_OWNER_KEY, PERSONAL_KEYS, lookOwnerAction } from "@/lib/look-owner";
 
 /**
  * Brings the student's look back in a browser that has none saved (a new
  * one, or one that wiped Docket's data), from the copy on their account.
  * A browser that has a look but an account without one (everyone before
- * this) saves it once, so it's backed up from now on.
+ * this) saves it once, so it's backed up from now on. Choices left by a
+ * different account on a shared browser are cleared first (lib/look-owner.ts).
  */
 export function LookSync() {
   const { data } = useMe();
@@ -22,6 +24,19 @@ export function LookSync() {
     if (!user || done.current || user.sharedViewer) return;
     done.current = true;
     const look = user.look;
+    try {
+      const owner = localStorage.getItem(LOOK_OWNER_KEY);
+      const mine = user.lookOwners?.length ? user.lookOwners : [user.id];
+      const me = mine[0];
+      if (lookOwnerAction({ owner, mine, hasLocal: hasLocalLook(), accountHasLook: !!look, createdAt: user.createdAt }) === "reset") {
+        for (const key of PERSONAL_KEYS) localStorage.removeItem(key);
+        localStorage.setItem(LOOK_OWNER_KEY, me);
+        // Start over with this account's own look (or the defaults).
+        location.reload();
+        return;
+      }
+      if (owner !== me) localStorage.setItem(LOOK_OWNER_KEY, me);
+    } catch {}
     if (hasLocalLook()) {
       if (!look) saveLookSoon();
       return;

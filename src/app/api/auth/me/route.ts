@@ -12,6 +12,11 @@ import { hiddenTipsOf } from "@/lib/account-state";
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ user: null });
+  // Every id that is this same person (their own workspaces), so a saved
+  // look on this browser is recognized as theirs (lib/look-owner.ts).
+  const lookOwners = user.workspaceGroupId
+    ? [user.workspaceGroupId, ...(await prisma.user.findMany({ where: { workspaceGroupId: user.workspaceGroupId }, select: { id: true } })).map((u) => u.id)]
+    : [user.id];
 
   const connection = await prisma.canvasConnection.findUnique({
     where: { userId: user.id },
@@ -61,6 +66,7 @@ export async function GET() {
       workspaceEmoji: user.workspaceEmoji,
       workspaceAppearance: parseAppearance(user.workspaceEmoji),
       inWorkspaceGroup: Boolean(user.workspaceGroupId),
+      lookOwners,
       createdAt: user.createdAt,
       look: lookFromJson(user.workspaceEmoji),
       hiddenTips: hiddenTipsOf(user.workspaceEmoji),

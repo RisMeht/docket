@@ -10,6 +10,7 @@ import { PrivatePreview } from "@/components/private-preview";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { SwrProvider } from "@/components/swr-provider";
 import { AppearanceSync } from "@/components/appearance-sync";
+import { LookSync } from "@/components/look-sync";
 import { TestSiteBadge } from "@/components/test-site-badge";
 import { SetupTermsProvider } from "@/components/onboarding/v2/setup-terms";
 import { needsTermsAcceptance } from "@/lib/legal";
@@ -44,6 +45,8 @@ export default async function SetupLayout({ children }: { children: ReactNode })
         </main>
       </div>
       <AppearanceSync />
+      {/* A shared browser: the last person's look doesn't carry into setup. */}
+      <LookSync />
       <TestSiteBadge />
     </SwrProvider>
   );

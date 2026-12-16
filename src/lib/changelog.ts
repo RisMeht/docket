@@ -112,6 +112,17 @@ export const RELEASES: Release[] = [
     ],
   },
   {
+    version: "3.23.4",
+    date: "2026-12-16",
+    title: "The right school, first",
+    summary: "Finding your school puts the Canvas your classmates really use at the top.",
+    items: [
+      "School search ranks the Canvas students from your school actually connect to first (searching \"Providence\" now shows Providence Public School District at the top)",
+      "School results are tidy one-line rows again",
+      "Sharing a computer? Signing in no longer brings along the last person's theme or settings",
+    ],
+  },
+  {
     version: "3.23.3",
     date: "2026-12-16",
     title: "Connecting Canvas, fixed",
