@@ -8,9 +8,9 @@
  */
 
 /** The version of the Terms and Privacy Policy in force. */
-export const TERMS_VERSION = "2026-12-06";
+export const TERMS_VERSION = "2026-12-15";
 /** The same date, written out for the pages. */
-export const TERMS_EFFECTIVE = "December 6, 2026";
+export const TERMS_EFFECTIVE = "December 15, 2026";
 /** Where legal notices, privacy requests and copyright notices go. */
 export const LEGAL_EMAIL = "rishaandesigns@gmail.com";
 /** Cookie the sign-up page sets so a Google sign-up carries its agreement. */

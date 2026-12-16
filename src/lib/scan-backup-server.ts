@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { ensureTables } from "@/lib/ensure-tables";
 
 /*
  * Scan backups (3.23.0): each scan's PDF, kept with the student's account so
@@ -44,20 +45,7 @@ const SQL = [
   )`,
 ];
 
-let ready: Promise<boolean> | null = null;
-export function scanBackupReady(): Promise<boolean> {
-  ready ??= (async () => {
-    try {
-      for (const s of SQL) await prisma.$executeRawUnsafe(s);
-      return true;
-    } catch (err) {
-      console.error("scan backup tables", err);
-      ready = null;
-      return false;
-    }
-  })();
-  return ready;
-}
+export const scanBackupReady = ensureTables("scan backup tables", SQL);
 
 export type ScanBackupRow = {
   id: string; name: string; pages: number; size: number; chunks: number;
@@ -70,7 +58,8 @@ const META_COLS = ["id", "name", "pages", "size", "chunks", "assignmentId", "ass
 const toMeta = (r: ScanBackupRow): ScanBackupMeta => ({ ...r, pages: Number(r.pages), size: Number(r.size), chunks: Number(r.chunks), complete: Number(r.complete) === 1 || r.complete === true });
 
 export async function listScanBackups(userId: string): Promise<ScanBackupMeta[]> {
-  if (!(await scanBackupReady())) return [];
+  // Never answer [] here: devices read a missing scan as "deleted elsewhere" and drop their copy.
+  if (!(await scanBackupReady())) throw new Error("scan backup tables unavailable");
   const rows = await prisma.$queryRawUnsafe<ScanBackupRow[]>(
     `SELECT ${META_COLS.map((c) => `"${c}"`).join(", ")} FROM "ScanBackup" WHERE "userId" = ${ph(1)} ORDER BY "createdAt" DESC`, userId,
   );
@@ -147,7 +136,7 @@ export async function updateScanBackup(userId: string, id: string, patch: { name
 }
 
 export async function deleteScanBackup(userId: string, id: string): Promise<void> {
-  if (!(await scanBackupReady())) return;
+  if (!(await scanBackupReady())) throw new Error("scan backup tables unavailable");
   const meta = await getScanBackup(userId, id);
   if (!meta) return;
   await prisma.$executeRawUnsafe(`DELETE FROM "ScanChunk" WHERE "scanId" = ${ph(1)}`, id);
@@ -156,7 +145,7 @@ export async function deleteScanBackup(userId: string, id: string): Promise<void
 
 /** Deleting an account takes its scans with it (no foreign key to cascade). */
 export async function deleteAllScanBackups(userId: string): Promise<void> {
-  if (!(await scanBackupReady())) return;
+  if (!(await scanBackupReady())) throw new Error("scan backup tables unavailable");
   await prisma.$executeRawUnsafe(`DELETE FROM "ScanChunk" WHERE "scanId" IN (SELECT "id" FROM "ScanBackup" WHERE "userId" = ${ph(1)})`, userId);
   await prisma.$executeRawUnsafe(`DELETE FROM "ScanBackup" WHERE "userId" = ${ph(1)}`, userId);
 }

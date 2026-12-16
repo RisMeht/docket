@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
+import { requireScanOwner } from "@/lib/scan-owner";
+import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { beginScanBackup, listScanBackups, MAX_SCAN_BYTES } from "@/lib/scan-backup-server";
 
 /** Scan backups (3.23.0): the list, and starting one. See lib/scan-backup-server.ts. */
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await requireScanOwner();
     return NextResponse.json({ scans: await listScanBackups(user.id) });
   } catch (err) {
     return handleApiError(err);
@@ -29,7 +30,7 @@ const body = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireUser();
+    const user = await requireScanOwner();
     const b = body.parse(await request.json());
     try {
       return NextResponse.json(await beginScanBackup(user.id, b));

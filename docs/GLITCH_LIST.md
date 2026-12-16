@@ -29,7 +29,7 @@ flashes / blank frames / one-frame jumps), `scripts/perf/paired.mjs` (LCP, CLS,
 
 | # | Where | What | Why not fixed yet |
 |---|---|---|---|
-| A | First launch on a new device | If the account's saved look differs from the device setting, it can still switch once after sign-in | The account's look arrives after the first paint. Fix would be a theme cookie set at sign-in; left for a daytime session (touches auth). |
+| A | First launch on a new device | FIXED in 3.23.1: sign-in sets a `docket_look` cookie from the account and the theme script reads it before first paint (`lib/enter-app.ts` does a full load when password/Canvas sign-in needs the other theme). |  |
 
 ## Sweep results (Dec 15, production build, CPU slowed 4x)
 

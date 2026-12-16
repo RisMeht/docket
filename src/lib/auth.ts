@@ -4,6 +4,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { lookFromJson } from "@/lib/saved-look";
+import { THEME_COOKIE } from "@/lib/look-storage";
 
 export const SESSION_COOKIE = "docket_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 30; // 30 days
@@ -73,7 +75,7 @@ export async function verifySessionToken(token: string): Promise<VerifiedSession
 }
 
 export async function setSessionCookie(userId: string, method: AuthMethod, via?: string): Promise<void> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } }).catch(() => null);
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true, workspaceEmoji: true } }).catch(() => null);
   const token = await createSessionToken(userId, method, via, u ? passwordVersion(u.passwordHash) : undefined);
   if (method !== "switch") {
     await prisma.user
@@ -88,11 +90,19 @@ export async function setSessionCookie(userId: string, method: AuthMethod, via?:
     path: "/",
     maxAge: SESSION_DURATION_SECONDS,
   });
+  if (method !== "switch") {
+    // Read by the theme script before first paint; not a secret.
+    const look = lookFromJson(u?.workspaceEmoji);
+    const theme = look?.auto ? "auto" : look?.theme;
+    if (theme) store.set(THEME_COOKIE, theme, { secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: SESSION_DURATION_SECONDS });
+    else store.delete(THEME_COOKIE);
+  }
 }
 
 export async function clearSessionCookie(): Promise<void> {
   const store = await cookies();
   store.delete(SESSION_COOKIE);
+  store.delete(THEME_COOKIE);
 }
 
 /** Returns the authenticated user's session (id + how they signed in), or null. */

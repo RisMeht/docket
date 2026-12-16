@@ -25,6 +25,7 @@ export default function PrivacyPage() {
         <li><strong>Your Canvas connection:</strong> your school&apos;s Canvas address and an access key, encrypted before it&apos;s saved.</li>
         <li><strong>Your Canvas data</strong>, copied so Docket can show it quickly: classes, assignments and their descriptions, due dates, grades and scores, submission status, announcements, discussions, Canvas Inbox messages, file lists, pages, modules and class rosters.</li>
         <li><strong>What you make in Docket:</strong> tasks, notes, flashcards, stars, priorities, reminders, themes and settings.</li>
+        <li><strong>Your scans:</strong> papers you scan or save to Scans are stored in your Docket account so they sync across your devices. They&apos;re visible only to you, and to whoever you choose to turn them in to (like your teacher, through Canvas). When you delete a scan, it&apos;s deleted from your account and from your other devices the next time Docket syncs on them. When you delete your account, all of your scans are deleted with it.</li>
         <li><strong>Your agreement:</strong> which version of these terms you accepted, and when.</li>
         <li><strong>Basic usage:</strong> when you were last active, roughly how much you use Docket, and which pages get opened. Pages are only looked at as totals across everyone, and page records are deleted after 30 days.</li>
         <li><strong>Notifications:</strong> if you turn them on, your device&apos;s push subscription.</li>
@@ -94,7 +95,7 @@ export default function PrivacyPage() {
       <p>For as long as you have an account. Copies of your Canvas data are refreshed as you use Docket, and removed when you disconnect Canvas or delete your account. Backups kept by our database host roll off within 7 days of a deletion.</p>
 
       <h2>Cookies</h2>
-      <p>Docket uses one cookie to keep you signed in and a few short-lived ones during sign-in, plus your browser&apos;s local storage for things like your theme. There are no advertising or tracking cookies.</p>
+      <p>Docket uses one cookie to keep you signed in, one that remembers whether you use light or dark, and a few short-lived ones during sign-in, plus your browser&apos;s local storage for things like your theme. There are no advertising or tracking cookies.</p>
 
       <h2>Security</h2>
       <p>Connections use HTTPS, Canvas keys are encrypted, passwords are hashed, and sign-in attempts are limited to stop guessing. Changing your password signs out your other devices. No system is perfect; if something ever goes wrong, affected users will be told promptly. To report a security problem, email {mail}.</p>

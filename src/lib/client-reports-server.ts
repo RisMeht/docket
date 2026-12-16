@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { ensureTables } from "@/lib/ensure-tables";
 
 /*
  * The crash and glitch log behind Admin > Reports: one additive table,
@@ -27,20 +28,7 @@ const SQL = [
   `CREATE INDEX IF NOT EXISTS "ClientReport_createdAt_idx" ON "ClientReport"("createdAt")`,
 ];
 
-let ready: Promise<boolean> | null = null;
-export function clientReportsReady(): Promise<boolean> {
-  ready ??= (async () => {
-    try {
-      for (const s of SQL) await prisma.$executeRawUnsafe(s);
-      return true;
-    } catch (err) {
-      console.error("client reports table", err);
-      ready = null;
-      return false;
-    }
-  })();
-  return ready;
-}
+export const clientReportsReady = ensureTables("client reports table", SQL);
 
 export type ClientReportRow = {
   id: string; userId: string | null; kind: string; name: string; message: string; detail: string | null; note: string | null;

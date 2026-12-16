@@ -52,7 +52,8 @@ export async function DELETE(request: NextRequest) {
       await prisma.$executeRawUnsafe(`DELETE FROM "${table}" WHERE "userId" IN (${list})`, ...ids).catch(() => {});
     }
     // Scan backups (lib/scan-backup-server.ts).
-    for (const id of ids) await deleteAllScanBackups(id).catch(() => {});
+    // Not caught: if they can't be deleted, the account isn't either, so it can be tried again.
+    for (const id of ids) await deleteAllScanBackups(id);
     if (await adminTablesReady()) {
       await Promise.all([
         prisma.aiUsage.deleteMany({ where: { userId: { in: ids } } }),

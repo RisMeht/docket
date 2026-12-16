@@ -8,6 +8,7 @@ import { GoogleButton } from "@/components/auth/google-button";
 import { CanvasButton } from "@/components/auth/canvas-button";
 import { AuthLegal, AuthOr } from "@/components/auth/auth-chrome";
 import { TERMS_VERSION } from "@/lib/legal";
+import { enterApp } from "@/lib/enter-app";
 
 function LoginForm() {
   const router = useRouter();
@@ -29,8 +30,7 @@ function LoginForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't log in");
-      router.push(searchParams.get("next") ?? "/today");
-      router.refresh();
+      enterApp(router, searchParams.get("next") ?? "/today");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {

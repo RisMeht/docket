@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
+import { deleteAllScanBackups } from "@/lib/scan-backup-server";
 import { workspaceUpdateSchema } from "@/lib/validations";
 import { getHomeContext, homeAccountIds } from "@/lib/workspace-access";
 import { parseAppearance, serializeAppearance } from "@/lib/workspace-appearance";
@@ -66,6 +67,7 @@ export async function DELETE(_request: NextRequest, ctx: RouteContext<"/api/work
     if (!target.passwordHash.startsWith("workspace:")) {
       return jsonError("That's your main account. Delete it from Settings > Account instead.", 400);
     }
+    await deleteAllScanBackups(id);
     await prisma.user.delete({ where: { id } });
     return NextResponse.json({ ok: true });
   } catch (err) {

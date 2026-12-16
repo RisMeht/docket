@@ -46,6 +46,17 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.23.1",
+    date: "2026-12-15",
+    title: "Your look, right away",
+    summary: "Signing in on a new device opens in your light or dark from the start.",
+    items: [
+      "Sign in on a new phone or laptop and Docket opens in the light or dark you picked, with no switch a moment later",
+      "Your scans stay yours: someone you share a workspace with can't see them, and deleting your account deletes them",
+      "The Privacy Policy now explains how scans are stored and deleted",
+    ],
+  },
+  {
     version: "3.23.0",
     date: "2026-12-15",
     title: "Share to Docket, and scans on all your devices",

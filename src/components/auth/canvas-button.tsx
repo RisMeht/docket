@@ -1,5 +1,6 @@
 "use client";
 
+import { enterApp } from "@/lib/enter-app";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GraduationCap } from "@/components/icons";
@@ -30,8 +31,7 @@ export function CanvasButton({ link = false }: { link?: boolean } = {}) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't sign in with Canvas");
       setToken("");
-      router.push("/today");
-      router.refresh();
+      enterApp(router, "/today");
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong"); }
     finally { setLoading(false); }
   }

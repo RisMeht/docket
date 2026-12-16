@@ -9,6 +9,7 @@ import { flushSync } from "react-dom";
 import { createContext, useContext, useEffect, useEffectEvent, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ATELIER_SCENES } from "@/lib/theme-scenes";
 import { THEMES, THEME_IDS, EARLIER_THEMES, SEASONAL_THEMES, LEGACY_THEME_MAP, type ThemeGroup, type ThemeId } from "@/lib/theme-catalog";
+import { THEME_COOKIE } from "@/lib/look-storage";
 import type { ExtractedTheme } from "@/lib/image-theme";
 
 export type Theme = "light" | "dark";
@@ -126,7 +127,10 @@ export const THEME_INIT_SCRIPT = `
     var fresh = t !== 'light' && t !== 'dark';
     if (fresh) t = 'light';
     // "Auto" follows the device, decided here so the first frame is right.
-    if (fresh || localStorage.getItem('${APPEARANCE_KEY}') === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    // ...unless sign-in left the account's own choice in a cookie.
+    var ck = fresh ? (document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)(?:;|$)/) || [])[1] : null;
+    if (ck) t = ck;
+    else if (fresh || localStorage.getItem('${APPEARANCE_KEY}') === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     var s = localStorage.getItem('${SCENE_STORAGE_KEY}');
     // A retired free scene becomes its closest new theme, once.
     var moved = ${JSON.stringify(LEGACY_THEME_MAP)}[s];
