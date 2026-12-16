@@ -39,7 +39,7 @@ Root causes found in code (the real-iPhone failures: black/white flashes, previe
 
 ### NOT DONE — next session
 - Open glitch A in `docs/GLITCH_LIST.md` (account look different from the device setting can switch once after sign-in; needs a theme cookie set at sign-in).
-- iOS Simulator launch timing and a WebKit pass of the reading room and share sheet (Chromium + WebKit checks were done for Report a glitch only).
+- iOS Simulator launch timing. WebKit (Playwright) passes done: Report a glitch, reading room (1440 + 390), turn-in Photos/Files. Scan backup couldn't run in Playwright WebKit (its throwaway profiles can't keep Blobs in IndexedDB); check it on the real iPhone (checklist 9).
 - Privacy policy line about scan backups (your call).
 - Cleanup: `git worktree remove` the scratch worktree holding `test`; stop the :3010/:3011 prod servers; delete `.next-before`/`.next-after`.
 
