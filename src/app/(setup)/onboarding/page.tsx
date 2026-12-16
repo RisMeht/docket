@@ -82,7 +82,10 @@ export default function OnboardingPage() {
   const picked = useSyncExternalStore(noSubscribe, readPickedSchool, () => undefined);
   // The Canvas classmates with the same school email use (2+), when known.
   const { data: learned } = useSWR<{ host: string | null }>(me?.user ? "/api/canvas/school-guess" : null, fetcher, { revalidateOnFocus: false });
-  const guess = schoolSearchFor(picked, me?.user?.email, learned?.host);
+  // The email's school guess, until a search for it comes back empty.
+  const [guessMissed, setGuessMissed] = useState(false);
+  const onGuessMiss = useCallback(() => setGuessMissed(true), []);
+  const guess = guessMissed ? null : schoolSearchFor(picked, me?.user?.email, learned?.host);
   const [school, setSchool] = useState<{ host: string; name: string } | null>(null);
 
   // Back after leaving part way: pick up on the School or Connect step.
@@ -334,7 +337,7 @@ export default function OnboardingPage() {
                 </>
               )}
               {step === 1 && me && (
-                <SchoolStep guess={guess} picked={school} onPick={pickSchool} onConfirm={() => { if (school) go(2); }} />
+                <SchoolStep guess={guess} picked={school} onPick={pickSchool} onConfirm={() => { if (school) go(2); }} onGuessMiss={onGuessMiss} />
               )}
               {step === 2 && host && (
                 <>

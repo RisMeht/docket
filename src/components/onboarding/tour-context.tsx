@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { usePathname } from "next/navigation";
 import { openUi, useUiEvent } from "@/lib/ui-bus";
 import { useMe } from "@/lib/hooks";
-import { holdPrompt, releasePrompt } from "@/lib/prompt-queue";
+import { currentPrompt, holdPrompt, releasePrompt, requestPrompt } from "@/lib/prompt-queue";
 import { CHAPTER_IDS, QUICK_TOUR, finishedChapters, parseRun, parseSeenChapters, planFor, shouldAutoTour, type ChapterId, type SavedRun } from "@/lib/tour";
 
 /** What the tour knows while it runs (e.g. the practice task you added). */
@@ -356,7 +356,10 @@ export function TourProvider({ children }: { children: ReactNode }) {
     setDone([]);
     setStepIndex(0);
     if (opts?.quick) {
-      setPlan(QUICK_TOUR);
+      // Nothing to open yet (Canvas not connected): leave out the two
+      // assignment steps rather than counting steps nobody will see.
+      const rows = typeof document !== "undefined" && !!document.querySelector("main [data-row]:not([data-task-id])");
+      setPlan(rows ? QUICK_TOUR : QUICK_TOUR.filter((id) => id !== "open-assignment" && id !== "inside-assignment"));
       setPhase("steps");
     } else if (opts?.chapters?.length) {
       setPlan(planFor(opts.chapters, { only: true }));
@@ -394,8 +397,26 @@ export function TourProvider({ children }: { children: ReactNode }) {
     // shows that first; the tour would navigate away from it.
     const deepLink = /[?&](assignment|comment|message|event|task)=/.test(location.search);
     if (!shouldAutoTour({ joined, now: Date.now(), seen: read(SEEN_KEY) === "1", running: !!read(RUN_KEY, "session"), deepLink, onboarding })) return;
-    const t = setTimeout(() => start({ quick: true }), 900);
-    return () => clearTimeout(t);
+    // It waits its turn like any other window (lib/prompt-queue.ts), so it
+    // never opens on top of the Terms or a sheet that's already up.
+    let started = false;
+    let iv: ReturnType<typeof setInterval> | undefined;
+    const t = setTimeout(() => {
+      requestPrompt("tour", "urgent");
+      const tryStart = () => {
+        if (currentPrompt() !== "tour") return;
+        started = true;
+        clearInterval(iv);
+        start({ quick: true });
+      };
+      iv = setInterval(tryStart, 250);
+      tryStart();
+    }, 900);
+    return () => {
+      clearTimeout(t);
+      clearInterval(iv);
+      if (!started) releasePrompt("tour");
+    };
   }, [onboarding, joined, start]);
 
   // Remember the run so a reload carries on where it was.

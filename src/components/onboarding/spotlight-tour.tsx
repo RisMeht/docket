@@ -248,6 +248,9 @@ export function SpotlightTour() {
   if (!step) return null;
 
   const centered = !step.target;
+  // An optional step stays out of sight until its target shows up, so a
+  // new account with nothing to point at never sees a card flash and skip.
+  const waiting = !!step.optional && !centered && !rect;
   const isAction = step.advance !== "next";
   const progress = progressAt(plan, stepIndex);
   const ChapterIcon = progress.chapter ? CHAPTER_ICON[progress.chapter] : MapPin;
@@ -259,7 +262,7 @@ export function SpotlightTour() {
   // On <body> itself, so it sits above every window and menu (they portal
   // there too) rather than inside the app's own layers.
   return createPortal(
-    <div data-tour-ui className="pointer-events-none fixed inset-0 z-[200]" aria-live="polite">
+    <div data-tour-ui className="pointer-events-none fixed inset-0 z-[200]" aria-live="polite" style={waiting ? { opacity: 0, visibility: "hidden" } : undefined}>
       {rect && !centered ? (
         <>
           {/* Four panes around the highlight catch stray taps; the

@@ -46,6 +46,19 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.25.2",
+    date: "2026-12-16",
+    title: "A smoother first visit",
+    summary: "One window at a time from the very first minute, and the sidebar is back the way you know it.",
+    items: [
+      "The sidebar looks and works like before: the pencil to customize it, and your workspace card. Pages you turn off in Settings still leave it",
+      "The Terms window always comes first; anything else waits until you've agreed",
+      "The first-visit tour waits its turn too, so it never opens on top of another window",
+      "New accounts: the tour skips the assignment steps until you have assignments, and the Simple or Fun question is worded for someone new",
+      "Finding your school: no \"couldn't find\" message before you've typed, and school results are tidy one-line rows again",
+    ],
+  },
+  {
     version: "3.25.1",
     date: "2026-12-16",
     title: "Smoother closes",

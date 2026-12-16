@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { ModePicker } from "@/components/settings/mode-picker";
 import { usePromptTurn } from "@/lib/prompt-queue";
 import { useFun } from "@/lib/use-fun";
+import { useMe } from "@/lib/hooks";
+import { isNewAccount } from "@/lib/fun-mode";
 
 /*
  * Asked once, for accounts that haven't chosen Simple or Fun (students from
@@ -15,6 +17,10 @@ import { useFun } from "@/lib/use-fun";
 export function ModeSheet() {
   const { ask, fun, choose } = useFun();
   const [closed, setClosed] = useState(false);
+  // A new account that skipped onboarding never had the old Docket: no
+  // "got simpler", no talk of streaks they never had.
+  const { data: me } = useMe();
+  const fresh = isNewAccount(me?.user?.createdAt);
   const turn = usePromptTurn("mode-sheet", ask && !closed, "nice");
 
   const keep = () => {
@@ -25,15 +31,15 @@ export function ModeSheet() {
   return (
     <Dialog open={turn} onOpenChange={(v) => !v && keep()}>
       <DialogContent className="max-w-[460px] p-5 sm:p-6">
-        <DialogTitle className="text-[19px] font-semibold tracking-tight">Docket got simpler</DialogTitle>
+        <DialogTitle className="text-[19px] font-semibold tracking-tight">{fresh ? "How do you want Docket?" : "Docket got simpler"}</DialogTitle>
         <DialogDescription className="mt-1 text-[14px] leading-snug text-foreground-muted">
-          Pick how you want it. Streaks, gems and everything you earned stay saved either way, and you can switch in Settings.
+          {fresh ? "Just your planner, or with streaks and rewards. You can switch any time in Settings." : "Pick how you want it. Streaks, gems and everything you earned stay saved either way, and you can switch in Settings."}
         </DialogDescription>
         <div className="mt-4">
           <ModePicker onChosen={() => setClosed(true)} />
         </div>
         <button type="button" onClick={keep} className="glass-control mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-[15px] font-semibold text-foreground">
-          Keep it as it is
+          {fresh ? "Keep it simple" : "Keep it as it is"}
         </button>
       </DialogContent>
     </Dialog>
