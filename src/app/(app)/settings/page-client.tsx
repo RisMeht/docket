@@ -9,7 +9,7 @@ import { Suspense, useDeferredValue, useEffect, useRef, useState, type Component
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
-import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sun, CalendarRange, Users, Star, Palette, X, Flame, Megaphone, Heart, type IconWeight } from "@/components/icons";
+import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sun, CalendarRange, Users, Star, Palette, X, Flame, Megaphone, Heart, LayoutGrid, type IconWeight } from "@/components/icons";
 import { SettingsRow, IconTile } from "@/components/settings/grouped";
 import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
 import { initialsOf } from "@/components/app-shell/monogram";
@@ -29,6 +29,8 @@ import { DeleteAccount } from "@/components/settings/delete-account";
 import { TERMS_VERSION, legalDate, legalFromJson } from "@/lib/legal";
 import { openUi } from "@/lib/ui-bus";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
+import { ModePicker } from "@/components/settings/mode-picker";
+import { useFun } from "@/lib/use-fun";
 import { ChristmasSwitch } from "@/components/settings/christmas-switch";
 import { WhatsNew } from "@/components/settings/whats-new";
 import { VERSION } from "@/lib/changelog";
@@ -192,6 +194,7 @@ function SettingsForm() {
   // The list's highlight moves first; the section's cards render just
   // behind it, in the background, so building them never stalls the glide.
   const shownTab = useDeferredValue(tab);
+  const { fun: funOn } = useFun();
   const pushed = useRef(false);
   const [jumpTo, setJumpTo] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -533,19 +536,31 @@ function SettingsForm() {
           {shownTab === "wellbeing" && <WellbeingPanel />}
 
           {shownTab === "rewards" && (
-            <Panel
-              id="settings-rewards"
-              icon={Flame}
-              title="Rewards"
-              description="All optional: turn them off and Docket is just your planner."
-              action={
-                <Button size="sm" variant="ghost" onClick={() => openUi("rewards-tour")}>
-                  How it works
-                </Button>
-              }
-            >
-              <RewardsSettings />
-            </Panel>
+            <>
+              <Panel
+                id="settings-rewards"
+                icon={LayoutGrid}
+                title="Simple or Fun"
+                description="Simple is just your planner. Fun adds streaks, rewards, leagues and friends. Switching never loses anything you've earned."
+              >
+                <ModePicker />
+              </Panel>
+              {funOn && (
+                <Panel
+                  id="settings-rewards-options"
+                  icon={Flame}
+                  title="Rewards"
+                  description="How Fun looks and sounds."
+                  action={
+                    <Button size="sm" variant="ghost" onClick={() => openUi("rewards-tour")}>
+                      How it works
+                    </Button>
+                  }
+                >
+                  <RewardsSettings hideMain />
+                </Panel>
+              )}
+            </>
           )}
 
           {shownTab === "workspaces" && (
@@ -607,7 +622,7 @@ const SECTION_LOOK: Record<SectionId, { icon: ComponentType<{ className?: string
   calendars: { icon: CalendarDays, color: "#30A46C" },
   notifications: { icon: BellRing, color: "#FF8A00" },
   appearance: { icon: Palette, color: "#2F7CF6" },
-  rewards: { icon: Flame, color: "#A855F7" },
+  rewards: { icon: LayoutGrid, color: "#A855F7" },
   wellbeing: { icon: Heart, color: "#F43F5E" },
   workspaces: { icon: Layers, color: "#14B8C9" },
   help: { icon: LifeBuoy, color: "#5B5BD6" },
@@ -618,8 +633,7 @@ const GROUP_LABELS = ["Connections", "Docket", "Support"] as const;
 
 const HELP_ROWS: { id: "tour" | "bug-report" | "glitch-report" | "feature-request" | "shortcuts"; icon: ComponentType<{ className?: string; weight?: IconWeight }>; color: string; title: string; subtitle: string }[] = [
   { id: "tour", icon: PlayCircle, color: "#007AFF", title: "Replay the tour", subtitle: "A two minute walk through Docket" },
-  { id: "bug-report", icon: Bug, color: "#E5484D", title: "Report a bug", subtitle: "Something broken or confusing" },
-  { id: "glitch-report", icon: Bug, color: "#8E4EC6", title: "Report a glitch", subtitle: "A flash, jump or freeze. Or shake your phone" },
+  { id: "bug-report", icon: Bug, color: "#E5484D", title: "Report a problem", subtitle: "Something broken, glitchy or confusing. Or shake your phone" },
   { id: "feature-request", icon: Lightbulb, color: "#F5A524", title: "Suggest a feature", subtitle: "Tell us what would help" },
   { id: "shortcuts", icon: Keyboard, color: "#64748B", title: "Keyboard shortcuts", subtitle: "Move faster on a computer" },
 ];
