@@ -1,5 +1,27 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Session log: simplify Docket (2026-12-15, branch `web/simplify` from `test`, not on `main`)
+Goal: simpler than Canvas, zero learning curve, calm planner by default, power features for those who want them. Phases: 0 interview, 1 research + plan (`docs/SIMPLIFY_PLAN.md`, needs approval), 2 simple by default, 3 league confirm + Google Tasks, 4 animation polish.
+
+### Phase 0 answers (Rishaan, 2026-12-15)
+1. New accounts: **ask once, Simple or Fun** (part of first run).
+2. Existing accounts: **ask everyone once** (keep Rewards on / switch to simple); rewards stay on until they answer. Nobody loses XP, gems or items.
+3. Extras: **More page + one Settings "Features" list of switches**; sidebar and phone tabs show only the core.
+4. Default sidebar: **Today, Calendar, Inbox, Grades**, then Classes, More + Settings at the bottom. Rewards added automatically when Fun is on.
+5. Today: **greeting + one summary line, Up next, list.** No quote, streak pill, side column, invite/install/holiday banners; at most one banner, for problems. **Must still cover what the side column and sidebar do: teacher updates (announcements, grade changes), starred and missing work.** Find a great solution.
+6. Top bar: **search (with Ask), New task, bell, avatar.** Palette moves into the avatar menu; avatar menu down to ~7 items; Rewards/Friends rows only when Fun is on.
+7. Assignment window: **class, title, one due line, one primary action; instructions; Turn in card + Due/Points; "More details" for the rest; star/hide/share/Canvas/AI in one ••• menu; progress stepper only once started.**
+8. Rarely used features: **hide now (zero JS unless on), delete later** after usage numbers; candidates listed in the plan.
+9. Seasonal visuals (lights, snow, holiday scene, Christmas mode): **part of Fun only** (+ a Seasonal effects switch in Customize).
+10. First run: **Connect Canvas → Simple/Fun choice → Today, plus a short 3-step tour.**
+11. Google Tasks: **Google → Docket, read-only scope**, pick lists, ongoing sync, disconnect.
+12. Apple Reminders: **native iOS app later (EventKit)**; nothing ships on the web for now. Write it into `docs/APP_STORE_PLAN.md`.
+
+### Phase 1 (2026-12-15): plan approved
+`docs/SIMPLIFY_PLAN.md` + mockups `docs/simplify/mockups.html` (also an artifact: https://claude.ai/artifact/P8HgmCc7AoAfxMpRux291q). Decisions: keep the floating orb; freeze the streak in Simple; existing students get a one-time sheet (closing = keep Rewards); Sunday reset stays in Simple.
+
+Noticed while looking (to fix): Today said "21 missing" while More said "9" for the same account; blurred smear behind the Summarize row in the assignment window.
+
 ## Ship: 3.17.0 to 3.23.1 (2026-12-15)
 - Privacy Policy + Terms version `2026-12-15` (scans: stored in the account, owner-only, deleted everywhere). Every account is asked once to accept it.
 - `/api/scans/**` refuses shared-workspace sessions (`lib/scan-owner.ts`). Self, admin and workspace deletion all delete the student's scans.
