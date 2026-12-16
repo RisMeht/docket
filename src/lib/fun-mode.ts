@@ -17,8 +17,10 @@
  */
 
 /** Accounts created from this moment on start Simple until they choose.
- * Set to the day the simplify pass reaches production (update on ship). */
-export const SIMPLE_MODE_SINCE = "2026-12-16T00:00:00.000Z";
+ * The moment the simplify pass reaches production (3.26.0): accounts made
+ * before it never saw the Simple/Fun onboarding step, so they get the
+ * one-time sheet instead. Restamp to the exact merge time on ship. */
+export const SIMPLE_MODE_SINCE = "2026-12-16T23:00:00.000Z";
 
 export type FunMode = {
   /** Fun is on: show rewards and seasonal effects. */
