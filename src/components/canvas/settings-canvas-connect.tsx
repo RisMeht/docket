@@ -43,7 +43,7 @@ export function SettingsCanvasConnect({ currentBaseUrl, email, autoStart, onConn
   const { job, run, progress, outcome } = build;
   const connectToken = useCallback((value: string, opts: TokenOpts = {}) => {
     const expires = opts.expiresOn;
-    void run(opts.via ?? "token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: value, background: true, ...(expires ? { expiresOn: expires } : {}) }) }));
+    void run(opts.via ?? "token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: opts.host ?? host, token: value, background: true, ...(expires ? { expiresOn: expires } : {}) }) }));
   }, [run, host]);
   const connectFeed = useCallback((url: string) => {
     void run("feed", () => fetch("/api/canvas/feed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feedUrl: url }) }));
@@ -76,7 +76,7 @@ export function SettingsCanvasConnect({ currentBaseUrl, email, autoStart, onConn
         <PlannerAssembly courses={courses} items={items} timezone={tz} loading={!outcome} compact />
         <p className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
           {!outcome && <span className="ob2-spin" />}
-          {outcome ? (outcome.partial ? "Your classes are in. The rest keeps arriving." : "All in.") : classes ? `${classes} class${classes === 1 ? "" : "es"} · ${work} assignment${work === 1 ? "" : "s"}` : job.state === "running" && job.via === "extension" ? "Finishing up in Canvas…" : "Reading your Canvas…"}
+          {outcome ? (outcome.partial ? "Connected. Your classes keep arriving." : "All in.") : job.state === "done" && progress?.import?.state === "importing" ? `Connected. ${progress.import.listed ? `Importing your classes: ${progress.import.done} of ${progress.import.total}` : "Finding your classes…"}` : classes ? `${classes} class${classes === 1 ? "" : "es"} · ${work} assignment${work === 1 ? "" : "s"}` : job.state === "running" && job.via === "extension" ? "Finishing up in Canvas…" : "Reading your Canvas…"}
         </p>
       </div>
     );

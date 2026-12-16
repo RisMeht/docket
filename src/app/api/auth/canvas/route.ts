@@ -23,8 +23,8 @@ export async function POST(request: NextRequest) {
     const raw = await request.json();
     const body = canvasConnectSchema.parse(raw);
     const timezone: string = typeof raw?.timezone === "string" && raw.timezone.length > 0 ? raw.timezone : DETECTED_TIMEZONE;
-    const baseUrl = normalizeCanvasBaseUrl(body.baseUrl);
-    const self = await validateCanvasConnection(baseUrl, body.token);
+    const self = await validateCanvasConnection(normalizeCanvasBaseUrl(body.baseUrl), body.token);
+    const baseUrl = self.baseUrl;
 
     const result = await connectCanvasAccount(
       { baseUrl, canvasUserId: String(self.id), canvasName: self.name, accessToken: body.token, timezone },

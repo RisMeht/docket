@@ -24,6 +24,7 @@ import { FeedDemo } from "@/components/onboarding/v2/feed-demo";
 import { BuildPanel, type BuildPhase } from "@/components/onboarding/v2/build-step";
 import { FloatingTags, PlannerAssembly, SchoolVisual, TodayPreview, classColor, type PreviewRow } from "@/components/onboarding/v2/visuals";
 import { BuildStage, OnboardingLight } from "@/components/onboarding/v2/feel";
+import { importLine, useCanvasImport } from "@/lib/canvas/import-runner";
 import { useCanvasBuild } from "@/components/onboarding/v2/use-canvas-build";
 import "@/components/onboarding/v2/onboarding.css";
 
@@ -145,6 +146,7 @@ export default function OnboardingPage() {
     onFail: () => { setDir(-1); setStep(2); funnel("connect_error", "build_failed"); },
   });
   const { job, run, progress, outcome, startedAt } = build;
+  const imported = useCanvasImport();
   const connectError = build.error;
   const setConnectError = build.setError;
   const connectFeed = useCallback((url: string, host: string) => {
@@ -156,7 +158,7 @@ export default function OnboardingPage() {
   const connectToken = useCallback((value: string, opts: TokenOpts = {}) => {
     const expires = opts.expiresOn;
     if (opts.via === "bookmark") funnel("bookmark_used");
-    void run(opts.via ?? "token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: school?.host ?? "", token: value, background: true, ...(expires ? { expiresOn: expires } : {}) }) }));
+    void run(opts.via ?? "token", () => fetch("/api/canvas/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: opts.host ?? school?.host ?? "", token: value, background: true, ...(expires ? { expiresOn: expires } : {}) }) }));
   }, [run, school]);
   const bookmarkSaved = useCallback(() => { funnel("bookmark_used"); void run("bookmark", async () => new Response("{}", { status: 200 })); }, [run]);
   const connectExtension = useCallback((result: Promise<Response>, cancel: () => void) => { void run("extension", () => result, cancel); }, [run]);
@@ -256,7 +258,7 @@ export default function OnboardingPage() {
       case 0: return <>{first ? `Hi ${first}. ` : ""}Welcome to <em>Docket</em>.</>;
       case 1: return guess ? <>Is this your <em>school</em>?</> : <>Which <em>school</em> do you go to?</>;
       case 2: return mode === "feed" ? <>Connect Canvas in <em>one paste</em>.</> : mode === "manual" ? <>Connect with an <em>access key</em>.</> : mode === "blocked" ? <>{BLOCKED_COPY[blocked].title.replace(/ No problem\.$/, "")} <em>No problem.</em></> : mode === "bookmark" ? <>Connect with <em>a bookmark</em>.</> : <>Connect your <em>Canvas</em>.</>;
-      case 3: return empty ? <>You&apos;re <em>connected</em>.</> : phase === "ready" ? <>Your planner is <em>built</em>.</> : <>Building your <em>planner</em>…</>;
+      case 3: return empty || (job?.state === "done" && phase !== "ready") ? <>You&apos;re <em>connected</em>.</> : phase === "ready" ? <>Your planner is <em>built</em>.</> : <>Building your <em>planner</em>…</>;
       case 4: return <>{first ? `You're all set, ${first}.` : "You're all set."} Your planner is <em>ready</em>.</>;
     }
   })();
@@ -343,7 +345,7 @@ export default function OnboardingPage() {
                   <div className="ob2-phone-visual">
                     <PlannerAssembly courses={courses} items={items} timezone={tz} loading={!loaded} compact />
                   </div>
-                  <BuildPanel phase={phase} classes={classCount} assignments={workCount} study={study} goal={goal} onStudy={setStudy} onGoal={setGoal} onPreview={setPreview} plan={plan?.text ?? null} planBusy={planBusy} onContinue={() => go(4)} />
+                  <BuildPanel phase={phase} classes={classCount} assignments={workCount} importing={imported.phase === "importing" ? importLine(imported) : null} study={study} goal={goal} onStudy={setStudy} onGoal={setGoal} onPreview={setPreview} plan={plan?.text ?? null} planBusy={planBusy} onContinue={() => go(4)} />
                 </>
               )}
               {step === 4 && (
