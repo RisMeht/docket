@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { openUi, useUiEvent } from "@/lib/ui-bus";
 import { useMe } from "@/lib/hooks";
 import { holdPrompt, releasePrompt } from "@/lib/prompt-queue";
-import { CHAPTER_IDS, finishedChapters, parseRun, parseSeenChapters, planFor, shouldAutoTour, type ChapterId, type SavedRun } from "@/lib/tour";
+import { CHAPTER_IDS, QUICK_TOUR, finishedChapters, parseRun, parseSeenChapters, planFor, shouldAutoTour, type ChapterId, type SavedRun } from "@/lib/tour";
 
 /** What the tour knows while it runs (e.g. the practice task you added). */
 export interface TourVars {
@@ -112,7 +112,7 @@ export const TOUR_STEPS: Record<string, TourStep> = {
     target: (v) => (v.taskId ? `[data-task-id="${v.taskId}"] > button` : null),
     needs: (v) => !!v.taskId,
     title: "Now check it off",
-    body: "Finished something? Tap the circle. It moves to Done and you earn XP for it.",
+    body: "Finished something? Tap the circle and it moves to Done.",
     hint: "Tap the circle",
     advance: "click",
     route: "/today",
@@ -291,7 +291,7 @@ interface TourContextValue {
   /** Chapters finished on this or an earlier run. */
   seenChapters: ChapterId[];
   /** Open the welcome card, or go straight into some chapters. */
-  start: (opts?: { chapters?: ChapterId[] }) => void;
+  start: (opts?: { chapters?: ChapterId[]; quick?: boolean }) => void;
   /** From the welcome card. */
   begin: (chapters: ChapterId[], opts?: { only?: boolean }) => void;
   next: () => void;
@@ -350,12 +350,15 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const { data: me } = useMe();
   const joined = me?.user?.createdAt ?? null;
 
-  const start = useCallback((opts?: { chapters?: ChapterId[] }) => {
+  const start = useCallback((opts?: { chapters?: ChapterId[]; quick?: boolean }) => {
     setSeenChapters(parseSeenChapters(read(CHAPTERS_KEY)));
     setVarsState({});
     setDone([]);
     setStepIndex(0);
-    if (opts?.chapters?.length) {
+    if (opts?.quick) {
+      setPlan(QUICK_TOUR);
+      setPhase("steps");
+    } else if (opts?.chapters?.length) {
       setPlan(planFor(opts.chapters, { only: true }));
       setPhase("steps");
     } else {
@@ -391,7 +394,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     // shows that first; the tour would navigate away from it.
     const deepLink = /[?&](assignment|comment|message|event|task)=/.test(location.search);
     if (!shouldAutoTour({ joined, now: Date.now(), seen: read(SEEN_KEY) === "1", running: !!read(RUN_KEY, "session"), deepLink, onboarding })) return;
-    const t = setTimeout(() => start(), 900);
+    const t = setTimeout(() => start({ quick: true }), 900);
     return () => clearTimeout(t);
   }, [onboarding, joined, start]);
 
