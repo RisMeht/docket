@@ -24,11 +24,12 @@ describe("daily quote", () => {
 });
 
 describe("wellbeing prefs", () => {
-  it("defaults: quote and nudges on, mood check-in off", () => {
+  it("defaults: nudges on; quote (simplify pass) and mood check-in off", () => {
     const p = parseWellbeing(null);
-    expect(p.quote && p.focusBreak && p.overload).toBe(true);
+    expect(p.focusBreak && p.overload).toBe(true);
+    expect(p.quote).toBe(false);
     expect(p.mood).toBe(false);
-    expect(parseWellbeing("{bad").quote).toBe(true);
+    expect(parseWellbeing("{bad").quote).toBe(false);
   });
   it("keeps only 7 days of history", () => {
     const days = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-09"];

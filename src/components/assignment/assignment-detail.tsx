@@ -1,5 +1,6 @@
 "use client";
 import { afterDialogExitMs, CALM_EASE, MOTION } from "@/lib/motion";
+import { markGradeSeen } from "@/lib/seen-grades";
 import { afterPaint, useOptimisticValue } from "@/lib/quick-action";
 
 import { setAssignmentHidden } from "@/lib/hide-assignment";
@@ -106,6 +107,10 @@ export function AssignmentDetail({
   const [completing, setCompleting] = useState(false);
   const completeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => completeTimers.current.forEach(clearTimeout), []);
+  // Opening it is seeing its grade: the "Graded" badge on Today goes.
+  useEffect(() => {
+    if (open) markGradeSeen(assignment);
+  }, [open, assignment]);
   // Reopening starts fresh (reset while rendering, not in an effect).
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {

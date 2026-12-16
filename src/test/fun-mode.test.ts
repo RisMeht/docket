@@ -22,7 +22,8 @@ describe("Simple or Fun", () => {
   });
 
   it("switching to Simple freezes the streak, and Fun turns that stretch into a break", () => {
-    const simple = modePatch({ enabled: true, breaks: [] }, false, "2026-12-20");
+    const start: { enabled: boolean; simpleSince?: string; breaks: { start: string; end: string }[] } = { enabled: true, breaks: [] };
+    const simple = modePatch(start, false, "2026-12-20");
     expect(simple).toMatchObject({ enabled: false, modeChosen: "2026-12-20", simpleSince: "2026-12-20" });
     expect(breaksWithSimple(simple, "2026-12-27")).toEqual([{ start: "2026-12-20", end: "2026-12-27" }]);
     // Choosing Simple again doesn't move the start of the frozen stretch.

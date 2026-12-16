@@ -9,7 +9,6 @@ import { NAVIGATE_EVENT } from "@/components/motion/page-transition";
 import { warmRoute } from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
 import { useInboxFeed } from "@/lib/inbox-feed";
-import { useAssignments } from "@/lib/hooks";
 
 // The middle slot is the big + (New), an action rather than a tab: the lens
 // never rests on it. Classes moved into More.
@@ -51,8 +50,6 @@ export function MobileNav() {
   const { unreadCount } = useInboxFeed();
   // Today's badge: what's due today or missing (the same count as the app
   // icon's badge in AppRuntime).
-  const { assignments } = useAssignments();
-  const todayCount = assignments.filter((a) => !a.hidden && (a.status === "missing" || a.status === "overdue" || a.status === "due_today")).length;
   // The tab bar is always there, like a native app's: it never hides on
   // scroll (3.20.0). Only full-screen flows (the scanner, focus, open
   // sheets) step it aside, see .mobile-dock in globals.css.
@@ -171,7 +168,9 @@ export function MobileNav() {
     if (!cancelled) go(idx);
   }
 
-  const badge = (href: string) => (href === "/inbox" ? unreadCount : href === "/today" ? todayCount : 0);
+  // Only Inbox carries a count: a red number on the page you are already
+  // looking at (Today) is noise (simplify pass).
+  const badge = (href: string) => (href === "/inbox" ? unreadCount : 0);
 
   function onKeyDown(e: KeyboardEvent, idx: number) {
     if (e.key === "Enter" || e.key === " ") {
@@ -217,7 +216,7 @@ export function MobileNav() {
                 key={item.href}
                 role="link"
                 tabIndex={0}
-                aria-label={badge(item.href) > 0 ? `${item.label}, ${badge(item.href)} ${item.href === "/inbox" ? "unread" : "due"}` : item.label}
+                aria-label={badge(item.href) > 0 ? `${item.label}, ${badge(item.href)} unread` : item.label}
                 aria-current={i === routeIdx ? "page" : undefined}
                 onKeyDown={(e) => onKeyDown(e, i)}
                 className="flex flex-1 flex-col items-center justify-center gap-[3px] text-[11px] font-semibold tracking-[-0.01em] outline-none"
