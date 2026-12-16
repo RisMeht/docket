@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { canvasHost } from "@/lib/canvas/host";
+import { prisma } from "@/lib/prisma";
+import { MIN_CONNECTS, rankSchools } from "@/lib/canvas/school-rank";
 
 /*
  * School finder for the Canvas connect flow. Public (it's used before
@@ -18,6 +20,30 @@ async function instructureHostExists(host: string): Promise<boolean> {
     return res.status === 401 || res.status === 403 || (res.status >= 300 && res.status < 400);
   } catch {
     return false;
+  }
+}
+
+/** Canvas hosts Docket students have connected (2 or more each), cached for
+ * ten minutes per server. Only school addresses, never who. */
+let connectedCache: { at: number; rows: { host: string; count: number }[] } | null = null;
+async function connectedHosts(): Promise<{ host: string; count: number }[]> {
+  if (connectedCache && Date.now() - connectedCache.at < 10 * 60_000) return connectedCache.rows;
+  try {
+    const groups = await prisma.canvasConnection.groupBy({
+      by: ["baseUrl"],
+      where: { lastSyncedAt: { not: null } },
+      _count: { _all: true },
+    });
+    const counts = new Map<string, number>();
+    for (const g of groups) {
+      const host = canvasHost(g.baseUrl);
+      if (host) counts.set(host, (counts.get(host) ?? 0) + g._count._all);
+    }
+    const rows = [...counts].filter(([, n]) => n >= MIN_CONNECTS).map(([host, count]) => ({ host, count }));
+    connectedCache = { at: Date.now(), rows };
+    return rows;
+  } catch {
+    return connectedCache?.rows ?? [];
   }
 }
 
@@ -44,21 +70,8 @@ export async function GET(request: NextRequest) {
     ...guesses.map(async (host) => ((await instructureHostExists(host)) ? host : null)),
   ]);
 
-  // Best first: a school whose name is exactly what was typed ("UCLA"), then
-  // a guessed <name>.instructure.com that exists (often the main campus),
-  // then the rest of Canvas's search (programs, other campuses).
-  const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const listed = ((search as { name: string; domain: string }[]) ?? []).filter((r) => r?.domain && canvasHost(r.domain));
-  const exact = listed.filter((r) => norm(r.name) === slug);
-  const results: { name: string; domain: string; verified: boolean | null }[] = [];
-  const push = (name: string, domain: string) => {
-    if (!results.some((x) => x.domain === domain)) results.push({ name, domain, verified: true });
-  };
-  for (const r of exact) push(r.name.trim(), r.domain);
-  // The guess is the same Canvas as an exact match under another address.
-  const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-  if (!exact.length) for (const host of probes) if (host) push(title(host.replace(".instructure.com", "")), host);
-  for (const r of listed) push(r.name.trim(), r.domain);
+  const listed = ((search as { name: string; domain: string }[]) ?? []).filter((r) => r?.domain && canvasHost(r.domain)).map((r) => ({ name: r.name, domain: canvasHost(r.domain) }));
+  const results = rankSchools({ query: q, listed, probed: probes.filter((h): h is string => !!h), connected: await connectedHosts() });
   return NextResponse.json(
     { results: results.slice(0, 8) },
     { headers: { "Cache-Control": "public, max-age=3600" } }
