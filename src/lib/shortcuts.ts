@@ -34,6 +34,7 @@ export const SHORTCUT_GROUPS: { title: string; items: { keys: string[]; label: s
       { keys: ["N"], label: "New task" },
       { keys: ["⌘", "\\"], label: "Hide or show the sidebar" },
       { keys: ["R"], label: "Sync with Canvas" },
+      { keys: ["F"], label: "Full screen (in an assignment)" },
       { keys: ["?"], label: "Show these shortcuts" },
     ],
   },
