@@ -30,6 +30,7 @@ import { TERMS_VERSION, legalDate, legalFromJson } from "@/lib/legal";
 import { openUi } from "@/lib/ui-bus";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { ModePicker } from "@/components/settings/mode-picker";
+import { PagesSwitches } from "@/components/settings/pages-switches";
 import { useFun } from "@/lib/use-fun";
 import { ChristmasSwitch } from "@/components/settings/christmas-switch";
 import { WhatsNew } from "@/components/settings/whats-new";
@@ -544,6 +545,14 @@ function SettingsForm() {
                 description="Simple is just your planner. Fun adds streaks, rewards, leagues and friends. Switching never loses anything you've earned."
               >
                 <ModePicker />
+              </Panel>
+              <Panel
+                id="settings-pages"
+                icon={Layers}
+                title="Pages"
+                description="Everything is on. Turn off what you don't use and it leaves More, search and the sidebar."
+              >
+                <PagesSwitches />
               </Panel>
               {funOn && (
                 <Panel

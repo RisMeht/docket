@@ -47,3 +47,15 @@ describe("Simple or Fun", () => {
     expect(modeFromPayload(undefined)).toEqual({ fun: true, chosen: false });
   });
 });
+
+describe("hidden pages (Settings > Features)", () => {
+  it("are all on by default and only known pages can be hidden", async () => {
+    const { parseDisplay } = await import("@/lib/display-settings");
+    const { isPageHidden, extraPageOf } = await import("@/lib/extra-pages");
+    expect(parseDisplay(null).hiddenPages).toEqual([]);
+    expect(parseDisplay(JSON.stringify({ hiddenPages: ["notes", "today", 3] })).hiddenPages).toEqual(["notes"]);
+    expect(extraPageOf("/notes?new=1")).toBe("notes");
+    expect(isPageHidden("/notes", ["notes"])).toBe(true);
+    expect(isPageHidden("/today", ["notes"])).toBe(false);
+  });
+});

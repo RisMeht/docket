@@ -14,6 +14,9 @@ export type DisplayPreferences = {
   glassDepth: number;
   /** The assignment window opens full screen on computers (3.23.2). */
   assignmentFull: boolean;
+  /** Extra pages turned off in Settings > Features: gone from More, search
+   * and the sidebar (lib/extra-pages.ts). Everything is on by default. */
+  hiddenPages: string[];
 };
 
 export function parseDisplay(raw: string | null): DisplayPreferences {
@@ -37,6 +40,9 @@ export function parseDisplay(raw: string | null): DisplayPreferences {
     glassReflections: bounded(value.glassReflections, 0, 100, 70),
     glassDepth: bounded(value.glassDepth, 0, 100, 34),
     assignmentFull: value.assignmentFull === true,
+    hiddenPages: Array.isArray(value.hiddenPages)
+      ? value.hiddenPages.filter((x): x is string => typeof x === "string" && ["flashcards", "scans", "notes", "analytics", "office-hours", "groups", "projects", "activity", "files"].includes(x))
+      : [],
   };
 }
 

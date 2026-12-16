@@ -188,7 +188,9 @@ type HorizonValue = (typeof HORIZONS)[number]["value"];
 const isActive = (a: AssignmentDTO) => a.status !== "completed" && a.status !== "excused";
 const assignmentDueIn = (a: AssignmentDTO, tz: string) => dueIn(a.dueAt, tz, true);
 const taskDueIn = (t: TaskDTO, tz: string) => dueIn(t.dueAt, tz, false);
-const byPriority = <T extends { priority: AssignmentDTO["priority"] }>(list: T[]) => [...list].sort((x, y) => priorityRank(x.priority) - priorityRank(y.priority));
+// Starred first in its day (2026-12-15), then by priority; ties keep due order.
+const byPriority = <T extends { priority: AssignmentDTO["priority"]; starred?: boolean }>(list: T[]) =>
+  [...list].sort((x, y) => Number(!!y.starred) - Number(!!x.starred) || priorityRank(x.priority) - priorityRank(y.priority));
 const groupCount = (gs: Group[]) => gs.reduce((n, g) => n + g.assignments.length + g.tasks.length, 0);
 
 /** A list grouped by date, regrouped by class (Date/Class switch). */
@@ -683,9 +685,9 @@ const TodayRow = memo(function TodayRow({ row, live, held, actions }: { row: Row
   return (
     <div data-lingering={held || undefined} data-kind={row.kind} className="today-row">
       {row.kind === "assignment" ? (
-        <AssignmentRow glideOnMove={false} assignment={live as AssignmentDTO} timezone={actions.tz} onToggleComplete={actions.completeAssignment} onToggleStar={actions.toggleStar} onUpdated={actions.update} />
+        <AssignmentRow assignment={live as AssignmentDTO} timezone={actions.tz} onToggleComplete={actions.completeAssignment} onToggleStar={actions.toggleStar} onUpdated={actions.update} />
       ) : (
-        <TaskRow glideOnMove={false} task={live as TaskDTO} timezone={actions.tz} onToggleComplete={actions.completeTask} onToggleStar={actions.toggleTaskStar} onDelete={actions.deleteTask} onUpdated={actions.updateTask} />
+        <TaskRow task={live as TaskDTO} timezone={actions.tz} onToggleComplete={actions.completeTask} onToggleStar={actions.toggleTaskStar} onDelete={actions.deleteTask} onUpdated={actions.updateTask} />
       )}
     </div>
   );
