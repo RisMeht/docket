@@ -46,6 +46,27 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.24.0",
+    date: "2026-12-16",
+    title: "Simple or Fun",
+    summary: "Docket is calmer by default: just your planner, with streaks and rewards for anyone who wants them.",
+    highlights: [
+      { icon: "today", title: "A calmer Today", text: "Your greeting, what's next and your list. Missing work, teacher updates and starred items are small chips at the top that open when you tap them." },
+      { icon: "rewards", title: "Simple or Fun", text: "Pick how you want Docket. Fun adds streaks, gems, quests, leagues, friends and the holiday lights. Switch any time in Settings > Features." },
+      { icon: "layers", title: "Cleaner windows", text: "Assignments and tasks show one main button, a star and a ••• menu. Everything else is one tap away." },
+    ],
+    items: [
+      "New accounts start Simple; everyone else is asked once and keeps what they have if they close it",
+      "Nothing you earned is lost: your streak waits while you're in Simple, and your gems and items stay saved",
+      "Today: one column, with Missing, From teachers and Starred chips instead of the side panel",
+      "\"Graded\" and \"New comment\" badges on the assignments they belong to",
+      "Assignment window: Turn in or Mark done, Due and Points, More details folded away",
+      "Task window: steps and notes on one page; quick dates show when you tap the date",
+      "The account menu is shorter, and the daily quote is off by default (turn it on in Settings)",
+      "First visit: a three-step tour instead of the long one",
+    ],
+  },
+  {
     version: "3.23.2",
     date: "2026-12-15",
     title: "A calmer assignment window",

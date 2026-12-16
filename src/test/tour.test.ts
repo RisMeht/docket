@@ -115,3 +115,17 @@ describe("welcomeLine", () => {
     for (const s of Object.values(TOUR_STEPS)) expect(s.title + s.body + (s.hint ?? "")).not.toMatch(/—/);
   });
 });
+
+describe("quick first-visit tour", () => {
+  it("is three things, all real steps, with progress in its own order", async () => {
+    const { QUICK_TOUR, progressAt, chaptersFor } = await import("@/lib/tour");
+    const { TOUR_STEPS } = await import("@/components/onboarding/tour-context");
+    expect(QUICK_TOUR.every((id) => id in TOUR_STEPS)).toBe(true);
+    const first = progressAt(QUICK_TOUR, 0);
+    expect(first.chapter).toBe("basics");
+    expect(first.stepInChapter).toBe(1);
+    expect(progressAt(QUICK_TOUR, QUICK_TOUR.length - 1).chapter).toBe("ask");
+    expect(chaptersFor(false).some((c) => c.id === "rewards")).toBe(false);
+    expect(chaptersFor(true).some((c) => c.id === "rewards")).toBe(true);
+  });
+});

@@ -6,6 +6,7 @@ import { flagAllows, prefsOf } from "@/lib/canvas-email/server";
 import { DEFAULT_WELLBEING } from "@/lib/wellbeing-prefs";
 import { DEFAULT_PREFS as REWARD_DEFAULTS } from "@/lib/rewards/catalog";
 import { holidayOn } from "@/lib/rewards/holiday";
+import { resolveMode } from "@/lib/fun-mode";
 import { eventOn } from "@/lib/rewards/holiday-event";
 import { quoteFor } from "@/lib/daily-quote";
 import { readFileSync } from "node:fs";
@@ -42,13 +43,15 @@ describe("a fresh non-admin student", () => {
     expect(p.kinds).toMatchObject({ graded: "instant", announcement: "instant", due: "instant", newWork: "digest", updated: "digest", comment: "digest", missing: "digest" });
   });
 
-  it("has wellbeing nudges and the daily quote on", () => {
-    expect(DEFAULT_WELLBEING).toMatchObject({ quote: true, focusBreak: true, lateNight: true, overload: true, lateWeek: true });
+  it("has wellbeing nudges on, and the daily quote off until turned on (simplify pass)", () => {
+    expect(DEFAULT_WELLBEING).toMatchObject({ quote: false, focusBreak: true, lateNight: true, overload: true, lateWeek: true });
     expect(quoteFor("2026-12-11").text.length).toBeGreaterThan(0);
   });
 
-  it("has rewards and the league on", () => {
-    expect(REWARD_DEFAULTS.enabled).toBe(true);
+  it("starts Simple and is asked Simple or Fun once; Fun turns rewards and the league on", () => {
+    // A brand-new account: no Fun until it chooses (lib/fun-mode.ts).
+    expect(resolveMode(null, new Date())).toEqual({ fun: false, chosen: false });
+    expect(resolveMode({ enabled: true, modeChosen: "2026-12-20" }, new Date())).toEqual({ fun: true, chosen: true });
     expect(REWARD_DEFAULTS.leagueOut).toBe(false);
   });
 
@@ -86,10 +89,12 @@ describe("a fresh non-admin student", () => {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
     }
   });
-  it("gets the assignment window's full-screen button (off until they choose it) with no switch or admin check", () => {
+  it("gets the assignment window's Focus reading (off until they choose it), Turn in or Mark done, and the ••• menu with no switch or admin check", () => {
     expect(parseDisplay(null).assignmentFull).toBe(false);
     const src = readFileSync("src/components/assignment/assignment-detail.tsx", "utf8");
-    expect(src).toContain('label={full ? "Exit full screen" : "Full screen"}');
+    expect(src).toContain('"Exit focus reading" : "Focus reading"');
+    expect(src).toContain("Turn in");
+    expect(src).toContain("<MoreDetails filled=");
     expect(src).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
   });
   it("gets the full tour on Today after onboarding, with no switch or admin check", () => {

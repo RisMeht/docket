@@ -4,8 +4,8 @@ import { IntentLink as Link } from "@/components/ui/intent-link";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
 import { Sun, Crown, Flame, Target, UserRound, Users, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BookOpen, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, Lightbulb, Layers, Megaphone, Camera } from "@/components/icons";
-import { useAssignments, useMe } from "@/lib/hooks";
-import { countMissing } from "@/lib/counts";
+import { useAssignments, useMe, useTasks } from "@/lib/hooks";
+import { countMissing, countOverdueTasks } from "@/lib/counts";
 import { useRewards } from "@/lib/use-rewards";
 import { relativeSyncLabel } from "@/lib/format";
 import useSWR from "swr";
@@ -21,8 +21,10 @@ type Row = { href?: string; ui?: UiTarget; label: string; icon: typeof Sun; deta
  * the same quiet duotone set the sidebar uses.
  */
 export default function MorePage() {
-  const { assignments, hiddenCount } = useAssignments();
-  const missing = countMissing(assignments);
+  const { assignments, hiddenCount, timezone } = useAssignments();
+  const { tasks } = useTasks();
+  // The same count as Today's Missing tab: missing work plus your own tasks past their date.
+  const missing = countMissing(assignments) + countOverdueTasks(tasks, timezone ?? "America/New_York");
   const starred = assignments.filter((a) => a.starred).length;
   const rewards = useRewards();
   const { data: me } = useMe();
@@ -71,15 +73,15 @@ export default function MorePage() {
       { ui: "themes", label: "Customize Docket", icon: Palette, detail: "Theme, effects, layout" },
       { href: "/settings", label: "Settings", icon: Settings },
       { href: "/settings?tab=whatsnew", label: "What’s new", icon: Megaphone },
-      { href: "/rewards?tab=refer", label: "Invite friends", icon: UserPlus },
-      { href: "/rewards?tab=guide", label: me?.user?.isGuide ? "Guide desk" : "Docket Guides", icon: Star },
-      ...(rewards.state && !rewards.enabled ? [{ href: "/rewards", label: "Rewards", icon: Flame, detail: "Off" }] : []),
+      // Invites and Guides are part of Fun; Simple gets one row to turn it on.
+      ...(rewards.enabled && !rewards.shared ? [{ href: "/rewards?tab=refer", label: "Invite friends", icon: UserPlus }] : []),
+      ...(me?.user?.isGuide || (rewards.enabled && !rewards.shared) ? [{ href: "/rewards?tab=guide", label: me?.user?.isGuide ? "Guide desk" : "Docket Guides", icon: Star }] : []),
+      ...(!rewards.enabled && !rewards.shared ? [{ href: "/settings?tab=rewards", label: "Streaks and rewards", icon: Flame, detail: "Off" }] : []),
     ] },
     { label: "Help", rows: [
       { ui: "tour", label: "Take the tour", icon: PlayCircle },
       { ui: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, desktopOnly: true },
-      { ui: "bug-report", label: "Report a bug", icon: Bug },
-      { ui: "glitch-report", label: "Report a glitch", icon: Bug, detail: "Or shake your phone" },
+      { ui: "bug-report", label: "Report a problem", icon: Bug, detail: "Or shake your phone" },
       { ui: "feature-request", label: "Suggest a feature", icon: Lightbulb },
     ] },
   ];

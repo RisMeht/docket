@@ -20,7 +20,33 @@ Goal: simpler than Canvas, zero learning curve, calm planner by default, power f
 ### Phase 1 (2026-12-15): plan approved
 `docs/SIMPLIFY_PLAN.md` + mockups `docs/simplify/mockups.html` (also an artifact: https://claude.ai/artifact/P8HgmCc7AoAfxMpRux291q). Decisions: keep the floating orb; freeze the streak in Simple; existing students get a one-time sheet (closing = keep Rewards); Sunday reset stays in Simple.
 
-Noticed while looking (to fix): Today said "21 missing" while More said "9" for the same account; blurred smear behind the Summarize row in the assignment window.
+Noticed while looking (to fix): Today said "21 missing" while More said "9" for the same account; blurred smear behind the Summarize row in the assignment window. **Both fixed in Phase 2.**
+
+### Phase 2 (2026-12-15/16): simple by default, 3.24.0
+How Simple/Fun works (`lib/fun-mode.ts`, `lib/use-fun.ts`):
+- Stored in the existing RewardState prefs JSON (`enabled`, `modeChosen`, `simpleSince`); no schema change. `GET /api/rewards` adds `mode {fun, chosen}`.
+- Not chosen yet: accounts created on/after `SIMPLE_MODE_SINCE` are Simple, older ones keep Fun. **Set `SIMPLE_MODE_SINCE` to the prod ship date when this goes to main** (it's 2026-12-16 now).
+- Streak frozen while Simple (Simple days count as a break; `breaksWithSimple`). Leagues skip new unchosen accounts.
+- Fun-only code (FX, snow, XP watcher, Rewards tour, holiday welcome, streak pill, holiday/invite banners, account menu rewards rows) loads only when `fun` (next/dynamic). CLAUDE.md has the rule.
+- Asked once: onboarding's last step (Open Docket without picking saves Simple); everyone else gets `ModeSheet` (closing = keep what they have, never asked again). Settings > Features switches any time.
+
+What changed: Today single column + needs-you chips (Missing / From teachers / Starred; peeks; `components/today/needs-you.tsx`), Graded/New comment badges on rows (`lib/seen-grades.ts`, `row-badges.ts`), quote off by default, no Today tab badge; top bar without palette, 6-item account menu; sidebar without pencil/lone workspace card; More: same missing count as Today, one Report a problem; first-visit tour = `QUICK_TOUR` (open a row, New task, assistant), Rewards chapter only in Fun; assignment and task windows (star + ••• + close, one Turn in/Mark done, progress only once started, More details folded and remembered (`docket-more-details`), quick task dates on tapping the date, solid reading surface).
+
+Decisions made without asking (small, reversible):
+- "Turn in" in the header scrolls to the turn-in card instead of doing a second turn-in flow.
+- Focus timer, Ask Docket about this, Duplicate and Delete also moved into ••• (the plan only listed some).
+- The smear was the page behind showing through the window's glass; the item windows now use a mostly solid fill (`.assignment-detail-window.dialog-surface`).
+- Daily quote default off for everyone who never touched it (existing students who turned it on keep it).
+
+Checks: tsc clean, eslint clean on all 41 changed files, vitest 138 files / 1100 tests. Paired prod builds (before = `a09a5549`, 5 runs each, /today and /more): CLS 0.000 everywhere; LCP desktop Today 235 → 181 ms, phone 221 → 155, slow phone 683 → 649; More 1001 → 931 / 392 → 315 / 2764 → 2655. Found and fixed on the way: the streak pill (now loaded only in Fun) arrived late and grew the hero 4px on slow phones (CLS 0.042); it now hangs off the ••• button in a fixed-height row.
+Seen in the browser: Today (Simple), assignment and task windows, ••• menus, More details, quick dates, the one-time sheet (Keep it as it is saves the current mode). Not seen: the onboarding step end to end (needs a brand-new account through Canvas connect).
+Noticed (not from this work): for the perf account, the terms update and the Reconnect Canvas window showed on top of each other; the terms gate doesn't take part in the one-at-a-time pop-up queue (`lib/prompt-queue.ts`).
+
+Not done in Phase 2 (next):
+- Settings > Features page switches (Flashcards, Scans, Notes, Insights, …) that hide pages from More/search/sidebar.
+- Starred items sorting to the top of their day; install/push prompts after the 3rd visit; a calmer Canvas problem banner.
+- More page still imports `useRewards` (loads the rewards hook in Simple); Comments tab count in the assignment window (no comment count on the assignment yet).
+- Header due chip in the task window doesn't open the date (the date tile in the side panel does).
 
 ## Ship: 3.17.0 to 3.23.1 (2026-12-15)
 - Privacy Policy + Terms version `2026-12-15` (scans: stored in the account, owner-only, deleted everywhere). Every account is asked once to accept it.

@@ -53,6 +53,16 @@ export const CHAPTERS: Chapter[] = [
 
 export const CHAPTER_IDS = CHAPTERS.map((c) => c.id);
 
+/** The first-visit tour on its own: three things (open a row, add a to-do,
+ * ask the assistant), straight in with no welcome card. The full tour with
+ * chapters is still in the account menu under Guide. */
+export const QUICK_TOUR = ["open-assignment", "inside-assignment", "new-task", "type-task", "assistant"];
+
+/** Chapters to offer: Rewards only in Fun (lib/fun-mode.ts). */
+export function chaptersFor(fun: boolean): Chapter[] {
+  return fun ? CHAPTERS : CHAPTERS.filter((c) => c.id !== "rewards");
+}
+
 export function chapterOf(stepId: string): Chapter | undefined {
   return CHAPTERS.find((c) => c.steps.includes(stepId));
 }
@@ -76,7 +86,8 @@ export function progressAt(plan: readonly string[], index: number) {
   const segments = CHAPTERS.filter((c) => c.steps.some((s) => plan.includes(s))).map((c) => ({
     id: c.id,
     title: c.title,
-    steps: c.steps.filter((s) => plan.includes(s)),
+    // In the plan's order (the quick tour opens a row before New task).
+    steps: plan.filter((s) => c.steps.includes(s)),
   }));
   const id = plan[Math.min(Math.max(index, 0), plan.length - 1)];
   const at = segments.findIndex((s) => s.steps.includes(id));

@@ -13,7 +13,7 @@ export const SECTIONS: SectionInfo[] = [
   { id: "calendars", label: "Calendars", hint: "Google and other calendars", group: 0 },
   { id: "notifications", label: "Notifications", hint: "Pings, the bell and email", group: 0 },
   { id: "appearance", label: "Appearance", hint: "Themes, background, glass", group: 1 },
-  { id: "rewards", label: "Rewards", hint: "XP, streaks, gems and the shop", group: 1 },
+  { id: "rewards", label: "Features", hint: "Simple or Fun, streaks and rewards", group: 1 },
   { id: "wellbeing", label: "Wellbeing", hint: "Daily quote, gentle nudges, check-ins", group: 1 },
   { id: "workspaces", label: "Workspaces", hint: "Separate spaces and sharing", group: 1 },
   { id: "help", label: "Help", hint: "Tour, feedback, the app", group: 2 },
@@ -23,6 +23,8 @@ export const SECTIONS: SectionInfo[] = [
 /** Old links (?tab=connections, app, profile...) still land somewhere sensible. */
 export const SECTION_ALIASES: Record<string, SectionId> = {
   connections: "canvas",
+  features: "rewards",
+  fun: "rewards",
   app: "appearance",
   look: "appearance",
   themes: "appearance",
@@ -67,7 +69,7 @@ export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "Weekly recap", section: "notifications", anchor: "set-email", keywords: "sunday summary email" },
   { label: "Themes and background", section: "appearance", anchor: "set-look", keywords: "customize theme scene wallpaper color accent dark light mode glass" },
   { label: "Christmas mode", section: "appearance", anchor: "set-look", keywords: "holiday snow lights festive" },
-  { label: "Rewards on or off", section: "rewards", anchor: "settings-rewards", keywords: "xp streak gems shop level league turn off" },
+  { label: "Simple or Fun", section: "rewards", anchor: "settings-rewards", keywords: "rewards on off xp streak gems shop level league games simple fun" },
   { label: "How rewards work", section: "rewards", anchor: "settings-rewards", keywords: "tutorial explain" },
   { label: "Workspaces", section: "workspaces", anchor: "set-workspaces", keywords: "switch share member club job separate" },
   { label: "Replay the tour", section: "help", anchor: "set-help", keywords: "tutorial onboarding guide walkthrough" },

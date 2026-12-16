@@ -1170,6 +1170,10 @@ export const DEFAULT_EQUIPPED: Equipped = { icon: null, frame: null, effect: nul
  * follow them between devices). */
 export interface RewardPrefs {
   enabled: boolean;
+  /** When the student chose Simple or Fun (yyyy-mm-dd); see lib/fun-mode.ts. */
+  modeChosen?: string;
+  /** Simple since this day: the streak is frozen until Fun is back on. */
+  simpleSince?: string;
   widget: "full" | "compact";
   calm: boolean;
   /** Opted out of the weekly league (everyone is in by default). */

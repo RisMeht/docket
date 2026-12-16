@@ -18,6 +18,7 @@ import { needsCanvasSubmission } from "@/lib/status";
 import { primarySubmissionType } from "@/lib/submission-types";
 import { useDueLabel } from "@/components/today/due-style";
 import { cn } from "@/lib/utils";
+import { useRowBadge } from "@/components/assignment/row-badges";
 import type { AssignmentDTO } from "@/lib/types";
 import { openAssignment } from "@/lib/open-item";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
@@ -48,6 +49,7 @@ interface AssignmentRowProps {
 }
 
 export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact, leavesOnToggle, glideOnMove = true, animateLayout = false, hideCourse = false }: AssignmentRowProps) {
+  const badge = useRowBadge(assignment.id);
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const committed = useRef(false);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -164,6 +166,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
             <span className={cn("strike-draw", isDone && "is-struck")}>{assignment.name}</span>
           </p>
           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[13px] text-foreground-muted">
+            {badge && <span className="shrink-0 rounded-full bg-accent/12 px-1.5 py-px text-[12px] font-semibold text-accent">{badge}</span>}
             {!hideCourse && (
               <>
                 <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }} />

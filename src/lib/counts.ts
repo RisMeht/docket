@@ -76,3 +76,10 @@ export function countDoneThisWeek(assignments: AssignmentDTO[], tasks: TaskDTO[]
     tasks.filter((t) => t.completed && counts(t.dueAt, t.completedAt)).length
   );
 }
+
+/** Your own tasks still open past their date (Today's Missing tab lists them
+ * under the missing assignments, so the Missing count includes them). */
+export function countOverdueTasks(tasks: readonly Pick<TaskDTO, "completed" | "dueAt">[], tz: string) {
+  const start = DateTime.now().setZone(tz).startOf("day");
+  return tasks.filter((t) => !t.completed && !!t.dueAt && DateTime.fromISO(t.dueAt).setZone(tz) < start).length;
+}

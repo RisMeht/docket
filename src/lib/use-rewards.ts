@@ -13,6 +13,8 @@ import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/re
 import { earnedPiece, monoColor, shownAvatar, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx, type SavedLook } from "@/lib/rewards/avatar";
 import { applyShopConfig, type ShopConfig } from "@/lib/rewards/shop-config";
 import { companionGems, logPet, moodFor, perkFor, perkLevel, perkLine, stageFor } from "@/lib/rewards/pets";
+import { DateTime } from "luxon";
+import { breaksWithSimple, modeFromPayload, type FunMode } from "@/lib/fun-mode";
 import { PETS, DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
 
 export interface RewardsState {
@@ -27,7 +29,7 @@ export interface RewardsState {
   celebratedLevel: number;
 }
 
-type Payload = { state: RewardsState | null; shared: boolean; shop?: ShopConfig; popular?: string[]; event?: boolean };
+type Payload = { state: RewardsState | null; shared: boolean; shop?: ShopConfig; popular?: string[]; event?: boolean; mode?: FunMode };
 
 async function post(body: unknown) {
   const res = await fetch("/api/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -91,7 +93,7 @@ export function useRewards() {
     const p = computeProgress({
       assignments: assignments.map(toRAssignment),
       tasks: tasks.map(toRTask),
-      state: { startedAt: state.startedAt, awarded: state.awarded, frozenDays: state.frozenDays, boosts: state.prefs.boosts ?? [], breaks: state.prefs.breaks ?? [] },
+      state: { startedAt: state.startedAt, awarded: state.awarded, frozenDays: state.frozenDays, boosts: state.prefs.boosts ?? [], breaks: breaksWithSimple(state.prefs, DateTime.fromMillis(minute, { zone: timezone }).toISODate()!) },
       timezone,
       now: new Date(minute),
       seed: state.startedAt,
@@ -216,10 +218,12 @@ export function useRewards() {
     balance: state && progress ? Math.max(0, progress.earned + progress.bonus - state.spent) : 0,
     equipped: state?.equipped ?? DEFAULT_EQUIPPED,
     prefs: state?.prefs ?? DEFAULT_PREFS,
-    /** Rewards on (the default). Off hides every piece of the feature. */
-    enabled: state?.prefs.enabled ?? true,
+    /** Fun mode (lib/fun-mode.ts). Off (Simple) hides every piece of the feature. */
+    enabled: modeFromPayload(data).fun,
     setPrefs: (prefs: Partial<Omit<RewardPrefs, "weeklyGrant">>) => {
-      void ahead((s) => ({ ...s, prefs: { ...s.prefs, ...prefs } }));
+      // A change of `enabled` is the Simple/Fun choice: remember it at once.
+      const chosen = prefs.enabled === undefined ? {} : { modeChosen: new Date().toLocaleDateString("en-CA") };
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, ...prefs, ...chosen } }));
       return run({ type: "prefs", prefs });
     },
     owns: (id: string) => {
