@@ -48,10 +48,30 @@ describe("which way first", () => {
     expect(firstWay({ device: deviceFrom(UA.iphone), extensionHost: true, extension: "unknown" })).toBe("manual");
   });
 
-  it("treats a Chromebook without the extension as managed: bookmark sooner", () => {
+  it("sends school Chromebooks to the access key unless the extension is there", () => {
     const cb = deviceFrom(UA.chromebook);
-    expect(firstWay({ device: cb, extensionHost: true, extension: "missing" })).toBe("bookmark");
+    expect(firstWay({ device: cb, extensionHost: true, extension: "missing" })).toBe("manual");
+    expect(firstWay({ device: cb, extensionHost: true, extension: "unknown", schoolBlocks: true })).toBe("manual");
+    expect(firstWay({ device: cb, extensionHost: false, extension: "unknown" })).toBe("manual");
     expect(firstWay({ device: cb, extensionHost: true, extension: "found" })).toBe("extension");
+  });
+
+  it("calls the browser's own timers the way browsers allow", () => {
+    // Chrome throws "Illegal invocation" when setTimeout runs with `this`
+    // set to anything but the window.
+    const real = globalThis.setTimeout;
+    const strict = function (this: unknown, fn: () => void, ms?: number) {
+      if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+      return real(fn, ms);
+    };
+    globalThis.setTimeout = strict as unknown as typeof setTimeout;
+    try {
+      const wait = giveUpAfter(10, () => {});
+      expect(() => wait.start()).not.toThrow();
+      wait.stop();
+    } finally {
+      globalThis.setTimeout = real;
+    }
   });
 
   it("steps down the ladder and counts the ways", () => {
@@ -113,12 +133,25 @@ describe("bookmark messages", () => {
   const msg = (data: object) => ({ source: BOOKMARK_MESSAGE, host, ...data });
 
   it("accepts a key only from the school's own Canvas origin", () => {
-    expect(readBookmarkMessage({ origin: `https://${host}`, data: msg({ token: TOKEN, expires: "2027-04-08" }) }, host)).toEqual({ kind: "token", token: TOKEN, expires: "2027-04-08" });
+    expect(readBookmarkMessage({ origin: `https://${host}`, data: msg({ token: TOKEN, expires: "2027-04-08" }) }, host)).toEqual({ kind: "token", token: TOKEN, expires: "2027-04-08", host });
     expect(readBookmarkMessage({ origin: "https://evil.example", data: msg({ token: TOKEN }) }, host)).toBeNull();
     expect(readBookmarkMessage({ origin: `http://${host}`, data: msg({ token: TOKEN }) }, host)).toBeNull();
     expect(readBookmarkMessage({ origin: `https://${host}.evil.example`, data: msg({ token: TOKEN }) }, host)).toBeNull();
     expect(readBookmarkMessage({ origin: `https://${host}`, data: { ...msg({ token: TOKEN }), host: "other.instructure.com" } }, host)).toBeNull();
     expect(readBookmarkMessage({ origin: `https://${host}`, data: { source: "something-else", token: TOKEN } }, host)).toBeNull();
+  });
+
+  it("hears the bookmark start before it asks anything", () => {
+    expect(readBookmarkMessage({ origin: `https://${host}`, data: msg({ stage: "ran" }) }, host)).toEqual({ kind: "ran" });
+    expect(readBookmarkMessage({ origin: "https://evil.example", data: { ...msg({ stage: "ran" }), host: "evil.example" } }, host)).toBeNull();
+  });
+
+  it("follows a school's own Canvas address to its instructure.com Canvas", () => {
+    const real = "providencepsd.instructure.com";
+    const data = { ...msg({ token: TOKEN }), host: real };
+    expect(readBookmarkMessage({ origin: `https://${real}`, data }, "canvas.ppsd.org")).toEqual({ kind: "token", token: TOKEN, expires: null, host: real });
+    // An instructure.com school never takes a key from another school.
+    expect(readBookmarkMessage({ origin: `https://${real}`, data }, "nueva.instructure.com")).toBeNull();
   });
 
   it("turns anything that isn't a real key into an error", () => {
@@ -214,9 +247,11 @@ async function runBookmark({ opener, ack = true, selfStatus = 200, tokenStatus =
 describe("Connect Docket bookmark hands the key over safely", () => {
   it("posts it to the exact Docket origin when Docket opened Canvas", async () => {
     const r = await runBookmark({ opener: true });
-    expect(r.posted).toHaveLength(1);
-    expect(r.posted[0].origin).toBe(r.D);
-    expect(r.posted[0].data.token).toBe(TOKEN);
+    expect(r.posted).toHaveLength(2);
+    // First it says it's running (Docket stops waiting for "nothing").
+    expect(r.posted[0]).toMatchObject({ origin: r.D, data: { stage: "ran" } });
+    expect(r.posted[1].origin).toBe(r.D);
+    expect(r.posted[1].data.token).toBe(TOKEN);
     expect(r.forms).toHaveLength(0);
     for (const u of r.urls) expect(u).not.toContain(TOKEN);
   });
@@ -232,19 +267,19 @@ describe("Connect Docket bookmark hands the key over safely", () => {
 
   it("falls back to the form when the opener never acks", async () => {
     const r = await runBookmark({ opener: true, ack: false });
-    expect(r.posted[0].origin).toBe(r.D);
+    expect(r.posted[1].origin).toBe(r.D);
     expect(r.forms[0]?.submitted).toBe(true);
   }, 5000);
 
   it("asks a logged-out student to log in, and makes no key", async () => {
     const r = await runBookmark({ opener: true, selfStatus: 401 });
     expect(r.urls).not.toContain("/api/v1/users/self/tokens");
-    expect(r.posted[0].data).toMatchObject({ error: "signin" });
+    expect(r.posted[1].data).toMatchObject({ error: "signin" });
   });
 
   it("reports a blocked school as an error with no key", async () => {
     const r = await runBookmark({ opener: true, tokenStatus: 401 });
-    expect(r.posted[0].data).toMatchObject({ error: "blocked-401" });
+    expect(r.posted[1].data).toMatchObject({ error: "blocked-401" });
     expect(r.forms).toHaveLength(0);
   });
 

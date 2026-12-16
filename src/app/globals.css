@@ -6548,6 +6548,10 @@ html[data-hide-dock] .mobile-dock {
    bar on phones, bottom-left on computers. */
 .offline-pill { left: 50%; translate: -50% 0; bottom: calc(var(--tabbar-clear) + 10px); }
 @media (min-width: 1024px) { .offline-pill { left: 16px; translate: none; bottom: 16px; } }
+/* First Canvas import (components/canvas/canvas-import-pill.tsx): bottom
+   centre, above the phone tab bar and clear of the offline pill. */
+.import-pill { left: 50%; translate: -50% 0; bottom: calc(var(--tabbar-clear) + 10px); }
+@media (min-width: 1024px) { .import-pill { bottom: 20px; } }
 
 /* Launch hand-off (components/launch-splash.tsx): the same picture as the
    iOS launch screen (app/splash/[size]), then a cross-fade into the page. */

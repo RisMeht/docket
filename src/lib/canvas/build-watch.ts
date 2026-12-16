@@ -8,6 +8,8 @@
 
 export interface BuildProgress {
   connected: boolean;
+  /** The first import after a saved key (lib/canvas/import.ts). */
+  import?: { state: "none" | "importing" | "done" | "error"; done: number; total: number; listed: boolean; assignments: number; error: string | null };
   state: "running" | "success" | "error" | "none" | string;
   error: string | null;
   syncedAt: string | null;
@@ -21,6 +23,9 @@ export type BuildOutcome =
   | { kind: "fail"; reason: "timeout" | "sync"; message: string };
 
 export const BUILD_TIMEOUT_MS = 25_000;
+/** While an import is still finding the class list (a slow Canvas, a retry),
+ * Building waits this long before giving up. */
+export const IMPORT_LIST_TIMEOUT_MS = 45_000;
 
 export const NOTHING_ARRIVED = "Canvas didn't send your classes in time. Try again, or connect another way.";
 
@@ -37,6 +42,16 @@ export function decideBuild({ progress, connected, baseline, elapsedMs, timeoutM
   timeoutMs?: number;
 }): BuildOutcome {
   const has = !!progress && (progress.classes > 0 || progress.assignments > 0);
+  const imp = progress?.import;
+  if (connected && imp && imp.state !== "none") {
+    // Classes come in a few at a time: the planner is ready as soon as the
+    // first ones are in, and the rest keeps arriving while the student looks.
+    if (imp.state === "done") return { kind: "ready", partial: false };
+    if (imp.state === "error") return has ? { kind: "ready", partial: true } : { kind: "fail", reason: "sync", message: imp.error || NOTHING_ARRIVED };
+    if (imp.listed && (imp.done > 0 || imp.total === 0)) return { kind: "ready", partial: true };
+    if (elapsedMs >= Math.max(timeoutMs, IMPORT_LIST_TIMEOUT_MS)) return has ? { kind: "ready", partial: true } : { kind: "fail", reason: "timeout", message: NOTHING_ARRIVED };
+    return { kind: "wait" };
+  }
   if (connected && progress) {
     const fresh = progress.state === "success" && !!progress.syncedAt && progress.syncedAt !== baseline;
     if (fresh) return { kind: "ready", partial: false };

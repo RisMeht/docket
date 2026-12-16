@@ -23,6 +23,8 @@ export interface CanvasTokenMessage {
   host?: string;
   expires?: string;
   error?: string;
+  /** "ran": the bookmark just started on Canvas (before it asks anything). */
+  stage?: string;
 }
 
 const CSS = [
@@ -48,6 +50,7 @@ function script(docketOrigin: string) {
   return `(async()=>{
 var D=${JSON.stringify(docketOrigin)};var S=${JSON.stringify(BOOKMARK_MESSAGE)};var A=S+"-ack";
 if(window.__docketConnect){return;}window.__docketConnect=1;
+try{if(window.opener){window.opener.postMessage({source:S,stage:"ran",host:location.host},D);}}catch(x){}
 var wrap=document.createElement("div");wrap.style.cssText="position:fixed;z-index:2147483647;top:16px;right:16px";
 var root=wrap.attachShadow?wrap.attachShadow({mode:"open"}):wrap;
 root.innerHTML="<style>${CSS}</style><div class=c role=dialog aria-labelledby=t><div class=h>${LOGO}Docket</div><div id=b></div></div>";

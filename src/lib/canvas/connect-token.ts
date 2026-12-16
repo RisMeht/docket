@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { normalizeCanvasBaseUrl, validateCanvasConnection } from "@/lib/canvas/client";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
-import { syncCanvasAssignmentsLight, syncCanvasForUser } from "@/lib/canvas/sync";
+import { beginCanvasImport, finishCanvasImport, runCanvasImport } from "@/lib/canvas/import";
 
 /**
  * Saves a Canvas personal access key for a student: checked with Canvas,
@@ -13,8 +13,10 @@ import { syncCanvasAssignmentsLight, syncCanvasForUser } from "@/lib/canvas/sync
  */
 export async function connectCanvasToken(userId: string, body: { baseUrl: string; token: string; expiresOn?: string | null; background?: boolean }) {
   const user = { id: userId };
-  const baseUrl = normalizeCanvasBaseUrl(body.baseUrl);
-  const self = await validateCanvasConnection(baseUrl, body.token);
+  const t = Date.now();
+  const self = await validateCanvasConnection(normalizeCanvasBaseUrl(body.baseUrl), body.token);
+  // A school's own address may forward to its instructure.com one.
+  const baseUrl = self.baseUrl;
   // Personal tokens have no refresh token, so lib/canvas/token.ts never
   // tries to refresh on this date; it's only used to warn ahead of time.
   const picked = body.expiresOn ? new Date(`${body.expiresOn}T12:00:00Z`) : null;
@@ -35,7 +37,7 @@ export async function connectCanvasToken(userId: string, body: { baseUrl: string
       connectionSource: "token",
       canvasUserId: String(self.id),
       canvasName: self.name,
-      ...(body.background ? { lastSyncStatus: "running" } : {}),
+      lastSyncStatus: "running",
     },
     update: {
       baseUrl,
@@ -46,16 +48,19 @@ export async function connectCanvasToken(userId: string, body: { baseUrl: string
       canvasUserId: String(self.id),
       canvasName: self.name,
       lastSyncError: null,
-      ...(body.background ? { lastSyncStatus: "running" } : {}),
+      lastSyncStatus: "running",
     },
   });
 
-  // Background: answer now (the extension's service worker can't wait on
-  // a long request) and sync right after; classes land first, then work.
-  const result = body.background ? null : await syncCanvasAssignmentsLight(user.id, { comments: false });
+  // Answer now: the key is checked and saved, so the student sees
+  // "Connected" in a second or two. Classes come in afterwards a few at a
+  // time (lib/canvas/import.ts), driven by the open Docket tab and, right
+  // here, by the server for as long as this request may run.
+  await beginCanvasImport(user.id);
+  console.log(`[connect] key_saved ${JSON.stringify({ user: user.id, host: new URL(baseUrl).host, forwarded: baseUrl !== normalizeCanvasBaseUrl(body.baseUrl), ms: Date.now() - t })}`);
   after(async () => {
-    if (body.background) await syncCanvasAssignmentsLight(user.id, { comments: false });
-    await syncCanvasForUser(user.id);
+    const r = await runCanvasImport(user.id, { budgetMs: 35_000 });
+    if (r.finished) await finishCanvasImport(user.id);
   });
   if (previous?.connectionSource === "token" && previous.encryptedToken) {
     after(async () => {
@@ -67,5 +72,5 @@ export async function connectCanvasToken(userId: string, body: { baseUrl: string
       } catch { /* best effort: an expired key is already gone */ }
     });
   }
-  return { canvasName: self.name, sync: result, background: !!body.background };
+  return { canvasName: self.name, sync: null, background: true, baseUrl };
 }
