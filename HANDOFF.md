@@ -1,5 +1,12 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Ship: 3.17.0 to 3.23.1 (2026-12-15)
+- Privacy Policy + Terms version `2026-12-15` (scans: stored in the account, owner-only, deleted everywhere). Every account is asked once to accept it.
+- `/api/scans/**` refuses shared-workspace sessions (`lib/scan-owner.ts`). Self, admin and workspace deletion all delete the student's scans.
+- Theme: sign-in sets `docket_look` (light/dark/auto from the account); the theme script reads it when the device has no saved look; `lib/enter-app.ts` does a full load when password/Canvas sign-in needs the other theme.
+- **Runtime tables** `ScanBackup`, `ScanChunk`, `ClientReport`: not in the Prisma schema, no foreign keys, created on first use in the production database (which the test site shares). Check them any time: `GET /api/health/tables` → `{"scans":true,"crashLog":true}`.
+- **Why that's safe under concurrent first sign-ins:** every statement is `CREATE TABLE/INDEX IF NOT EXISTS` (additive, no ALTER/DROP). One creation per server instance (shared promise). Postgres `IF NOT EXISTS` is not atomic across instances, so `lib/ensure-tables.ts` retries: the loser of a race sees the winner's tables on the next try. If creation still fails, scan reads and deletes return an error. **Never make the scan list answer `[]` on failure**: devices treat a missing scan as deleted elsewhere and drop their copy. Tests: `src/test/ship-scans-theme.test.ts`.
+
 ## OVERNIGHT LOG: polish-all (2026-12-14/15, branch `web/polish-all`, merged into `test` (last: 3.23.0), not on `main`)
 **Read this first.** Rishaan was asleep; decisions are logged here. Morning checklist at the end of this section.
 
