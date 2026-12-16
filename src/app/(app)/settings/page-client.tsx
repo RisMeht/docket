@@ -619,7 +619,7 @@ const GROUP_LABELS = ["Connections", "Docket", "Support"] as const;
 const HELP_ROWS: { id: "tour" | "bug-report" | "glitch-report" | "feature-request" | "shortcuts"; icon: ComponentType<{ className?: string; weight?: IconWeight }>; color: string; title: string; subtitle: string }[] = [
   { id: "tour", icon: PlayCircle, color: "#007AFF", title: "Replay the tour", subtitle: "A two minute walk through Docket" },
   { id: "bug-report", icon: Bug, color: "#E5484D", title: "Report a bug", subtitle: "Something broken or confusing" },
-  { id: "glitch-report", icon: Bug, color: "#8E4EC6", title: "Report a glitch", subtitle: "A flash, jump or freeze: sends a picture of the screen. Or shake your phone." },
+  { id: "glitch-report", icon: Bug, color: "#8E4EC6", title: "Report a glitch", subtitle: "A flash, jump or freeze. Or shake your phone" },
   { id: "feature-request", icon: Lightbulb, color: "#F5A524", title: "Suggest a feature", subtitle: "Tell us what would help" },
   { id: "shortcuts", icon: Keyboard, color: "#64748B", title: "Keyboard shortcuts", subtitle: "Move faster on a computer" },
 ];

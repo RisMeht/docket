@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { flushOutbox, setOutboxUser, takeFailed, useOutbox } from "@/lib/outbox";
 import { useMe } from "@/lib/hooks";
+import { startScanBackup } from "@/lib/scan/backup";
 
 /** Sends what the outbox kept (lib/outbox.ts) on launch, when the signal
  * comes back, when the app comes to the front, and every 20 s while
@@ -14,6 +15,9 @@ export function OfflineIndicator() {
   const { offline, waiting, syncing } = useOutbox();
   const { data: me } = useMe();
   const uid = me?.user?.id ?? null;
+
+  // Scans back up to this account (lib/scan/backup.ts).
+  useEffect(() => { startScanBackup(uid); }, [uid]);
 
   useEffect(() => {
     setOutboxUser(uid);

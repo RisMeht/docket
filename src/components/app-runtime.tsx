@@ -12,6 +12,7 @@ import { installReporter } from "@/lib/client-report";
 import { ScanRecovery } from "@/components/scan/scan-recovery";
 import { OfflineIndicator } from "@/components/offline-indicator";
 import { GlitchReport } from "@/components/glitch-report";
+import { ShareSheet } from "@/components/share-sheet";
 // Imported early so the browser's one-time install offer is never missed.
 import "@/lib/install";
 
@@ -98,6 +99,7 @@ export function AppRuntime() {
     <ScanRecovery />
     <OfflineIndicator />
     <GlitchReport />
+    <ShareSheet />
     <AnimatePresence>
       {show && (
         <motion.div

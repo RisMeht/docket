@@ -14,5 +14,6 @@ export function clearScansOnDevice() {
     localStorage.removeItem("docket-outbox");
     indexedDB.deleteDatabase("docket-scans");
     indexedDB.deleteDatabase("docket-scan-session");
+    indexedDB.deleteDatabase("docket-share");
   } catch {}
 }
