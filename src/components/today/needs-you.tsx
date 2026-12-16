@@ -3,6 +3,8 @@
 import { useRouter, usePathname } from "next/navigation";
 import type { DateTime } from "luxon";
 import type { ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { SPRING } from "@/lib/motion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AlertCircle, ChevronRight, Mail, Star, CheckCircle2, MessageSquare, Megaphone } from "@/components/icons";
 import { CatchUpRow, type CatchUpItem } from "@/components/today/catch-up";
@@ -45,11 +47,27 @@ export function NeedsYou({
   className?: string;
 }) {
   const router = useRouter();
+  const reduce = useReducedMotion();
   const starCount = starred.assignments.length + starred.tasks.length;
   if (!missing && !updates.length && !starCount) return null;
+  // Chips come and go with a small scale and fade; the others glide over.
+  const chip = (key: string, node: ReactNode) => (
+    <motion.span
+      key={key}
+      layout={reduce ? false : "position"}
+      initial={reduce ? false : { opacity: 0, scale: 0.92 }}
+      animate={{ opacity: 1, scale: 1, transition: SPRING.snappy }}
+      exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.92, transition: { duration: 0.12, ease: "easeOut" } }}
+      transition={SPRING.default}
+      className="inline-flex"
+    >
+      {node}
+    </motion.span>
+  );
   return (
-    <div className={cn("needs-you mt-3 flex flex-wrap gap-2", className)}>
-      {missing > 0 && (
+    <div className={cn("needs-you relative mt-3 flex flex-wrap gap-2", className)}>
+      <AnimatePresence initial={false} mode="popLayout">
+      {missing > 0 && chip("missing",
         <Peek
           label={<><AlertCircle className="size-[15px] text-danger" weight="bold" /><span className="t-num font-semibold text-danger">{missing}</span> missing</>}
           aria={`${missing} missing. Show them`}
@@ -62,7 +80,7 @@ export function NeedsYou({
           ))}
         </Peek>
       )}
-      {updates.length > 0 && (
+      {updates.length > 0 && chip("teachers",
         <Peek
           label={<><Mail className="size-[15px] text-accent" weight="duotone" /><span className="t-num font-semibold">{updates.length}</span> from teachers</>}
           aria={`${updates.length} new from teachers. Show them`}
@@ -74,7 +92,7 @@ export function NeedsYou({
           ))}
         </Peek>
       )}
-      {starCount > 0 && (
+      {starCount > 0 && chip("starred",
         <Peek
           label={<><Star className="size-[15px] text-amber-500" weight="bold" /><span className="t-num font-semibold">{starCount}</span> starred</>}
           aria={`${starCount} starred. Show them`}
@@ -89,6 +107,7 @@ export function NeedsYou({
           ))}
         </Peek>
       )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -119,7 +138,7 @@ function Peek({ label, aria, title, foot, more, children }: { label: ReactNode; 
   );
 }
 
-function PeekRow({ icon, title, detail, onClick }: { icon: ReactNode; title: string; detail: string; onClick: () => void }) {
+export function PeekRow({ icon, title, detail, onClick }: { icon: ReactNode; title: string; detail: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex min-h-12 w-full items-center gap-3 rounded-[var(--r-md)] px-2.5 py-2 text-left hover:bg-overlay-hover">
       <span className="grid size-5 shrink-0 place-items-center">{icon}</span>

@@ -713,6 +713,7 @@ export function AssignmentDetail({
                 <PropRow label="Due" value={due ? <span className={cn(overdueish && "font-semibold text-danger")}>{due.toFormat("ccc, LLL d · h:mm a")}</span> : "No due date"} />
                 {assignment.pointsPossible != null && <PropRow label="Points" value={assignment.score != null ? `${assignment.score} of ${assignment.pointsPossible}` : `${assignment.pointsPossible}`} />}
               </div>
+              <AssignmentFacts live={live} latePolicy={latePolicy} timezone={timezone} description={description} turnIn={acceptsSubmission && !assignment.excused && !isDone} />
               <MoreDetails filled={!!assignment.priority || assignment.estimateMinutes != null || !!assignment.plannedFor}>
               <div className="divide-y divide-border/70">
                 <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1 text-[14px]">
@@ -739,7 +740,6 @@ export function AssignmentDetail({
               </MoreDetails>
             </section>
 
-            <AssignmentFacts live={live} latePolicy={latePolicy} timezone={timezone} description={description} />
 
             <PeerReviews assignment={assignment} enabled={!!live?.peer_reviews} />
 

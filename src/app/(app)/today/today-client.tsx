@@ -7,6 +7,7 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { TodayHero, type HeroFigure } from "@/components/today/today-hero";
 import { WhatsNext } from "@/components/today/whats-next";
 import { NeedsYou, useUpdates } from "@/components/today/needs-you";
+import { FocusRail } from "@/components/today/focus-rail";
 import { gradeLabel, useNewGrades } from "@/lib/seen-grades";
 import { RowBadges } from "@/components/assignment/row-badges";
 import { formatMinutes, usePlan } from "@/lib/plan";
@@ -551,7 +552,12 @@ export default function TodayPage() {
     : [];
 
   return (
-    <div className="mx-auto w-full max-w-[800px] @container/today px-4 pb-10 pt-6 md:px-8 md:pt-8">
+    // Wide screens: the list at a readable width plus the Focus rail, pinned
+    // (2026-12-15). Narrow: one column, the rail's counts as chips in the
+    // greeting. Container query, so the sidebar's width is accounted for.
+    <div className="@container/today mx-auto w-full max-w-[1320px] px-4 pb-10 pt-6 md:px-8 md:pt-8">
+    <div className="@min-[66rem]/today:grid @min-[66rem]/today:grid-cols-[minmax(0,1fr)_340px] @min-[80rem]/today:grid-cols-[minmax(0,1fr)_380px] @min-[80rem]/today:gap-8 @min-[66rem]/today:items-start @min-[66rem]/today:gap-6">
+    <div className="min-w-0">
         {/* The greeting card from the calm redesign: date, greeting, one quiet
             line of figures, the streak, Customize Today and one "•••" menu
             (Plan tonight, Focus timer, Share my week). */}
@@ -562,6 +568,7 @@ export default function TodayPage() {
           figures={figures}
           needsYou={
             <NeedsYou
+              className="@min-[66rem]/today:hidden"
               missing={widgets.missingAlerts ? calmMissing : 0}
               catchUpItems={catchUpItems}
               now={railNow}
@@ -631,6 +638,22 @@ export default function TodayPage() {
         </TodayTabsCard>
         </div>
         </RowBadges.Provider>
+    </div>
+    {/* The rail stays put while the list scrolls; it never runs off screen. */}
+    <div className="hidden @min-[66rem]/today:sticky @min-[66rem]/today:top-8 @min-[66rem]/today:block @min-[66rem]/today:max-h-[calc(100dvh-12rem)] @min-[66rem]/today:overflow-y-auto @min-[66rem]/today:overscroll-contain">
+      <FocusRail
+        missing={widgets.missingAlerts ? calmMissing : 0}
+        catchUpItems={catchUpItems}
+        now={railNow}
+        onCatchUp={showCatchUp}
+        onOpenMissing={openCatchUpItem}
+        onDoneItem={finishCatchUpItem}
+        onHideItem={hideCatchUpItem}
+        updates={updates}
+        starred={widgets.starred ? { assignments: starredOpen, tasks: starredOpenTasks } : { assignments: [], tasks: [] }}
+      />
+    </div>
+    </div>
     </div>
   );
 }

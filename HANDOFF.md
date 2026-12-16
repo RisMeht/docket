@@ -1,5 +1,13 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Session log: 3.24.0 feedback + remaining phases (2026-12-15 night, `web/simplify`)
+Rishaan's feedback on 3.24.0: Today wastes wide screens; windows lost liquid glass; two Details cards that contradict themselves; no animation when chips/rows change; starred + missing must come first.
+Answers (2026-12-15):
+1. Catch up: **Focus rail** (wide screens: list + pinned right rail Missing → Starred → From teachers; narrow/phone: one compact card at the top).
+2. Window glass: **exactly as before** (3.23 glass, undo the solid fill).
+3. Features switches: **all on, hide if you want** (switches only remove pages from More/search).
+4. Google Tasks: **one Docket list per Google list**, synced, completing in Google completes here.
+
 ## Session log: simplify Docket (2026-12-15, branch `web/simplify` from `test`, not on `main`)
 Goal: simpler than Canvas, zero learning curve, calm planner by default, power features for those who want them. Phases: 0 interview, 1 research + plan (`docs/SIMPLIFY_PLAN.md`, needs approval), 2 simple by default, 3 league confirm + Google Tasks, 4 animation polish.
 
