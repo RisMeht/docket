@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { encryptSecret } from "@/lib/crypto";
 import { setSessionCookie, type AuthMethod } from "@/lib/auth";
 import { after } from "next/server";
-import { syncCanvasAssignmentsLight, syncCanvasForUser } from "@/lib/canvas/sync";
+import { beginCanvasImport, finishCanvasImport, runCanvasImport } from "@/lib/canvas/import";
 import { fetchCanvasProfileEmail } from "@/lib/canvas/client";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 
@@ -29,7 +29,7 @@ export interface CanvasAccountTokens {
 export async function connectCanvasAccount(
   tokens: CanvasAccountTokens,
   method: Extract<AuthMethod, "canvas">
-): Promise<{ userId: string; isNew: boolean; canvasName: string; sync: Awaited<ReturnType<typeof syncCanvasAssignmentsLight>> }> {
+): Promise<{ userId: string; isNew: boolean; canvasName: string; sync: { status: "success"; assignmentsFound: number } }> {
   const { baseUrl, canvasUserId, canvasName, accessToken, refreshToken, expiresAt, timezone, oauthRedirectUri } = tokens;
 
   const existingConnection = await prisma.canvasConnection.findFirst({ where: { baseUrl, canvasUserId } });
@@ -62,13 +62,10 @@ export async function connectCanvasAccount(
 
   await setSessionCookie(userId, method);
   await adoptCanvasEmail(userId, await fetchCanvasProfileEmail(baseUrl, accessToken));
-  // Courses + assignments are all the planner needs to show up, so only
-  // those block the response; discussions, rosters, files, modules and
-  // pages finish in the background.
-  const sync = await syncCanvasAssignmentsLight(userId);
-  after(() => syncCanvasForUser(userId));
-
-  return { userId, isNew, canvasName, sync };
+  // Classes come in a few at a time after the answer (lib/canvas/import.ts):
+  // a big schedule in one request ran past the function time limit.
+  await startImport(userId);
+  return { userId, isNew, canvasName, sync: { status: "success", assignmentsFound: 0 } };
 }
 
 /** Link Canvas to the account already signed in, without switching accounts. */
@@ -82,7 +79,15 @@ export async function linkCanvasAccount(userId: string, tokens: CanvasAccountTok
     tokenExpiresAt: tokens.expiresAt ?? null, connectionSource: "oauth", lastSyncError: null,
   };
   await prisma.canvasConnection.upsert({ where: { userId }, create: { userId, ...data }, update: data });
-  const sync = await syncCanvasAssignmentsLight(userId, { comments: false });
-  after(() => syncCanvasForUser(userId));
-  return sync;
+  await startImport(userId);
+  return { status: "success" as const, assignmentsFound: 0 };
+}
+
+/** Starts the first import and runs it here for as long as the request may. */
+async function startImport(userId: string) {
+  await beginCanvasImport(userId);
+  after(async () => {
+    const r = await runCanvasImport(userId, { budgetMs: 35_000 });
+    if (r.finished) await finishCanvasImport(userId);
+  });
 }

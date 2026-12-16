@@ -64,28 +64,63 @@ function parseNextLink(linkHeader: string | null): string | null {
   return null;
 }
 
-async function canvasRequest(url: string, token: string, method: string = "GET", jsonBody?: unknown): Promise<Response> {
-  let res: Response;
+/** One Canvas request may take this long before it counts as failed, so a
+ * slow or stuck Canvas can't hold a sync until the function is killed. */
+const REQUEST_TIMEOUT_MS = 20_000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Canvas throttles busy accounts with 429, or 403 "Rate Limit Exceeded". */
+async function isThrottled(res: Response): Promise<boolean> {
+  if (res.status === 429) return true;
+  if (res.status !== 403) return false;
+  if (res.headers.get("X-Rate-Limit-Remaining") === "0") return true;
   try {
-    res = await fetch(url, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-        ...(jsonBody !== undefined ? { "Content-Type": "application/json" } : {}),
-      },
-      body: jsonBody !== undefined ? JSON.stringify(jsonBody) : undefined,
-      cache: "no-store",
-    });
+    return /rate limit/i.test(await res.clone().text());
   } catch {
-    throw new CanvasApiError("Couldn't reach that Canvas URL. Double-check it and try again.");
+    return false;
   }
+}
+
+async function canvasRequest(url: string, token: string, method: string = "GET", jsonBody?: unknown): Promise<Response> {
+  let res: Response | null = null;
+  // Throttled (or a passing 502/503/504) reads are tried again after a
+  // short wait; writes are never repeated.
+  const tries = method === "GET" ? 3 : 1;
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    try {
+      res = await fetch(url, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          ...(jsonBody !== undefined ? { "Content-Type": "application/json" } : {}),
+        },
+        body: jsonBody !== undefined ? JSON.stringify(jsonBody) : undefined,
+        cache: "no-store",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (err) {
+      const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      if (timedOut && attempt < tries) continue;
+      throw new CanvasApiError(timedOut ? "Canvas took too long to answer. Try again in a minute." : "Couldn't reach that Canvas URL. Double-check it and try again.", timedOut ? 504 : undefined);
+    }
+    if (attempt < tries && ((await isThrottled(res)) || res.status === 502 || res.status === 503 || res.status === 504)) {
+      const after = Number(res.headers.get("Retry-After"));
+      await sleep(Number.isFinite(after) && after > 0 ? Math.min(after * 1000, 5000) : 1200 * attempt);
+      continue;
+    }
+    break;
+  }
+  if (!res) throw new CanvasApiError("Couldn't reach that Canvas URL. Double-check it and try again.");
   if (!res.ok) {
     if (res.status === 401) {
       throw new CanvasApiError("Canvas rejected this API token. Generate a new one and try again.", 401);
     }
     if (res.status === 404) {
       throw new CanvasApiError("Canvas URL looks right, but that endpoint returned 404.", 404);
+    }
+    if (await isThrottled(res)) {
+      throw new CanvasApiError("Canvas is busy right now. Docket will keep trying.", 429);
     }
     let detail = "";
     try {
@@ -123,18 +158,49 @@ async function fetchAllPages<T>(options: CanvasRequestOptions): Promise<T[]> {
 export interface CanvasSelfUser {
   id: number;
   name: string;
+  /** The Canvas address that answered. A school's own address (say
+   * canvas.school.edu) can forward to its instructure.com one, and Canvas
+   * drops the key on a forward to another address, so the real one is
+   * found here and used from then on. */
+  baseUrl: string;
 }
 
 export async function validateCanvasConnection(baseUrl: string, token: string): Promise<CanvasSelfUser> {
-  try {
-    await assertPublicUrl(baseUrl);
-  } catch (e) {
-    throw new CanvasApiError(e instanceof Error ? e.message : "That Canvas address isn't allowed.");
+  let base = baseUrl;
+  for (let hop = 0; hop < 3; hop++) {
+    try {
+      await assertPublicUrl(base);
+    } catch (e) {
+      throw new CanvasApiError(e instanceof Error ? e.message : "That Canvas address isn't allowed.");
+    }
+    const url = buildUrl({ baseUrl: base, token, path: "/users/self" });
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    } catch (err) {
+      const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      throw new CanvasApiError(timedOut ? "Canvas took too long to answer. Try again in a minute." : "Couldn't reach that Canvas address. Double-check it and try again.", timedOut ? 504 : undefined);
+    }
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("Location");
+      const next = location ? new URL(location, url) : null;
+      // Forwarded to the same API on the school's real Canvas address.
+      if (next && next.origin !== base && next.pathname.startsWith("/api/v1/")) {
+        base = normalizeCanvasBaseUrl(next.origin);
+        continue;
+      }
+      throw new CanvasApiError("That address goes to a sign-in page, not Canvas. Open Canvas, then use the address in the bar (like yourschool.instructure.com).", 422);
+    }
+    // Same messages (and retries) as every other Canvas call.
+    if (!res.ok) res = await canvasRequest(url, token);
+    const type = res.headers.get("Content-Type") ?? "";
+    const data = type.includes("json") ? await res.json().catch(() => null) : null;
+    if (!data || typeof data.id !== "number") {
+      throw new CanvasApiError("That address isn't a Canvas site. Open Canvas, then use the address in the bar (like yourschool.instructure.com).", 422);
+    }
+    return { id: data.id, name: data.name, baseUrl: base };
   }
-  const url = buildUrl({ baseUrl, token, path: "/users/self" });
-  const res = await canvasRequest(url, token);
-  const data = await res.json();
-  return { id: data.id, name: data.name };
+  throw new CanvasApiError("That Canvas address forwards too many times. Open Canvas, then use the address in the bar.", 422);
 }
 
 /** The student's own profile. primary_email is their real school email

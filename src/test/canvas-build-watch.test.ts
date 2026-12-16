@@ -21,6 +21,29 @@ describe("decideBuild", () => {
   });
 });
 
+describe("decideBuild with the chunked first import", () => {
+  const imp = (over: Partial<NonNullable<BuildProgress["import"]>> = {}) => ({ state: "importing" as const, done: 0, total: 7, listed: true, assignments: 0, error: null, ...over });
+  it("waits for the class list, then is ready with the first classes in", () => {
+    expect(decideBuild({ progress: p({ import: imp({ listed: false }) }), connected: true, baseline: null, elapsedMs: 3000 })).toEqual({ kind: "wait" });
+    expect(decideBuild({ progress: p({ classes: 7, import: imp({ done: 0 }) }), connected: true, baseline: null, elapsedMs: 3000 })).toEqual({ kind: "wait" });
+    expect(decideBuild({ progress: p({ classes: 7, assignments: 90, import: imp({ done: 4 }) }), connected: true, baseline: null, elapsedMs: 6000 })).toEqual({ kind: "ready", partial: true });
+  });
+  it("is ready at once for a schedule with no current classes", () => {
+    expect(decideBuild({ progress: p({ import: imp({ total: 0 }) }), connected: true, baseline: null, elapsedMs: 2000 })).toEqual({ kind: "ready", partial: true });
+  });
+  it("gives a slow class list longer than 25s, then fails clearly", () => {
+    expect(decideBuild({ progress: p({ import: imp({ listed: false }) }), connected: true, baseline: null, elapsedMs: 30_000 })).toEqual({ kind: "wait" });
+    expect(decideBuild({ progress: p({ import: imp({ listed: false }) }), connected: true, baseline: null, elapsedMs: 46_000 })).toEqual({ kind: "fail", reason: "timeout", message: NOTHING_ARRIVED });
+  });
+  it("passes on a failed import's words, or keeps what came in", () => {
+    expect(decideBuild({ progress: p({ import: imp({ state: "error", error: "Canvas turned down the key." }) }), connected: true, baseline: null, elapsedMs: 4000 })).toEqual({ kind: "fail", reason: "sync", message: "Canvas turned down the key." });
+    expect(decideBuild({ progress: p({ classes: 3, import: imp({ state: "error", error: "x" }) }), connected: true, baseline: null, elapsedMs: 4000 })).toEqual({ kind: "ready", partial: true });
+  });
+  it("is fully ready when the import is done", () => {
+    expect(decideBuild({ progress: p({ import: imp({ state: "done", done: 7 }) }), connected: true, baseline: null, elapsedMs: 9000 })).toEqual({ kind: "ready", partial: false });
+  });
+});
+
 describe("watchBuild timeout", () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });

@@ -99,6 +99,20 @@ export const RELEASES: Release[] = [
     ],
   },
   {
+    version: "3.23.3",
+    date: "2026-12-16",
+    title: "Connecting Canvas, fixed",
+    summary: "Pasting a Canvas key connects in seconds, and your classes keep arriving in the background.",
+    items: [
+      "Fixed: pasting a Canvas key could stay on \"Checking with Canvas\" forever. It now connects in a few seconds",
+      "Your classes come in a few at a time with a progress line (\"Importing your classes: 4 of 7\"), and Today fills in as they arrive",
+      "Fixed: the Connect Docket bookmark could stop working after you opened Canvas. If it doesn't run within about 20 seconds, Docket switches you to the key way with clear steps",
+      "On a school Chromebook, Docket starts with the key way, which always works",
+      "Schools with their own Canvas address work too",
+      "No more endless spinners: if Canvas is slow you see what happened, a Try again button and a way to email us",
+    ],
+  },
+  {
     version: "3.23.2",
     date: "2026-12-15",
     title: "A calmer assignment window",

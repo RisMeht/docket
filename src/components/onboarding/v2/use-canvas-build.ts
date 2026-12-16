@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/marketing-analytics";
 import { fetchBuildProgress, watchBuild, type BuildProgress } from "@/lib/canvas/build-watch";
+import { startCanvasImport } from "@/lib/canvas/import-runner";
+
+/** The save itself answers in a second or two; past this it has failed. */
+const SAVE_TIMEOUT_MS = 30_000;
 
 /*
  * One Canvas connect plus its first sync, shared by onboarding and
@@ -58,7 +62,10 @@ export function useCanvasBuild({ onStart, onFail }: { onStart?: () => void; onFa
     if (via !== "extension") track("canvas_connect_started", { method: via });
     cb.current.onStart?.();
     try {
-      const res = await request();
+      const res = await Promise.race([
+        request(),
+        new Promise<Response>((resolve) => setTimeout(() => resolve(new Response(JSON.stringify({ error: "Canvas is taking too long to answer. Try again in a minute." }), { status: 504 })), SAVE_TIMEOUT_MS)),
+      ]);
       const data = (await res.json().catch(() => ({}))) as { error?: string; coursesFound?: number; assignmentsFound?: number; sync?: { assignmentsFound?: number } | null };
       if (id !== runId.current) return;
       if (!res.ok) throw new Error(data.error ?? "Couldn't connect to Canvas.");
@@ -67,6 +74,9 @@ export function useCanvasBuild({ onStart, onFail }: { onStart?: () => void; onFa
       cancelRef.current = null;
       setJob(done);
       track("canvas_connect_success", { method: via });
+      // A key was saved: bring the classes in a few at a time (the feed
+      // brings its own; an extension push just finds nothing to import).
+      if (via !== "feed") startCanvasImport();
     } catch (err) {
       if (id !== runId.current) return;
       fail(err instanceof Error ? err.message : "Couldn't connect to Canvas.");

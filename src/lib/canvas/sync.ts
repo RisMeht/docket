@@ -66,9 +66,18 @@ export async function upsertCoursesAndAssignments(
   canvasCourses: CanvasCourse[],
   getAssignments: (courseId: number) => Promise<CanvasAssignment[]>
 ) {
+  const courses = await upsertCourses(userId, canvasCourses);
+  const work = await upsertAssignmentsForCourses(userId, courses.courseIdMap, canvasCourses.map((cc) => cc.id), getAssignments);
+  return { courseIdMap: courses.courseIdMap, created: courses.created + work.created, updated: courses.updated + work.updated, assignmentsFound: work.assignmentsFound };
+}
+
+/** The class list half of a sync: every course Canvas listed is written,
+ * dropped classes are retired. Returns Canvas course id -> Docket Course.id
+ * for the courses Canvas listed. The first import (lib/canvas/import.ts)
+ * runs this once, then fetches assignments a few classes at a time. */
+export async function upsertCourses(userId: string, canvasCourses: CanvasCourse[]) {
   let created = 0;
   let updated = 0;
-  let assignmentsFound = 0;
   const account = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
   const legacyCodes = courseCodeOverrides(account?.workspaceEmoji);
   const badgeLabels = classBadgeLabels(account?.workspaceEmoji);
@@ -151,18 +160,35 @@ export async function upsertCoursesAndAssignments(
       await prisma.user.update({ where: { id: userId }, data: { workspaceEmoji: JSON.stringify(appearance) } });
     }
 
+    return { courseIdMap, created, updated };
+}
+
+/** The assignments half: fetches each course's assignments (a few at a
+ * time) and writes what changed. Only the courses passed in are touched. */
+export async function upsertAssignmentsForCourses(
+  userId: string,
+  courseIdMap: Map<number, string>,
+  courseCanvasIds: number[],
+  getAssignments: (courseId: number) => Promise<CanvasAssignment[]>,
+  concurrency = COURSE_CONCURRENCY,
+) {
+    let created = 0;
+    let updated = 0;
+    let assignmentsFound = 0;
     // A course whose assignments request fails (403/404/timeout) is left
     // exactly as it was: its assignments are neither updated nor treated
     // as removed. Only courses that actually answered take part in the
     // "no longer on Canvas → soft delete" cleanup below.
     const okCourseCanvasIds = new Set<string>();
-    const assignmentResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
+    const failed: number[] = [];
+    const assignmentResults = await mapWithConcurrency(courseCanvasIds, concurrency, async (id) => {
       try {
-        const assignments = await getAssignments(cc.id);
-        okCourseCanvasIds.add(String(cc.id));
-        return { courseCanvasId: cc.id, assignments };
+        const assignments = await getAssignments(id);
+        okCourseCanvasIds.add(String(id));
+        return { courseCanvasId: id, assignments };
       } catch {
-        return { courseCanvasId: cc.id, assignments: [] as CanvasAssignment[] };
+        failed.push(id);
+        return { courseCanvasId: id, assignments: [] as CanvasAssignment[] };
       }
     });
 
@@ -214,7 +240,19 @@ export async function upsertCoursesAndAssignments(
       data: { deletedAt: new Date() },
     });
 
-    return { courseIdMap, created, updated, assignmentsFound };
+    return { created, updated, assignmentsFound, failed };
+}
+
+/** How long an import can go without a step before other syncs stop
+ * waiting for it (the tab that drove it was closed, say). */
+export const IMPORT_IDLE_MS = 2 * 60_000;
+
+/** A first import (lib/canvas/import.ts) is bringing classes in a few at a
+ * time: the other syncs wait for it instead of fetching everything at once
+ * (which is what ran past Vercel's 60 s limit on big schedules). */
+export async function importActive(userId: string): Promise<boolean> {
+  const n = await prisma.syncLog.count({ where: { userId, status: "importing", finishedAt: { gte: new Date(Date.now() - IMPORT_IDLE_MS) } } });
+  return n > 0;
 }
 
 export interface LightSyncResult {
@@ -243,6 +281,7 @@ export async function syncCanvasAssignmentsLight(userId: string, { comments = tr
     const r = await syncCanvasFeedForUser(userId, { minGapMs: 5 * 60_000 });
     return { status: r.status, assignmentsFound: r.assignmentsFound, errorMessage: r.errorMessage };
   }
+  if (await importActive(userId)) return { status: "success", assignmentsFound: 0 };
 
   try {
     const token = await getFreshCanvasToken(connection);
@@ -276,7 +315,11 @@ export async function syncCanvasAssignmentsLight(userId: string, { comments = tr
   }
 }
 
-export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
+/** `assignments: false`: the class list and everything around the work
+ * (announcements, discussions, inbox, events, people, files, modules,
+ * pages) but not the assignments themselves, for right after the first
+ * import brought those in. */
+export async function syncCanvasForUser(userId: string, { assignments: withAssignments = true }: { assignments?: boolean } = {}): Promise<SyncResult> {
   const connection = await prisma.canvasConnection.findUnique({ where: { userId } });
   if (!connection) {
     return { status: "error", coursesFound: 0, assignmentsFound: 0, created: 0, updated: 0, errorMessage: "No Canvas connection" };
@@ -292,6 +335,15 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
     return { status: r.status, coursesFound: r.coursesFound, assignmentsFound: r.assignmentsFound, created: 0, updated: 0, errorMessage: r.errorMessage };
   }
 
+  if (withAssignments && (await importActive(userId))) {
+    return { status: "success", coursesFound: 0, assignmentsFound: 0, created: 0, updated: 0 };
+  }
+  // A sync cut off by the function time limit never finished its log:
+  // close those out so nothing reads as running forever.
+  await prisma.syncLog.updateMany({
+    where: { userId, status: "running", startedAt: { lt: new Date(Date.now() - 10 * 60_000) } },
+    data: { status: "error", finishedAt: new Date(), errorMessage: "Stopped: ran out of time" },
+  }).catch(() => {});
   const log = await prisma.syncLog.create({ data: { userId, status: "running" } });
   await prisma.canvasConnection.update({
     where: { userId },
@@ -301,11 +353,9 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
   try {
     const token = await getFreshCanvasToken(connection);
     const canvasCourses = await fetchCanvasCourses(connection.baseUrl, token);
-    const { courseIdMap, created, updated, assignmentsFound } = await upsertCoursesAndAssignments(
-      userId,
-      canvasCourses,
-      (courseId) => fetchCanvasAssignments(connection.baseUrl, token, courseId)
-    );
+    const { courseIdMap, created, updated, assignmentsFound } = withAssignments
+      ? await upsertCoursesAndAssignments(userId, canvasCourses, (courseId) => fetchCanvasAssignments(connection.baseUrl, token, courseId))
+      : { ...(await upsertCourses(userId, canvasCourses)), assignmentsFound: 0 };
 
     const discussionResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
       try {

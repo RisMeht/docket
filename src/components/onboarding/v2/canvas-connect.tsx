@@ -9,7 +9,7 @@ import { classifyPaste, pasteHint, type PasteKind } from "@/lib/canvas/feed-link
 import { connectErrorText, connectWithExtension, isInstructureHost, pingExtension, tokenSettingsUrl, watchForExtension, type ConnectErrorReason, type ExtensionInfo } from "@/lib/canvas/extension-connect";
 import { bookmarkletHref } from "@/lib/canvas/bookmarklet";
 import { funnel } from "@/lib/funnel-client";
-import { BOOKMARK_ACK, BOOKMARK_WAIT_MS, CONNECT_CHANNEL, EXTENSION_BRIDGE_MS, bookmarkStyle, deviceFrom, firstWay, giveUpAfter, readBookmarkMessage, wayNumber, type Device, type Way } from "@/lib/canvas/connect-ladder";
+import { BOOKMARK_ACK, BOOKMARK_RUN_MS, BOOKMARK_WAIT_MS, CONNECT_CHANNEL, EXTENSION_BRIDGE_MS, bookmarkStyle, deviceFrom, firstWay, giveUpAfter, readBookmarkMessage, wayNumber, type Device, type Way } from "@/lib/canvas/connect-ladder";
 import { CHROME_EXTENSION_URL } from "@/lib/seo";
 import { canvasHost } from "@/lib/canvas/host";
 import { track } from "@/lib/marketing-analytics";
@@ -37,7 +37,7 @@ export type BlockedReason = "school" | "browser" | "host" | "chromebook" | "inst
 /** Why the access key came up after the bookmark. */
 type ManualReason = "timeout" | "error" | "button" | null;
 export type Deferred = { promise: Promise<Response>; resolve: (r: Response) => void };
-export type TokenOpts = { via?: "token" | "bookmark"; expiresOn?: string | null };
+export type TokenOpts = { via?: "token" | "bookmark"; expiresOn?: string | null; /** The Canvas the bookmark answered from (a school's own address can forward to another). */ host?: string };
 
 const noSubscribe = () => () => {};
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -244,16 +244,18 @@ export function CanvasConnect({ host, busy, error, pageTitle, autoStart, renew, 
   // opened, or word from /canvas-connect that it saved one. Listened for on
   // every way, so a late bookmark still connects after the key step shows.
   const [bookmarkNote, setBookmarkNote] = useState<string | null>(null);
+  const [bookmarkRan, setBookmarkRan] = useState(false);
   const live = useRef({ onToken, onBookmarkSaved, busy, mode });
   useEffect(() => { live.current = { onToken, onBookmarkSaved, busy, mode }; });
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       const got = readBookmarkMessage(event, host);
       if (!got) return;
+      if (got.kind === "ran") { funnel("bookmark_ran"); setBookmarkRan(true); return; }
       if (got.kind === "token") {
         // Tell the bookmark the key arrived, so it doesn't post it again.
         try { (event.source as Window | null)?.postMessage({ source: BOOKMARK_ACK }, event.origin); } catch { /* it falls back to the form */ }
-        if (!live.current.busy) live.current.onToken(got.token, { via: "bookmark", expiresOn: got.expires });
+        if (!live.current.busy) live.current.onToken(got.token, { via: "bookmark", expiresOn: got.expires, host: got.host });
       } else if (got.kind === "error") {
         if (got.reason === "signin") setBookmarkNote("Log in to Canvas, then click Connect Docket in your bookmarks bar again.");
         else if (got.reason === "declined") setBookmarkNote("You chose Not now. Click Connect Docket on Canvas again when you're ready.");
@@ -364,18 +366,23 @@ export function CanvasConnect({ host, busy, error, pageTitle, autoStart, renew, 
       )}
 
       {mode === "bookmark" && (
-        <BookmarkWay host={host} copy={style === "copy"} note={bookmarkNote} hint={wayHint("bookmark")}
-          onGiveUp={(why) => { setBookmarkNote(null); toManual(why); }}
+        <BookmarkWay host={host} copy={style === "copy"} note={bookmarkNote} ran={bookmarkRan} hint={wayHint("bookmark")}
+          onGiveUp={(why) => { if (why === "timeout") funnel("bookmark_timeout", bookmarkRan ? "no_allow" : "never_ran"); setBookmarkNote(null); toManual(why); }}
           onBack={extensionAvailable ? recheck : undefined} />
       )}
 
       {mode === "manual" && (
         <>
           {wayHint("manual")}
-          {manualWhy && (
+          {manualWhy ? (
             <div className="ob2-kind" role="status">
-              <b>{manualWhy === "button" ? "No problem. Last way, about a minute." : "Your school blocks that too. Last way, about a minute."}</b>
-              <span>Make a Canvas key yourself and paste it here. It brings in everything the other ways do.</span>
+              <b>{manualWhy === "button" ? "No problem. This way takes about a minute." : manualWhy === "timeout" && !bookmarkRan ? "The bookmark didn't run. This way always works." : "Your school blocks that too. This way always works."}</b>
+              <span>{manualWhy === "timeout" && !bookmarkRan ? "School Chromebooks often block bookmarks. Make a Canvas key and paste it here: about a minute, and it brings in everything." : "Make a Canvas key yourself and paste it here. It brings in everything the other ways do."}</span>
+            </div>
+          ) : device.chromebook && (
+            <div className="ob2-kind" role="status">
+              <b>On a school Chromebook, this way always works</b>
+              <span>Make a Canvas key and paste it here: about a minute. Docket brings in your classes right after.</span>
             </div>
           )}
           <TokenGuide host={host} busy={busy} onToken={(t) => onToken(t, { via: "token" })} onFeed={onFeed} />
@@ -412,10 +419,12 @@ export function CanvasConnect({ host, busy, error, pageTitle, autoStart, renew, 
  * It answers this tab by itself; with no answer a minute after heading to
  * Canvas, the access key takes over.
  */
-function BookmarkWay({ host, copy, note, hint, onGiveUp, onBack }: {
+function BookmarkWay({ host, copy, note, ran, hint, onGiveUp, onBack }: {
   host: string;
   copy: boolean;
   note: string | null;
+  /** The bookmark said it started on Canvas. */
+  ran: boolean;
   hint: ReactNode;
   onGiveUp: (why: "timeout" | "button") => void;
   onBack?: () => void;
@@ -430,15 +439,24 @@ function BookmarkWay({ host, copy, note, hint, onGiveUp, onBack }: {
   // React refuses javascript: links in JSX, so the href is set directly.
   useEffect(() => { link.current?.setAttribute("href", bookmarkletHref(window.location.origin)); }, []);
 
-  // Give the bookmark a minute from the moment the student heads to Canvas
-  // (the Open Canvas button, or leaving this tab), then offer the key.
+  // From the moment the student heads to Canvas (Open Canvas, or leaving
+  // this tab): the bookmark says it's running within seconds of a click.
+  // No word in 20 seconds means it can't run here (school Chromebooks
+  // often block bookmarks), so the key takes over; once it's running it
+  // gets a minute for the Allow. The switch happens when the student is
+  // looking at this tab, so nothing moves while they're in Canvas.
   useEffect(() => {
-    const wait = giveUpAfter(BOOKMARK_WAIT_MS, () => give.current("timeout"));
-    const away = () => { if (document.visibilityState === "hidden") wait.start(); };
-    document.addEventListener("visibilitychange", away);
-    if (opened) wait.start();
-    return () => { wait.stop(); document.removeEventListener("visibilitychange", away); };
-  }, [opened]);
+    let due = false;
+    const fire = () => { if (document.visibilityState === "visible") give.current("timeout"); else due = true; };
+    const wait = giveUpAfter(ran ? BOOKMARK_WAIT_MS : BOOKMARK_RUN_MS, fire);
+    const seen = () => {
+      if (document.visibilityState === "hidden") wait.start();
+      else if (due) give.current("timeout");
+    };
+    document.addEventListener("visibilitychange", seen);
+    if (opened || ran) wait.start();
+    return () => { wait.stop(); document.removeEventListener("visibilitychange", seen); };
+  }, [opened, ran]);
 
   function openCanvas() {
     window.open(`https://${host}/`, "docket-canvas");
@@ -497,7 +515,7 @@ function BookmarkWay({ host, copy, note, hint, onGiveUp, onBack }: {
           <span className="ob2-num">{opened ? <Loader2 className="size-3.5 animate-spin" /> : 3}</span>
           <div className="min-w-0 flex-1">
             <p>Click <b className="font-semibold">Connect Docket</b> on Canvas, then Allow</p>
-            <small role="status" aria-live="polite">{note ?? (opened ? "Waiting for Canvas. This page carries on by itself." : "Logged out of Canvas? Log in first, then click it.")}</small>
+            <small role="status" aria-live="polite">{note ?? (ran ? "Choose Allow on the Docket card in Canvas. This page carries on by itself." : opened ? "Waiting for Canvas. This page carries on by itself." : "Logged out of Canvas? Log in first, then click it.")}</small>
           </div>
         </li>
       </ol>
@@ -518,51 +536,75 @@ function suggestedExpiry(now = new Date()) {
 
 /** Way 3: make a key by hand in Canvas settings and paste it. A pasted key
  * is checked with Canvas right away, then connects by itself. */
+const KEY_CHECK_TIMEOUT_MS = 20_000;
+const CONTACT_HREF = "mailto:hello@docketplanner.me?subject=Connecting%20Canvas";
+
 function TokenGuide({ host, busy, onToken, onFeed }: { host: string; busy: boolean; onToken: (t: string) => void; onFeed: (url: string, host: string) => void }) {
   const id = useId();
   const [value, setValue] = useState("");
   const [opened, setOpened] = useState(false);
-  const [check, setCheck] = useState<{ token: string; state: "checking" | "ok" | "bad"; text?: string } | null>(null);
+  const [check, setCheck] = useState<{ token: string; state: "checking" | "ok" | "bad"; text?: string; retry?: boolean } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const kind: PasteKind = classifyPaste(value);
   const hint = kind.kind === "feed" ? null : pasteHint(kind, host);
   const ready = kind.kind === "token" || kind.kind === "feed";
   const inputRef = useRef<HTMLInputElement>(null);
   const expiry = useSyncExternalStore(noSubscribe, () => suggestedExpiry(), () => "");
 
+  // What to send, as plain strings: `kind` is a new object every render, and
+  // with it in the effect's list the "Checking…" re-render cancelled its
+  // own check, so a good key was never saved and the spinner never stopped
+  // (3.8.2 to 3.23.2, the Providence reports).
+  const key = kind.kind === "token" ? kind.token : kind.kind === "feed" ? kind.url : "";
+  const feedHost = kind.kind === "feed" ? kind.host : "";
+  const handlers = useRef({ onToken, onFeed });
+  useEffect(() => { handlers.current = { onToken, onFeed }; });
+
   const sent = useRef("");
   useEffect(() => {
-    if (busy || !ready) return;
-    const key = kind.kind === "token" ? kind.token : kind.kind === "feed" ? kind.url : "";
-    if (!key || sent.current === key) return;
+    if (busy || !key || sent.current === key) return;
     let live = true;
+    let timedOut = false;
+    const ctrl = new AbortController();
     const t = setTimeout(async () => {
       sent.current = key;
-      if (kind.kind === "feed") { onFeed(kind.url, kind.host); return; }
-      if (kind.kind !== "token") return;
+      if (feedHost) { handlers.current.onFeed(key, feedHost); return; }
       // Check it with Canvas first, so a wrong key is caught right here.
       setCheck({ token: key, state: "checking" });
       funnel("token_pasted");
+      const slow = setTimeout(() => { timedOut = true; ctrl.abort(); }, KEY_CHECK_TIMEOUT_MS);
       try {
-        const res = await fetch("/api/canvas/token-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: key }) });
-        const data = (await res.json().catch(() => ({}))) as { name?: string; error?: string };
+        const res = await fetch("/api/canvas/token-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: host, token: key }), signal: ctrl.signal });
+        const data = (await res.json().catch(() => ({}))) as { name?: string; error?: string; code?: string };
         if (!live) return;
         if (!res.ok) {
           // Most refused keys were made on a different Canvas (a district has
           // more than one) or were cut short when copied: say so plainly.
-          funnel("connect_error", res.status === 401 || res.status === 422 ? "key_refused" : "key_check_failed");
-          setCheck({ token: key, state: "bad", text: res.status === 401 || res.status === 422 ? `Canvas said no to that key. Make sure you made it on ${host} (the Canvas you log in to), copy the whole key, and paste it again.` : data.error ?? "Canvas didn't accept that key. Paste it again." });
+          const refused = data.code ? data.code === "refused" : res.status === 401 || res.status === 422;
+          funnel("connect_error", refused ? "key_refused" : "key_check_failed");
+          setCheck({ token: key, state: "bad", retry: !refused, text: refused ? `Canvas said no to that key. Make sure you made it on ${host} (the Canvas you log in to), copy the whole key, and paste it again.` : data.error ?? "Canvas didn't answer. Try again." });
           sent.current = "";
           return;
         }
+        funnel("token_checked");
         setCheck({ token: key, state: "ok", text: data.name ? `Works. Hi, ${data.name.split(" ")[0]}!` : "Works." });
       } catch {
         if (!live) return;
+        if (timedOut) {
+          funnel("connect_error", "key_check_timeout");
+          setCheck({ token: key, state: "bad", retry: true, text: "Canvas is taking too long to answer." });
+          sent.current = "";
+          return;
+        }
+        // Offline for a moment: saving checks the key again anyway.
         setCheck({ token: key, state: "ok" });
+      } finally {
+        clearTimeout(slow);
       }
-      onToken(key);
+      handlers.current.onToken(key);
     }, 350);
-    return () => { live = false; clearTimeout(t); };
-  }, [kind, ready, busy, host, onToken, onFeed]);
+    return () => { live = false; clearTimeout(t); ctrl.abort(); };
+  }, [key, feedHost, busy, host, attempt]);
   useEffect(() => { if (!busy) sent.current = ""; }, [busy]);
 
   // Back from Canvas with the key copied: fill it in if the browser allows.
@@ -620,10 +662,16 @@ function TokenGuide({ host, busy, onToken, onFeed }: { host: string; busy: boole
             </div>
             <p id={`${id}-hint`} className="ob2-hint" data-tone={current?.state === "bad" || hint ? "warn" : undefined} aria-live="polite">
               {current?.state === "checking" ? <><span className="ob2-spin" /> Checking with Canvas…</>
-                : current?.state === "bad" ? `${current.text} Make sure you copied the whole token.`
+                : current?.state === "bad" ? (current.retry ? current.text : `${current.text} Make sure you copied the whole token.`)
                 : busy || current?.state === "ok" ? <><span className="ob2-spin" /> {current?.text ? `${current.text} Connecting…` : "Connecting…"}</>
                 : hint ?? (ready ? "Got it. Connecting…" : <><Lock className="mt-0.5 size-3.5 shrink-0" />Encrypted on Docket&apos;s server, never shown again.</>)}
             </p>
+            {current?.state === "bad" && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                {current.retry && <button type="button" onClick={() => { setCheck(null); setAttempt((n) => n + 1); }} className="glass-control inline-flex min-h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-foreground">Try again</button>}
+                <a href={CONTACT_HREF} className="ob2-link -ml-2">Still stuck? Email us</a>
+              </div>
+            )}
           </div>
         </li>
       </ol>

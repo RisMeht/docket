@@ -65,10 +65,12 @@ const CHOICE_LOOK: Record<string, { icon: LucideIcon; hint: string; tint: string
 
 export type BuildPhase = "reading" | "assembling" | "ready";
 
-export function BuildPanel({ phase, classes, assignments, study, goal, onStudy, onGoal, onPreview, plan, planBusy, onContinue }: {
+export function BuildPanel({ phase, classes, assignments, importing, study, goal, onStudy, onGoal, onPreview, plan, planBusy, onContinue }: {
   phase: BuildPhase;
   classes: number;
   assignments: number;
+  /** "Importing your classes: 4 of 7" while the first import runs. */
+  importing?: string | null;
   study: StudyTime | null | "skip";
   goal: Goal | null | "skip";
   onStudy: (v: StudyTime | "skip") => void;
@@ -107,7 +109,7 @@ export function BuildPanel({ phase, classes, assignments, study, goal, onStudy, 
             : phase === "ready" && !classes && !assignments ? <>Nothing due yet</>
             : <>{c.toLocaleString()} class{c === 1 ? "" : "es"} <span className="text-foreground-subtle">·</span> {a.toLocaleString()} assignment{a === 1 ? "" : "s"}</>}
         </p>
-        <p className="mt-1 text-[13px] text-foreground-muted">{phase === "ready" ? (!classes && !assignments ? "Docket checks Canvas again on its own." : "All in. Your week is sorted by due date.") : "Sorting everything by due date…"}</p>
+        <p className="mt-1 text-[13px] text-foreground-muted">{importing ? importing : phase === "ready" ? (!classes && !assignments ? "Docket checks Canvas again on its own." : "All in. Your week is sorted by due date.") : "Sorting everything by due date…"}</p>
       </div>
 
       {asking && (

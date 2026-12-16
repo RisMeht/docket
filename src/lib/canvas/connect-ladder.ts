@@ -20,6 +20,11 @@ export const EXTENSION_BRIDGE_MS = 6000;
 /** How long the bookmark screen waits for Canvas to answer, counted from the
  * moment the student heads to Canvas, before moving to the access key. */
 export const BOOKMARK_WAIT_MS = 60_000;
+/** The bookmark says "I'm running" the moment it starts on Canvas. With no
+ * word this long after the student heads to Canvas, it isn't running at
+ * all (school Chromebooks often block bookmarks), so the access key takes
+ * over instead of a minute of waiting. */
+export const BOOKMARK_RUN_MS = 20_000;
 
 export interface Device {
   /** A phone: no extensions, no bookmarks bar. */
@@ -68,13 +73,14 @@ export function firstWay({ device, extensionHost, extension, schoolBlocks }: {
 }): Way {
   const style = bookmarkStyle(device);
   const next: Way = style === "none" ? "manual" : "bookmark";
+  // A school Chromebook without the extension is managed: extensions and
+  // bookmarks are usually both blocked there (Providence, Dec 2026), and
+  // the access key always works. The bookmark stays one tap away.
+  if (device.chromebook && extension !== "found") return "manual";
   if (!device.chromium || !extensionHost || schoolBlocks) return next;
   // An old extension can't do one-click: the next way works today.
   if (extension === "old") return next;
   if (extension === "found") return "extension";
-  // A Chromebook without the extension is almost always a managed one that
-  // can't add it: lead with the way that works there.
-  if (extension === "missing" && device.chromebook) return next;
   return "extension";
 }
 
@@ -98,7 +104,13 @@ export function wayNumber(way: Way, device: Device, extensionAvailable: boolean)
  * Waits for something to answer and gives up after `ms`. `start()` arms it
  * (calling again doesn't restart a running wait), `stop()` disarms it.
  */
-export function giveUpAfter(ms: number, onGiveUp: () => void, timers: { set: typeof setTimeout; clear: typeof clearTimeout } = { set: setTimeout, clear: clearTimeout }) {
+// Wrapped, never passed bare: `{ set: setTimeout }.set(...)` calls the
+// browser's setTimeout on a plain object, and Chrome throws "Illegal
+// invocation". That crashed the bookmark step the moment a student opened
+// Canvas, and Add to Chrome too (3.8.2 to 3.23.2).
+const realTimers = { set: (fn: () => void, ms: number) => setTimeout(fn, ms), clear: (t: ReturnType<typeof setTimeout>) => clearTimeout(t) };
+
+export function giveUpAfter(ms: number, onGiveUp: () => void, timers: { set: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>; clear: (t: ReturnType<typeof setTimeout>) => void } = realTimers) {
   let t: ReturnType<typeof setTimeout> | null = null;
   return {
     start() { if (t === null) t = timers.set(() => { t = null; onGiveUp(); }, ms); },
@@ -108,9 +120,17 @@ export function giveUpAfter(ms: number, onGiveUp: () => void, timers: { set: typ
 }
 
 export type BookmarkResult =
-  | { kind: "token"; token: string; expires: string | null }
+  | { kind: "token"; token: string; expires: string | null; host: string }
+  | { kind: "ran" }
   | { kind: "error"; reason: string }
   | { kind: "connected" };
+
+/** A Canvas the bookmark may answer from: the school chosen here, or, when
+ * that was a school's own address (canvas.school.edu), the instructure.com
+ * Canvas it forwards to. */
+function sameCanvas(from: string, chosen: string) {
+  return from === chosen || (!chosen.endsWith(".instructure.com") && from.endsWith(".instructure.com"));
+}
 
 /**
  * A message from the bookmark running on Canvas, accepted only from the
@@ -119,10 +139,12 @@ export type BookmarkResult =
  */
 export function readBookmarkMessage(event: { origin: string; data: unknown }, host: string): BookmarkResult | null {
   if (!isCanvasTokenMessage(event.data)) return null;
-  if (event.origin !== `https://${host}` || event.data.host !== host) return null;
+  const from = typeof event.data.host === "string" ? event.data.host.toLowerCase() : "";
+  if (!from || event.origin !== `https://${from}` || !sameCanvas(from, host.toLowerCase())) return null;
+  if (event.data.stage === "ran") return { kind: "ran" };
   if (event.data.token && TOKEN_RE.test(event.data.token)) {
     const expires = typeof event.data.expires === "string" && /^\d{4}-\d{2}-\d{2}$/.test(event.data.expires) ? event.data.expires : null;
-    return { kind: "token", token: event.data.token, expires };
+    return { kind: "token", token: event.data.token, expires, host: from };
   }
   return { kind: "error", reason: typeof event.data.error === "string" ? event.data.error.slice(0, 40) : "unknown" };
 }
