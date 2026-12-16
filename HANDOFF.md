@@ -8,6 +8,24 @@ Answers (2026-12-15):
 3. Features switches: **all on, hide if you want** (switches only remove pages from More/search).
 4. Google Tasks: **one Docket list per Google list**, synced, completing in Google completes here.
 
+### Done (3.25.0 on `web/simplify`, merged to `test`)
+- **Feedback:** Focus rail (`components/today/focus-rail.tsx`) beside the list when Today's container is ≥66rem (340px, 380px at ≥80rem, sticky); below that the hero chips stay (chips animate in/out). Glass windows back exactly as 3.23 (removed the solid `.assignment-detail-window` fill). One Details section in the assignment window; turn-in facts (file types, opens/closes, attempts) only when there's something to turn in (`assignment-facts.tsx`).
+- **Phase 2 leftovers:** Settings > Features > Pages switches (`lib/extra-pages.ts`, `display.hiddenPages`, all on; off removes from More tiles/rows, search and the sidebar, the page still opens from a link). Starred work first in its day; Today rows now glide on move (FLIP was off there). Calmer Canvas banner: no pulsing red, "out of date" is a quiet heads-up with an X (snoozes a day); only dead/failing is red.
+- **Phase 3:** league leave asks inline (`LeaveLeague` in league-tab). Google Tasks import: `lib/google-tasks.ts`, `/api/google-tasks` (GET status, PATCH list on/off, DELETE ?remove=1), `/sync`, `/connect`; panel in Settings > Calendars; quiet sync once a visit + daily cron. Docs: `docs/GOOGLE_TASKS.md`. Apple Reminders proposal in `docs/APP_STORE_PLAN.md`. Privacy policy mentions Google Tasks.
+
+### Decisions I made (say if you disagree)
+- Google Tasks reuses the **Google Calendar callback** (states starting `tasks.`), so no new redirect URI to register.
+- Storage is two **runtime tables** (`GoogleTasksLink`, `GoogleTaskMap`, created on first use like RewardBoard): additive, no Prisma migration. They're created the first time anyone opens Settings > Calendars on a deployment.
+- Deleted in Google → deleted in Docket (it's a mirror). Tasks already done in Google before the first import are skipped. Turning a list off stops syncing; what came in stays.
+- Disconnect asks "keep the tasks that came from Google?" (keep is first).
+- The rail shows on container width, not window width, so it also appears when the sidebar is collapsed on a 1280 screen.
+
+### Waiting on Rishaan
+- **Google Cloud** (see `docs/GOOGLE_TASKS.md`): enable the Google Tasks API, add the `tasks.readonly` scope to the consent screen, then submit verification (video + justification text are written there). Until then users see "Google hasn't verified this app" and there's a 100-user cap. Not testable locally (no Google client in `.env`); the sync was tested against a copy of dev.db with a fake Google.
+
+### Perf (paired, before = test a78794ee)
+CLS 0.000 on every route/profile. LCP Today desktop 516→414, phone 144→141, slow phone 674→688. More desktop 995→1064 (TTFB and FCP rose by the same, server noise; nothing on More's server path changed), slow phone 2859→2889.
+
 ## Session log: simplify Docket (2026-12-15, branch `web/simplify` from `test`, not on `main`)
 Goal: simpler than Canvas, zero learning curve, calm planner by default, power features for those who want them. Phases: 0 interview, 1 research + plan (`docs/SIMPLIFY_PLAN.md`, needs approval), 2 simple by default, 3 league confirm + Google Tasks, 4 animation polish.
 
