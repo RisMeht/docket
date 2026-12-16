@@ -9,6 +9,7 @@ import { flushSync } from "react-dom";
 import { createContext, useContext, useEffect, useEffectEvent, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ATELIER_SCENES } from "@/lib/theme-scenes";
 import { THEMES, THEME_IDS, EARLIER_THEMES, SEASONAL_THEMES, LEGACY_THEME_MAP, type ThemeGroup, type ThemeId } from "@/lib/theme-catalog";
+import { THEME_COOKIE } from "@/lib/look-storage";
 import type { ExtractedTheme } from "@/lib/image-theme";
 
 export type Theme = "light" | "dark";
@@ -98,7 +99,11 @@ export const THEME_INIT_SCRIPT = `
   } catch (e) {}
   try {
     // The installed Home Screen app (no browser bars), before first paint.
-    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) document.documentElement.setAttribute('data-standalone', '');
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+      document.documentElement.setAttribute('data-standalone', '');
+      // Once per launch: the launch screen carries on into the page (LaunchSplash).
+      if (!sessionStorage.getItem('docket-launched')) { sessionStorage.setItem('docket-launched', '1'); document.documentElement.setAttribute('data-launching', ''); }
+    }
   } catch (e) {}
   try {
     // Christmas mode's background, remembered so it's there from the first
@@ -117,9 +122,15 @@ export const THEME_INIT_SCRIPT = `
   } catch (e) {}
   try {
     var t = localStorage.getItem('${STORAGE_KEY}');
-    if (t !== 'light' && t !== 'dark') t = 'light';
+    // Nothing saved yet (a new device): follow the device, like the launch
+    // screen does, so the first paint doesn't go light and then dark.
+    var fresh = t !== 'light' && t !== 'dark';
+    if (fresh) t = 'light';
     // "Auto" follows the device, decided here so the first frame is right.
-    if (localStorage.getItem('${APPEARANCE_KEY}') === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    // ...unless sign-in left the account's own choice in a cookie.
+    var ck = fresh ? (document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)(?:;|$)/) || [])[1] : null;
+    if (ck) t = ck;
+    else if (fresh || localStorage.getItem('${APPEARANCE_KEY}') === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     var s = localStorage.getItem('${SCENE_STORAGE_KEY}');
     // A retired free scene becomes its closest new theme, once.
     var moved = ${JSON.stringify(LEGACY_THEME_MAP)}[s];
@@ -241,7 +252,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const storedTheme = localStorage.getItem(STORAGE_KEY);
       const resolved = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : storedTheme === "dark" ? "dark" : "light";
       setThemeState(resolved);
-      setAppearanceState(localStorage.getItem(APPEARANCE_KEY) === "auto" ? "auto" : resolved);
+      setAppearanceState(localStorage.getItem(APPEARANCE_KEY) === "auto" || (storedTheme !== "light" && storedTheme !== "dark") ? "auto" : resolved);
       const stored = readStoredCustomTheme();
       setCustomThemeState(stored);
       const storedScene = resolveScene(localStorage.getItem(SCENE_STORAGE_KEY));

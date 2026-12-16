@@ -6,8 +6,10 @@ import { DateTime } from "luxon";
 import { PageHeading } from "@/components/page-heading";
 import { ScanIcon } from "@/components/scan/scan-icon";
 import { ScanFlow, type ScanStart } from "@/components/scan/scan-flow";
-import { Download, ExternalLink, FileText, Share, Trash2, Upload } from "@/components/icons";
+import { RESUME_EVENT } from "@/lib/scan/session";
+import { CloudCheck, CloudOff, Download, ExternalLink, FileText, RefreshCw, Share, Trash2, Upload } from "@/components/icons";
 import { deleteScan, getScan, updateScan, useScans, type ScanSummary } from "@/lib/scan/library";
+import { backUpScan, scanPdf, syncScans } from "@/lib/scan/backup";
 import { useScanDevice } from "@/lib/scan/device";
 import { uploadUserFile } from "@/lib/upload-user-file";
 import { useMe } from "@/lib/hooks";
@@ -16,13 +18,31 @@ import { cn } from "@/lib/utils";
 const STATUS: Record<ScanSummary["status"], { label: string; tone: string }> = {
   "turned-in": { label: "Turned in", tone: "bg-success/12 text-success" },
   saved: { label: "In Canvas files", tone: "bg-accent-soft text-accent" },
-  kept: { label: "On this device", tone: "bg-overlay-hover text-foreground-muted" },
+  kept: { label: "Scanned", tone: "bg-overlay-hover text-foreground-muted" },
 };
 const mb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
+/** The scan's PDF as a file, downloading it first if it was backed up from
+ * another device (with a toast while it comes down). */
 async function pdfFile(id: string): Promise<File | null> {
   const r = await getScan(id);
-  return r ? new File([r.pdf], r.name, { type: "application/pdf" }) : null;
+  if (!r) return null;
+  if (r.pdf) return new File([r.pdf], r.name, { type: "application/pdf" });
+  const t = toast.loading("Downloading your scan…");
+  try {
+    const pdf = await scanPdf(id, (done, of) => { if (of > 1) toast.loading(`Downloading your scan… ${Math.round((done / of) * 100)}%`, { id: t }); });
+    toast.dismiss(t);
+    return pdf ? new File([pdf], r.name, { type: "application/pdf" }) : null;
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : "Couldn't download it. Try again.", { id: t });
+    return null;
+  }
+}
+
+function openFile(f: File) {
+  const url = URL.createObjectURL(f);
+  window.open(url, "_blank", "noopener");
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** Every scan made on this device: look at it again, share it, save it to
@@ -33,12 +53,43 @@ export default function ScansPage() {
   const { data: me } = useMe();
   const connected = !!me?.canvasConnection;
   const [start, setStart] = useState<ScanStart | null>(null);
+  // Pick up scans made on the student's other devices; /scans?open=<id>
+  // (a file attached to a task) gets it ready, then one tap opens it
+  // (opening a window without a tap would be blocked).
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    const want = u.searchParams.get("open");
+    if (want) {
+      u.searchParams.delete("open");
+      window.history.replaceState(window.history.state, "", u.pathname + u.search);
+    }
+    void syncScans().then(async () => {
+      if (!want) return;
+      const f = await pdfFile(want);
+      if (!f) { if (!(await getScan(want))) toast.error("That file isn't in your Scans anymore."); return; }
+      toast.success(f.name.replace(/\.pdf$/i, ""), { description: "Ready to open", action: { label: "Open", onClick: () => openFile(f) }, duration: 10_000 });
+    });
+  }, []);
+  // /scans?scan=1 (the app icon's Scan shortcut): straight to the camera.
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get("scan") !== "1") return;
+    u.searchParams.delete("scan");
+    window.history.replaceState(window.history.state, "", u.pathname + u.search);
+    if (scanHere) queueMicrotask(() => setStart({ kind: "camera" }));
+  }, [scanHere]);
+  // "Resume" on a scan that was cut off, while already on this page.
+  useEffect(() => {
+    const open = () => setStart({ kind: "camera" });
+    window.addEventListener(RESUME_EVENT, open);
+    return () => window.removeEventListener(RESUME_EVENT, open);
+  }, []);
 
   return (
     <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
       <PageHeading
         title="Scans"
-        subtitle="Every scan you make in Docket, kept on this device."
+        subtitle="Every scan you make in Docket, backed up to your account and on all your devices."
         actions={scanHere ? (
           <button type="button" onClick={() => setStart({ kind: "camera" })} className="glass-tint flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-accent-foreground">
             <ScanIcon className="size-4" /> Scan
@@ -52,7 +103,7 @@ export default function ScansPage() {
           <ScanIcon className="size-9 text-accent" />
           <p className="text-[17px] font-semibold text-foreground">No scans yet</p>
           <p className="max-w-sm text-pretty text-[14px] text-foreground-muted">
-            {scanHere ? "Scan a worksheet and it's kept here, ready to turn in, share or save to Canvas." : "Scan homework from Docket on your phone or iPad. Each scan is kept on the device you made it on."}
+            {scanHere ? "Scan a worksheet and it's kept here, ready to turn in, share or save to Canvas." : "Scan homework from Docket on your phone or iPad. Your scans show up here too."}
           </p>
           {scanHere && <button type="button" onClick={() => setStart({ kind: "camera" })} className="glass-tint mt-1 flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-accent-foreground"><ScanIcon className="size-4" /> Scan something</button>}
         </div>
@@ -100,10 +151,7 @@ function ScanCard({ scan, connected }: { scan: ScanSummary; connected: boolean }
 
   async function open() {
     const f = await pdfFile(scan.id);
-    if (!f) return;
-    const url = URL.createObjectURL(f);
-    window.open(url, "_blank", "noopener");
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    if (f) openFile(f);
   }
   async function share() {
     const f = await pdfFile(scan.id);
@@ -134,11 +182,15 @@ function ScanCard({ scan, connected }: { scan: ScanSummary; connected: boolean }
         <p className="truncate text-[14px] font-semibold text-foreground">{scan.name.replace(/\.pdf$/i, "")}</p>
         <p className="truncate text-[12px] text-foreground-muted">{[scan.courseName, when].filter(Boolean).join(" · ")}</p>
         <p className="text-[12px] text-foreground-subtle">{scan.pages ? `${scan.pages} page${scan.pages === 1 ? "" : "s"} · ` : ""}{mb(scan.size)}</p>
+        <BackupLine scan={scan} />
         {confirmDelete ? (
-          <div className="mt-2 flex gap-1.5">
-            <button type="button" onClick={() => setConfirmDelete(false)} className="glass-control h-9 flex-1 rounded-full text-[13px] font-semibold">Keep</button>
-            <button type="button" onClick={() => void deleteScan(scan.id)} className="h-9 flex-1 rounded-full bg-danger text-[13px] font-semibold text-white">Delete</button>
-          </div>
+          <>
+            <p className="mt-1.5 text-[12px] leading-snug text-foreground-muted">{scan.backup === "saved" ? "Delete everywhere: this device, your account and your other devices." : "Deletes it from this device."}</p>
+            <div className="mt-2 flex gap-1.5">
+              <button type="button" onClick={() => setConfirmDelete(false)} className="glass-control h-9 flex-1 rounded-full text-[13px] font-semibold">Keep</button>
+              <button type="button" onClick={() => void deleteScan(scan.id)} className="h-9 flex-1 rounded-full bg-danger text-[13px] font-semibold text-white">Delete</button>
+            </div>
+          </>
         ) : (
           <div className="mt-2 flex items-center gap-1">
             <IconButton label="Open" onClick={() => void open()}><ExternalLink className="size-4" /></IconButton>
@@ -150,6 +202,30 @@ function ScanCard({ scan, connected }: { scan: ScanSummary; connected: boolean }
         )}
       </div>
     </li>
+  );
+}
+
+/** Where the backup stands: Saved, Uploading, or On this device only + Retry. */
+function BackupLine({ scan }: { scan: ScanSummary }) {
+  const [retrying, setRetrying] = useState(false);
+  if (scan.backup === "saved") {
+    return <p className="mt-0.5 flex items-center gap-1 text-[12px] text-foreground-subtle"><CloudCheck className="size-3.5 text-success" />{scan.onDevice ? "Saved" : "Saved · downloads when opened"}</p>;
+  }
+  if (scan.backup === "uploading" || retrying) {
+    return <p className="mt-0.5 flex items-center gap-1 text-[12px] text-foreground-subtle"><RefreshCw className="size-3.5 animate-spin text-accent [animation-duration:1.4s]" />Uploading…</p>;
+  }
+  return (
+    <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-foreground-subtle">
+      <CloudOff className="size-3.5 shrink-0" />
+      <span className="truncate" title={scan.backupError && scan.backupError !== "offline" ? scan.backupError : undefined}>On this device only</span>
+      <button
+        type="button"
+        onClick={() => { setRetrying(true); void backUpScan(scan.id).then((ok) => { setRetrying(false); if (!ok) toast.error(navigator.onLine ? "Couldn't back it up. Try again in a moment." : "You're offline. It backs up when you're back online."); }); }}
+        className="-my-1 ml-auto shrink-0 rounded-full px-2 py-1 font-semibold text-accent hover:bg-accent-soft"
+      >
+        Retry
+      </button>
+    </p>
   );
 }
 

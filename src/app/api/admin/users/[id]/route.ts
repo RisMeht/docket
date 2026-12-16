@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdmin, ADMIN_EMAIL } from "@/lib/admin";
 import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
+import { deleteAllScanBackups } from "@/lib/scan-backup-server";
 
 const patchSchema = z.object({
   isActive: z.boolean().optional(),
@@ -34,6 +35,7 @@ export async function DELETE(_request: NextRequest, ctx: RouteContext<"/api/admi
     if (!target) return jsonError("User not found", 404);
     if (target.email.toLowerCase() === ADMIN_EMAIL) return jsonError("Can't delete the admin account", 400);
 
+    await deleteAllScanBackups(id);
     await prisma.user.delete({ where: { id } });
     return NextResponse.json({ ok: true });
   } catch (err) {

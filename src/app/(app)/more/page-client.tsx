@@ -79,6 +79,7 @@ export default function MorePage() {
       { ui: "tour", label: "Take the tour", icon: PlayCircle },
       { ui: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, desktopOnly: true },
       { ui: "bug-report", label: "Report a bug", icon: Bug },
+      { ui: "glitch-report", label: "Report a glitch", icon: Bug, detail: "Or shake your phone" },
       { ui: "feature-request", label: "Suggest a feature", icon: Lightbulb },
     ] },
   ];

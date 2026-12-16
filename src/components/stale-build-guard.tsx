@@ -58,12 +58,16 @@ export function StaleBuildGuard() {
     document.addEventListener("visibilitychange", onVisible);
     document.addEventListener("click", onClick, true);
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void check(); }, CHECK_EVERY);
+    // The app may have opened on the saved Today (public/sw.js, launchToday):
+    // look for a newer build soon after launch, not ten minutes later.
+    const first = navigator.serviceWorker?.controller ? window.setTimeout(() => void check(), 4000) : 0;
     return () => {
       window.removeEventListener("error", onError, true);
       window.removeEventListener("unhandledrejection", onRejection);
       document.removeEventListener("visibilitychange", onVisible);
       document.removeEventListener("click", onClick, true);
       window.clearInterval(timer);
+      window.clearTimeout(first);
     };
   }, []);
   return null;

@@ -99,8 +99,8 @@ function cross(a1: Pt, a2: Pt, b1: Pt, b2: Pt): Pt | null {
 /** Moves each side (both ends separately, across the side) onto the
  * strongest edge within `reach` of the picture's diagonal, then puts the
  * corners where the new sides meet. */
-export function refine(g: Gray, q: Quad, reach = 0.035): Quad {
-  const diag = Math.hypot(g.width, g.height), r = diag * reach, step = Math.max(2, diag * 0.006);
+export function refine(g: Gray, q: Quad, reach = 0.035, stepPx?: number): Quad {
+  const diag = Math.hypot(g.width, g.height), r = diag * reach, step = stepPx ?? Math.max(2, diag * 0.006);
   const c = centroid(q);
   const sides: [Pt, Pt][] = [];
   for (let i = 0; i < 4; i++) {
@@ -144,4 +144,27 @@ export function pick(g: Gray, guesses: (Quad | null | undefined)[]): { quad: Qua
   let best = fits[0];
   for (const f of fits.slice(1)) if (f.score >= 0.55 && f.area > best.area * 1.08 && f.score > best.score - 0.25) best = f;
   return sane(best.quad, g.width, g.height) ? { quad: clampQuad(best.quad, g.width, g.height), score: best.score } : null;
+}
+
+/** Corners from a small copy, made exact on the full photo: each side is
+ * nudged (within ~1% of the diagonal) onto the paper's edge in a
+ * half-size copy, measured 3 px either side of it, so a corner that was
+ * 4 px off at 1000 px no longer leaves a sliver of table. */
+export function refineStill(rgba: Uint8ClampedArray | Uint8Array, width: number, height: number, q: Quad): Quad {
+  const k = Math.min(1, 2200 / Math.max(width, height));
+  const w = Math.max(1, Math.round(width * k)), h = Math.max(1, Math.round(height * k));
+  const data = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const sy = Math.min(height - 1, Math.round(y / k));
+    for (let x = 0; x < w; x++) {
+      const i = (sy * width + Math.min(width - 1, Math.round(x / k))) * 4;
+      data[y * w + x] = 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2];
+    }
+  }
+  const g = { data, width: w, height: h };
+  const small = q.map((p) => ({ x: p.x * k, y: p.y * k })) as Quad;
+  // Coarse (edge probed 3 px either side), then fine (1 px): a probe that
+  // straddles the edge reads the same anywhere within its reach.
+  const r = refine(g, refine(g, small, 0.009, 3), 0.0025, 1);
+  return clampQuad(r.map((p) => ({ x: p.x / k, y: p.y / k })) as Quad, width, height);
 }

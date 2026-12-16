@@ -55,9 +55,11 @@ export function TodayHero({
     <header className="today-hero page-heading has-glow glass relative overflow-hidden rounded-[var(--r-xl)] px-5 pb-5 pt-4 sm:px-7 sm:pb-6 sm:pt-5">
       <GlowLight />
       <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-[14px] font-medium text-foreground-muted">
+        {/* Clock-based lines (date, greeting, countdown) can tick over between
+            the server render and hydration; accept that instead of repainting. */}
+        <p className="min-w-0 truncate text-[14px] font-medium text-foreground-muted" suppressHydrationWarning>
           {dateLine}
-          {countdown && <span className="max-sm:hidden"> · {countdown}</span>}
+          {countdown && <span className="max-sm:hidden" suppressHydrationWarning> · {countdown}</span>}
         </p>
         <div className="-mr-2 flex shrink-0 items-center gap-1">
           <StreakPill />
@@ -93,7 +95,7 @@ export function TodayHero({
         </div>
       </div>
 
-      <h1 className="mt-1 text-balance text-[30px] font-semibold leading-[1.1] tracking-[-0.032em] text-foreground [overflow-wrap:anywhere] sm:text-[36px]">{greeting}</h1>
+      <h1 className="mt-1 text-balance text-[30px] font-semibold leading-[1.1] tracking-[-0.032em] text-foreground [overflow-wrap:anywhere] sm:text-[36px]" suppressHydrationWarning>{greeting}</h1>
       <DailyQuote />
 
       {figures.length > 0 && (

@@ -1,3 +1,4 @@
+import { deleteAllScanBackups } from "@/lib/scan-backup-server";
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
@@ -50,6 +51,9 @@ export async function DELETE(request: NextRequest) {
     for (const table of ["RewardState", "RewardBoard"]) {
       await prisma.$executeRawUnsafe(`DELETE FROM "${table}" WHERE "userId" IN (${list})`, ...ids).catch(() => {});
     }
+    // Scan backups (lib/scan-backup-server.ts).
+    // Not caught: if they can't be deleted, the account isn't either, so it can be tried again.
+    for (const id of ids) await deleteAllScanBackups(id);
     if (await adminTablesReady()) {
       await Promise.all([
         prisma.aiUsage.deleteMany({ where: { userId: { in: ids } } }),

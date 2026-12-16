@@ -5,6 +5,7 @@ import { CanvasConnectHost } from "@/components/canvas/canvas-connect-dialog";
 import { FocusRoom } from "@/components/focus/focus-room";
 import type { ReactNode } from "react";
 import { AppRuntime } from "@/components/app-runtime";
+import { PushNudge } from "@/components/push/push-nudge";
 import { IdleExtras } from "@/components/app-shell/idle-extras";
 import { DeferredOverlays } from "@/components/app-shell/deferred-overlays";
 import { RootFlag } from "@/components/app-shell/root-flag";
@@ -31,6 +32,7 @@ import { readBoot } from "@/lib/boot-server";
 import { BootProvider } from "@/components/boot-provider";
 import { SwrFallback } from "@/components/swr-fallback";
 import { DocketViewer } from "@/components/docket-viewer";
+import { ImageViewer } from "@/components/image-viewer";
 import { DeepLinks } from "@/components/deep-links";
 import { PrivatePreview } from "@/components/private-preview";
 import { PRIVATE_PREVIEW, canSeePreview } from "@/lib/preview";
@@ -116,12 +118,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       {needsTermsAcceptance(user.workspaceEmoji) ? <TermsGate returning={isReturning(user.createdAt)} /> : <DeferredOverlays />}
       <FocusRoom />
       <DocketViewer />
+      <ImageViewer />
       <DeepLinks />
       <TestSiteBadge />
       <AppearanceSync />
       <LookSync />
       <WorkspaceThemeSync />
       <AppRuntime />
+      <PushNudge />
       <IdleExtras />
     </TourProvider>
     </SwrFallback>

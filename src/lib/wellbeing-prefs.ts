@@ -19,6 +19,10 @@ export type WellbeingPrefs = {
   lateWeek: boolean;
   /** Evening mood check-in (off until the student turns it on). */
   mood: boolean;
+  /** Sunday reset: a one-minute look at the week ahead on Sunday evenings (3.22.0). */
+  sundayReset: boolean;
+  /** The Sunday (YYYY-MM-DD) it was put away, so it shows once a week. */
+  resetDay: string | null;
   /** Day (YYYY-MM-DD) a nudge last showed, so there's at most one a day. */
   nudgeDay: string | null;
   /** Today's nudge, kept so it stays put until dismissed. */
@@ -30,7 +34,7 @@ export type WellbeingPrefs = {
 };
 
 export const WELLBEING_KEY = "docket-wellbeing";
-export const DEFAULT_WELLBEING: WellbeingPrefs = { quote: true, focusBreak: true, lateNight: true, overload: true, lateWeek: true, mood: false, nudgeDay: null, nudge: null, lateDays: [], moods: [] };
+export const DEFAULT_WELLBEING: WellbeingPrefs = { quote: true, focusBreak: true, lateNight: true, overload: true, lateWeek: true, mood: false, sundayReset: true, resetDay: null, nudgeDay: null, nudge: null, lateDays: [], moods: [] };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const KEEP_DAYS = 7;
@@ -55,6 +59,8 @@ export function parseWellbeing(raw: string | null): WellbeingPrefs {
     overload: bool("overload"),
     lateWeek: bool("lateWeek"),
     mood: bool("mood"),
+    sundayReset: bool("sundayReset"),
+    resetDay: typeof v.resetDay === "string" && DAY.test(v.resetDay) ? v.resetDay : null,
     nudgeDay: typeof v.nudgeDay === "string" && DAY.test(v.nudgeDay) ? v.nudgeDay : null,
     nudge: v.nudge && typeof v.nudge === "object" && typeof (v.nudge as { kind?: unknown }).kind === "string" && typeof (v.nudge as { title?: unknown }).title === "string" && typeof (v.nudge as { body?: unknown }).body === "string"
       ? { kind: (v.nudge as { kind: string }).kind, title: (v.nudge as { title: string }).title, body: (v.nudge as { body: string }).body, done: (v.nudge as { done?: unknown }).done === true, at: typeof (v.nudge as { at?: unknown }).at === "number" ? (v.nudge as { at: number }).at : null }

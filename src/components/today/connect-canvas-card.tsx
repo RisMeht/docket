@@ -5,6 +5,7 @@ import { ArrowRight, Lock } from "@/components/icons";
 import { SAMPLE_WORK } from "@/lib/auth-preview";
 import { openCanvasConnect } from "@/lib/canvas/connect-store";
 import { funnel } from "@/lib/funnel-client";
+import { useBannerTurn } from "@/lib/today-banners";
 
 const noSubscribe = () => () => {};
 const DAY_LABEL = ["Today", "Tomorrow", "In 2 days", "In 3 days"];
@@ -17,6 +18,7 @@ const readLater = () => { try { return localStorage.getItem("docket-connect-late
  */
 export function ConnectCanvasCard() {
   const later = useSyncExternalStore(noSubscribe, readLater, () => false);
+  useBannerTurn("connect", true);
   useEffect(() => { funnel("demo_seen"); }, []);
   function connect() {
     funnel("connect_card_clicked");
@@ -24,7 +26,7 @@ export function ConnectCanvasCard() {
     openCanvasConnect({ why: "connect" });
   }
   return (
-    <section aria-labelledby="connect-canvas-title" className="glass mb-4 grid gap-5 rounded-[26px] p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-center">
+    <section aria-labelledby="connect-canvas-title" className="glass mb-4 mt-3 grid gap-5 rounded-[26px] p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-center">
       <div className="min-w-0">
         <p className="text-[13px] font-semibold text-accent">{later ? "Finish on a computer, or here" : "One step left"}</p>
         <h2 id="connect-canvas-title" className="mt-1 text-balance text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground">Connect Canvas to fill your planner <span className="whitespace-nowrap text-foreground-muted">(1 min)</span></h2>

@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";
 import { Download, Share, SquarePlus, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { useBannerTurn } from "@/lib/today-banners";
 
 const DISMISS_KEY = "docket-install-dismissed";
 
@@ -39,9 +40,10 @@ export function InstallPrompt() {
     if (await promptInstall()) dismiss();
   }
 
+  const turn = useBannerTurn("install", !!mode);
   return (
     <AnimatePresence initial={false}>
-      {mode && (
+      {mode && turn && (
         <Collapse noEnter>
         <motion.div
           initial={false}

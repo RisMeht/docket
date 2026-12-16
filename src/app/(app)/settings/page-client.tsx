@@ -20,6 +20,7 @@ import { SECTIONS, sectionFor, searchSettings, type SectionId } from "@/lib/sett
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { WellbeingPanel } from "@/components/settings/wellbeing-panel";
+import { SHAKE_KEY, askMotion, shakeOn } from "@/components/glitch-report";
 import { SettingsCanvasConnect } from "@/components/canvas/settings-canvas-connect";
 import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggle";
 import { cn } from "@/lib/utils";
@@ -569,6 +570,7 @@ function SettingsForm() {
                     />
                   ))}
                 </GroupedList>
+                <ShakeSetting />
               </Panel>
               <div id="set-install" className="rounded-[var(--radius-xl)]">
                 <InstallAppPanel index={1} />
@@ -614,12 +616,35 @@ const SECTION_LOOK: Record<SectionId, { icon: ComponentType<{ className?: string
 
 const GROUP_LABELS = ["Connections", "Docket", "Support"] as const;
 
-const HELP_ROWS: { id: "tour" | "bug-report" | "feature-request" | "shortcuts"; icon: ComponentType<{ className?: string; weight?: IconWeight }>; color: string; title: string; subtitle: string }[] = [
+const HELP_ROWS: { id: "tour" | "bug-report" | "glitch-report" | "feature-request" | "shortcuts"; icon: ComponentType<{ className?: string; weight?: IconWeight }>; color: string; title: string; subtitle: string }[] = [
   { id: "tour", icon: PlayCircle, color: "#007AFF", title: "Replay the tour", subtitle: "A two minute walk through Docket" },
   { id: "bug-report", icon: Bug, color: "#E5484D", title: "Report a bug", subtitle: "Something broken or confusing" },
+  { id: "glitch-report", icon: Bug, color: "#8E4EC6", title: "Report a glitch", subtitle: "A flash, jump or freeze. Or shake your phone" },
   { id: "feature-request", icon: Lightbulb, color: "#F5A524", title: "Suggest a feature", subtitle: "Tell us what would help" },
   { id: "shortcuts", icon: Keyboard, color: "#64748B", title: "Keyboard shortcuts", subtitle: "Move faster on a computer" },
 ];
+
+/** Shake to report a glitch (components/glitch-report.tsx): on by default. */
+function ShakeSetting() {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => setOn(shakeOn()), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <label className="mt-3 flex items-center justify-between gap-3 px-1 text-[14px] text-foreground">
+      <span>Shake your phone to report a glitch</span>
+      <Switch
+        checked={on}
+        onCheckedChange={(v) => {
+          setOn(v);
+          try { localStorage.setItem(SHAKE_KEY, v ? "1" : "0"); } catch { /* fine */ }
+          if (v) void askMotion();
+        }}
+      />
+    </label>
+  );
+}
 
 const EASE = CALM_EASE;
 const SWAP = {

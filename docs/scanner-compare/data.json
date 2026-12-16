@@ -1,0 +1,381 @@
+{
+ "made": "2026-12-12T05:20:29.303Z",
+ "rows": [
+  {
+   "name": "IMG_1307",
+   "note": "Hand shadow across a worksheet",
+   "w": 2315,
+   "h": 2588,
+   "filters": [
+    {
+     "id": "color",
+     "label": "Auto color",
+     "oldFile": "img/IMG_1307-color-old.jpg",
+     "newFile": "img/IMG_1307-color-new.jpg",
+     "oldKB": 301,
+     "newKB": 611,
+     "ms": 1356
+    },
+    {
+     "id": "bw",
+     "label": "B&W",
+     "oldFile": "img/IMG_1307-bw-old.jpg",
+     "newFile": "img/IMG_1307-bw-new.jpg",
+     "oldKB": 245,
+     "newKB": 856,
+     "ms": 1187
+    },
+    {
+     "id": "gray",
+     "label": "Grayscale",
+     "oldFile": "img/IMG_1307-gray-old.jpg",
+     "newFile": "img/IMG_1307-gray-new.jpg",
+     "oldKB": 260,
+     "newKB": 523,
+     "ms": 1127
+    },
+    {
+     "id": "original",
+     "label": "Original",
+     "oldFile": "img/IMG_1307-original-old.jpg",
+     "newFile": "img/IMG_1307-original-new.jpg",
+     "oldKB": 208,
+     "newKB": 690,
+     "ms": 338
+    }
+   ],
+   "refineMs": 45,
+   "quadMoved": 51,
+   "trimmed": "2315x2600 → 2315x2588"
+  },
+  {
+   "name": "IMG_1308",
+   "note": "Hand shadow, warm lamp, page on a book",
+   "w": 1953,
+   "h": 2600,
+   "filters": [
+    {
+     "id": "color",
+     "label": "Auto color",
+     "oldFile": "img/IMG_1308-color-old.jpg",
+     "newFile": "img/IMG_1308-color-new.jpg",
+     "oldKB": 198,
+     "newKB": 309,
+     "ms": 1049
+    },
+    {
+     "id": "bw",
+     "label": "B&W",
+     "oldFile": "img/IMG_1308-bw-old.jpg",
+     "newFile": "img/IMG_1308-bw-new.jpg",
+     "oldKB": 196,
+     "newKB": 365,
+     "ms": 983
+    },
+    {
+     "id": "gray",
+     "label": "Grayscale",
+     "oldFile": "img/IMG_1308-gray-old.jpg",
+     "newFile": "img/IMG_1308-gray-new.jpg",
+     "oldKB": 183,
+     "newKB": 280,
+     "ms": 812
+    },
+    {
+     "id": "original",
+     "label": "Original",
+     "oldFile": "img/IMG_1308-original-old.jpg",
+     "newFile": "img/IMG_1308-original-new.jpg",
+     "oldKB": 169,
+     "newKB": 545,
+     "ms": 241
+    }
+   ],
+   "refineMs": 40,
+   "quadMoved": 46,
+   "trimmed": "1953x2600 → 1953x2600"
+  },
+  {
+   "name": "IMG_1309",
+   "note": "Glossy binder cover: glare and a phone's shadow",
+   "w": 2164,
+   "h": 2600,
+   "filters": [
+    {
+     "id": "color",
+     "label": "Auto color",
+     "oldFile": "img/IMG_1309-color-old.jpg",
+     "newFile": "img/IMG_1309-color-new.jpg",
+     "oldKB": 105,
+     "newKB": 210,
+     "ms": 1192
+    },
+    {
+     "id": "bw",
+     "label": "B&W",
+     "oldFile": "img/IMG_1309-bw-old.jpg",
+     "newFile": "img/IMG_1309-bw-new.jpg",
+     "oldKB": 100,
+     "newKB": 204,
+     "ms": 1118
+    },
+    {
+     "id": "gray",
+     "label": "Grayscale",
+     "oldFile": "img/IMG_1309-gray-old.jpg",
+     "newFile": "img/IMG_1309-gray-new.jpg",
+     "oldKB": 100,
+     "newKB": 188,
+     "ms": 810
+    },
+    {
+     "id": "original",
+     "label": "Original",
+     "oldFile": "img/IMG_1309-original-old.jpg",
+     "newFile": "img/IMG_1309-original-new.jpg",
+     "oldKB": 121,
+     "newKB": 525,
+     "ms": 318
+    }
+   ],
+   "refineMs": 56,
+   "quadMoved": 38,
+   "trimmed": "2242x2600 → 2164x2600"
+  },
+  {
+   "name": "IMG_1310",
+   "note": "Ruled paper under striped light",
+   "w": 1494,
+   "h": 2600,
+   "filters": [
+    {
+     "id": "color",
+     "label": "Auto color",
+     "oldFile": "img/IMG_1310-color-old.jpg",
+     "newFile": "img/IMG_1310-color-new.jpg",
+     "oldKB": 288,
+     "newKB": 472,
+     "ms": 735
+    },
+    {
+     "id": "bw",
+     "label": "B&W",
+     "oldFile": "img/IMG_1310-bw-old.jpg",
+     "newFile": "img/IMG_1310-bw-new.jpg",
+     "oldKB": 288,
+     "newKB": 660,
+     "ms": 695
+    },
+    {
+     "id": "gray",
+     "label": "Grayscale",
+     "oldFile": "img/IMG_1310-gray-old.jpg",
+     "newFile": "img/IMG_1310-gray-new.jpg",
+     "oldKB": 260,
+     "newKB": 410,
+     "ms": 591
+    },
+    {
+     "id": "original",
+     "label": "Original",
+     "oldFile": "img/IMG_1310-original-old.jpg",
+     "newFile": "img/IMG_1310-original-new.jpg",
+     "oldKB": 214,
+     "newKB": 546,
+     "ms": 175
+    }
+   ],
+   "refineMs": 44,
+   "quadMoved": 64,
+   "trimmed": "1510x2600 → 1494x2600"
+  },
+  {
+   "name": "IMG_1311",
+   "note": "Dim light, pencil",
+   "w": 1963,
+   "h": 2600,
+   "filters": [
+    {
+     "id": "color",
+     "label": "Auto color",
+     "oldFile": "img/IMG_1311-color-old.jpg",
+     "newFile": "img/IMG_1311-color-new.jpg",
+     "oldKB": 122,
+     "newKB": 242,
+     "ms": 1031
+    },
+    {
+     "id": "bw",
+     "label": "B&W",
+     "oldFile": "img/IMG_1311-bw-old.jpg",
+     "newFile": "img/IMG_1311-bw-new.jpg",
+     "oldKB": 117,
+     "newKB": 288,
+     "ms": 763
+    },
+    {
+     "id": "gray",
+     "label": "Grayscale",
+     "oldFile": "img/IMG_1311-gray-old.jpg",
+     "newFile": "img/IMG_1311-gray-new.jpg",
+     "oldKB": 110,
+     "newKB": 205,
+     "ms": 824
+    },
+    {
+     "id": "original",
+     "label": "Original",
+     "oldFile": "img/IMG_1311-original-old.jpg",
+     "newFile": "img/IMG_1311-original-new.jpg",
+     "oldKB": 133,
+     "newKB": 511,
+     "ms": 298
+    }
+   ],
+   "refineMs": 44,
+   "quadMoved": 59,
+   "trimmed": "1963x2600 → 1963x2600"
+  },
+  {
+   "name": "IMG_1312",
+   "note": "Graded rubric, big hand shadow, sideways",
+   "w": 2600,
+   "h": 1690,
+   "filters": [
+    {
+     "id": "color",
+     "label": "Auto color",
+     "oldFile": "img/IMG_1312-color-old.jpg",
+     "newFile": "img/IMG_1312-color-new.jpg",
+     "oldKB": 340,
+     "newKB": 658,
+     "ms": 835
+    },
+    {
+     "id": "bw",
+     "label": "B&W",
+     "oldFile": "img/IMG_1312-bw-old.jpg",
+     "newFile": "img/IMG_1312-bw-new.jpg",
+     "oldKB": 315,
+     "newKB": 719,
+     "ms": 838
+    },
+    {
+     "id": "gray",
+     "label": "Grayscale",
+     "oldFile": "img/IMG_1312-gray-old.jpg",
+     "newFile": "img/IMG_1312-gray-new.jpg",
+     "oldKB": 304,
+     "newKB": 595,
+     "ms": 629
+    },
+    {
+     "id": "original",
+     "label": "Original",
+     "oldFile": "img/IMG_1312-original-old.jpg",
+     "newFile": "img/IMG_1312-original-new.jpg",
+     "oldKB": 245,
+     "newKB": 674,
+     "ms": 250
+    }
+   ],
+   "refineMs": 48,
+   "quadMoved": 37,
+   "trimmed": "2600x1741 → 2600x1690"
+  },
+  {
+   "name": "synthetic-shadow",
+   "note": "Synthetic: bluish hand shadow + warm lamp",
+   "w": 2008,
+   "h": 2600,
+   "filters": [
+    {
+     "id": "color",
+     "label": "Auto color",
+     "oldFile": "img/synthetic-shadow-color-old.jpg",
+     "newFile": "img/synthetic-shadow-color-new.jpg",
+     "oldKB": 195,
+     "newKB": 406,
+     "ms": 1074
+    },
+    {
+     "id": "bw",
+     "label": "B&W",
+     "oldFile": "img/synthetic-shadow-bw-old.jpg",
+     "newFile": "img/synthetic-shadow-bw-new.jpg",
+     "oldKB": 182,
+     "newKB": 405,
+     "ms": 991
+    },
+    {
+     "id": "gray",
+     "label": "Grayscale",
+     "oldFile": "img/synthetic-shadow-gray-old.jpg",
+     "newFile": "img/synthetic-shadow-gray-new.jpg",
+     "oldKB": 161,
+     "newKB": 358,
+     "ms": 698
+    },
+    {
+     "id": "original",
+     "label": "Original",
+     "oldFile": "img/synthetic-shadow-original-old.jpg",
+     "newFile": "img/synthetic-shadow-original-new.jpg",
+     "oldKB": 136,
+     "newKB": 472,
+     "ms": 252
+    }
+   ],
+   "refineMs": 26,
+   "quadMoved": 34,
+   "trimmed": "2008x2600 → 2008x2600"
+  },
+  {
+   "name": "synthetic-glare",
+   "note": "Synthetic: glare blob + warm lamp",
+   "w": 2005,
+   "h": 2600,
+   "filters": [
+    {
+     "id": "color",
+     "label": "Auto color",
+     "oldFile": "img/synthetic-glare-color-old.jpg",
+     "newFile": "img/synthetic-glare-color-new.jpg",
+     "oldKB": 169,
+     "newKB": 371,
+     "ms": 806
+    },
+    {
+     "id": "bw",
+     "label": "B&W",
+     "oldFile": "img/synthetic-glare-bw-old.jpg",
+     "newFile": "img/synthetic-glare-bw-new.jpg",
+     "oldKB": 167,
+     "newKB": 373,
+     "ms": 764
+    },
+    {
+     "id": "gray",
+     "label": "Grayscale",
+     "oldFile": "img/synthetic-glare-gray-old.jpg",
+     "newFile": "img/synthetic-glare-gray-new.jpg",
+     "oldKB": 139,
+     "newKB": 331,
+     "ms": 1361
+    },
+    {
+     "id": "original",
+     "label": "Original",
+     "oldFile": "img/synthetic-glare-original-old.jpg",
+     "newFile": "img/synthetic-glare-original-new.jpg",
+     "oldKB": 136,
+     "newKB": 469,
+     "ms": 136
+    }
+   ],
+   "refineMs": 29,
+   "quadMoved": 43,
+   "trimmed": "2005x2600 → 2005x2600"
+  }
+ ]
+}

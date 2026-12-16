@@ -112,3 +112,53 @@ export function steady(a: Quad | null, b: Quad | null, frameW: number, tol = 0.0
   if (!a || !b) return false;
   return a.every((p, i) => dist(p, b[i]) < frameW * tol);
 }
+
+/** Crops a strip of desk left along any side of a flattened page. Each
+ * line across a side is read from the outside in: desk is a run of pixels
+ * clearly darker than the paper that ends in a sharp step up to paper
+ * (within 4 px) inside the outer `max` of the side. When enough lines
+ * agree (a strip, or a wedge from a slightly turned outline), the side is
+ * cut at the 85th percentile of their depths. A soft shadow reaching the
+ * edge has no sharp step, and a stray stroke is too few lines, so both
+ * stay. Pure, tested. */
+export function trimTable(p: Pixels, max = 0.035): Pixels {
+  const { data, width: w, height: h } = p;
+  const lum = (x: number, y: number) => { const i = (y * w + x) * 4; return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; };
+  // The paper's brightness: the middle of the page, bright side.
+  const s: number[] = [];
+  for (let y = Math.round(h * 0.2); y < h * 0.8; y += 7) for (let x = Math.round(w * 0.2); x < w * 0.8; x += 7) s.push(lum(x, y));
+  s.sort((a, b) => a - b);
+  const paper = s[Math.floor(s.length * 0.7)] ?? 255;
+  const cut = [0, 0, 0, 0];
+  for (let side = 0; side < 4; side++) {
+    const horiz = side === 0 || side === 2; // top / bottom: lines are columns
+    const len = horiz ? w : h, depth = Math.max(3, Math.round((horiz ? h : w) * max));
+    const at = (t: number, i: number) => lum(horiz ? t : side === 1 ? w - 1 - i : i, horiz ? (side === 0 ? i : h - 1 - i) : t);
+    const cuts: number[] = [];
+    let lines = 0;
+    for (let t = Math.round(len * 0.02); t < len * 0.98; t += 3) {
+      lines++;
+      if (at(t, 0) > paper * 0.72) continue; // starts on paper
+      let sum = 0;
+      for (let i = 1; i <= depth; i++) {
+        sum += at(t, i - 1);
+        const v = at(t, i);
+        if (v < paper * 0.85) continue;
+        // A sharp step up to paper that stays paper, with desk outside.
+        const before = at(t, Math.max(0, i - 4));
+        if (before < paper * 0.72 && at(t, Math.min(depth + 3, i + 3)) > paper * 0.85 && sum / i < paper * 0.75) cuts.push(i + 2);
+        break;
+      }
+    }
+    if (cuts.length < lines * 0.06) continue;
+    cuts.sort((a, b) => a - b);
+    cut[side] = cuts[Math.floor(cuts.length * 0.85)];
+  }
+  const [t, r, b, l] = cut;
+  if (!t && !r && !b && !l) return p;
+  const W = w - l - r, H = h - t - b;
+  if (W < w * 0.85 || H < h * 0.85) return p;
+  const out = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) out.set(data.subarray(((y + t) * w + l) * 4, ((y + t) * w + l + W) * 4), y * W * 4);
+  return { data: out, width: W, height: H };
+}

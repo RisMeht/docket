@@ -171,3 +171,11 @@ export function welcomeLine(input: {
   if (due.length === 0) return `Docket found ${classes === 1 ? "your class" : `your ${classes} classes`} and nothing is due this week. Nice.`;
   return `Docket found ${classes === 1 ? "your class" : `your ${classes} classes`}, with ${due.length} ${due.length === 1 ? "thing" : "things"} due in the next week. Here's how to stay on top of ${due.length === 1 ? "it" : "them"}.`;
 }
+
+/** Whether Today opens the full tour on its own: a new account (first 3
+ * days) that hasn't seen it, isn't mid-run and didn't arrive on a link to
+ * one item. Finishing onboarding doesn't count as seeing it. */
+export function shouldAutoTour(o: { joined: string | Date | null; now: number; seen: boolean; running: boolean; deepLink: boolean; onboarding: boolean }): boolean {
+  if (o.onboarding || !o.joined || o.seen || o.running || o.deepLink) return false;
+  return o.now - new Date(o.joined).getTime() <= 3 * 86400_000;
+}

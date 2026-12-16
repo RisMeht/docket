@@ -7,6 +7,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CloudOff } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
+import { draftFromShare, setQuickAddDraft } from "@/lib/quick-add-draft";
+import { installReporter } from "@/lib/client-report";
+import { ScanRecovery } from "@/components/scan/scan-recovery";
+import { OfflineIndicator } from "@/components/offline-indicator";
+import { GlitchReport } from "@/components/glitch-report";
+import { ShareSheet } from "@/components/share-sheet";
 // Imported early so the browser's one-time install offer is never missed.
 import "@/lib/install";
 
@@ -43,6 +49,9 @@ export function AppRuntime() {
     return () => { delete window.__docketNavigate; };
   }, [router]);
 
+  // Crashes and errors go to the admin's crash log (lib/client-report.ts).
+  useEffect(() => { installReporter(); }, []);
+
   useEffect(() => {
     if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
@@ -68,6 +77,15 @@ export function AppRuntime() {
   // ?action=new-task etc. (from the app icon's shortcuts menu).
   useEffect(() => {
     const url = new URL(window.location.href);
+    // Shared to Docket (manifest share_target): a new task, filled in.
+    const shared = ["share_title", "share_text", "share_url"].some((k) => url.searchParams.has(k));
+    if (shared) {
+      const d = draftFromShare({ title: url.searchParams.get("share_title"), text: url.searchParams.get("share_text"), url: url.searchParams.get("share_url") });
+      for (const k of ["share_title", "share_text", "share_url"]) url.searchParams.delete(k);
+      window.history.replaceState(null, "", url.pathname + url.search);
+      if (d) { setQuickAddDraft(d); setTimeout(() => openUi("new-task"), 400); }
+      return;
+    }
     const target = ACTIONS[url.searchParams.get("action") ?? ""];
     if (!target) return;
     url.searchParams.delete("action");
@@ -77,6 +95,11 @@ export function AppRuntime() {
 
   const show = !online || backOnline;
   return (
+    <>
+    <ScanRecovery />
+    <OfflineIndicator />
+    <GlitchReport />
+    <ShareSheet />
     <AnimatePresence>
       {show && (
         <motion.div
@@ -98,5 +121,6 @@ export function AppRuntime() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }

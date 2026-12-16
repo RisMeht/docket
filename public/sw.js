@@ -2,9 +2,11 @@
  *  - Opens with no signal: pages and your data (assignments, classes,
  *    notes, tasks…) come from the last time you were online.
  *  - Push notifications.
- * Everything is network-first, so online you always see fresh data; the
- * cache is only a fallback. Bump VERSION to drop old caches. */
-const VERSION = "v6";
+ *  - Opening the app (no Docket window open yet) paints the last Today at
+ *    once and refreshes it behind the scenes (launchToday below).
+ * Everything else is network-first, so online you always see fresh data;
+ * the cache is only a fallback. Bump VERSION to drop old caches. */
+const VERSION = "v8";
 // Classes the student saved for offline. Not versioned, so a new build of
 // the app keeps them (sign-out clears them).
 const KEEP = "keep-docket-classes";
@@ -129,8 +131,55 @@ async function cacheFirst(request) {
   return res;
 }
 
+// Shared to Docket from another app (manifest share_target, 3.23.0). Files
+// are kept in IndexedDB ("docket-share"), so they survive reloads and a
+// sign-in, and Today opens the "Share to Docket" sheet. Links and text alone
+// go to New task, as before.
+const SHARE_DB = "docket-share";
+function shareDb() {
+  return new Promise((resolve, reject) => {
+    const q = indexedDB.open(SHARE_DB, 1);
+    q.onupgradeneeded = () => q.result.createObjectStore("inbox", { keyPath: "id" });
+    q.onsuccess = () => resolve(q.result);
+    q.onerror = () => reject(q.error);
+  });
+}
+async function receiveShare(req) {
+  const back = (path) => Response.redirect(new URL(path, self.location.origin).href, 303);
+  let form;
+  try { form = await req.formData(); } catch { return back("/today"); }
+  const field = (k) => { const v = form.get(k); return typeof v === "string" ? v.slice(0, 2000) : ""; };
+  const title = field("share_title"), text = field("share_text"), url = field("share_url");
+  const files = form.getAll("files").filter((f) => typeof f !== "string" && f.size > 0).slice(0, 20);
+  if (!files.length) {
+    const q = new URLSearchParams();
+    if (title) q.set("share_title", title);
+    if (text) q.set("share_text", text);
+    if (url) q.set("share_url", url);
+    return back(`/today?${q}`);
+  }
+  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    const db = await shareDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("inbox", "readwrite");
+      tx.objectStore("inbox").put({ id, at: Date.now(), title, text, url, files: files.map((f) => ({ name: f.name || "Shared file", type: f.type, size: f.size, blob: f })) });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    return back("/today?shared=lost");
+  }
+  return back(`/today?shared=${id}`);
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  if (req.method === "POST" && new URL(req.url).pathname === "/share-target") {
+    event.respondWith(receiveShare(req));
+    return;
+  }
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
@@ -173,6 +222,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Opening the app: the last Today, straight from the cache.
+  if (req.mode === "navigate" && url.pathname === "/today" && !url.search) {
+    event.respondWith(launchToday(event, req));
+    return;
+  }
+
   // Pages: wait for the network however long it takes. A saved page is only
   // for when there's no connection at all; serving an old one just because
   // the server was slow loaded an old build, so every click after that
@@ -190,6 +245,47 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+/** A launch is a /today navigation with no Docket window open (opening the
+ * home-screen app, or the first tab). Then the Today saved last time (same
+ * day, under 8 hours old) shows at once, before the server has answered, and
+ * the fresh page replaces the saved one for next time. Any other navigation
+ * (a reload, a link) waits for the network, so a slow server never puts an
+ * old build on screen twice: after a deploy the saved copy is used once, and
+ * StaleBuildGuard sends the first click to a full page load.
+ * The copy is this person's own Today: sign-out and workspace switches clear
+ * it ("clear-data"), and a launch whose refresh finds no session (signed out
+ * elsewhere, session ended) deletes it and goes to the real page. */
+const LAUNCH_MAX_AGE = 8 * 3600_000;
+function launchFresh(res) {
+  const at = Date.parse(res.headers.get("date") || "");
+  if (!at) return false;
+  const now = Date.now();
+  return now - at < LAUNCH_MAX_AGE && new Date(at).toDateString() === new Date(now).toDateString();
+}
+async function launchToday(event, req) {
+  const wins = await self.clients.matchAll({ type: "window" });
+  const cache = await caches.open(PAGES);
+  if (!wins.length) {
+    const hit = await cache.match(req.url, { ignoreVary: true });
+    if (hit && launchFresh(hit)) {
+      event.waitUntil(
+        fetch(req)
+          .then(async (res) => {
+            if (cacheable(res)) return cache.put(req.url, res);
+            if (res.type === "opaqueredirect" || res.redirected || res.status === 401 || res.status === 403) {
+              await cache.delete(req.url);
+              const win = event.resultingClientId && (await self.clients.get(event.resultingClientId));
+              if (win && "navigate" in win) await win.navigate(req.url);
+            }
+          })
+          .catch(() => {})
+      );
+      return hit;
+    }
+  }
+  return networkFirst(req, PAGES, 0).catch(async () => (await cache.match(req.url, { ignoreVary: true })) || (await caches.match(OFFLINE_URL)) || new Response("You're offline.", { status: 503, headers: { "Content-Type": "text/plain" } }));
+}
 
 self.addEventListener("push", (event) => {
   let data = {};
