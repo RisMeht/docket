@@ -1,5 +1,16 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Session log: rail motion + stale-frame fix, task window (2026-12-16, night)
+**Rail behavior kept:** full-width Today when the rail is empty; it narrows when something appears (never "always there").
+- **Stale flash on return (fixed, 3.25.6):** cause = the rail learned Up next's item from an effect after the first paint, so the first frame back on Today showed that starred item, then it vanished. Up next's pick now comes from `useUpNext()` in today-client and is passed to both the card and the rail. Recorded Calendar/Grades → Today 4+3 times (DOM snapshot per React commit): first Today commit already has the rail without the item, no rail flips. Reverting the fix reproduced it (`Starred 11*`).
+- **Smoother in/out (3.25.6):** the width, slide and fade used cubic-bezier(0.23,1,0.32,1) over 280ms, which moved ~95% of the width in 120ms (reads as a snap). Now one ease-in-out, cubic-bezier(0.4,0,0.2,1), over 320ms for all three; measured by pausing the CSS transitions and seeking: even steps both ways.
+- **3.25.7 task window:** with More details folded, only filled rows show (was the whole card with empty rows whenever any detail was set); Make flashcards / Copy appear under notes only once there's text (were two disabled buttons); Family view in one line.
+- **Looked at, left as is:** More (matches the plan), Inbox (one empty state), Settings > Notifications.
+
+**Open question:** Today's rail (production's code) counts starred work that's already done, so it says "Starred 11" while More says "Starred 7" (open only). Make the rail count only open starred work?
+
+Note: vitest once showed 5 timeouts in assistant/material tests while builds ran; they pass alone (21/21) and in the next full run.
+
 ## Session log: Today side by side + calmer Calendar/Grades (2026-12-16, evening)
 **New permanent rule (CLAUDE.md):** production is look-only; never click anything that changes Rishaan's account or data unless he asks for that exact action.
 
