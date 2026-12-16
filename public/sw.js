@@ -6,7 +6,7 @@
  *    once and refreshes it behind the scenes (launchToday below).
  * Everything else is network-first, so online you always see fresh data;
  * the cache is only a fallback. Bump VERSION to drop old caches. */
-const VERSION = "v7";
+const VERSION = "v8";
 // Classes the student saved for offline. Not versioned, so a new build of
 // the app keeps them (sign-out clears them).
 const KEEP = "keep-docket-classes";
@@ -131,8 +131,55 @@ async function cacheFirst(request) {
   return res;
 }
 
+// Shared to Docket from another app (manifest share_target, 3.23.0). Files
+// are kept in IndexedDB ("docket-share"), so they survive reloads and a
+// sign-in, and Today opens the "Share to Docket" sheet. Links and text alone
+// go to New task, as before.
+const SHARE_DB = "docket-share";
+function shareDb() {
+  return new Promise((resolve, reject) => {
+    const q = indexedDB.open(SHARE_DB, 1);
+    q.onupgradeneeded = () => q.result.createObjectStore("inbox", { keyPath: "id" });
+    q.onsuccess = () => resolve(q.result);
+    q.onerror = () => reject(q.error);
+  });
+}
+async function receiveShare(req) {
+  const back = (path) => Response.redirect(new URL(path, self.location.origin).href, 303);
+  let form;
+  try { form = await req.formData(); } catch { return back("/today"); }
+  const field = (k) => { const v = form.get(k); return typeof v === "string" ? v.slice(0, 2000) : ""; };
+  const title = field("share_title"), text = field("share_text"), url = field("share_url");
+  const files = form.getAll("files").filter((f) => typeof f !== "string" && f.size > 0).slice(0, 20);
+  if (!files.length) {
+    const q = new URLSearchParams();
+    if (title) q.set("share_title", title);
+    if (text) q.set("share_text", text);
+    if (url) q.set("share_url", url);
+    return back(`/today?${q}`);
+  }
+  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    const db = await shareDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("inbox", "readwrite");
+      tx.objectStore("inbox").put({ id, at: Date.now(), title, text, url, files: files.map((f) => ({ name: f.name || "Shared file", type: f.type, size: f.size, blob: f })) });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    return back("/today?shared=lost");
+  }
+  return back(`/today?shared=${id}`);
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  if (req.method === "POST" && new URL(req.url).pathname === "/share-target") {
+    event.respondWith(receiveShare(req));
+    return;
+  }
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;

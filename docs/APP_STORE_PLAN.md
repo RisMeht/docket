@@ -24,6 +24,31 @@ Apple rejects "repackaged websites". Docket needs native pieces that a tab can't
 6. Haptics (`@capacitor/haptics`) and the native status bar / safe areas.
 Items 1–3 are the minimum to submit with; 4–6 make 4.2 a non-issue.
 
+## iOS Share Extension (Share to Docket on iPhone)
+iPhone Safari and Home Screen web apps have no Web Share Target, so "Share → Docket" only exists
+through the app. The web side is ready (3.23.0): Android, Chrome and Edge already share files into
+the "Share to Docket" sheet; the extension feeds the same sheet.
+- **Target**: an Xcode Share Extension (`ShareViewController`, Swift) in the Capacitor project.
+  `NSExtensionActivationRule`: up to 20 files of PDF, images, Word/Pages/Keynote/PowerPoint,
+  plain text and URLs (`NSExtensionActivationSupportsFileWithMaxCount`, `...ImageWithMaxCount`,
+  `...WebURLWithMaxCount`, `...TextWithMaxCount`).
+- **Hand-off**: the extension can't run the web app, so it copies the items into the App Group
+  container (`group.me.docketplanner.app/Inbox/<id>/`) with a small `share.json`
+  (`{ id, at, title, text, url, files: [{ name, type, size }] }`, the same shape as
+  `lib/share-inbox.ts`), then opens `docket://share?id=<id>` (`extensionContext.open` through the
+  responder chain) and completes.
+- **App side**: a Capacitor plugin (`ShareInbox`) lists and reads that folder; on
+  `appUrlOpen` with `docket://share` the shell loads `/today?shared=<id>&native=1` and the page
+  asks the plugin for the files instead of IndexedDB (one `if` in `ShareSheet`: native source
+  first, IndexedDB second). Everything after that (turn in with confirm/progress/retry, attach
+  to a task, save to Scans with backup, new task) is the existing web code.
+- **Links/text only**: skip the folder; open `docket://share?title=…&url=…`, which the shell
+  turns into `/today?share_title=…&share_url=…` (New task, filled in), as Android does now.
+- **Clean-up**: the app deletes `Inbox/<id>` once the sheet is done; anything older than a day
+  is removed at launch (matches the 24 h rule in `lib/share-inbox.ts`).
+- **Review note**: this is item 4 of the 4.2 list; record "share a PDF from Files → Turn in" for
+  the review video.
+
 ## Other review points
 - **Sign in with Apple** is required because Docket offers Google sign-in (guideline 4.8).
 - **Account deletion** inside the app (5.1.1(v)): Settings already has it; make sure it's reachable.
@@ -58,4 +83,4 @@ Items 1–3 are the minimum to submit with; 4–6 make 4.2 a non-issue.
 
 ## Already in the web app that carries over
 Launch hand-off, safe areas, edge swipe back, sheets, haptics (Android), offline reading, app-icon
-shortcuts, share target (Android), voice capture, the scanner and its filters.
+shortcuts, share target with files and the Share to Docket sheet (Android, Chrome, Edge), scan backup across devices, voice capture, the scanner and its filters.

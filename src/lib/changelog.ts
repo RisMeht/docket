@@ -46,6 +46,18 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.23.0",
+    date: "2026-12-15",
+    title: "Share to Docket, and scans on all your devices",
+    summary: "Share a PDF or photo from another app straight into a turn-in, a task or Scans, and every scan is backed up to your account.",
+    items: [
+      "Share to Docket (Android, and Chrome or Edge on a computer): share files from another app to turn them in to an assignment (soonest due first, you check before it sends), attach them to a task, save them to Scans, or start a new task.",
+      "On iPhone, Photos and Files buttons sit next to Scan when you turn something in.",
+      "Scans are backed up to your account and show up on all your devices, with Saved, Uploading or On this device only (with Retry) on each one. Deleting one deletes it everywhere.",
+      "A new device opens in light or dark to match the device, instead of flashing light first; the Scans page no longer shifts as it loads on phones.",
+    ],
+  },
+  {
     version: "3.22.0",
     date: "2026-12-15",
     title: "Sunday reset, and shake to report a glitch",

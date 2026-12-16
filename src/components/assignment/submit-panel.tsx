@@ -11,10 +11,11 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { AnimatePresence, motion } from "framer-motion";
-import { Upload, FileText, Link2, X, PenLine, Check, Camera, Plus, ArrowRight, AlertCircle, ExternalLink, Info, Send, Mic } from "@/components/icons";
+import { Upload, FileText, Link2, X, PenLine, Check, Camera, Plus, ArrowRight, AlertCircle, ExternalLink, Info, Send, Mic, FolderOpen, ImagePlus } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { HANDOFF_EVENT, takeHandedFiles } from "@/lib/share-inbox";
 import type { AssignmentDTO } from "@/lib/types";
 import { clearDraft, loadDraft, loadDraftFiles, saveDraft, saveDraftFiles, wordCount } from "@/lib/drafts";
 import { Writer } from "@/components/assignment/writer";
@@ -45,6 +46,17 @@ export function docketSubmitTypes(types: string[]): DocketSubmitType[] {
 // relayed through Docket instead, where Vercel caps a request at 4.5 MB.
 const RELAY_MAX_BYTES = 4 * 1024 * 1024;
 const EASE = CALM_EASE;
+
+/** One-time tip under Photos / Files on phones. */
+const TURN_IN_TIP_KEY = "docket-turnin-tip";
+const DOC_EXTS = ["pdf", "doc", "docx", "pages", "key", "numbers", "ppt", "pptx", "xls", "xlsx", "txt", "rtf", "odt", "csv", "zip", "mp3", "m4a", "mp4", "mov"];
+const IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "heic", "heif", "gif", "webp", "bmp", "tif", "tiff"]);
+/** What "Files" asks for: documents only (no image types), so iPhone opens
+ *  the Files picker directly. Null when the assignment only takes pictures. */
+export function filesPickerAccept(exts: string[] | null): string | null {
+  const list = (exts ?? DOC_EXTS).map((e) => e.replace(/^\./, "").toLowerCase()).filter((e) => !IMAGE_EXTS.has(e));
+  return list.length ? list.map((e) => `.${e}`).join(",") : null;
+}
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -262,6 +274,7 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
   // into one PDF before turning in.
   const pdfAllowed = extensionAllowed("x.pdf", exts);
   const photosAllowed = !exts || pdfAllowed || extensionAllowed("x.jpg", exts);
+  const docsAccept = filesPickerAccept(exts);
   const modes: Mode[] = supported;
 
   // Drafts are restored on open and saved as you go, so closing the
@@ -317,6 +330,14 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
   const [preview, setPreview] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const photosInputRef = useRef<HTMLInputElement>(null);
+  const docsInputRef = useRef<HTMLInputElement>(null);
+  const [tipSeen, setTipSeen] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => { try { setTipSeen(localStorage.getItem(TURN_IN_TIP_KEY) === "1"); } catch { /* fine */ } }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  const hideTip = () => { setTipSeen(true); try { localStorage.setItem(TURN_IN_TIP_KEY, "1"); } catch { /* fine */ } };
   const filesLoaded = useRef(false);
   const submitted = useRef(false);
   const sending = useRef(false);
@@ -424,6 +445,23 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
   // Photos and screenshots can be turned into one PDF with a tap.
   const [makingPdf, setMakingPdf] = useState(false);
   const imageFiles = files.filter((f) => isImage(f) && !isHeic(f));
+  // Files shared to Docket from another app, sent here by the Share to
+  // Docket sheet (lib/share-inbox.ts): they land in the turn-in list.
+  useEffect(() => {
+    const take = () => {
+      const handed = takeHandedFiles(assignment.id);
+      if (!handed?.length) return;
+      setMode("online_upload");
+      void addFiles(handed);
+    };
+    take();
+    const onHand = (e: Event) => { if ((e as CustomEvent<string>).detail === assignment.id) take(); };
+    window.addEventListener(HANDOFF_EVENT, onHand);
+    return () => window.removeEventListener(HANDOFF_EVENT, onHand);
+    // addFiles reads the latest state through refs; run once per assignment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assignment.id]);
+
   async function makePdf() {
     if (!imageFiles.length || makingPdf) return;
     setMakingPdf(true);
@@ -718,8 +756,30 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                       <ScanIcon className="size-4 text-accent" /> Scan homework
                     </button>
                   )}
-                  {/* Phones: snap a worksheet straight into the submission. */}
-                  {photosAllowed && <button
+                  {/* Phones: Photos and Files beside Scan (3.23.0). Files asks
+                      only for documents, so iPhone opens the Files picker
+                      straight away instead of the photo menu. */}
+                  <div className="grid grid-cols-2 gap-2 md:hidden">
+                    {photosAllowed && (
+                      <button type="button" onClick={() => { hideTip(); photosInputRef.current?.click(); }} className={cn("glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground", !docsAccept && "col-span-2")}>
+                        <ImagePlus className="size-4 text-accent" /> Photos
+                      </button>
+                    )}
+                    {docsAccept && (
+                      <button type="button" onClick={() => { hideTip(); docsInputRef.current?.click(); }} className={cn("glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground", !photosAllowed && "col-span-2")}>
+                        <FolderOpen className="size-4 text-accent" /> Files
+                      </button>
+                    )}
+                  </div>
+                  {!tipSeen && (photosAllowed || docsAccept) && (
+                    <p className="flex items-start gap-2 px-1 text-[12px] leading-snug text-foreground-muted md:hidden">
+                      <Info className="mt-px size-3.5 shrink-0 text-accent" />
+                      <span className="min-w-0 flex-1">Work in Google Docs or Pages? Share or export it as a PDF to Files, then tap Files here.</span>
+                      <button type="button" onClick={hideTip} className="-my-1 shrink-0 rounded-full px-2 py-1 font-semibold text-foreground-subtle hover:text-foreground">OK</button>
+                    </p>
+                  )}
+                  {/* No scanner here (or no PDFs allowed): snap a photo straight in. */}
+                  {photosAllowed && !(pdfAllowed && scanHere) && <button
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
                     className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground md:hidden"
@@ -780,6 +840,30 @@ export function SubmitPanel({ assignment, allowedExtensions, onSubmitted }: { as
                   e.target.value = "";
                 }}
               />
+              <input
+                ref={photosInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  void addFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+              {docsAccept && (
+                <input
+                  ref={docsInputRef}
+                  type="file"
+                  accept={docsAccept}
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    void addFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+              )}
               <input
                 ref={fileInputRef}
                 type="file"

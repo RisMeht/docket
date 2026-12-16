@@ -9,6 +9,7 @@ import { recentErrors, sendReport } from "@/lib/client-report";
 import { pageShot } from "@/lib/page-shot";
 import { haptic } from "@/lib/haptics";
 import { openUi, useUiEvent } from "@/lib/ui-bus";
+import { isShake } from "@/lib/shake";
 
 /**
  * "Report a glitch" (3.22.0): shake the phone, or tap Report a glitch in
@@ -31,10 +32,6 @@ export async function askMotion(): Promise<boolean> {
   try { return (await DM.requestPermission()) === "granted"; } catch { return false; }
 }
 
-/** Three hard jolts within a second count as a shake (pure, for tests). */
-export function isShake(times: number[], now: number): boolean {
-  return times.filter((t) => now - t < 1000).length >= 3;
-}
 
 let shotPromise: Promise<string | null> | null = null;
 /** Start the picture now (the window would otherwise be in it), then open. */
