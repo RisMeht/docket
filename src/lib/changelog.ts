@@ -46,6 +46,17 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.22.0",
+    date: "2026-12-15",
+    title: "Sunday reset, and shake to report a glitch",
+    summary: "A one-minute look at the week ahead on Sunday evenings, and a quick way to tell us when something flashes, jumps or freezes.",
+    items: [
+      "Sunday evenings, Today shows your week ahead: how much is due, the busiest day, and where to start. Plan my week asks Docket for a calm plan. Turn it off in Settings > Wellbeing.",
+      "Report a glitch: shake your phone, or tap it in More or Settings > Help. It sends a picture of the screen (you can leave it out), your device and a note.",
+      "On phones, an assignment no longer jumps when its instructions finish loading.",
+    ],
+  },
+  {
     version: "3.21.0",
     date: "2026-12-15",
     title: "A reading room for assignments",

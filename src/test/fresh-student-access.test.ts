@@ -81,7 +81,7 @@ describe("a fresh non-admin student", () => {
     }
   });
   it("gets the phone features (launch hand-off, dock, shortcuts, share, voice, offline saves, one banner, instant launch) with no switch or admin check", () => {
-    for (const f of ["src/components/launch-splash.tsx", "src/components/app-shell/mobile-nav.tsx", "src/lib/quick-add-draft.ts", "src/lib/voice.ts", "src/components/app-runtime.tsx", "src/app/manifest.ts", "src/lib/push-nudge.ts", "src/components/push/push-nudge.tsx", "src/lib/outbox.ts", "src/components/offline-indicator.tsx", "src/lib/today-banners.ts", "src/components/today/more-banners.tsx", "src/lib/splash.ts", "public/sw.js"]) {
+    for (const f of ["src/components/launch-splash.tsx", "src/components/app-shell/mobile-nav.tsx", "src/lib/quick-add-draft.ts", "src/lib/voice.ts", "src/components/app-runtime.tsx", "src/app/manifest.ts", "src/lib/push-nudge.ts", "src/components/push/push-nudge.tsx", "src/lib/outbox.ts", "src/components/offline-indicator.tsx", "src/lib/today-banners.ts", "src/components/today/more-banners.tsx", "src/lib/splash.ts", "public/sw.js", "src/components/image-viewer.tsx", "src/components/glitch-report.tsx", "src/lib/page-shot.ts", "src/components/today/sunday-reset.tsx", "src/lib/week-preview.ts"]) {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
     }
   });

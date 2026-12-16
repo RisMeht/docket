@@ -45,6 +45,7 @@ import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { useBootRaw } from "@/components/boot-provider";
 import { ConnectCanvasCard } from "@/components/today/connect-canvas-card";
 import { MoreBanners } from "@/components/today/more-banners";
+import { SundayReset } from "@/components/today/sunday-reset";
 import { BannerScope, createBannerClaims, type BannerClaims } from "@/lib/today-banners";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 
@@ -566,6 +567,7 @@ export default function TodayPage() {
         <BannerScope.Provider value={bannerClaims}>
           {noCanvas && <ConnectCanvasCard />}
           <TodayWellbeing />
+          <SundayReset />
           <TodayEventBanner />
           {!noCanvas && (
             <div className="mt-3 flex flex-col gap-3 empty:hidden">

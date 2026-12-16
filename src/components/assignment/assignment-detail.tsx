@@ -410,6 +410,8 @@ export function AssignmentDetail({
                   <Users className="size-[17px]" />
                 </IconButton>
               )}
+              {/* Its slot is kept while the list loads, so the title doesn't shift. */}
+              {!shared.data && shared.isLoading && <span aria-hidden className="size-9 shrink-0" />}
               {assignment.htmlUrl && (
                 <IconButton label="Open in Canvas" href={assignment.htmlUrl}>
                   <ExternalLink className="size-[17px]" />
@@ -561,7 +563,10 @@ export function AssignmentDetail({
                   html={description}
                 />
               ) : descLoading ? (
-                <div className="flex flex-col gap-2.5 py-1">
+                // On phones the side panel sits under the reading: the loading
+                // lines hold a typical description's room so it isn't pushed
+                // down (a layout shift) when the instructions arrive.
+                <div className="flex flex-col gap-2.5 py-1 max-lg:min-h-[60dvh]">
                   <span className="ai-shimmer h-3.5 w-[92%] rounded-full" />
                   <span className="ai-shimmer h-3.5 w-[84%] rounded-full" />
                   <span className="ai-shimmer h-3.5 w-[60%] rounded-full" />
