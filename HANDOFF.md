@@ -1,6 +1,6 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
-## OVERNIGHT LOG: polish-all (2026-12-14/15, branch `web/polish-all`, merged into `test`, not on `main`)
+## OVERNIGHT LOG: polish-all (2026-12-14/15, branch `web/polish-all`, merged into `test` (last: 3.23.0), not on `main`)
 **Read this first.** Rishaan was asleep; decisions are logged here. Morning checklist at the end of this section.
 
 ### Part 2: scanner stability (3.19.0) — DONE, on test
@@ -41,7 +41,7 @@ Root causes found in code (the real-iPhone failures: black/white flashes, previe
 - Open glitch A in `docs/GLITCH_LIST.md` (account look different from the device setting can switch once after sign-in; needs a theme cookie set at sign-in).
 - iOS Simulator launch timing. WebKit (Playwright) passes done: Report a glitch, reading room (1440 + 390), turn-in Photos/Files. Scan backup couldn't run in Playwright WebKit (its throwaway profiles can't keep Blobs in IndexedDB); check it on the real iPhone (checklist 9).
 - Privacy policy line about scan backups (your call).
-- Cleanup: `git worktree remove` the scratch worktree holding `test`; stop the :3010/:3011 prod servers; delete `.next-before`/`.next-after`.
+- Cleanup done: scratch worktree removed, :3010/:3011 servers stopped, `.next-before`/`.next-after` deleted. The dev server on :3007 may still be running from the app's preview pane.
 
 ### MORNING CHECKLIST (about 10 min)
 1. iPhone: delete Docket from the Home Screen, open the test site in Safari, Share → Add to Home Screen (startup images are read only then). Open it: you should see the Docket launch screen (dark if your phone is dark), never black. Open it again: Today should appear almost instantly. Screenshot if black.
