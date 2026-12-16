@@ -39,7 +39,7 @@ describe("Sunday reset", () => {
 
 describe("shake to report a glitch", () => {
   it("needs three jolts within a second", async () => {
-    const { isShake } = await import("@/components/glitch-report");
+    const { isShake } = await import("@/lib/shake");
     expect(isShake([0, 300, 600], 700)).toBe(true);
     expect(isShake([0, 600], 700)).toBe(false);
     expect(isShake([0, 300, 1600], 1700)).toBe(false);

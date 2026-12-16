@@ -31,7 +31,7 @@ const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name
 const isImage = (f: File) => f.type.startsWith("image/") || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name);
 
 /** PDFs and pictures as scans: pictures become one PDF; each PDF stays its own. */
-async function keepAsScans(files: File[], name: string): Promise<{ ids: string[]; names: string[]; skipped: number }> {
+async function keepAsScans(files: File[], name: string): Promise<{ ids: string[]; names: string[] }> {
   const images = files.filter(isImage);
   const pdfs = files.filter(isPdf);
   const ids: string[] = [];
@@ -49,7 +49,7 @@ async function keepAsScans(files: File[], name: string): Promise<{ ids: string[]
     ids.push(await saveScan({ name: f.name, pages: 0, size: f.size, pdf: f, thumb: null, assignmentId: null, assignmentName: null, courseName: null }));
     names.push(f.name);
   }
-  return { ids, names, skipped: files.length - images.length - pdfs.length + (ids.length ? 0 : images.length + pdfs.length) };
+  return { ids, names };
 }
 
 export function ShareSheet() {
@@ -146,7 +146,7 @@ export function ShareSheet() {
   const due = (iso: string | null) => (iso ? DateTime.fromISO(iso).toRelative({ style: "short" }) ?? "" : "No due date");
 
   return (
-    <Dialog open={!!item} onOpenChange={(o) => { if (!o) setItem(null); }}>
+    <Dialog open={!!item} onOpenChange={(o) => { if (!o) void done(); }}>
       <DialogContent className="max-w-md">
         <DialogTitle>{step === "assignment" ? "Turn in to…" : step === "task" ? "Attach to…" : "Share to Docket"}</DialogTitle>
         <DialogDescription>

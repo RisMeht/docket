@@ -1,6 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { deviceKind } from "@/lib/ua-kind";
+import { useBootEnv } from "@/components/boot-provider";
 
 /*
  * Scanning homework is for devices with a good back camera: phones and
@@ -14,7 +15,11 @@ export function scanDevice(ua: string, touchPoints: number): boolean {
 
 const noSubscribe = () => () => {};
 const read = () => scanDevice(navigator.userAgent, navigator.maxTouchPoints || 0);
-/** False on the server and on laptops. */
+/** False on laptops. On the server, a phone user agent counts (BootEnv), so
+ * Scan buttons are in the first paint on phones instead of appearing after
+ * and pushing the page down; an iPad (which looks like a Mac) still gets
+ * them right after. */
 export function useScanDevice(): boolean {
-  return useSyncExternalStore(noSubscribe, read, () => false);
+  const phone = useBootEnv().phone;
+  return useSyncExternalStore(noSubscribe, read, () => phone);
 }

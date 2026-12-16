@@ -121,9 +121,12 @@ export const THEME_INIT_SCRIPT = `
   } catch (e) {}
   try {
     var t = localStorage.getItem('${STORAGE_KEY}');
-    if (t !== 'light' && t !== 'dark') t = 'light';
+    // Nothing saved yet (a new device): follow the device, like the launch
+    // screen does, so the first paint doesn't go light and then dark.
+    var fresh = t !== 'light' && t !== 'dark';
+    if (fresh) t = 'light';
     // "Auto" follows the device, decided here so the first frame is right.
-    if (localStorage.getItem('${APPEARANCE_KEY}') === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    if (fresh || localStorage.getItem('${APPEARANCE_KEY}') === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     var s = localStorage.getItem('${SCENE_STORAGE_KEY}');
     // A retired free scene becomes its closest new theme, once.
     var moved = ${JSON.stringify(LEGACY_THEME_MAP)}[s];
@@ -245,7 +248,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const storedTheme = localStorage.getItem(STORAGE_KEY);
       const resolved = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : storedTheme === "dark" ? "dark" : "light";
       setThemeState(resolved);
-      setAppearanceState(localStorage.getItem(APPEARANCE_KEY) === "auto" ? "auto" : resolved);
+      setAppearanceState(localStorage.getItem(APPEARANCE_KEY) === "auto" || (storedTheme !== "light" && storedTheme !== "dark") ? "auto" : resolved);
       const stored = readStoredCustomTheme();
       setCustomThemeState(stored);
       const storedScene = resolveScene(localStorage.getItem(SCENE_STORAGE_KEY));
