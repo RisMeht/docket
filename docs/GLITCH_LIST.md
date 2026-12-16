@@ -23,6 +23,7 @@ flashes / blank frames / one-frame jumps), `scripts/perf/paired.mjs` (LCP, CLS,
 | 10 | Sunday reset | Card would only appear after a reload (stuck in "1 more") | Decided after mount, so a late banner waits behind the shown one | Decided in the server render in the student's time zone (3.22.0) |
 | 11 | Scans, phone, slow | Grid of scans dropped 52 px about a second in (CLS 0.035) | The Scan button in the heading appeared only after the page checked for a camera | Phones known from the user agent on the server, so the button is in the first paint. CLS 0.000 (3.23.0) |
 | 12 | First launch on a new device | Painted light, then dark | With nothing saved, the first paint fell back to light while the launch screen and most student phones are dark | With nothing saved, the first paint follows the device setting (Settings shows Auto) (3.23.0) |
+| 13 | Today, slow phone (found by the sweep) | Whole page went blank for ~4 frames and redrew | The Holiday banner's "leaves in 5d 4h" (and the greeting, at noon/6 PM) ticked over between the server render and hydration; React threw the page away and redrew it | Those clock-based lines accept a one-step difference (`suppressHydrationWarning`); checked with the browser clock 1 h ahead: no mismatch (3.23.0) |
 
 ## Open
 
@@ -30,6 +31,20 @@ flashes / blank frames / one-frame jumps), `scripts/perf/paired.mjs` (LCP, CLS,
 |---|---|---|---|
 | A | First launch on a new device | If the account's saved look differs from the device setting, it can still switch once after sign-in | The account's look arrives after the first paint. Fix would be a theme cookie set at sign-in; left for a daytime session (touches auth). |
 
-## Sweep results
+## Sweep results (Dec 15, production build, CPU slowed 4x)
 
-See the end of this file (filled in by the sweep run).
+`scripts/perf/flashcheck.mjs`, every painted frame, desktop 1440x900 and phone 390x844:
+launch Today, tab switches, Rewards (scrolled), Projects, Settings (scrolled), Scans, More,
+assignment window open/close, New task open/close, notifications open/close, Ask open/close.
+
+- First pass: 21 of 22 flows clean. Phone tab switch: one blank redraw = #13 above.
+- After the fix: phone tab switch (Today → Calendar → Inbox → More → Today, tapped on the tab bar): 0 flags.
+- Paired perf (5 runs, back to back vs the pre-overnight build): CLS 0.000 everywhere
+  (Today, Scans, assignment window; desktop and slow phone).
+
+Not covered tonight: iOS Simulator recordings (needs your phone/simulator time; see the morning
+checklist), Safari/WebKit frame recording (Playwright WebKit has no screencast; WebKit was used
+for functional checks), a 1280x720 frame pass of every flow (done for the reading room only).
+
+Known edge left: crossing midnight while a page is still loading redraws Today once (the date,
+daily quote and day counts all change); rare enough to leave.

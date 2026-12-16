@@ -33,10 +33,15 @@ Root causes found in code (the real-iPhone failures: black/white flashes, previe
 - Checked: two-browser round trip on dev (5 MB, 3 pieces, byte-identical download, delete everywhere); share flow on a prod build with the service worker (7 steps: sheet, reload, turn in hand-off, Save to Scans, attach, text-only, Not now). Test rows cleaned up. Tables will be created on the production DB the first time someone signs in on the new build (additive only).
 - Decision: backup is on for everyone, no switch (CLAUDE.md: new features on by default). The privacy policy doesn't mention scans at all; it should probably say scans are stored with the account now (left for you, legal text).
 
-### NOT DONE (ran out of usage) — next session
-- Part 1 glitch hunt across all flows + `docs/GLITCH_LIST.md` (found so far, fixed: Today banners swapping after load; scanner review sliding from page 1; camera bars over review. Open: first launch on a new device paints light then dark).
-- Simulator launch timing; WebKit pass of reading room; (paired perf for Part 4 now done in Part 6: CLS 0.000).
-- Cleanup: `git worktree remove` the scratch worktree holding `test`; stop the :3010/:3011 prod servers; `.next-before`/`.next-after` dirs.
+### Part 1: glitch hunt — `docs/GLITCH_LIST.md`
+- 12 glitches found and fixed across the night (table in the doc: banner swap, scanner review/camera bars/flash, tab bar, phone launch, assignment header, assignment CLS 0.079, glitch screenshot, Sunday reset slot, Scans CLS 0.035, new device light→dark). Final paired perf: CLS 0.000 on Today, Scans and the assignment window, desktop and slow phone; LCP same or better within noise.
+- Sweep of every main flow (flashcheck, every painted frame) results are at the end of the doc.
+
+### NOT DONE — next session
+- Open glitch A in `docs/GLITCH_LIST.md` (account look different from the device setting can switch once after sign-in; needs a theme cookie set at sign-in).
+- iOS Simulator launch timing and a WebKit pass of the reading room and share sheet (Chromium + WebKit checks were done for Report a glitch only).
+- Privacy policy line about scan backups (your call).
+- Cleanup: `git worktree remove` the scratch worktree holding `test`; stop the :3010/:3011 prod servers; delete `.next-before`/`.next-after`.
 
 ### MORNING CHECKLIST (about 10 min)
 1. iPhone: delete Docket from the Home Screen, open the test site in Safari, Share → Add to Home Screen (startup images are read only then). Open it: you should see the Docket launch screen (dark if your phone is dark), never black. Open it again: Today should appear almost instantly. Screenshot if black.
