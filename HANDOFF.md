@@ -1,5 +1,18 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Session log: Today side by side + calmer Calendar/Grades (2026-12-16, evening)
+**New permanent rule (CLAUDE.md):** production is look-only; never click anything that changes Rishaan's account or data unless he asks for that exact action.
+
+**On test (all CLS 0.000, LCP flat):**
+- 3.25.4 Today, wide screens: greeting, Up next and list in the left column; production's rail runs from the top beside them. Narrow screens unchanged (chips, no stacked rail), per Rishaan.
+- Duplicates: the rail skips whatever Up next is showing (Starred and Today's plan; counts follow). The list stays complete; starred rows there just show their star. (Chosen by me; Rishaan asked me to decide.)
+- 3.25.5 Calendar: Show + Plan are one "•••" menu (Plan items, then "What to show ▸"); Day view's side panel lists the week's deadlines instead of repeating the day. Fixed: dropdown submenus were clipped inside the parent menu (now portaled; `ui/dropdown-menu.tsx`).
+- 3.25.5 Grades: What to know shows the top 2, one short line each ("English 11: 4 missing, costing about 6.2 points"), See all for the rest; the longer why is the row's tooltip. (Both approved by Rishaan.)
+
+**Looked at, left as is:** assignment window (already calm; the waiting "Add a file to turn in" button stays, it keeps the button's place and says what's needed).
+
+**Next screens for the pass:** Inbox, More, Settings, task window, phone layouts.
+
 ## Session log: school search hotfix + sidebar/rail correction (2026-12-16, later)
 **Shipped to production:** 3.23.4 "Ship: school search hotfix" (`main` a7e3687c). Verified on docketplanner.me: "providence" and "prov" list Providence Public School District (providencepsd.instructure.com) first, and picking it on the landing page shows "Docket works with providencepsd.instructure.com". I stopped before the connect step on prod because that needs a new prod account; the onboarding connect step was checked locally, and 6 real Providence students are connected on providencepsd. Prod logs after deploy: only 200s. Merged main into `test` (76b13b80).
 - School ranking (`lib/canvas/school-rank.ts`): known district domains, then schools with 2+ real successful connects (counted from CanvasConnection, cached 10 min), then exact name, then Canvas's list.
