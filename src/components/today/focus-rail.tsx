@@ -60,7 +60,7 @@ export type RailActions = {
  * Memoized, so switching tabs in the list doesn't redraw it. */
 export const TodayRail = memo(function TodayRail({
   hasSide, sideOthers, showMissing, calmMissing, catchUpLine, catchUpItems, now, onCatchUp, onOpenItem, onDoneItem, onHideItem,
-  planRows, planMinutes, showStarred, starredAssignments, starredTasks, newFromTeachers, actions,
+  planRows, planMinutes, showStarred, starredAssignments, starredTasks, starredTotal, newFromTeachers, actions,
 }: {
   hasSide: boolean;
   sideOthers: boolean;
@@ -80,8 +80,12 @@ export const TodayRail = memo(function TodayRail({
   starredTasks: TaskDTO[];
   newFromTeachers: ReturnType<typeof useInboxFeed>["items"];
   actions: RailActions;
+  starredTotal?: number;
 }) {
-  const starredCount = starredAssignments.length + starredTasks.length;
+  // The count is every open starred item (it matches More and the Starred
+  // page); the rows leave out what Up next is already showing.
+  const starredRows = starredAssignments.length + starredTasks.length;
+  const starredCount = starredTotal ?? starredRows;
   return (
     <aside className={cn("today-rail order-2 flex min-h-0 flex-col gap-4 @max-[68rem]/today:empty:hidden @min-[68rem]/today:sticky @min-[68rem]/today:top-6 @min-[68rem]/today:max-h-[calc(100dvh-3rem)]", !sideOthers && "@max-[68rem]/today:hidden")}>
       <AnimatePresence initial={false}>
@@ -143,7 +147,7 @@ export const TodayRail = memo(function TodayRail({
           </Collapse>
         )}
 
-        {showStarred && starredCount > 0 && (
+        {showStarred && starredRows > 0 && (
           <Collapse key="starred" group className="flex min-h-0 shrink-[0.2] flex-col overflow-hidden">
             <SidePanel tone="warning" icon={<Star className="size-3.5 fill-current" />} title="Starred" count={starredCount}>
               <RowList className="flex min-h-[4.25rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">

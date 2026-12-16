@@ -7,14 +7,16 @@ import { TaskRow } from "@/components/task/task-row";
 import { useAssignmentActions, useTaskActions, useTasks } from "@/lib/hooks";
 import { Page } from "@/components/layout/page";
 import { PageHeading } from "@/components/page-heading";
+import { isOpenStarredAssignment, isOpenStarredTask } from "@/lib/counts";
 
 export default function StarredPage() {
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
   const { tasks } = useTasks();
 
   const tz = timezone ?? "America/New_York";
-  const starredAssignments = assignments.filter((a) => a.starred);
-  const starredTasks = tasks.filter((t) => t.starred);
+  // Starred and still to do (lib/counts); done starred work is in Done.
+  const starredAssignments = assignments.filter(isOpenStarredAssignment);
+  const starredTasks = tasks.filter(isOpenStarredTask);
   const isEmpty = starredAssignments.length === 0 && starredTasks.length === 0;
 
   const { toggleComplete: toggleTask, toggleStar: toggleTaskStar, remove: deleteTask, update: updateTask } = useTaskActions();

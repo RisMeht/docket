@@ -7,7 +7,7 @@ import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
 import { Sun, Crown, Flame, Target, UserRound, Users, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BookOpen, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, Lightbulb, Layers, Megaphone, Camera } from "@/components/icons";
 import { useAssignments, useMe, useTasks } from "@/lib/hooks";
-import { countMissing, countOverdueTasks } from "@/lib/counts";
+import { countMissing, countOpenStarred, countOverdueTasks } from "@/lib/counts";
 import { useRewards } from "@/lib/use-rewards";
 import { relativeSyncLabel } from "@/lib/format";
 import useSWR from "swr";
@@ -28,7 +28,7 @@ export default function MorePage() {
   const { tasks } = useTasks();
   // The same count as Today's Missing tab: missing work plus your own tasks past their date.
   const missing = countMissing(assignments) + countOverdueTasks(tasks, timezone ?? "America/New_York");
-  const starred = assignments.filter((a) => a.starred).length;
+  const starred = countOpenStarred(assignments, tasks);
   const rewards = useRewards();
   const { data: me } = useMe();
   const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>(rewards.enabled && !rewards.shared ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });

@@ -41,7 +41,7 @@ import { SwapPanels } from "@/components/motion/swap-panels";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { useAssignmentActions, useTaskActions, useTasks, useMe } from "@/lib/hooks";
-import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
+import { countDoneThisWeek, countMissing, isMissingLike, isOpenStarredAssignment, isOpenStarredTask } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { useBootRaw } from "@/components/boot-provider";
 import { ConnectCanvasCard } from "@/components/today/connect-canvas-card";
@@ -423,12 +423,14 @@ export default function TodayPage() {
   const missingAll = useMemo(() => listAssignments.filter(isMissingLike), [listAssignments]);
   const missingAlerts = useMemo(() => missingAll.filter((a) => !a.hidden), [missingAll]);
 
-  const starredAssignments = useMemo(() => assignments.filter((a) => a.starred), [assignments]);
-  const starredTasks = useMemo(() => tasks.filter((t) => t.starred), [tasks]);
+  // Starred and still to do, the same set and count as More and the Starred
+  // page (lib/counts): done starred work drops out and stays in Done.
+  const starredAssignments = useMemo(() => assignments.filter(isOpenStarredAssignment), [assignments]);
+  const starredTasks = useMemo(() => tasks.filter(isOpenStarredTask), [tasks]);
   // Starred work still to do, and what's new from teachers (posts, messages,
   // comments, new grades): Today's "needs you" chips.
-  const starredOpen = useMemo(() => starredAssignments.filter((a) => a.status !== "completed" && !a.hidden), [starredAssignments]);
-  const starredOpenTasks = useMemo(() => starredTasks.filter((t) => !t.completed), [starredTasks]);
+  const starredOpen = starredAssignments;
+  const starredOpenTasks = starredTasks;
   const newGrades = useNewGrades(assignments);
   const updates = useUpdates(newFromTeachers, newGrades);
   const rowBadges = useMemo(() => {
@@ -544,8 +546,8 @@ export default function TodayPage() {
   const railStarred = useMemo(() => (upNextKey ? starredAssignments.filter((a) => `assignment:${a.id}` !== upNextKey) : starredAssignments), [starredAssignments, upNextKey]);
   const railStarredTasks = useMemo(() => (upNextKey ? starredTasks.filter((t) => `task:${t.id}` !== upNextKey) : starredTasks), [starredTasks, upNextKey]);
   const railPlan = useMemo(() => (upNextKey ? planRows.filter((r) => `${r.kind}:${r.item.id}` !== upNextKey) : planRows), [planRows, upNextKey]);
-  const starredCount = railStarred.length + railStarredTasks.length;
-  const sideOthers = railPlan.length > 0 || (widgets.starred && starredCount > 0) || newFromTeachers.length > 0;
+  const starredRows = railStarred.length + railStarredTasks.length;
+  const sideOthers = railPlan.length > 0 || (widgets.starred && starredRows > 0) || newFromTeachers.length > 0;
   const hasSide = sideOthers || (widgets.missingAlerts && calmMissing > 0);
 
 
@@ -674,6 +676,7 @@ export default function TodayPage() {
           showStarred={widgets.starred}
           starredAssignments={railStarred}
           starredTasks={railStarredTasks}
+          starredTotal={starredAssignments.length + starredTasks.length}
           newFromTeachers={newFromTeachers}
           actions={railActions}
         />

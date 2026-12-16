@@ -10,6 +10,14 @@ export const TODO_WINDOW_DAYS = 7;
 
 export const isActiveAssignment = (a: AssignmentDTO) => a.status !== "completed" && a.status !== "excused";
 
+/** Starred and still to do: the one starred set everywhere (Today's side
+ * panel and chips, More's tile, the Starred page). Done starred work drops
+ * out and stays in Done. */
+export const isOpenStarredAssignment = (a: AssignmentDTO) => a.starred && isActiveAssignment(a) && !a.hidden;
+export const isOpenStarredTask = (t: TaskDTO) => t.starred && !t.completed;
+export const countOpenStarred = (assignments: AssignmentDTO[], tasks: TaskDTO[]) =>
+  assignments.filter(isOpenStarredAssignment).length + tasks.filter(isOpenStarredTask).length;
+
 /** Past-due work: Canvas-flagged missing plus past-due submittable work
  * Canvas didn't flag. The same set the Missing page lists. */
 export const isMissingLike = (a: Pick<AssignmentDTO, "status">) => a.status === "missing" || a.status === "overdue";
