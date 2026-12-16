@@ -61,6 +61,7 @@ export const SETTING_ENTRIES: SettingEntry[] = [
   { label: "Sync now", section: "canvas", anchor: "settings-canvas", keywords: "refresh update pull" },
   { label: "Read-only mode", section: "canvas", anchor: "settings-canvas", keywords: "safe submit lock" },
   { label: "Google Calendar", section: "calendars", anchor: "set-gcal", keywords: "schedule events gmail" },
+  { label: "Google Tasks", section: "calendars", anchor: "set-gtasks", keywords: "google tasks todo to-do lists import sync gmail" },
   { label: "Other calendars (iCal links)", section: "calendars", anchor: "set-ics", keywords: "ics outlook apple school sports feed subscribe" },
   { label: "Due dates in your calendar", section: "calendars", anchor: "set-feed", keywords: "export subscribe apple outlook feed" },
   { label: "Push notifications", section: "notifications", anchor: "set-push", keywords: "ping phone computer device alerts" },

@@ -46,6 +46,26 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.25.0",
+    date: "2026-12-16",
+    title: "Room to breathe, and Google Tasks",
+    summary: "Today uses wide screens well, the windows are glass again, and your Google Tasks lists can come into Docket.",
+    highlights: [
+      { icon: "today", title: "Focus on wide screens", text: "On a big screen, Missing, Starred and From teachers sit in a panel beside your list, so what needs you is the first thing you see." },
+      { icon: "calendar", title: "Google Tasks", text: "Connect it in Settings > Calendars. Each list comes in as its own Docket list and stays in sync. Docket never changes your Google tasks." },
+      { icon: "layers", title: "Glass windows", text: "Assignment and task windows are see-through liquid glass again, and an assignment's details are in one place." },
+    ],
+    items: [
+      "Today: a Focus panel beside your list on wide screens; phones keep the chips at the top",
+      "Starred work goes to the top of its day, and rows glide into place when they move",
+      "Settings > Features > Pages: turn off pages you don't use and they leave More, search and the sidebar",
+      "Assignment window: one Details section; file types and closing dates show only when there's something to turn in",
+      "The Canvas banner is calmer: \"out of date\" is a quiet heads-up you can put off until tomorrow",
+      "Leaving the league asks first",
+      "Google Tasks: connect, pick lists, Sync now, and disconnect (keep or remove what came in)",
+    ],
+  },
+  {
     version: "3.24.0",
     date: "2026-12-16",
     title: "Simple or Fun",

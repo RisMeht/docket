@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { syncCanvasAssignmentsLight } from "@/lib/canvas/sync";
+import { syncAllGoogleTasks } from "@/lib/google-tasks";
 
 export const maxDuration = 300;
 
@@ -34,5 +35,8 @@ export async function GET(request: NextRequest) {
   const succeeded = results.filter((r) => r.status === "fulfilled" && r.value.status === "success").length;
   const failed = results.length - succeeded;
 
-  return NextResponse.json({ total: results.length, succeeded, failed });
+  // Google Tasks rides along (read-only import; lib/google-tasks.ts).
+  const googleTasks = await syncAllGoogleTasks().catch(() => null);
+
+  return NextResponse.json({ total: results.length, succeeded, failed, googleTasks });
 }
