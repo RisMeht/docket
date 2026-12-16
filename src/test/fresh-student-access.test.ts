@@ -10,6 +10,7 @@ import { eventOn } from "@/lib/rewards/holiday-event";
 import { quoteFor } from "@/lib/daily-quote";
 import { readFileSync } from "node:fs";
 import { shouldAutoTour } from "@/lib/tour";
+import { parseDisplay } from "@/lib/display-settings";
 
 /* A brand-new student who isn't an admin and was never put on any list:
    every feature must be there for them by default (Dec 11 wrap-up). */
@@ -84,6 +85,12 @@ describe("a fresh non-admin student", () => {
     for (const f of ["src/components/launch-splash.tsx", "src/components/app-shell/mobile-nav.tsx", "src/lib/quick-add-draft.ts", "src/lib/voice.ts", "src/components/app-runtime.tsx", "src/app/manifest.ts", "src/lib/push-nudge.ts", "src/components/push/push-nudge.tsx", "src/lib/outbox.ts", "src/components/offline-indicator.tsx", "src/lib/today-banners.ts", "src/components/today/more-banners.tsx", "src/lib/splash.ts", "public/sw.js", "src/components/image-viewer.tsx", "src/components/glitch-report.tsx", "src/lib/page-shot.ts", "src/components/today/sunday-reset.tsx", "src/lib/week-preview.ts", "src/components/share-sheet.tsx", "src/lib/share-inbox.ts", "src/lib/scan/backup.ts", "src/lib/scan-backup-server.ts", "src/app/api/scans/route.ts"]) {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
     }
+  });
+  it("gets the assignment window's full-screen button (off until they choose it) with no switch or admin check", () => {
+    expect(parseDisplay(null).assignmentFull).toBe(false);
+    const src = readFileSync("src/components/assignment/assignment-detail.tsx", "utf8");
+    expect(src).toContain('label={full ? "Exit full screen" : "Full screen"}');
+    expect(src).not.toMatch(/isAdminEmail|SiteFlag|siteFlag|ROLLOUT|flagAllows|useFlag/);
   });
   it("gets the full tour on Today after onboarding, with no switch or admin check", () => {
     const base = { joined: new Date(), now: Date.now(), seen: false, running: false, deepLink: false, onboarding: false };

@@ -46,6 +46,17 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.23.2",
+    date: "2026-12-15",
+    title: "A calmer assignment window",
+    summary: "Assignment window: each side scrolls on its own, plus a new full-screen button.",
+    items: [
+      "Assignment window: each side scrolls on its own, plus a new full-screen button",
+      "The header stays as it was: no more shrinking bar while you scroll",
+      "Full screen (or press F) fills the window and is remembered for next time; Esc goes back",
+    ],
+  },
+  {
     version: "3.23.1",
     date: "2026-12-15",
     title: "Your look, right away",

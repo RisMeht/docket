@@ -403,6 +403,12 @@ import {
   SmileCircleLinearIcon,
   SmileCircleBoldIcon,
   SmileCircleBoldDuotoneIcon,
+  MaximizeSquareMinimalisticLinearIcon,
+  MaximizeSquareMinimalisticBoldIcon,
+  MaximizeSquareMinimalisticBoldDuotoneIcon,
+  MinimizeSquareMinimalisticLinearIcon,
+  MinimizeSquareMinimalisticBoldIcon,
+  MinimizeSquareMinimalisticBoldDuotoneIcon,
 } from "@solar-icons/react";
 
 export type IconWeight = "linear" | "bold" | "duotone";
@@ -459,6 +465,8 @@ export const BarChart3 = /* @__PURE__ */ icon(Chart2LinearIcon, Chart2BoldIcon, 
 export const Bell = /* @__PURE__ */ icon(BellLinearIcon, BellBoldIcon, BellBoldDuotoneIcon, "Bell");
 export const BellRing = /* @__PURE__ */ icon(BellLinearIcon, BellBoldIcon, BellBoldDuotoneIcon, "BellRing");
 export const BookOpen = /* @__PURE__ */ icon(Book2LinearIcon, Book2BoldIcon, Book2BoldDuotoneIcon, "BookOpen");
+export const Maximize = /* @__PURE__ */ icon(MaximizeSquareMinimalisticLinearIcon, MaximizeSquareMinimalisticBoldIcon, MaximizeSquareMinimalisticBoldDuotoneIcon, "Maximize");
+export const Minimize = /* @__PURE__ */ icon(MinimizeSquareMinimalisticLinearIcon, MinimizeSquareMinimalisticBoldIcon, MinimizeSquareMinimalisticBoldDuotoneIcon, "Minimize");
 export const Bug = /* @__PURE__ */ icon(BugLinearIcon, BugBoldIcon, BugBoldDuotoneIcon, "Bug");
 export const CalendarClock = /* @__PURE__ */ icon(CalendarMarkLinearIcon, CalendarMarkBoldIcon, CalendarMarkBoldDuotoneIcon, "CalendarClock");
 export const CalendarDays = /* @__PURE__ */ icon(CalendarLinearIcon, CalendarBoldIcon, CalendarBoldDuotoneIcon, "CalendarDays");

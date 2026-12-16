@@ -4,8 +4,9 @@ import { afterPaint, useOptimisticValue } from "@/lib/quick-action";
 
 import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { mutate as globalMutate } from "swr";
-import { X, ExternalLink, Eye, EyeOff, Star, BookOpen, CloudCheck, Flag, NotebookPen, Clock, CalendarClock, AlignLeft, Layers, Users } from "@/components/icons";
+import { X, ExternalLink, Eye, EyeOff, Star, Maximize, Minimize, CloudCheck, Flag, NotebookPen, Clock, CalendarClock, AlignLeft, Layers, Users } from "@/components/icons";
 import { sharedPost, useSharedList } from "@/components/shared/use-shared";
 import { useRouter } from "next/navigation";
 import { AskMark } from "@/components/ui/ask-mark";
@@ -13,7 +14,9 @@ import { CompleteButton, DialogClose, IconButton, SectionLabel, SmoothHeight } f
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, usePhone } from "@/components/ui/dialog";
+import { useDisplayPreferences } from "@/lib/display-prefs";
+import { isTyping } from "@/lib/shortcuts";
 import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
 import { CanvasHtml } from "@/components/canvas-html";
 import { acceptsCanvasSubmission, canvasSubmissionWindow, hasCanvasSubmission, needsCanvasSubmission } from "@/lib/status";
@@ -71,19 +74,27 @@ export function AssignmentDetail({
   const [lastSaved, setLastSaved] = useState(assignment.personalNotes ?? "");
   // Instructions, your notes, and the conversation, one at a time.
   const [pane, setPane] = useState<"instructions" | "notes" | "activity">("instructions");
-  // Reading room (3.21.0): the bar turns compact once the title scrolls
-  // under it; Focus reading hides the header and the side panel.
-  const [focusRead, setFocusRead] = useState(false);
-  const [compact, setCompact] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  // A callback ref: the window's content mounts after this component, so
-  // the observers start once the bar is really there.
-  const [barEl, setBarEl] = useState<HTMLDivElement | null>(null);
-  // A different assignment starts out of focus reading.
-  const [focusFor, setFocusFor] = useState(assignment.id);
-  if (focusFor !== assignment.id) {
-    setFocusFor(assignment.id);
-    setFocusRead(false);
+  // Full screen (computers and tablets): the window fills the app area.
+  // Saved per student with the look, so it opens the way they left it.
+  const phone = usePhone();
+  const [display, setDisplay] = useDisplayPreferences();
+  const full = display.assignmentFull && !phone;
+  const readRef = useRef<HTMLDivElement>(null);
+  function toggleFull(next = !full) {
+    const win = readRef.current?.closest<HTMLElement>(".assignment-detail-window");
+    const before = win?.getBoundingClientRect();
+    flushSync(() => setDisplay({ assignmentFull: next }));
+    if (!win || !before || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // FLIP: start at the old size, settle into the new one (transform only).
+    const after = win.getBoundingClientRect();
+    if (!after.width || !after.height) return;
+    win.animate(
+      [
+        { transform: `translate(${before.left + before.width / 2 - (after.left + after.width / 2)}px, ${before.top + before.height / 2 - (after.top + after.height / 2)}px) scale(${before.width / after.width}, ${before.height / after.height})`, opacity: 0.92 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
   }
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [summarySources, setSummarySources] = useState<MaterialReport | null>(null);
@@ -174,43 +185,6 @@ export function AssignmentDetail({
   const [resubmitting, setResubmitting] = useState(false);
   const isQuiz = assignment.submissionTypes.includes("online_quiz") || !!live?.quiz_id || !!live?.is_quiz_lti_assignment;
   const canTurnIn = !assignment.excused && !locked && docketTypes.length > 0 && (!alreadySubmitted || resubmitting);
-  // The status pill in the compact bar.
-  const pill = isDone
-    ? { label: "Done", tone: "bg-success/15 text-success" }
-    : alreadySubmitted
-      ? { label: "Turned in", tone: "bg-success/15 text-success" }
-      : assignment.status === "missing"
-        ? { label: "Missing", tone: "bg-danger/15 text-danger" }
-        : assignment.status === "overdue"
-          ? { label: "Late", tone: "bg-danger/15 text-danger" }
-          : due
-            ? { label: `Due ${due.toRelative({ style: "short" }) ?? ""}`.trim(), tone: "bg-overlay-hover-strong text-foreground-muted" }
-            : { label: "No due date", tone: "bg-overlay-hover-strong text-foreground-muted" };
-
-  // Compact once the title has scrolled under the bar. An observer, not a
-  // scroll handler: nothing runs while the reading scrolls.
-  useEffect(() => {
-    const bar = barEl;
-    const scroller = bar?.parentElement;
-    const title = scroller?.querySelector("[data-detail-title]");
-    const top = scroller?.querySelector("[data-detail-top]");
-    if (!bar || !scroller || !title || !top) return;
-    const h = bar.offsetHeight || 56;
-    const under = (e: IntersectionObserverEntry) => !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + h;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.target === title) setCompact(under(e));
-          else setScrolled(under(e));
-        }
-      },
-      { root: scroller, rootMargin: `-${h}px 0px 0px 0px`, threshold: 0 }
-    );
-    io.observe(title);
-    io.observe(top);
-    return () => io.disconnect();
-  }, [barEl]);
-
   // Reset per assignment only — not on every personalNotes change, so a
   // background refresh can't overwrite what's being typed.
   const [notesFor, setNotesFor] = useState(assignment.id);
@@ -335,24 +309,39 @@ export function AssignmentDetail({
       <DialogContent
         detents
         className={cn(
-          "assignment-detail-window flex max-h-[90dvh] w-full max-w-2xl flex-col gap-0 overflow-y-auto overscroll-contain p-0 lg:h-[86dvh] lg:max-w-[1120px]",
+          "assignment-detail-window flex max-h-[90dvh] w-full max-w-2xl flex-col gap-0 overflow-y-auto overscroll-contain p-0 lg:h-[86dvh] lg:max-w-[1120px] lg:overflow-hidden",
           completing && "done-closing"
         )}
-        data-focus-read={focusRead ? "" : undefined}
+        data-full={full ? "" : undefined}
         showClose={false}
+        // Arrow keys and Page Down scroll the instructions straight away.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (readRef.current ?? (e.currentTarget as HTMLElement | null))?.focus({ preventScroll: true });
+        }}
+        // Esc leaves full screen first; the next Esc closes the window.
+        onEscapeKeyDown={(e) => {
+          if (full) {
+            e.preventDefault();
+            toggleFull(false);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (phone || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.repeat || isTyping(e.target)) return;
+          if (e.key === "f" || e.key === "F") {
+            e.preventDefault();
+            toggleFull();
+          }
+        }}
       >
         {/* Header: class, title, the one primary action. Everything else
             (dates, points, priority) lives in the details panel. */}
-        {/* The bar: class, star, hide, share, Canvas, close. It stays at the
-            top while you read; once the title scrolls under it, the class
-            chip gives way to the title and a status pill (opacity and
-            transform only, see .detail-bar in globals.css). */}
-        <div ref={setBarEl} className="detail-bar sticky top-0 z-20 shrink-0" data-compact={compact || focusRead ? "" : undefined} data-scrolled={scrolled || focusRead ? "" : undefined}>
-          <div className={cn("done-bar absolute inset-x-0 top-0 z-10 h-1 bg-[#22c55e]", completing && "is-on")} />
-          <div className="relative flex h-14 items-center justify-between gap-3 px-6 sm:px-8">
-            <div className="relative h-9 min-w-0 flex-1">
+        <header className="detail-hero relative shrink-0 overflow-hidden border-b border-border px-6 pb-5 pt-5 sm:px-8">
+          <div className={cn("done-bar absolute inset-x-0 top-0 h-1 bg-[#22c55e]", completing && "is-on")} />
+
+          <div className="relative flex items-center justify-between gap-3">
             <span
-              className="detail-bar-chip absolute left-0 top-1/2 flex max-w-full min-w-0 -translate-y-1/2 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] font-semibold"
+              className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] font-semibold"
               style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color: `color-mix(in srgb, ${color} 72%, var(--foreground))` }}
             >
               {(() => {
@@ -366,16 +355,12 @@ export function AssignmentDetail({
               })()}
               <span className="truncate">{assignment.course.name}</span>
             </span>
-            <span className="detail-bar-title absolute inset-0 flex min-w-0 items-center gap-2" aria-hidden={!(compact || focusRead)}>
-              <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
-              <span className="truncate text-[15px] font-semibold text-foreground">{assignment.name}</span>
-              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold", pill.tone)}>{pill.label}</span>
-            </span>
-            </div>
             <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
-              <IconButton label={focusRead ? "Leave focus reading" : "Focus reading"} onClick={() => setFocusRead((v) => !v)} className={focusRead ? "text-accent" : undefined}>
-                <BookOpen className="size-[17px]" />
-              </IconButton>
+              {!phone && (
+                <IconButton label={full ? "Exit full screen" : "Full screen"} onClick={() => toggleFull()}>
+                  {full ? <Minimize className="size-[17px]" /> : <Maximize className="size-[17px]" />}
+                </IconButton>
+              )}
               <IconButton
                 label={starredNow ? "Unstar" : "Star"}
                 onClick={() => {
@@ -387,7 +372,6 @@ export function AssignmentDetail({
               >
                 <Star className={cn("size-[17px] transition-transform duration-300", starredNow && "scale-110 fill-warning")} />
               </IconButton>
-              <span className="detail-bar-extra flex items-center gap-0.5">
               <IconButton
                 label={assignment.hidden ? "Show on Today again" : "Hide from Today"}
                 onClick={() => {
@@ -417,15 +401,11 @@ export function AssignmentDetail({
                   <ExternalLink className="size-[17px]" />
                 </IconButton>
               )}
-              </span>
               <DialogClose />
             </div>
           </div>
-        </div>
-        {/* Marks the top of the content: once it's under the bar, the bar gets its glass. */}
-        <div data-detail-top="" aria-hidden className="pointer-events-none h-px shrink-0 -mb-px" />
-        <header className="detail-hero relative shrink-0 overflow-hidden border-b border-border px-6 pb-5 pt-0 sm:px-8">
-          <DialogTitle data-detail-title="" className="detail-title relative mt-1.5 max-w-[40ch] text-balance text-[24px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[32px]">
+
+          <DialogTitle title={assignment.name} className="detail-title relative mt-3.5 max-w-[40ch] text-balance text-[24px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[32px]">
             {assignment.name}
           </DialogTitle>
 
@@ -487,8 +467,9 @@ export function AssignmentDetail({
 
         {/* Body: reading on the left; details and turning it in on the right
             (stacked below on phones, where the whole sheet scrolls). */}
-        <div className="detail-body flex flex-col lg:grid lg:flex-1 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="detail-read min-w-0 overflow-x-hidden px-6 pb-6 pt-4 sm:px-8">
+        {/* On computers each side scrolls on its own under the header. */}
+        <div className="detail-body flex flex-col lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)]">
+          <div ref={readRef} tabIndex={-1} className="detail-read min-w-0 overflow-x-hidden px-6 pb-6 pt-4 outline-none sm:px-8 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
             {/* One thing at a time: what to do, your notes, the conversation. */}
             <div className="mb-4 pt-1">
               <SlidingSegment
@@ -604,9 +585,7 @@ export function AssignmentDetail({
             )}
           </div>
 
-          <aside className="detail-side border-t border-border bg-overlay-hover/40 lg:border-l lg:border-t-0">
-          {/* Sticky beside the reading on computers (the window scrolls as one). */}
-          <div className="flex flex-col gap-5 px-6 py-6 sm:px-8 lg:sticky lg:top-14 lg:max-h-[calc(86dvh-3.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:px-6">
+          <aside tabIndex={-1} className="detail-side flex flex-col gap-5 border-t border-border bg-overlay-hover/40 px-6 py-6 outline-none sm:px-8 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:px-6">
             {isQuiz && !isDone ? (
               <QuizCard assignment={assignment} quizId={live?.quiz_id ?? null} isNewQuiz={!!live?.is_quiz_lti_assignment || (assignment.submissionTypes.includes("external_tool") && !live?.quiz_id)} canvasUrl={assignment.htmlUrl} />
             ) : canTurnIn ? (
@@ -768,24 +747,8 @@ export function AssignmentDetail({
 
             {(assignment.score != null || (live?.rubric?.length ?? 0) > 0) && <RubricFeedback assignmentId={assignment.id} color={color} />}
 
-          </div>
           </aside>
         </div>
-        {/* Focus reading: the panel is hidden, so Turn in floats. */}
-        {focusRead && canTurnIn && !alreadySubmitted && (
-          <div className="pointer-events-none sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 -mt-14 flex justify-end px-6 sm:px-8">
-            <button
-              type="button"
-              onClick={() => {
-                setFocusRead(false);
-                requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(".turn-in-card")?.scrollIntoView({ behavior: "smooth", block: "start" })));
-              }}
-              className="glass-tint pointer-events-auto flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-accent-foreground shadow-[0_12px_28px_-10px_var(--accent)] transition-[scale] active:scale-[0.97]"
-            >
-              Turn in
-            </button>
-          </div>
-        )}
       </DialogContent>
     </Dialog>
 

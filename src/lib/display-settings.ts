@@ -12,6 +12,8 @@ export type DisplayPreferences = {
   glassTintStrength: number;
   glassReflections: number;
   glassDepth: number;
+  /** The assignment window opens full screen on computers (3.23.2). */
+  assignmentFull: boolean;
 };
 
 export function parseDisplay(raw: string | null): DisplayPreferences {
@@ -34,6 +36,7 @@ export function parseDisplay(raw: string | null): DisplayPreferences {
     glassTintStrength: bounded(value.glassTintStrength, 0, 18, 0),
     glassReflections: bounded(value.glassReflections, 0, 100, 70),
     glassDepth: bounded(value.glassDepth, 0, 100, 34),
+    assignmentFull: value.assignmentFull === true,
   };
 }
 
