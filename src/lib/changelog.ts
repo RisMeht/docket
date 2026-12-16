@@ -46,12 +46,22 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.25.3",
+    date: "2026-12-16",
+    title: "Today's side panel, back",
+    summary: "On a wide screen, Today's side panel is the one you know again.",
+    items: [
+      "Missing work, today's plan, starred work and new posts from your teachers sit in one panel beside your list, with Catch up right at the top",
+      "Starred work shows as real rows you can check off or unstar right there",
+      "The panel slides in when something needs you and away when nothing does",
+    ],
+  },
+  {
     version: "3.25.2",
     date: "2026-12-16",
     title: "A smoother first visit",
-    summary: "One window at a time from the very first minute, and the sidebar is back the way you know it.",
+    summary: "One window at a time from the very first minute.",
     items: [
-      "The sidebar looks and works like before: the pencil to customize it, and your workspace card. Pages you turn off in Settings still leave it",
       "The Terms window always comes first; anything else waits until you've agreed",
       "The first-visit tour waits its turn too, so it never opens on top of another window",
       "New accounts: the tour skips the assignment steps until you have assignments, and the Simple or Fun question is worded for someone new",

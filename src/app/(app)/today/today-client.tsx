@@ -7,7 +7,7 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { TodayHero, type HeroFigure } from "@/components/today/today-hero";
 import { WhatsNext } from "@/components/today/whats-next";
 import { NeedsYou, useUpdates } from "@/components/today/needs-you";
-import { FocusRail, TodayCols } from "@/components/today/focus-rail";
+import { TodayRail, TodayCols, type RailActions, type PlanRow } from "@/components/today/focus-rail";
 import { gradeLabel, useNewGrades } from "@/lib/seen-grades";
 import { RowBadges } from "@/components/assignment/row-badges";
 import { formatMinutes, usePlan } from "@/lib/plan";
@@ -144,8 +144,6 @@ type Row = { kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: T
 
 // "todo" is This week (the id is kept so saved choices and links still land).
 const TODAY_TABS = ["todo", "next", "later", "missing", "completed"];
-const NO_ASSIGNMENTS: AssignmentDTO[] = [];
-const NO_TASKS: TaskDTO[] = [];
 /** Saved or linked tab names, mapped onto today's tabs (Everything was folded into This week). */
 const toTab = (v: string | null | undefined) => (v && TODAY_TABS.includes(v) ? v : "todo");
 
@@ -532,10 +530,14 @@ export default function TodayPage() {
   // The rail's clock moves once a minute (for "2 hours late"), not on every render.
   const minute = DateTime.now().setZone(tz).toFormat("yyyy-LL-dd HH:mm");
   const railNow = useMemo(() => DateTime.fromFormat(minute, "yyyy-LL-dd HH:mm", { zone: tz }), [tz, minute]);
-  const railMissing = widgets.missingAlerts ? calmMissing : 0;
-  const railStarred = widgets.starred ? starredOpen : NO_ASSIGNMENTS;
-  const railStarredTasks = widgets.starred ? starredOpenTasks : NO_TASKS;
-  const railHasSide = railMissing > 0 || railStarred.length + railStarredTasks.length > 0 || updates.length > 0;
+  // Production's rail (3.23): what decides whether it shows.
+  const railActions = useMemo<RailActions>(
+    () => ({ tz, toggleComplete, toggleStar, update, toggleTask, toggleTaskStar, deleteTask, updateTask }),
+    [tz, toggleComplete, toggleStar, update, toggleTask, toggleTaskStar, deleteTask, updateTask]
+  );
+  const starredCount = starredAssignments.length + starredTasks.length;
+  const sideOthers = planRows.length > 0 || (widgets.starred && starredCount > 0) || newFromTeachers.length > 0;
+  const hasSide = sideOthers || (widgets.missingAlerts && calmMissing > 0);
 
 
   if (isLoading) {
@@ -619,7 +621,7 @@ export default function TodayPage() {
         {/* Two columns from 68rem: the list, and the rail with what needs
             you (Missing, Starred, From your teachers), as on 3.23. */}
         <RowBadges.Provider value={rowBadges}>
-        <TodayCols hasSide={railHasSide}>
+        <TodayCols hasSide={hasSide}>
         <div className="order-1 min-w-0">
         {!noCanvas && <WhatsNextCard />}
         <TodayTabsCard
@@ -647,9 +649,13 @@ export default function TodayPage() {
           <SwapPanels instant value={listTab} order={TODAY_TABS} className="mt-1" render={renderPanel} />
         </TodayTabsCard>
         </div>
-        <FocusRail
-          hasSide={railHasSide}
-          missing={railMissing}
+        <TodayRail
+          hasSide={hasSide}
+          // Below 68rem the greeting's chips (NeedsYou) carry these counts,
+          // so the rail doesn't also stack under the list there.
+          sideOthers={false}
+          showMissing={widgets.missingAlerts && calmMissing > 0}
+          calmMissing={calmMissing}
           catchUpLine={catchUpLine}
           catchUpItems={catchUpItems}
           now={railNow}
@@ -657,10 +663,13 @@ export default function TodayPage() {
           onOpenItem={openCatchUpItem}
           onDoneItem={finishCatchUpItem}
           onHideItem={hideCatchUpItem}
-          starredAssignments={railStarred}
-          starredTasks={railStarredTasks}
-          updates={updates}
-          actions={rowActions}
+          planRows={planRows}
+          planMinutes={planMinutes}
+          showStarred={widgets.starred}
+          starredAssignments={starredAssignments}
+          starredTasks={starredTasks}
+          newFromTeachers={newFromTeachers}
+          actions={railActions}
         />
         </TodayCols>
         </RowBadges.Provider>
@@ -668,8 +677,6 @@ export default function TodayPage() {
     </div>
   );
 }
-
-type PlanRow = { kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: TaskDTO };
 
 type RowActions = {
   tz: string;
