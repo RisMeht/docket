@@ -1,5 +1,17 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Session log: school search hotfix + sidebar/rail correction (2026-12-16, later)
+**Shipped to production:** 3.23.4 "Ship: school search hotfix" (`main` a7e3687c). Verified on docketplanner.me: "providence" and "prov" list Providence Public School District (providencepsd.instructure.com) first, and picking it on the landing page shows "Docket works with providencepsd.instructure.com". I stopped before the connect step on prod because that needs a new prod account; the onboarding connect step was checked locally, and 6 real Providence students are connected on providencepsd. Prod logs after deploy: only 200s. Merged main into `test` (76b13b80).
+- School ranking (`lib/canvas/school-rank.ts`): known district domains, then schools with 2+ real successful connects (counted from CanvasConnection, cached 10 min), then exact name, then Canvas's list.
+- School rows: one line again (`.ob2-choices .ob2-choice` scoping).
+- Shared browser: `lib/look-owner.ts` + LookSync (also in the setup layout). A new sign-in on a browser whose look belongs to someone else clears that person's look and display prefs; your own workspaces keep theirs.
+
+**Incident (harmless):** while checking Settings > Canvas on prod in Rishaan's Chrome, I clicked Reconnect, which ran a real extension reconnect of his Nueva Canvas. It finished fine: Connected, import done (11 classes, 286 assignments, no error).
+
+**Correction from Rishaan:** he meant Today's right rail, not the sidebar.
+- Sidebar: restored to the simplify redesign exactly (44ea0bb1).
+- Today right rail: production's side panel, copied as is into `components/today/focus-rail.tsx` (TodayCols, TodayRail with Catch up, today's plan, starred and teachers; same 68rem slide and Collapse motion). One difference: below 68rem it doesn't stack under the list, since the greeting's chips already show those counts. 3.25.3 on test.
+
 ## Session log: Canvas connect hotfix + sidebar + first visit (2026-12-16)
 **Shipped to production:** 3.23.3 "Ship: connect hotfix" (`main` 449e93d7, Vercel Ready, docketplanner.me serves the new bookmark script and `/api/canvas/import`; no `Illegal invocation` or connect errors in the logs after deploy). Merged main into `test`.
 
@@ -14,7 +26,7 @@
 
 **Avi's league confirmation:** NOT marked Fixed. "Leaving the league asks first" is in 3.25.0, which is on `test` only, not production. Mark it Fixed when web/simplify ships to main.
 
-**Sidebar (web/simplify):** back to main's exactly (customize pencil, workspace card always, Rewards row logic); only kept: Pages switches filter (Settings > Features) and Fun-only Rewards/Friends via `useFun()`. Phone tab bar's Today badge removal (simplify) left as is; say if you want that back too.
+**Sidebar (web/simplify):** (undone later the same day, see above) back to main's exactly (customize pencil, workspace card always, Rewards row logic); only kept: Pages switches filter (Settings > Features) and Fun-only Rewards/Friends via `useFun()`. Phone tab bar's Today badge removal (simplify) left as is; say if you want that back too.
 
 **Terms first:** `prompt-queue.ts` has a "first" kind; the Terms window takes the turn at once, an open window steps aside and comes back after. Verified: Terms → Reconnect Canvas → mode sheet, one at a time.
 
