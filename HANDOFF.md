@@ -20,10 +20,15 @@ Root causes found in code (the real-iPhone failures: black/white flashes, previe
 - `assignment-detail.tsx`: the window scrolls as one (desktop too); the top row is a sticky `.detail-bar` that cross-fades the class chip to title + status pill once the title passes under it (IntersectionObserver, opacity/transform only), glass once anything scrolls under it. Details panel sticky beside the reading. Focus reading (book icon): header + panel hidden, 72ch column, floating Turn in. Short screens (≤760 px tall): 24 px title, 2-line clamp, no progress hints. Phones: hide/share/Canvas icons step aside in the compact bar.
 - `components/image-viewer.tsx`: pictures in teacher HTML (`[data-canvas-html]`) open full screen (pinch/wheel zoom, pan, double-tap, swipe next/prev, swipe down/Esc, Open original), stacked above the assignment window. Checked 1440x900, 1280x720, 390x844 (Chromium). Not checked: iPad, CJK titles, PDFs (PDFs still use the existing file viewer).
 
+### Part 6: Report a glitch + Sunday reset (3.22.0) — DONE, on test
+- `components/glitch-report.tsx` (mounted in AppRuntime): shake (3 jolts > 14 m/s² within 1 s; iOS motion permission asked on a tap: opening the report, or the Settings switch) or More > Help / Settings > Help "Report a glitch". `lib/page-shot.ts` pictures the page first (SVG foreignObject copy, CSS inlined, animations off, boot veil hidden; JPEG < 600 KB) → dialog with note + picture toggle → `sendReport({kind:"glitch"})` → Admin > System > Crash log (already shows note + picture). Checked Chromium + WebKit at 390x844: picture is faithful (no glass blur), POST 200, row stored (test rows deleted). Shake setting: `localStorage docket-shake-report` ("0" = off), default on.
+- `components/today/sunday-reset.tsx` + `lib/week-preview.ts`: Sunday ≥ 4 PM in the saved time zone, banner rank 2 ("Your week ahead": count, busiest day, 7 day bars, three to start with, Plan my week → Ask, Got it/X put away until next Sunday). Decided in the server render (like the greeting) so it takes the one banner slot in first paint; others go into "N more". Pref `sundayReset` (Settings > Wellbeing), default on. Checked 1440x900 + 390x844 (server forced to "Sunday" temporarily, reverted).
+- Also fixed: assignment window on slow phones had CLS 0.079 (description loading lines → full text pushed the stacked side panel; share button appeared late). Now 0.000. Paired perf (5 runs vs pre-overnight build): desktop Today LCP 284→237, phone-slow 677→682 (noise), assignment window phone 697→699, CLS 0.000 everywhere.
+
 ### NOT DONE (ran out of usage) — next session
 - Part 1 glitch hunt across all flows + `docs/GLITCH_LIST.md` (found so far, fixed: Today banners swapping after load; scanner review sliding from page 1; camera bars over review. Open: first launch on a new device paints light then dark).
-- Part 5 (share target sheet, Files/Photos buttons, iOS Share Extension in APP_STORE_PLAN, scan backup/sync) and Part 6 (Report a glitch: shake/button → ClientReport kind "glitch"; Sunday reset) not started.
-- Simulator launch timing; WebKit pass of reading room; paired perf for Part 4 (Part 2/3 were CLS 0.000, LCP no worse).
+- Part 5 (share target sheet, Files/Photos buttons, iOS Share Extension in APP_STORE_PLAN, scan backup/sync): see Part 5 notes above if present.
+- Simulator launch timing; WebKit pass of reading room; (paired perf for Part 4 now done in Part 6: CLS 0.000).
 - Cleanup: `git worktree remove` the scratch worktree holding `test`; stop the :3010/:3011 prod servers; `.next-before`/`.next-after` dirs.
 
 ### MORNING CHECKLIST (about 10 min)
@@ -33,6 +38,8 @@ Root causes found in code (the real-iPhone failures: black/white flashes, previe
 4. Scroll Today and a long list: tab bar must stay put. Open an assignment: it hides.
 5. Airplane mode: check something off, star one, add a task → "Offline · will sync" pill. Turn airplane mode off → pill says Syncing, then disappears; changes are still there after a refresh.
 6. Laptop: open a long assignment, scroll (slim bar with title + pill), try the book icon (Focus reading), click a picture in instructions (full screen, arrows, Esc).
+7. Shake your phone in Docket (Home Screen app): "Report a glitch" should open (iPhone asks for motion access the first time; if it doesn't, tap Report a glitch in More once, then shake works). Send one, then check Admin > System > Crash log > Glitch reports for the picture.
+8. Sunday evening (Dec 20, after 4 PM): Today shows "Your week ahead"; Got it hides it until next Sunday.
 
 ### Part 3: phone app feel (3.20.0) — DONE, on test
 - Tab bar: hide-on-scroll removed (`lib/dock-scroll.ts` deleted). It fades out only under the scanner (`html[data-scanning]`) and any open window/sheet (`html[data-dialog-open]`, DialogOpenMarker); `html[data-hide-dock]` for anything else full-screen.
