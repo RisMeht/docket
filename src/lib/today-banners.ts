@@ -7,10 +7,11 @@ import { createContext, useContext, useLayoutEffect, useSyncExternalStore } from
 export const BANNERS = {
   connect: { rank: 0, label: "Connect Canvas" },
   wellbeing: { rank: 1, label: "A note for you" },
-  holiday: { rank: 2, label: "Holiday event" },
-  invite: { rank: 3, label: "Invite a classmate" },
-  install: { rank: 4, label: "Add to Home Screen" },
-  push: { rank: 5, label: "Turn on reminders" },
+  sunday: { rank: 2, label: "Your week ahead" },
+  holiday: { rank: 3, label: "Holiday event" },
+  invite: { rank: 4, label: "Invite a classmate" },
+  install: { rank: 5, label: "Add to Home Screen" },
+  push: { rank: 6, label: "Turn on reminders" },
 } as const;
 export type BannerKey = keyof typeof BANNERS;
 

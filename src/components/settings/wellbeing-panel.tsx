@@ -3,9 +3,10 @@ import { Panel, SettingRow } from "@/components/settings/panel";
 import { Switch } from "@/components/ui/switch";
 import { useWellbeing, type WellbeingPrefs } from "@/lib/wellbeing-prefs";
 
-type Key = keyof Pick<WellbeingPrefs, "quote" | "focusBreak" | "lateNight" | "overload" | "lateWeek" | "mood">;
+type Key = keyof Pick<WellbeingPrefs, "quote" | "focusBreak" | "lateNight" | "overload" | "lateWeek" | "mood" | "sundayReset">;
 const ROWS: { key: Key; label: string; hint: string; group: "today" | "nudges" | "checkin" }[] = [
   { key: "quote", label: "Daily quote", hint: "A short quote under your greeting on Today, new each day. Tap it to copy.", group: "today" },
+  { key: "sundayReset", label: "Sunday reset", hint: "On Sunday evenings, a one-minute look at the week ahead on Today: what's due, the heavy days and where to start.", group: "today" },
   { key: "focusBreak", label: "Break reminder", hint: "After about 3 hours of focus without a break, suggest a 10-minute one.", group: "nudges" },
   { key: "lateNight", label: "Late on a school night", hint: "If you're checking things off after 12:30 AM on a school night.", group: "nudges" },
   { key: "overload", label: "A lot due at once", hint: "When 6 or more things are due in the next day: offer a plan, or a draft asking for more time.", group: "nudges" },
