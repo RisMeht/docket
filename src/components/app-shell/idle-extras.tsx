@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { useFun } from "@/lib/use-fun";
 
 // Nothing here is needed for the first paint: snow, reward effects, the XP
 // watcher, background warmups, pull to refresh. They load once the page is
@@ -17,6 +18,9 @@ const PullToRefresh = dynamic(() => import("@/components/pull-to-refresh").then(
 
 export function IdleExtras() {
   const [ready, setReady] = useState(false);
+  // Reward effects, snow and XP toasts are Fun only: in Simple their code
+  // never loads (lib/fun-mode.ts).
+  const { fun } = useFun();
   useEffect(() => {
     const go = () => setReady(true);
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
@@ -32,9 +36,7 @@ export function IdleExtras() {
     <>
       <ActivityPing />
       <ReferralClaim />
-      <FxLayer />
-      <SnowLayer />
-      <XpWatcher />
+      {fun && <><FxLayer /><SnowLayer /><XpWatcher /></>}
       <IcsWarmup />
       <SubmissionsWarmup />
       <PullToRefresh />

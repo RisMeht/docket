@@ -4,6 +4,7 @@ import { serializeTask } from "@/lib/task-dto";
 import { computeProgress, levelFor, toRAssignment, toRTask, RULES, type Progress, type RState } from "@/lib/rewards/engine";
 import { DateTime } from "luxon";
 import { capFocus } from "@/lib/rewards/focus-cap";
+import { SIMPLE_MODE_SINCE, breaksWithSimple, modePatch, resolveMode } from "@/lib/fun-mode";
 import { BUNDLE_LEVEL, SHOP, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, availability, bundlePrice, featuredSet, setPieces, itemById, maxFreezesFor, MYSTERY_POOL, pickWeighted, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { TIERS } from "@/lib/guide-tiers";
 import { SEASON, passState, seasonLive } from "@/lib/rewards/pass";
@@ -107,14 +108,20 @@ export async function leagueOptOuts(): Promise<Set<string>> {
   await ensure();
   const rows = await prisma.$queryRawUnsafe<{ userId: string; equipped: string }[]>(`SELECT "userId", "equipped" FROM "RewardState"`);
   const out = new Set<string>();
+  const seen = new Map<string, RewardPrefs>();
   for (const r of rows) {
     let prefs: Partial<RewardPrefs> = {};
     try {
       prefs = (JSON.parse(r.equipped) as { prefs?: Partial<RewardPrefs> }).prefs ?? {};
     } catch {}
     const p = { ...DEFAULT_PREFS, ...prefs };
+    seen.set(r.userId, p);
     if (!p.enabled || p.leagueOut) out.add(r.userId);
   }
+  // Accounts made since Simple became the default are out until they pick Fun
+  // (with or without a row yet).
+  const fresh = await prisma.user.findMany({ where: { createdAt: { gte: new Date(SIMPLE_MODE_SINCE) } }, select: { id: true } });
+  for (const u of fresh) if (!resolveMode(seen.get(u.id), SIMPLE_MODE_SINCE).fun) out.add(u.id);
   return out;
 }
 
@@ -182,7 +189,7 @@ export async function serverProgress(userId: string, timezone: string, stored: S
     const full = serializeTask(t);
     return toRTask({ id: t.id, title: t.title, createdAt: t.createdAt.toISOString(), completed: t.completed, completedAt: t.completedAt?.toISOString() ?? null, subtasks: full.subtasks, focusMinutes: t.focusMinutes });
   });
-  const state: RState = { startedAt: stored.startedAt, awarded: stored.awarded, frozenDays: stored.frozenDays, boosts: stored.prefs.boosts ?? [], breaks: stored.prefs.breaks ?? [] };
+  const state: RState = { startedAt: stored.startedAt, awarded: stored.awarded, frozenDays: stored.frozenDays, boosts: stored.prefs.boosts ?? [], breaks: breaksWithSimple(stored.prefs, DateTime.now().setZone(timezone).toISODate()!) };
   const p = computeProgress({ assignments: ra, tasks: rt, state, timezone, now: new Date(), seed: stored.startedAt });
   // The holiday bonus and advent doors, plus event quests and Gift Rush for
   // Holiday event accounts (lib/rewards/holiday-event.ts).
@@ -249,7 +256,8 @@ export type Action =
 export async function applyAction(userId: string, timezone: string, action: Action, opts: { preview?: boolean; event?: boolean } = {}): Promise<{ ok: true; state: StoredState; prize?: string } | { ok: false; error: string }> {
   await loadShop();
   if (action.type === "start") return { ok: true, state: (await readState(userId)) ?? (await startState(userId, action.scene ?? null)) };
-  const stored = await readState(userId);
+  // Choosing Simple or Fun works before Rewards was ever opened.
+  const stored = (await readState(userId)) ?? (action.type === "prefs" ? await startState(userId, null) : null);
   if (!stored) return { ok: false, error: "Open Rewards first" };
 
   if (action.type === "buy") {
@@ -603,7 +611,12 @@ export async function applyAction(userId: string, timezone: string, action: Acti
   }
 
   if (action.type === "prefs") {
-    await save(userId, { prefs: { ...stored.prefs, ...action.prefs } });
+    const { enabled, ...rest } = action.prefs;
+    let prefs: RewardPrefs = { ...stored.prefs, ...rest };
+    // Turning Rewards on or off is the Simple/Fun choice (lib/fun-mode.ts):
+    // it's remembered, and the streak freezes while Simple.
+    if (enabled !== undefined) prefs = modePatch(prefs, enabled, DateTime.now().setZone(timezone).toISODate()!);
+    await save(userId, { prefs });
     return { ok: true, state: (await readState(userId))! };
   }
 
