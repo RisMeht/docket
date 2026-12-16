@@ -11,6 +11,10 @@ export const ROLLOUTS = {
   // everyone on (no test-site or admin default). Remove by 2027-02-01: keep
   // it on and delete the flag, or delete the reminders.
   "connect-reminders": { title: "Connect Canvas reminder emails", hint: "Day 1 and day 3 emails to new students who haven't connected Canvas. Off: nobody gets them (not even admins)." },
+  // Owner: Rishaan. Added 2026-12-16, OFF. Until Google verifies the app:
+  // unverified apps show a warning screen. Remove once it's verified and on
+  // for everyone (lib/google-tasks-flag.ts).
+  "google-tasks": { title: "Google Tasks import for everyone", hint: "Settings > Calendars > Google Tasks. Off: only the owner's account and listed emails (Google hasn't verified the app yet)." },
 } as const;
 export type RolloutKey = keyof typeof ROLLOUTS;
 export const ROLLOUT_KEYS = Object.keys(ROLLOUTS) as RolloutKey[];

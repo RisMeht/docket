@@ -1,11 +1,13 @@
 "use client";
+import { useDisplayPreferences } from "@/lib/display-prefs";
+import { isPageHidden } from "@/lib/extra-pages";
 
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
 import { Sun, Crown, Flame, Target, UserRound, Users, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BookOpen, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, Lightbulb, Layers, Megaphone, Camera } from "@/components/icons";
-import { useAssignments, useMe } from "@/lib/hooks";
-import { countMissing } from "@/lib/counts";
+import { useAssignments, useMe, useTasks } from "@/lib/hooks";
+import { countMissing, countOpenStarred, countOverdueTasks } from "@/lib/counts";
 import { useRewards } from "@/lib/use-rewards";
 import { relativeSyncLabel } from "@/lib/format";
 import useSWR from "swr";
@@ -21,9 +23,12 @@ type Row = { href?: string; ui?: UiTarget; label: string; icon: typeof Sun; deta
  * the same quiet duotone set the sidebar uses.
  */
 export default function MorePage() {
-  const { assignments, hiddenCount } = useAssignments();
-  const missing = countMissing(assignments);
-  const starred = assignments.filter((a) => a.starred).length;
+  const [display] = useDisplayPreferences();
+  const { assignments, hiddenCount, timezone } = useAssignments();
+  const { tasks } = useTasks();
+  // The same count as Today's Missing tab: missing work plus your own tasks past their date.
+  const missing = countMissing(assignments) + countOverdueTasks(tasks, timezone ?? "America/New_York");
+  const starred = countOpenStarred(assignments, tasks);
   const rewards = useRewards();
   const { data: me } = useMe();
   const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>(rewards.enabled && !rewards.shared ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
@@ -42,6 +47,9 @@ export default function MorePage() {
     { href: "/grades", label: "Grades", icon: GraduationCap, count: null },
   ];
 
+  // A hidden page (Settings > Features) leaves its tile; an odd one out
+  // takes the full row so the grid stays even.
+  const shownTiles = tiles.filter((t) => !isPageHidden(t.href, display.hiddenPages));
   // Every page appears once, in the group a student would look in. Rewards
   // has a row for each of its places, so League is one tap from here.
   const rp = rewards.progress;
@@ -71,15 +79,15 @@ export default function MorePage() {
       { ui: "themes", label: "Customize Docket", icon: Palette, detail: "Theme, effects, layout" },
       { href: "/settings", label: "Settings", icon: Settings },
       { href: "/settings?tab=whatsnew", label: "What’s new", icon: Megaphone },
-      { href: "/rewards?tab=refer", label: "Invite friends", icon: UserPlus },
-      { href: "/rewards?tab=guide", label: me?.user?.isGuide ? "Guide desk" : "Docket Guides", icon: Star },
-      ...(rewards.state && !rewards.enabled ? [{ href: "/rewards", label: "Rewards", icon: Flame, detail: "Off" }] : []),
+      // Invites and Guides are part of Fun; Simple gets one row to turn it on.
+      ...(rewards.enabled && !rewards.shared ? [{ href: "/rewards?tab=refer", label: "Invite friends", icon: UserPlus }] : []),
+      ...(me?.user?.isGuide || (rewards.enabled && !rewards.shared) ? [{ href: "/rewards?tab=guide", label: me?.user?.isGuide ? "Guide desk" : "Docket Guides", icon: Star }] : []),
+      ...(!rewards.enabled && !rewards.shared ? [{ href: "/settings?tab=rewards", label: "Streaks and rewards", icon: Flame, detail: "Off" }] : []),
     ] },
     { label: "Help", rows: [
       { ui: "tour", label: "Take the tour", icon: PlayCircle },
       { ui: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, desktopOnly: true },
-      { ui: "bug-report", label: "Report a bug", icon: Bug },
-      { ui: "glitch-report", label: "Report a glitch", icon: Bug, detail: "Or shake your phone" },
+      { ui: "bug-report", label: "Report a problem", icon: Bug, detail: "Or shake your phone" },
       { ui: "feature-request", label: "Suggest a feature", icon: Lightbulb },
     ] },
   ];
@@ -117,8 +125,8 @@ export default function MorePage() {
 
       {/* The four lists you check most, Reminders style. */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-        {tiles.map((t) => (
-          <Link key={t.label} href={t.href} className={cn("glass group flex flex-col justify-between gap-5 rounded-[var(--radius-lg)] p-4 transition-transform active:scale-[0.98]", t.href === "/courses" && "max-xl:col-span-2")}>
+        {shownTiles.map((t, i) => (
+          <Link key={t.label} href={t.href} className={cn("glass group flex flex-col justify-between gap-5 rounded-[var(--radius-lg)] p-4 transition-transform active:scale-[0.98]", (t.href === "/courses" || (i === shownTiles.length - 1 && shownTiles.length % 2 === 0)) && "max-xl:col-span-2")}>
             <span className="flex items-start justify-between">
               <t.icon className={cn("size-6", t.alert ? "text-danger" : "text-accent")} weight="duotone" />
               {t.count !== null && <span className={cn("text-[26px] font-semibold leading-none tracking-tight tabular-nums", t.alert ? "text-danger" : "text-foreground")}>{t.count}</span>}
@@ -131,7 +139,7 @@ export default function MorePage() {
       {/* On wide screens the groups sit in two columns, so the page uses
           the width instead of one narrow strip down the middle. */}
       <div className="flex flex-col gap-4 xl:block xl:columns-2 xl:gap-4">
-        {groups.map((g) => (
+        {groups.map((g) => ({ ...g, rows: g.rows.filter((r) => !("href" in r) || !isPageHidden(r.href, display.hiddenPages)) })).filter((g) => g.rows.length).map((g) => (
           <section key={g.label} className="glass overflow-hidden rounded-[var(--radius-lg)] xl:mb-4 xl:break-inside-avoid">
             <h2 className="px-4 pb-1 pt-3.5 text-[13px] font-semibold text-foreground-muted">{g.label}</h2>
             <div className="flex flex-col divide-y divide-border/60 pb-1">{g.rows.map(row)}</div>

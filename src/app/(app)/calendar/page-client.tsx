@@ -10,7 +10,6 @@ import { DateTime } from "luxon";
 import { ChevronLeft, ChevronRight, Plus } from "@/components/icons";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PageHeading } from "@/components/page-heading";
-import { PlanMenu } from "@/components/today/planner-tools";
 import { usePlanDrop, usePlannedEntries } from "@/components/calendar/plan-tray";
 import { DuePanel } from "@/components/calendar/due-panel";
 import { TimezoneNote } from "@/components/calendar/timezone-note";
@@ -176,7 +175,9 @@ export default function CalendarPage() {
   // On narrower screens there's no side panel, so picking a day opens it
   // in a window instead of doing nothing visible.
   const [dayDialog, setDayDialog] = useState<string | null>(null);
-  const weekList = view === "week" && !pickedDayKey && !selected && !duesInGrid;
+  // In Day, the main column already is that day, so the panel shows the
+  // week's deadlines instead of repeating it (picking one opens its day).
+  const weekList = !selected && (view === "day" || (view === "week" && !pickedDayKey && !duesInGrid));
   function select(item: TimelineItem) {
     setPanelOpen(true);
     setDayDialog(null);
@@ -316,7 +317,6 @@ export default function CalendarPage() {
               ]}
             />
             <CalendarFilter prefs={prefs} calendars={calendars} kinds={kinds} />
-            <PlanMenu />
             <button
               onClick={() => newEventAt(null)}
               aria-label="New event"
@@ -452,7 +452,7 @@ export default function CalendarPage() {
                       <ItemDetails item={selected} />
                     </>
                   ) : weekList ? (
-                    <DuePanel days={weekDays} today={today} itemsOn={itemsOn} onPickDay={showDay} />
+                    <DuePanel days={weekDays} today={today} itemsOn={itemsOn} onPickDay={view === "day" ? openDay : showDay} />
                   ) : (
                     <>
                       {view === "week" && !duesInGrid && (

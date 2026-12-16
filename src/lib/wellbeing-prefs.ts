@@ -34,7 +34,7 @@ export type WellbeingPrefs = {
 };
 
 export const WELLBEING_KEY = "docket-wellbeing";
-export const DEFAULT_WELLBEING: WellbeingPrefs = { quote: true, focusBreak: true, lateNight: true, overload: true, lateWeek: true, mood: false, sundayReset: true, resetDay: null, nudgeDay: null, nudge: null, lateDays: [], moods: [] };
+export const DEFAULT_WELLBEING: WellbeingPrefs = { quote: false, focusBreak: true, lateNight: true, overload: true, lateWeek: true, mood: false, sundayReset: true, resetDay: null, nudgeDay: null, nudge: null, lateDays: [], moods: [] };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const KEEP_DAYS = 7;

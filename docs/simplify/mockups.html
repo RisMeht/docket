@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simplify Docket mockups</title>
+<meta name="claude:search" content="Before and after mockups for a simpler student planner: the Today page on desktop and phone, the top bar and account menu, the sidebar, the assignment window, and the Simple or Fun choice. Each section puts a screenshot of the current screen beside a rendered mockup of the proposed one, in a frosted glass style.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1ec,#101412);--ink:light-dark(#18201b,#eef2ef);--muted:light-dark(#5d6a62,#a3b0a8);--subtle:light-dark(#8a958e,#76827b);
+--accent:light-dark(#46624f,#8fb69a);--accent-ink:light-dark(#fff,#0e1511);--danger:light-dark(#c2372f,#ff8a80);--star:#e7a613;
+--glass:light-dark(rgba(255,255,255,.62),rgba(30,36,33,.62));--thick:light-dark(rgba(255,255,255,.86),rgba(34,40,37,.9));--platter:light-dark(rgba(20,40,28,.05),rgba(255,255,255,.06));
+--rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.12));--line:light-dark(rgba(20,30,25,.08),rgba(255,255,255,.08));
+--shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px -12px rgba(20,40,30,.25);
+--scene:linear-gradient(160deg,light-dark(#dfe7de,#18211c) 0%,light-dark(#eef0e6,#121815) 45%,light-dark(#cfdccf,#1b2620) 100%)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:1240px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:44px;line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-size:28px;line-height:1.1;letter-spacing:-.015em;margin:64px 0 6px}
+.lede{font-size:18px;color:var(--muted);max-width:68ch;margin:0}
+.note{color:var(--muted);max-width:70ch;margin:0 0 18px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:start}
+.pair.phones{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+@media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}figcaption{font-size:13px;color:var(--subtle);margin:8px 2px 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--platter);color:var(--muted);margin-bottom:8px}
+.tag.new{background:var(--accent);color:var(--accent-ink)}
+.shot{width:100%;border-radius:16px;display:block;box-shadow:var(--shadow);border:1px solid var(--line)}
+.scroll{overflow:hidden;border-radius:18px}.scene{width:max-content}
+/* the mock app */
+.scene{background:var(--scene);border-radius:18px;padding:12px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.g{background:var(--glass);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border:1px solid var(--rim);border-radius:20px;box-shadow:var(--shadow)}
+.desk{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;width:1060px;min-height:640px}
+.side{padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;padding:2px 8px 14px}
+.logo i{width:22px;height:22px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink);font-style:normal;font-size:13px}
+.nav{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;color:var(--ink)}
+.nav.on{background:var(--platter);font-weight:600}
+.nav b{margin-left:auto;font-size:12px;color:var(--muted);font-weight:500}
+.sec{font-size:12px;color:var(--subtle);padding:16px 10px 4px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.grow{flex:1}
+.top{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.search{flex:1;max-width:460px;white-space:nowrap;margin:0 auto;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:99px;background:var(--platter);color:var(--subtle);font-size:14px}
+.search .k{margin-left:auto;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 5px}
+.ask{background:var(--glass);border-radius:99px;padding:3px 10px;color:var(--ink);font-weight:500;font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:8px 16px;font-weight:600;font-size:14px;border:0;font-family:inherit}
+.btn.p{background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 16px -8px var(--accent)}
+.btn.s{background:var(--glass);color:var(--ink);border:1px solid var(--rim)}
+.ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted);font-size:16px}
+.av{width:32px;height:32px;border-radius:50%;background:#3b6fe0;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600}
+.page{padding:28px 48px;display:flex;flex-direction:column;gap:14px;max-width:760px;margin:0 auto;width:100%}
+.date{font-size:14px;color:var(--muted)}
+.hi{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:2px 0 4px}
+.sum{font-size:15px;color:var(--muted)}
+.sum u{text-decoration:none;color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:var(--glass);border:1px solid var(--rim);font-size:14px;font-weight:500}
+.chip .n{font-variant-numeric:tabular-nums}
+.chip.red{color:var(--danger)}.chip.red .n{color:var(--danger)}
+.card{padding:16px 18px}
+.lbl{font-size:13px;font-weight:600;color:var(--accent)}
+.ttl{font-size:20px;font-weight:650;letter-spacing:-.01em;margin:2px 0}
+.meta{font-size:14px;color:var(--muted)}
+.row2{display:flex;gap:8px;margin-top:12px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:99px;background:var(--platter);font-size:13px;width:max-content}
+.seg span{padding:5px 12px;border-radius:99px;color:var(--muted)}
+.seg span.on{background:var(--thick);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.day{font-size:14px;font-weight:650;margin:10px 4px 2px}
+.item{display:flex;align-items:center;gap:12px;padding:11px 6px;border-top:1px solid var(--line);font-size:15px}
+.item:first-of-type{border-top:0}
+.circ{width:18px;height:18px;border-radius:50%;border:1.6px solid var(--subtle);flex:none}
+.item .c{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.item .t{margin-left:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:light-dark(#e5efe7,#22352a);color:var(--accent)}
+.star{color:var(--star)}
+.peek{position:absolute;width:320px;padding:8px;border-radius:20px;background:var(--thick);border:1px solid var(--rim);box-shadow:0 20px 50px -18px rgba(0,0,0,.35)}
+.peek h4{margin:6px 10px 6px;font-size:13px;color:var(--muted);font-weight:600}
+.peek .item{padding:9px 10px;font-size:14px}
+.peek .foot{padding:8px 10px 4px;font-size:14px;font-weight:600;color:var(--accent)}
+/* phone */
+.phone{width:340px;height:700px;border-radius:44px;padding:10px;background:#111;box-shadow:var(--shadow);margin:0 auto}
+.screen{height:100%;border-radius:36px;overflow:hidden;background:var(--scene);position:relative;display:flex;flex-direction:column}
+.pbar{display:flex;align-items:center;gap:8px;padding:40px 14px 6px}
+.pbar .search{max-width:none;padding:9px 14px}
+.pbody{padding:10px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden;flex:1}
+.pbody .hi{font-size:28px}
+.tabs{position:absolute;left:10px;right:10px;bottom:14px;display:flex;align-items:center;justify-content:space-around;padding:8px 4px;border-radius:30px;font-size:11px;color:var(--muted)}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.tabs .on{color:var(--accent);font-weight:600}
+.tabs .plus{width:46px;height:46px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:24px}
+.tabs .ub{position:absolute;top:-4px;right:-6px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;border-radius:9px;padding:0 5px}
+/* window */
+.win{width:1060px;border-radius:30px;background:var(--thick);border:1px solid var(--rim);box-shadow:0 30px 60px -24px rgba(0,0,0,.35);overflow:hidden}
+.whead{padding:22px 26px 18px;border-bottom:1px solid var(--line)}
+.wtop{display:flex;align-items:center;gap:8px}
+.cls{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--platter);font-size:13px;font-weight:500}
+.wtitle{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:10px 0 4px}
+.wline{display:flex;align-items:center;gap:12px}
+.wline .meta{flex:1}
+.wbody{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:360px}
+.wmain{padding:18px 26px}
+.wside{padding:18px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.drop{border:1.5px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--muted);font-size:14px}
+.kv{display:flex;justify-content:space-between;font-size:14px;padding:6px 2px;border-top:1px solid var(--line)}
+.kv:first-child{border-top:0}
+.more{font-size:14px;font-weight:600;color:var(--accent);padding:4px 2px}
+/* menu */
+.menu{width:270px;padding:6px;border-radius:18px;background:var(--thick);border:1px solid var(--rim);box-shadow:0 20px 50px -18px rgba(0,0,0,.35);font-size:14px}
+.menu .h{padding:8px 10px}
+.menu .h b{display:block}
+.menu .h span{font-size:12px;color:var(--muted)}
+.mi{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px}
+.mi em{margin-left:auto;font-style:normal;color:var(--subtle);font-size:12px}
+.sep{height:1px;background:var(--line);margin:4px 8px}
+.fun{color:var(--subtle);font-size:12px;font-weight:500;padding:1px 6px;border-radius:6px;background:var(--platter);margin-left:auto}
+/* choice */
+.choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:760px}
+.opt{padding:18px;border-radius:24px}
+.opt.sel{outline:2px solid var(--accent)}
+.opt h3{margin:10px 0 4px;font-size:20px}
+.opt p{margin:0;color:var(--muted);font-size:15px}
+.mini{height:130px;border-radius:14px;background:var(--scene);padding:12px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line)}
+.bar{height:8px;border-radius:99px;background:var(--glass)}
+.qs{display:grid;gap:10px;margin-top:20px;padding:0;list-style:none;max-width:860px}
+.qs li{padding:14px 16px;border-radius:16px;background:var(--glass);border:1px solid var(--rim)}
+.qs b{display:block}
+.qs span{color:var(--muted);font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<span class="tag">Phase 1 · for approval</span>
+<h1>Docket, simple by default</h1>
+<p class="lede">Each screen as it is now, next to the proposed version. Simple shows the planner and nothing else. Fun adds rewards, streaks, leagues and the holiday effects back on top. Sample student data.</p>
+
+<h2>Today on desktop</h2>
+<p class="note">Ten blocks above the list become three: the greeting with one summary line, Up next, and the list. The right column's four jobs (missing work, starred, teacher updates, tonight's plan) move into the chips under the summary and onto the rows themselves. A chip only shows when its count isn't zero.</p>
+<div class="pair" style="grid-template-columns:minmax(0,1fr)">
+  <figure><span class="tag">Now</span><img class="shot" style="max-width:820px" src="before-today-desktop.jpg" alt="Today now: lights, red Canvas banner, quote, streak, holiday banner, invite row, Up next, missing column"></figure>
+  <figure><span class="tag new">Proposed</span>
+  <div class="scroll"><div class="scene"><div class="desk">
+    <aside class="g side">
+      <div class="logo"><i>✓</i>Docket</div>
+      <div class="nav on">☀︎ Today</div><div class="nav">▦ Calendar</div><div class="nav">✉︎ Inbox <b>2</b></div><div class="nav">◎ Grades</div>
+      <div class="sec">Classes</div>
+      <div class="nav"><span class="dot" style="background:#3aa86b"></span>AP Biology</div>
+      <div class="nav"><span class="dot" style="background:#3b82f6"></span>Calculus BC</div>
+      <div class="nav"><span class="dot" style="background:#f59e0b"></span>Chemistry</div>
+      <div class="nav"><span class="dot" style="background:#ec4899"></span>English 11</div>
+      <div class="nav"><span class="dot" style="background:#8b5cf6"></span>Spanish IV</div>
+      <div class="nav"><span class="dot" style="background:#ef4444"></span>US History</div>
+      <div class="grow"></div>
+      <div class="nav">⊞ More</div><div class="nav">⚙︎ Settings</div>
+    </aside>
+    <div style="display:flex;flex-direction:column;gap:12px;position:relative">
+      <div class="g top"><div class="search">⌕ Search or ask <span class="k">⌘K</span><span class="ask">Ask</span></div><button class="btn p">+ New task</button><span class="ico">🔔︎</span><span class="av">MC</span></div>
+      <div class="page">
+        <div>
+          <div class="date">Tuesday, December 15</div>
+          <div class="hi">Good evening, Maya</div>
+          <div class="sum"><u>3 due today</u> · <u>2h 30m of work</u> · <u>1 done</u></div>
+          <div class="chips"><span class="chip red">● <span class="n">4</span> missing</span><span class="chip">✉︎ <span class="n">2</span> from teachers</span><span class="chip"><span class="star">★</span> <span class="n">3</span> starred</span></div>
+        </div>
+        <div class="g card">
+          <div class="lbl">Up next</div>
+          <div class="ttl">Unit 3 Review Sheet</div>
+          <div class="meta">● AP Biology · due today, 8 PM</div>
+          <div class="row2"><button class="btn p">◷ Focus</button><button class="btn s">Open</button></div>
+        </div>
+        <div class="g card">
+          <div style="display:flex;align-items:center;justify-content:space-between"><div class="seg"><span class="on">This week 3</span><span>Next week</span><span>Everything</span><span>Missing 4</span><span>Done</span></div><span class="ico">⇅</span></div>
+          <div class="day">Today</div>
+          <div class="item"><span class="circ"></span><div><div>Unit 3 Review Sheet</div><div class="c">● AP Biology</div></div><span class="t">8 PM</span></div>
+          <div class="item"><span class="circ"></span><div><div><span class="star">★</span> Vocabulary Unit 6</div><div class="c">● English 11</div></div><span class="t">11:59 PM</span></div>
+          <div class="day">Wednesday</div>
+          <div class="item"><span class="circ"></span><div><div>Lab report: enzymes</div><div class="c">● AP Biology <span class="badge">Graded 9/10</span></div></div><span class="t">8 AM</span></div>
+          <div class="item"><span class="circ"></span><div><div>Problem set 7</div><div class="c">● Calculus BC <span class="badge">New comment</span></div></div><span class="t">3 PM</span></div>
+        </div>
+      </div>
+      <div class="peek" style="top:250px;left:330px">
+        <h4>2 new from teachers</h4>
+        <div class="item"><span>✉︎</span><div><div>Field trip forms due Friday</div><div class="c">US History · announcement</div></div></div>
+        <div class="item"><span>✓</span><div><div>Lab report graded 9/10</div><div class="c">AP Biology · grade</div></div></div>
+        <div class="foot">Open Inbox →</div>
+      </div>
+    </div>
+  </div></div></div>
+  <figcaption>Shown with the "from teachers" peek open. On a phone the peek is a sheet.</figcaption></figure>
+</div>
+
+<h2>Today on a phone</h2>
+<p class="note">The same three blocks. No lights, no streak, no holiday or invite banners. The Today tab loses its red count (you're already looking at it); Inbox keeps its unread badge.</p>
+<div class="pair phones">
+  <figure><span class="tag">Now</span><img class="shot" style="max-width:340px;margin:0 auto" src="before-today-phone.jpg" alt="Today on a phone now"></figure>
+  <figure><span class="tag new">Proposed</span>
+  <div class="phone"><div class="screen">
+    <div class="pbar"><div class="search">⌕ Search or ask</div><span class="ico">🔔︎</span><span class="av">MC</span></div>
+    <div class="pbody">
+      <div>
+        <div class="date" style="display:flex">Tuesday, December 15<span style="margin-left:auto">•••</span></div>
+        <div class="hi">Good evening, Maya</div>
+        <div class="sum">3 due today · 2h 30m · 1 done</div>
+        <div class="chips"><span class="chip red">● <span class="n">4</span> missing</span><span class="chip">✉︎ <span class="n">2</span></span><span class="chip"><span class="star">★</span> <span class="n">3</span></span></div>
+      </div>
+      <div class="g card">
+        <div class="lbl">Up next</div>
+        <div class="ttl" style="font-size:18px">Unit 3 Review Sheet</div>
+        <div class="meta">● AP Biology · today, 8 PM</div>
+        <div class="row2"><button class="btn p" style="flex:1;justify-content:center">◷ Focus</button><button class="btn s" style="flex:1;justify-content:center">Open</button></div>
+      </div>
+      <div class="g card" style="padding:12px">
+        <div class="seg" style="font-size:12px"><span class="on">Week 3</span><span>Next</span><span>All</span><span>Missing 4</span></div>
+        <div class="day">Today</div>
+        <div class="item"><span class="circ"></span><div><div>Unit 3 Review Sheet</div><div class="c">● AP Biology</div></div><span class="t">8 PM</span></div>
+      </div>
+    </div>
+    <nav class="g tabs"><div class="on">☀︎<span>Today</span></div><div>▦<span>Calendar</span></div><div class="plus">+</div><div>✉︎<span class="ub">2</span><span>Inbox</span></div><div>⊞<span>More</span></div></nav>
+  </div></div></figure>
+</div>
+
+<h2>Top bar and account menu</h2>
+<p class="note">The palette button moves into the menu. The menu goes from 14 items to 7: sync status (tap to sync now), Customize, Dark mode, Settings, a Help submenu, Log out. The Rewards row only appears in Fun.</p>
+<div class="pair">
+  <div class="g top" style="flex-wrap:wrap"><div class="search">⌕ Search or ask <span class="k">⌘K</span><span class="ask">Ask</span></div><button class="btn p">+ New task</button><span class="ico">🔔︎</span><span class="av">MC</span></div>
+  <div class="menu">
+    <div class="h"><b>Maya Chen</b><span>Canvas · synced 5 min ago · ↻</span></div>
+    <div class="sep"></div>
+    <div class="mi">🔥 Rewards · Level 6<span class="fun">Fun only</span></div>
+    <div class="mi">🎨 Customize Docket</div>
+    <div class="mi">☾ Dark mode</div>
+    <div class="mi">⚙︎ Settings</div>
+    <div class="mi">? Help<em>›</em></div>
+    <div class="sep"></div>
+    <div class="mi" style="color:var(--danger)">↩ Log out</div>
+  </div>
+</div>
+
+<h2>Assignment window</h2>
+<p class="note">One primary button (Turn in, or Mark done when nothing goes to Canvas). Star stays one tap away; focus reading, Summarize, Make notecards, Hide, Share and Open in Canvas move into •••. The progress steps appear once you've started. Priority, time and planning sit under More details, and anything you've filled in still shows.</p>
+<div class="pair" style="grid-template-columns:minmax(0,1fr)">
+  <figure><span class="tag">Now</span><img class="shot" style="max-width:820px" src="before-assignment.jpg" alt="Assignment window now"></figure>
+  <figure><span class="tag new">Proposed</span>
+  <div class="scroll"><div class="scene"><div class="win">
+    <div class="whead">
+      <div class="wtop"><span class="cls"><span class="dot" style="background:#3aa86b"></span>AP Biology</span><span class="grow"></span><span class="ico star">★</span><span class="ico">•••</span><span class="ico">✕</span></div>
+      <div class="wtitle">Unit 3 Review Sheet</div>
+      <div class="wline"><span class="meta">Due today, 8:00 PM · 10 points · File upload</span><button class="btn p">Turn in</button></div>
+    </div>
+    <div class="wbody">
+      <div class="wmain"><div class="seg"><span class="on">Instructions</span><span>Notes</span><span>Comments 2</span></div><p style="margin:18px 2px;color:var(--ink)">Complete both sides of the review sheet. Show your work for the graphing questions and bring it to class on Tuesday.</p></div>
+      <div class="wside">
+        <div style="font-weight:650">Turn it in</div>
+        <div class="drop">Drop your work here<br>or <u>choose files</u></div>
+        <div><div class="kv"><span class="meta">Due</span><span>Today · 8:00 PM</span></div><div class="kv"><span class="meta">Points</span><span>10</span></div></div>
+        <div class="more">More details ⌄</div>
+      </div>
+    </div>
+  </div></div></div>
+  <figcaption>••• holds Focus reading, Summarize, Make notecards, Hide, Share, Open in Canvas. On a phone it's one column with a sticky Turn in button.</figcaption></figure>
+</div>
+
+<h2>Simple or Fun</h2>
+<p class="note">New students choose once in onboarding, after Canvas connects. Existing students get the same choice once, and nothing changes until they answer. Turning Fun off hides everything and loses nothing: XP, gems, items and league history are all still there when it's turned back on.</p>
+<div class="choice">
+  <div class="g opt sel"><div class="mini"><div class="bar" style="width:55%;height:12px"></div><div class="bar" style="width:35%"></div><div class="bar" style="height:30px"></div><div class="bar"></div><div class="bar" style="width:80%"></div></div><h3>Simple</h3><p>Just your planner. What's due, your calendar, and your classes.</p></div>
+  <div class="g opt"><div class="mini"><div style="display:flex;gap:6px"><div class="bar" style="width:55%;height:12px"></div><span style="font-size:12px">🔥 4</span></div><div class="bar" style="width:35%"></div><div class="bar" style="height:30px;background:light-dark(#f3e1c4,#3a2f1d)"></div><div class="bar"></div><div class="bar" style="width:80%"></div></div><h3>Fun</h3><p>Your planner plus streaks, rewards, leagues and friends.</p></div>
+</div>
+
+<h2>Waiting on you</h2>
+<ul class="qs">
+  <li><b>Floating assistant orb on desktop</b><span>Ask is already in the search bar and ⌘K. Recommended: remove the floating orb.</span></li>
+  <li><b>Streak while Simple</b><span>Recommended: freeze it, so switching back to Fun never breaks a streak.</span></li>
+  <li><b>How existing students are asked</b><span>Recommended: a one-time sheet when they open Docket, rather than a card that can be scrolled past.</span></li>
+  <li><b>Sunday reset in Simple</b><span>Recommended: keep "Your week ahead" on Sunday evenings. It's planning, not a game.</span></li>
+</ul>
+</main>
+<script>{
+const fit=()=>{for(const w of document.querySelectorAll('.scroll')){const s=w.firstElementChild;s.style.zoom=1;const z=Math.min(1,w.clientWidth/s.offsetWidth);s.style.zoom=z}};
+const ro=new ResizeObserver(fit);for(const w of document.querySelectorAll('.scroll'))ro.observe(w);fit();
+}</script>
+</body>
+</html>

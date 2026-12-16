@@ -206,5 +206,11 @@ export function DropdownMenuSubContent({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>) {
-  return <DropdownMenuPrimitive.SubContent data-menu="" collisionPadding={popperPadding()} className={cn(menuContentClass, className)} {...props} />;
+  // In a portal like the main menu: drawn inside it, the menu's own scroll
+  // box clipped the submenu away.
+  return (
+    <DropdownMenuPrimitive.Portal>
+      <DropdownMenuPrimitive.SubContent data-menu="" collisionPadding={popperPadding()} className={cn(menuContentClass, className)} {...props} />
+    </DropdownMenuPrimitive.Portal>
+  );
 }

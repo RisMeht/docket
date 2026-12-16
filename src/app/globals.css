@@ -5507,10 +5507,14 @@ li:nth-child(2) > .ask-card { animation-delay: 50ms; } li:nth-child(3) > .ask-ca
    little time as possible. Ease-out, not ease-in: an ease-in fade held the
    window near full opacity until the end, so its text ghosted over the
    page for most of the fade. The backdrop keeps its own slower fade. */
-.dialog-surface:not([data-instant]):not([data-vaul-drawer])[data-state="closed"] { transition: opacity 130ms cubic-bezier(0.23, 1, 0.32, 1), scale 200ms var(--motion-ease) !important; }
-/* The backdrop waits for the window to clear before it un-blurs, so the
-   window never fades over sharp page text. Same total time as before. */
-.dialog-overlay:not([data-instant]):not([data-vaul-overlay])[data-state="closed"] { transition: opacity calc(var(--motion-exit) - 70ms) cubic-bezier(0.23, 1, 0.32, 1) 70ms; }
+/* One motion (Phase 4, Dec 16): the fade and the small drop run together on
+   the same curve. transform used to be left out here, so the window jumped
+   4px on its first closing frame (the "flash" before the fade). */
+.dialog-surface:not([data-instant]):not([data-vaul-drawer])[data-state="closed"] { transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1) !important; }
+/* The backdrop starts a beat after the window (by 30ms the window is more
+   than half gone), so the two read as one exit instead of window-then-dim.
+   Same total time as before, which the retain animation relies on. */
+.dialog-overlay:not([data-instant]):not([data-vaul-overlay])[data-state="closed"] { transition: opacity calc(var(--motion-exit) - 30ms) cubic-bezier(0.23, 1, 0.32, 1) 30ms; }
 @media (prefers-reduced-motion: reduce) { .dialog-overlay:not([data-instant]):not([data-vaul-overlay])[data-state="closed"] { transition-delay: 0ms; } }
 /* Their own fade-in is CSS, so their opacity stays free for --ask-o (an
    inline opacity from the animation library pinned the sheet at full while
@@ -6333,12 +6337,15 @@ html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width
 /* Today's right rail: slides in from the right while the list's column
    glides narrower (one grid-template-columns transition on the grid, not a
    width on every row). The rail keeps a fixed width so nothing inside it
-   reflows mid-slide; the glass fades through --lg-fade (Motion, page.tsx). */
+   reflows mid-slide; the glass fades through --lg-fade (Motion, focus-rail).
+   One curve and length for all three (3.25.6): a gentle ease-in-out over
+   320ms. The old strong ease-out did ~95% of the width in the first 120ms,
+   which read as a snap. */
 @container today (min-width: 68rem) {
-  .today-cols { grid-template-columns: minmax(0, 1fr) 0px; column-gap: 0; transition: grid-template-columns 280ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .today-cols { grid-template-columns: minmax(0, 1fr) 0px; column-gap: 0; transition: grid-template-columns 320ms cubic-bezier(0.4, 0, 0.2, 1); }
   .today-cols.has-rail { grid-template-columns: minmax(0, 1fr) 360px; }
   .today-cols[data-moving] { overflow-x: clip; }
-  .today-rail { width: 360px; padding-left: 20px; transform: translate3d(40px, 0, 0); pointer-events: none; transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .today-rail { width: 360px; padding-left: 20px; transform: translate3d(40px, 0, 0); pointer-events: none; transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1); }
   .has-rail > .today-rail { transform: none; pointer-events: auto; }
 }
 @media (prefers-reduced-motion: reduce) {

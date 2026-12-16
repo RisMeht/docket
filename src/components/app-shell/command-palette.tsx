@@ -1,4 +1,6 @@
 "use client";
+import { useDisplayPreferences } from "@/lib/display-prefs";
+import { isPageHidden } from "@/lib/extra-pages";
 
 import { openAssignment as openAssignmentWindow, openTask } from "@/lib/open-item";
 import { useTheme } from "@/components/theme-provider";
@@ -249,7 +251,9 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     return out.sort((x, y) => y.score - x.score).slice(0, scope === "all" ? 24 : 50);
   }, [q, scope, assignments, courses, feed, tasks, stableNotes, stablePeople]);
 
-  const matchingEntries = useMemo(() => q && scope === "all" ? PAGES.map(page => ({ page, s: Math.max(score(page.label, q) * 1.1, score(page.keywords, q) * 0.9) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).map(x => x.page) : [], [q, scope]);
+  const [display] = useDisplayPreferences();
+  const hiddenPages = display.hiddenPages;
+  const matchingEntries = useMemo(() => q && scope === "all" ? PAGES.filter(page => !isPageHidden(page.href, hiddenPages)).map(page => ({ page, s: Math.max(score(page.label, q) * 1.1, score(page.keywords, q) * 0.9) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).map(x => x.page) : [], [q, scope, hiddenPages]);
   const matchingPages = matchingEntries.filter(p => p.group !== "action").slice(0, 6);
   const matchingActions = matchingEntries.filter(p => p.group === "action").slice(0, 3);
 

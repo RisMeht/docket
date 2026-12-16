@@ -10,6 +10,14 @@ export const TODO_WINDOW_DAYS = 7;
 
 export const isActiveAssignment = (a: AssignmentDTO) => a.status !== "completed" && a.status !== "excused";
 
+/** Starred and still to do: the one starred set everywhere (Today's side
+ * panel and chips, More's tile, the Starred page). Done starred work drops
+ * out and stays in Done. */
+export const isOpenStarredAssignment = (a: AssignmentDTO) => a.starred && isActiveAssignment(a) && !a.hidden;
+export const isOpenStarredTask = (t: TaskDTO) => t.starred && !t.completed;
+export const countOpenStarred = (assignments: AssignmentDTO[], tasks: TaskDTO[]) =>
+  assignments.filter(isOpenStarredAssignment).length + tasks.filter(isOpenStarredTask).length;
+
 /** Past-due work: Canvas-flagged missing plus past-due submittable work
  * Canvas didn't flag. The same set the Missing page lists. */
 export const isMissingLike = (a: Pick<AssignmentDTO, "status">) => a.status === "missing" || a.status === "overdue";
@@ -75,4 +83,11 @@ export function countDoneThisWeek(assignments: AssignmentDTO[], tasks: TaskDTO[]
     assignments.filter((a) => a.status === "completed" && counts(a.dueAt, a.completedAt ?? a.submittedAt)).length +
     tasks.filter((t) => t.completed && counts(t.dueAt, t.completedAt)).length
   );
+}
+
+/** Your own tasks still open past their date (Today's Missing tab lists them
+ * under the missing assignments, so the Missing count includes them). */
+export function countOverdueTasks(tasks: readonly Pick<TaskDTO, "completed" | "dueAt">[], tz: string) {
+  const start = DateTime.now().setZone(tz).startOf("day");
+  return tasks.filter((t) => !t.completed && !!t.dueAt && DateTime.fromISO(t.dueAt).setZone(tz) < start).length;
 }

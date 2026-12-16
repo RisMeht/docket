@@ -9,7 +9,7 @@ import { Suspense, useDeferredValue, useEffect, useRef, useState, type Component
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
-import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sun, CalendarRange, Users, Star, Palette, X, Flame, Megaphone, Heart, type IconWeight } from "@/components/icons";
+import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sun, CalendarRange, Users, Star, Palette, X, Flame, Megaphone, Heart, LayoutGrid, ListChecks, type IconWeight } from "@/components/icons";
 import { SettingsRow, IconTile } from "@/components/settings/grouped";
 import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
 import { initialsOf } from "@/components/app-shell/monogram";
@@ -29,6 +29,10 @@ import { DeleteAccount } from "@/components/settings/delete-account";
 import { TERMS_VERSION, legalDate, legalFromJson } from "@/lib/legal";
 import { openUi } from "@/lib/ui-bus";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
+import { ModePicker } from "@/components/settings/mode-picker";
+import { PagesSwitches } from "@/components/settings/pages-switches";
+import { GoogleTasksPanel } from "@/components/settings/google-tasks-panel";
+import { useFun } from "@/lib/use-fun";
 import { ChristmasSwitch } from "@/components/settings/christmas-switch";
 import { WhatsNew } from "@/components/settings/whats-new";
 import { VERSION } from "@/lib/changelog";
@@ -74,6 +78,14 @@ function SettingsForm() {
       toast.success("Canvas connected");
       mutate();
       router.replace("/settings?tab=canvas");
+      return;
+    }
+    const tasksOk = searchParams.get("gtasks_connected");
+    const tasksError = searchParams.get("gtasks_error");
+    if (tasksOk || tasksError) {
+      if (tasksOk) toast.success("Google Tasks connected");
+      else toast.error(tasksError!);
+      router.replace("/settings?tab=calendars");
       return;
     }
     const connected = searchParams.get("gcal_connected");
@@ -186,12 +198,13 @@ function SettingsForm() {
   // "root" is the phone's list of sections (iOS Settings), shown when no
   // section is open. Wide screens always show a section beside the list.
   const [picked, setPicked] = useState<SectionId | "root" | null>(null);
-  const fromUrl = searchParams.get("gcal_connected") || searchParams.get("gcal_error") ? "calendars" : sectionFor(searchParams.get("tab"));
+  const fromUrl = searchParams.get("gcal_connected") || searchParams.get("gcal_error") || searchParams.get("gtasks_connected") || searchParams.get("gtasks_error") ? "calendars" : sectionFor(searchParams.get("tab"));
   const explicit = picked === "root" ? null : picked ?? fromUrl;
   const tab: SectionId = explicit ?? "account";
   // The list's highlight moves first; the section's cards render just
   // behind it, in the background, so building them never stalls the glide.
   const shownTab = useDeferredValue(tab);
+  const { fun: funOn } = useFun();
   const pushed = useRef(false);
   const [jumpTo, setJumpTo] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -350,7 +363,7 @@ function SettingsForm() {
                   </SettingRow>
                 </div>
               </Panel>
-              <Panel id="set-family" icon={Users} title="Family view" description="A read-only page and weekly email for a parent or guardian.">
+              <Panel id="set-family" icon={Users} title="Family view" description="A private page and weekly email for a parent or guardian with your grades, what's due and what's missing. They can only look.">
                 <FamilyPanel />
               </Panel>
 
@@ -497,6 +510,18 @@ function SettingsForm() {
                 </AnimatePresence>
               </Panel>
 
+              {/* Behind the google-tasks flag until Google verifies the app. */}
+              {me?.user?.googleTasks && (
+              <Panel
+                id="set-gtasks"
+                icon={ListChecks}
+                title="Google Tasks"
+                description="Bring your Google Tasks lists into Docket. They stay in sync, and Docket never changes them."
+              >
+                <GoogleTasksPanel />
+              </Panel>
+              )}
+
               <div id="set-ics" className="rounded-[var(--radius-xl)]">
                 <ExternalCalendarsCard index={1} />
               </div>
@@ -533,19 +558,39 @@ function SettingsForm() {
           {shownTab === "wellbeing" && <WellbeingPanel />}
 
           {shownTab === "rewards" && (
-            <Panel
-              id="settings-rewards"
-              icon={Flame}
-              title="Rewards"
-              description="All optional: turn them off and Docket is just your planner."
-              action={
-                <Button size="sm" variant="ghost" onClick={() => openUi("rewards-tour")}>
-                  How it works
-                </Button>
-              }
-            >
-              <RewardsSettings />
-            </Panel>
+            <>
+              <Panel
+                id="settings-rewards"
+                icon={LayoutGrid}
+                title="Simple or Fun"
+                description="Simple is just your planner. Fun adds streaks, rewards, leagues and friends. Switching never loses anything you've earned."
+              >
+                <ModePicker />
+              </Panel>
+              <Panel
+                id="settings-pages"
+                icon={Layers}
+                title="Pages"
+                description="Everything is on. Turn off what you don't use and it leaves More, search and the sidebar."
+              >
+                <PagesSwitches />
+              </Panel>
+              {funOn && (
+                <Panel
+                  id="settings-rewards-options"
+                  icon={Flame}
+                  title="Rewards"
+                  description="How Fun looks and sounds."
+                  action={
+                    <Button size="sm" variant="ghost" onClick={() => openUi("rewards-tour")}>
+                      How it works
+                    </Button>
+                  }
+                >
+                  <RewardsSettings hideMain />
+                </Panel>
+              )}
+            </>
           )}
 
           {shownTab === "workspaces" && (
@@ -607,7 +652,7 @@ const SECTION_LOOK: Record<SectionId, { icon: ComponentType<{ className?: string
   calendars: { icon: CalendarDays, color: "#30A46C" },
   notifications: { icon: BellRing, color: "#FF8A00" },
   appearance: { icon: Palette, color: "#2F7CF6" },
-  rewards: { icon: Flame, color: "#A855F7" },
+  rewards: { icon: LayoutGrid, color: "#A855F7" },
   wellbeing: { icon: Heart, color: "#F43F5E" },
   workspaces: { icon: Layers, color: "#14B8C9" },
   help: { icon: LifeBuoy, color: "#5B5BD6" },
@@ -618,8 +663,7 @@ const GROUP_LABELS = ["Connections", "Docket", "Support"] as const;
 
 const HELP_ROWS: { id: "tour" | "bug-report" | "glitch-report" | "feature-request" | "shortcuts"; icon: ComponentType<{ className?: string; weight?: IconWeight }>; color: string; title: string; subtitle: string }[] = [
   { id: "tour", icon: PlayCircle, color: "#007AFF", title: "Replay the tour", subtitle: "A two minute walk through Docket" },
-  { id: "bug-report", icon: Bug, color: "#E5484D", title: "Report a bug", subtitle: "Something broken or confusing" },
-  { id: "glitch-report", icon: Bug, color: "#8E4EC6", title: "Report a glitch", subtitle: "A flash, jump or freeze. Or shake your phone" },
+  { id: "bug-report", icon: Bug, color: "#E5484D", title: "Report a problem", subtitle: "Something broken, glitchy or confusing. Or shake your phone" },
   { id: "feature-request", icon: Lightbulb, color: "#F5A524", title: "Suggest a feature", subtitle: "Tell us what would help" },
   { id: "shortcuts", icon: Keyboard, color: "#64748B", title: "Keyboard shortcuts", subtitle: "Move faster on a computer" },
 ];
@@ -702,7 +746,8 @@ function useRowDetail(p: NavProps) {
 }
 
 function SearchSettings({ query, onQuery, onPick }: { query: string; onQuery: (q: string) => void; onPick: (id: SectionId, anchor?: string) => void }) {
-  const results = searchSettings(query);
+  const { data: me } = useMe();
+  const results = searchSettings(query).filter((e) => e.anchor !== "set-gtasks" || me?.user?.googleTasks);
   return (
     <>
       <label className="glass-field flex h-9 items-center gap-2 rounded-[11px] px-3">

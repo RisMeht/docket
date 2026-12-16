@@ -1,5 +1,176 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Session log: ready to ship the simplify batch as 3.26.0 (2026-12-16, late)
+**Waiting on Rishaan's "ship". Nothing is on main yet.**
+- **Starred, one set everywhere:** Today's side panel, chips, More's tile and the Starred page all count/list starred work that's still to do (`isOpenStarredAssignment` / `isOpenStarredTask` in lib/counts). Done starred work drops out and stays in Done. The panel's count includes the Up next item even though its row is skipped.
+- **Google Tasks behind the `google-tasks` SiteFlag** (lib/google-tasks-flag.ts, in Admin > Site > Switches): off for everyone except ADMIN_EMAIL and listed emails until Google verifies the app. Gated: /api/google-tasks (GET/PATCH/sync), /connect, the cron sync, the Settings panel and settings search. Turn it on with the switch, then delete the flag.
+- **SIMPLE_MODE_SINCE = 2026-12-16T22:00Z.** Restamp to the exact merge time on ship (accounts made between that and the ship never saw the Simple/Fun onboarding step, so they'd start Simple without being asked; a few hours at most).
+- **What's new:** 3.24.0 to 3.25.7 (test-only) folded into one 3.26.0 "A calmer Docket" entry.
+- **Fixed on the way:** the hydration error on Today for Fun accounts (holiday banner claimed a banner place during hydration). It was on production too.
+- **Checks:** tsc clean; eslint 0 errors (7 old warnings in untouched files); vitest 1132/1132; perf main vs 3.26.0 (5 runs, desktop + slow phone, Today/Calendar/Grades/More/Settings): CLS 0.000 everywhere, LCP better on 9 of 10 (phone Calendar 604 to 607ms, noise).
+- **Fresh non-admin walkthrough (local, 127.0.0.1 so the other tab's login wasn't touched):** sign up, onboarding (skipped Canvas), Simple Today with the three-step tour, quick-add task, star (panel slides in, Starred 1), check off (panel slides out, More Starred 0), Settings without Google Tasks, What's new 3.26.0, Calendar ••• menu, Grades empty state, Fun on (lights, streak, Rewards), phone layout.
+- **Ship steps when he says "ship":** restamp SIMPLE_MODE_SINCE and the 3.26.0 date, merge web/simplify into main, push, watch the deploy and logs (look-only on production).
+
+## Session log: rail motion + stale-frame fix, task window (2026-12-16, night)
+**Rail behavior kept:** full-width Today when the rail is empty; it narrows when something appears (never "always there").
+- **Stale flash on return (fixed, 3.25.6):** cause = the rail learned Up next's item from an effect after the first paint, so the first frame back on Today showed that starred item, then it vanished. Up next's pick now comes from `useUpNext()` in today-client and is passed to both the card and the rail. Recorded Calendar/Grades → Today 4+3 times (DOM snapshot per React commit): first Today commit already has the rail without the item, no rail flips. Reverting the fix reproduced it (`Starred 11*`).
+- **Smoother in/out (3.25.6):** the width, slide and fade used cubic-bezier(0.23,1,0.32,1) over 280ms, which moved ~95% of the width in 120ms (reads as a snap). Now one ease-in-out, cubic-bezier(0.4,0,0.2,1), over 320ms for all three; measured by pausing the CSS transitions and seeking: even steps both ways.
+- **3.25.7 task window:** with More details folded, only filled rows show (was the whole card with empty rows whenever any detail was set); Make flashcards / Copy appear under notes only once there's text (were two disabled buttons); Family view in one line.
+- **Looked at, left as is:** More (matches the plan), Inbox (one empty state), Settings > Notifications.
+
+**Open question:** Today's rail (production's code) counts starred work that's already done, so it says "Starred 11" while More says "Starred 7" (open only). Make the rail count only open starred work?
+
+Note: vitest once showed 5 timeouts in assistant/material tests while builds ran; they pass alone (21/21) and in the next full run.
+
+## Session log: Today side by side + calmer Calendar/Grades (2026-12-16, evening)
+**New permanent rule (CLAUDE.md):** production is look-only; never click anything that changes Rishaan's account or data unless he asks for that exact action.
+
+**On test (all CLS 0.000, LCP flat):**
+- 3.25.4 Today, wide screens: greeting, Up next and list in the left column; production's rail runs from the top beside them. Narrow screens unchanged (chips, no stacked rail), per Rishaan.
+- Duplicates: the rail skips whatever Up next is showing (Starred and Today's plan; counts follow). The list stays complete; starred rows there just show their star. (Chosen by me; Rishaan asked me to decide.)
+- 3.25.5 Calendar: Show + Plan are one "•••" menu (Plan items, then "What to show ▸"); Day view's side panel lists the week's deadlines instead of repeating the day. Fixed: dropdown submenus were clipped inside the parent menu (now portaled; `ui/dropdown-menu.tsx`).
+- 3.25.5 Grades: What to know shows the top 2, one short line each ("English 11: 4 missing, costing about 6.2 points"), See all for the rest; the longer why is the row's tooltip. (Both approved by Rishaan.)
+
+**Looked at, left as is:** assignment window (already calm; the waiting "Add a file to turn in" button stays, it keeps the button's place and says what's needed).
+
+**Next screens for the pass:** Inbox, More, Settings, task window, phone layouts.
+
+## Session log: school search hotfix + sidebar/rail correction (2026-12-16, later)
+**Shipped to production:** 3.23.4 "Ship: school search hotfix" (`main` a7e3687c). Verified on docketplanner.me: "providence" and "prov" list Providence Public School District (providencepsd.instructure.com) first, and picking it on the landing page shows "Docket works with providencepsd.instructure.com". I stopped before the connect step on prod because that needs a new prod account; the onboarding connect step was checked locally, and 6 real Providence students are connected on providencepsd. Prod logs after deploy: only 200s. Merged main into `test` (76b13b80).
+- School ranking (`lib/canvas/school-rank.ts`): known district domains, then schools with 2+ real successful connects (counted from CanvasConnection, cached 10 min), then exact name, then Canvas's list.
+- School rows: one line again (`.ob2-choices .ob2-choice` scoping).
+- Shared browser: `lib/look-owner.ts` + LookSync (also in the setup layout). A new sign-in on a browser whose look belongs to someone else clears that person's look and display prefs; your own workspaces keep theirs.
+
+**Incident (harmless):** while checking Settings > Canvas on prod in Rishaan's Chrome, I clicked Reconnect, which ran a real extension reconnect of his Nueva Canvas. It finished fine: Connected, import done (11 classes, 286 assignments, no error).
+
+**Correction from Rishaan:** he meant Today's right rail, not the sidebar.
+- Sidebar: restored to the simplify redesign exactly (44ea0bb1).
+- Today right rail: production's side panel, copied as is into `components/today/focus-rail.tsx` (TodayCols, TodayRail with Catch up, today's plan, starred and teachers; same 68rem slide and Collapse motion). One difference: below 68rem it doesn't stack under the list, since the greeting's chips already show those counts. 3.25.3 on test.
+
+## Session log: Canvas connect hotfix + sidebar + first visit (2026-12-16)
+**Shipped to production:** 3.23.3 "Ship: connect hotfix" (`main` 449e93d7, Vercel Ready, docketplanner.me serves the new bookmark script and `/api/canvas/import`; no `Illegal invocation` or connect errors in the logs after deploy). Merged main into `test`.
+
+**Root causes (from prod logs + admin, read-only):**
+- Key way spinning forever: TokenGuide's check effect depended on `classifyPaste(value)` (a new object each render), so setting "checking" re-ran the effect, its cleanup marked the request dead, and the OK answer was dropped. token-check returned 200 but `/api/canvas/connect` was never called (Dec 16 13:05-14:23 UTC: many token-checks, zero connects). Plus big schedules (Providence: 25-33 classes, ~1,500 assignments) ran the whole first sync in one request and hit Vercel's 60 s limit (4 times this week).
+- Bookmark: `giveUpAfter` called `setTimeout` unbound ("Illegal invocation"), crashing the bookmark/extension step since 3.8.2 (16 client errors Dec 13-16). Also likely: managed Chromebooks block `javascript:` bookmarks (no `/connect-docket.js` loads on Dec 16; inferred, not proven).
+
+**Fix:** key saved in ~2 s, then a resumable chunked import (`lib/canvas/import.ts`, SyncLog as cursor + lease, `/api/canvas/import`, client runner + "Importing your classes: X of Y" pill); 20 s timeouts and Try again / Email us everywhere; Canvas requests time out at 20 s and retry on 429/403 throttling; bookmark pings when it runs, no ping in 20 s → key way; Chromebooks start on the key way; vanity domains follow the redirect; funnel steps + `[connect]` log lines. Tested locally on a fake 33-class / 1,485-assignment Canvas (29.5 s import) and throttled (connect 2.9 s, current classes in 24 s, all done in ~90 s with 429s).
+
+**Reply draft for Christopher (not sent; admin Reply box):**
+> Hi Christopher, thank you for writing in. Your message helped us find two bugs. Pasting an access token could get stuck on "Checking with Canvas" forever, and the Connect Docket bookmark could crash after you opened Canvas. Both are fixed now. Connecting with a token takes a few seconds, and your classes keep loading in the background with a progress line. On school Chromebooks that block bookmarks, Docket now goes straight to the token steps. Your classmates can try again now (refresh the page first). If anything still gets stuck, reply here and I'll take a look.
+
+**Avi's league confirmation:** NOT marked Fixed. "Leaving the league asks first" is in 3.25.0, which is on `test` only, not production. Mark it Fixed when web/simplify ships to main.
+
+**Sidebar (web/simplify):** (undone later the same day, see above) back to main's exactly (customize pencil, workspace card always, Rewards row logic); only kept: Pages switches filter (Settings > Features) and Fun-only Rewards/Friends via `useFun()`. Phone tab bar's Today badge removal (simplify) left as is; say if you want that back too.
+
+**Terms first:** `prompt-queue.ts` has a "first" kind; the Terms window takes the turn at once, an open window steps aside and comes back after. Verified: Terms → Reconnect Canvas → mode sheet, one at a time.
+
+**3.25.2 new-student pass (fresh account, desktop + phone):** tour waits for its turn (was opening over the mode sheet); tour skips assignment steps with no assignments (was "1 of 4" pointing at nothing, then "3 of 4"); mode sheet worded for new accounts; school step no longer says "couldn't find" before typing; school rows were stacked (a duplicate `.ob2-choice` rule; **also broken on production**); welcome preview tag "Turned in" instead of "7 day streak".
+
+**Perf:** CLS 0.000 on every route/profile. Today desktop 184→190, phone-slow 674→655; More 714→693, 618→611.
+
+**Found, not fixed (questions):**
+1. Shared browsers: `LookSync` uploads the browser's saved look to any account without one, so a new student on a shared computer inherits the last person's theme/scene/display prefs. Fix = remember which account the local look belongs to.
+2. School search "Providence" lists providence.instructure.com first; the district is providencepsd.instructure.com (the email guess gets it right).
+3. Hydration mismatch on Today (boot-cookie prefs vs client; React #418 also in prod logs, ~2/day).
+4. The `.ob2-choice` row fix could go to main as a tiny hotfix.
+
+Note: I reverted the main checkout's uncommitted `tsconfig.json` (the `next dev` auto-rewrite); `next dev` re-adds it.
+
+## Overnight log (Dec 15–16 2026, `web/simplify` → `test`; `main` untouched)
+**Shipped to test:** 3.25.0 (Focus rail, glass windows back, one Details section, Pages switches, starred first, calmer Canvas banner, league leave check, Google Tasks) and 3.25.1 (smoother closes). Details in the sections below and `docs/simplify/MOTION_AUDIT.md`.
+
+**Perf:** CLS 0.000 on every route and profile in both rounds. 3.25.1 vs 3.25.0 LCP: Today 224→211 desktop, 166→153 phone, 651→647 slow phone; More flat (933→936, 335→339, 2625→2622).
+
+**Decisions I made:** Google Tasks reuses the Google Calendar callback (no new redirect URI) and stores its data in two runtime tables (no migration). Deleted in Google means deleted in Docket; tasks already finished in Google aren't imported. Disconnect asks whether to keep the imported tasks. The Focus rail follows Today's width (≥66rem), not the window's. Windows no longer "shrink" on close (the optimizer was stripping `scale` anyway); they fade and drop 4px together.
+
+**Waiting on you:**
+1. Google Cloud for Google Tasks: enable the Tasks API, add the `tasks.readonly` scope, submit verification (`docs/GOOGLE_TASKS.md` has the steps, video script and justification). Until then, people see Google's "unverified app" screen.
+2. Stacked windows: with an account that hasn't accepted the new terms, the terms window, Reconnect Canvas and other sheets can all open on top of each other (the terms gate isn't in the one-at-a-time queue). Want it in the queue (terms first, everything else waits)?
+
+**Morning checklist (test.docketplanner.me):**
+- Today at 1440 and 1920: Missing / Starred / From teachers in the right panel; on a phone, the chips at the top.
+- Star a task: it moves to the top of its day with a glide.
+- Open an assignment and a task: glass windows; assignment Details is one section (no turn-in facts on work with nothing to turn in).
+- Settings > Features > Pages: turn Notes off; it leaves More, search and the sidebar.
+- Settings > Calendars > Google Tasks (works after step 1 above).
+- On your iPhone: open Report a glitch from More, close it with X, by tapping outside, and by swiping down (hard and gently). It should leave in one motion with nothing resting at the bottom.
+- Rewards (Fun) > League: "Leave the league" asks first.
+
+## Session log: 3.24.0 feedback + remaining phases (2026-12-15 night, `web/simplify`)
+Rishaan's feedback on 3.24.0: Today wastes wide screens; windows lost liquid glass; two Details cards that contradict themselves; no animation when chips/rows change; starred + missing must come first.
+Answers (2026-12-15):
+1. Catch up: **Focus rail** (wide screens: list + pinned right rail Missing → Starred → From teachers; narrow/phone: one compact card at the top).
+2. Window glass: **exactly as before** (3.23 glass, undo the solid fill).
+3. Features switches: **all on, hide if you want** (switches only remove pages from More/search).
+4. Google Tasks: **one Docket list per Google list**, synced, completing in Google completes here.
+
+### Done (3.25.0 on `web/simplify`, merged to `test`)
+- **Feedback:** Focus rail (`components/today/focus-rail.tsx`) beside the list when Today's container is ≥66rem (340px, 380px at ≥80rem, sticky); below that the hero chips stay (chips animate in/out). Glass windows back exactly as 3.23 (removed the solid `.assignment-detail-window` fill). One Details section in the assignment window; turn-in facts (file types, opens/closes, attempts) only when there's something to turn in (`assignment-facts.tsx`).
+- **Phase 2 leftovers:** Settings > Features > Pages switches (`lib/extra-pages.ts`, `display.hiddenPages`, all on; off removes from More tiles/rows, search and the sidebar, the page still opens from a link). Starred work first in its day; Today rows now glide on move (FLIP was off there). Calmer Canvas banner: no pulsing red, "out of date" is a quiet heads-up with an X (snoozes a day); only dead/failing is red.
+- **Phase 3:** league leave asks inline (`LeaveLeague` in league-tab). Google Tasks import: `lib/google-tasks.ts`, `/api/google-tasks` (GET status, PATCH list on/off, DELETE ?remove=1), `/sync`, `/connect`; panel in Settings > Calendars; quiet sync once a visit + daily cron. Docs: `docs/GOOGLE_TASKS.md`. Apple Reminders proposal in `docs/APP_STORE_PLAN.md`. Privacy policy mentions Google Tasks.
+
+### Decisions I made (say if you disagree)
+- Google Tasks reuses the **Google Calendar callback** (states starting `tasks.`), so no new redirect URI to register.
+- Storage is two **runtime tables** (`GoogleTasksLink`, `GoogleTaskMap`, created on first use like RewardBoard): additive, no Prisma migration. They're created the first time anyone opens Settings > Calendars on a deployment.
+- Deleted in Google → deleted in Docket (it's a mirror). Tasks already done in Google before the first import are skipped. Turning a list off stops syncing; what came in stays.
+- Disconnect asks "keep the tasks that came from Google?" (keep is first).
+- The rail shows on container width, not window width, so it also appears when the sidebar is collapsed on a 1280 screen.
+
+### Waiting on Rishaan
+- **Google Cloud** (see `docs/GOOGLE_TASKS.md`): enable the Google Tasks API, add the `tasks.readonly` scope to the consent screen, then submit verification (video + justification text are written there). Until then users see "Google hasn't verified this app" and there's a 100-user cap. Not testable locally (no Google client in `.env`); the sync was tested against a copy of dev.db with a fake Google.
+
+### Perf (paired, before = test a78794ee)
+CLS 0.000 on every route/profile. LCP Today desktop 516→414, phone 144→141, slow phone 674→688. More desktop 995→1064 (TTFB and FCP rose by the same, server noise; nothing on More's server path changed), slow phone 2859→2889.
+
+## Session log: simplify Docket (2026-12-15, branch `web/simplify` from `test`, not on `main`)
+Goal: simpler than Canvas, zero learning curve, calm planner by default, power features for those who want them. Phases: 0 interview, 1 research + plan (`docs/SIMPLIFY_PLAN.md`, needs approval), 2 simple by default, 3 league confirm + Google Tasks, 4 animation polish.
+
+### Phase 0 answers (Rishaan, 2026-12-15)
+1. New accounts: **ask once, Simple or Fun** (part of first run).
+2. Existing accounts: **ask everyone once** (keep Rewards on / switch to simple); rewards stay on until they answer. Nobody loses XP, gems or items.
+3. Extras: **More page + one Settings "Features" list of switches**; sidebar and phone tabs show only the core.
+4. Default sidebar: **Today, Calendar, Inbox, Grades**, then Classes, More + Settings at the bottom. Rewards added automatically when Fun is on.
+5. Today: **greeting + one summary line, Up next, list.** No quote, streak pill, side column, invite/install/holiday banners; at most one banner, for problems. **Must still cover what the side column and sidebar do: teacher updates (announcements, grade changes), starred and missing work.** Find a great solution.
+6. Top bar: **search (with Ask), New task, bell, avatar.** Palette moves into the avatar menu; avatar menu down to ~7 items; Rewards/Friends rows only when Fun is on.
+7. Assignment window: **class, title, one due line, one primary action; instructions; Turn in card + Due/Points; "More details" for the rest; star/hide/share/Canvas/AI in one ••• menu; progress stepper only once started.**
+8. Rarely used features: **hide now (zero JS unless on), delete later** after usage numbers; candidates listed in the plan.
+9. Seasonal visuals (lights, snow, holiday scene, Christmas mode): **part of Fun only** (+ a Seasonal effects switch in Customize).
+10. First run: **Connect Canvas → Simple/Fun choice → Today, plus a short 3-step tour.**
+11. Google Tasks: **Google → Docket, read-only scope**, pick lists, ongoing sync, disconnect.
+12. Apple Reminders: **native iOS app later (EventKit)**; nothing ships on the web for now. Write it into `docs/APP_STORE_PLAN.md`.
+
+### Phase 1 (2026-12-15): plan approved
+`docs/SIMPLIFY_PLAN.md` + mockups `docs/simplify/mockups.html` (also an artifact: https://claude.ai/artifact/P8HgmCc7AoAfxMpRux291q). Decisions: keep the floating orb; freeze the streak in Simple; existing students get a one-time sheet (closing = keep Rewards); Sunday reset stays in Simple.
+
+Noticed while looking (to fix): Today said "21 missing" while More said "9" for the same account; blurred smear behind the Summarize row in the assignment window. **Both fixed in Phase 2.**
+
+### Phase 2 (2026-12-15/16): simple by default, 3.24.0
+How Simple/Fun works (`lib/fun-mode.ts`, `lib/use-fun.ts`):
+- Stored in the existing RewardState prefs JSON (`enabled`, `modeChosen`, `simpleSince`); no schema change. `GET /api/rewards` adds `mode {fun, chosen}`.
+- Not chosen yet: accounts created on/after `SIMPLE_MODE_SINCE` are Simple, older ones keep Fun. **Set `SIMPLE_MODE_SINCE` to the prod ship date when this goes to main** (it's 2026-12-16 now).
+- Streak frozen while Simple (Simple days count as a break; `breaksWithSimple`). Leagues skip new unchosen accounts.
+- Fun-only code (FX, snow, XP watcher, Rewards tour, holiday welcome, streak pill, holiday/invite banners, account menu rewards rows) loads only when `fun` (next/dynamic). CLAUDE.md has the rule.
+- Asked once: onboarding's last step (Open Docket without picking saves Simple); everyone else gets `ModeSheet` (closing = keep what they have, never asked again). Settings > Features switches any time.
+
+What changed: Today single column + needs-you chips (Missing / From teachers / Starred; peeks; `components/today/needs-you.tsx`), Graded/New comment badges on rows (`lib/seen-grades.ts`, `row-badges.ts`), quote off by default, no Today tab badge; top bar without palette, 6-item account menu; sidebar without pencil/lone workspace card; More: same missing count as Today, one Report a problem; first-visit tour = `QUICK_TOUR` (open a row, New task, assistant), Rewards chapter only in Fun; assignment and task windows (star + ••• + close, one Turn in/Mark done, progress only once started, More details folded and remembered (`docket-more-details`), quick task dates on tapping the date, solid reading surface).
+
+Decisions made without asking (small, reversible):
+- "Turn in" in the header scrolls to the turn-in card instead of doing a second turn-in flow.
+- Focus timer, Ask Docket about this, Duplicate and Delete also moved into ••• (the plan only listed some).
+- The smear was the page behind showing through the window's glass; the item windows now use a mostly solid fill (`.assignment-detail-window.dialog-surface`).
+- Daily quote default off for everyone who never touched it (existing students who turned it on keep it).
+
+Checks: tsc clean, eslint clean on all 41 changed files, vitest 138 files / 1100 tests. Paired prod builds (before = `a09a5549`, 5 runs each, /today and /more): CLS 0.000 everywhere; LCP desktop Today 235 → 181 ms, phone 221 → 155, slow phone 683 → 649; More 1001 → 931 / 392 → 315 / 2764 → 2655. Found and fixed on the way: the streak pill (now loaded only in Fun) arrived late and grew the hero 4px on slow phones (CLS 0.042); it now hangs off the ••• button in a fixed-height row.
+Seen in the browser: Today (Simple), assignment and task windows, ••• menus, More details, quick dates, the one-time sheet (Keep it as it is saves the current mode). Not seen: the onboarding step end to end (needs a brand-new account through Canvas connect).
+Noticed (not from this work): for the perf account, the terms update and the Reconnect Canvas window showed on top of each other; the terms gate doesn't take part in the one-at-a-time pop-up queue (`lib/prompt-queue.ts`).
+
+Not done in Phase 2 (next):
+- Settings > Features page switches (Flashcards, Scans, Notes, Insights, …) that hide pages from More/search/sidebar.
+- Starred items sorting to the top of their day; install/push prompts after the 3rd visit; a calmer Canvas problem banner.
+- More page still imports `useRewards` (loads the rewards hook in Simple); Comments tab count in the assignment window (no comment count on the assignment yet).
+- Header due chip in the task window doesn't open the date (the date tile in the side panel does).
+
 ## Ship: 3.17.0 to 3.23.1 (2026-12-15)
 - Privacy Policy + Terms version `2026-12-15` (scans: stored in the account, owner-only, deleted everywhere). Every account is asked once to accept it.
 - `/api/scans/**` refuses shared-workspace sessions (`lib/scan-owner.ts`). Self, admin and workspace deletion all delete the student's scans.

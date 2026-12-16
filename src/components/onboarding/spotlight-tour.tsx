@@ -8,9 +8,10 @@ import { ArrowLeft, ArrowRight, CalendarDays, Check, Flame, Lock, MousePointerCl
 import { ACTION_STEPS, TOUR_STEPS, useTour, type TourStep, type TourVars } from "@/components/onboarding/tour-context";
 import { CALM_EASE, CALM_TRANSITION, MOTION } from "@/lib/motion";
 import { useAssignments, useMe } from "@/lib/hooks";
-import { CHAPTERS, estimateSeconds, formatEstimate, planFor, progressAt, welcomeLine, type ChapterId } from "@/lib/tour";
+import { chaptersFor, estimateSeconds, formatEstimate, planFor, progressAt, welcomeLine, type ChapterId } from "@/lib/tour";
 import { openUi, onSignal } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
+import { useFun } from "@/lib/use-fun";
 import { safeInsets } from "@/lib/safe-area";
 
 interface Rect {
@@ -247,6 +248,9 @@ export function SpotlightTour() {
   if (!step) return null;
 
   const centered = !step.target;
+  // An optional step stays out of sight until its target shows up, so a
+  // new account with nothing to point at never sees a card flash and skip.
+  const waiting = !!step.optional && !centered && !rect;
   const isAction = step.advance !== "next";
   const progress = progressAt(plan, stepIndex);
   const ChapterIcon = progress.chapter ? CHAPTER_ICON[progress.chapter] : MapPin;
@@ -258,7 +262,7 @@ export function SpotlightTour() {
   // On <body> itself, so it sits above every window and menu (they portal
   // there too) rather than inside the app's own layers.
   return createPortal(
-    <div data-tour-ui className="pointer-events-none fixed inset-0 z-[200]" aria-live="polite">
+    <div data-tour-ui className="pointer-events-none fixed inset-0 z-[200]" aria-live="polite" style={waiting ? { opacity: 0, visibility: "hidden" } : undefined}>
       {rect && !centered ? (
         <>
           {/* Four panes around the highlight catch stray taps; the
@@ -415,6 +419,8 @@ function Welcome() {
   const [now] = useState(() => Date.now());
   const first = me?.user?.name?.trim().split(/\s+/)[0];
   const returning = seenChapters.length > 0;
+  const { fun } = useFun();
+  const CHAPTERS = chaptersFor(fun);
   // Fresh runs pick everything; a replay picks what they haven't seen.
   const [picked, setPicked] = useState<Set<ChapterId>>(() => new Set(returning ? CHAPTERS.filter((c) => !seenChapters.includes(c.id)).map((c) => c.id) : CHAPTERS.map((c) => c.id)));
   // The basics are always in a first tour; a replay can leave them out.
@@ -515,9 +521,11 @@ function Welcome() {
 /** Last card: what they did, and what's left to try. */
 function Finish() {
   const { done, close, start, seenChapters } = useTour();
+  const { fun } = useFun();
+  const CHAPTERS = chaptersFor(fun);
   const lines = Object.values(TOUR_STEPS).filter((s) => s.recap && done.includes(s.id)).map((s) => s.recap!);
   const left = CHAPTERS.filter((c) => !seenChapters.includes(c.id));
-  const rewardsSeen = seenChapters.includes("rewards");
+  const rewardsSeen = fun && seenChapters.includes("rewards");
   return (
     <div className="relative flex flex-col items-center text-center">
       <Burst />

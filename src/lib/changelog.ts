@@ -46,6 +46,33 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    // The whole simplify pass in one entry (3.24.0 to 3.25.7 were only on
+    // the test site).
+    version: "3.26.0",
+    date: "2026-12-16",
+    title: "A calmer Docket",
+    summary: "Simple by default, a clearer Today, glass windows, and smoother everything. Streaks and rewards are one switch away.",
+    highlights: [
+      { icon: "rewards", title: "Simple or Fun", text: "Pick how you want Docket. Simple is just your planner; Fun adds streaks, gems, quests, leagues, friends and the holiday lights. Switch any time in Settings > Features. Nothing you earned is lost." },
+      { icon: "today", title: "A clearer Today", text: "On a wide screen, a side panel beside your list holds missing work with Catch up, today's plan, starred work and posts from your teachers. It slides in when something needs you and out when nothing does." },
+      { icon: "layers", title: "Glass windows", text: "Assignment and task windows are see-through glass again, with one main button, a star and a ••• menu. Details you haven't set stay folded away." },
+    ],
+    items: [
+      "Simple or Fun: new accounts start Simple; everyone else is asked once and keeps what they have if they close it. Your streak waits while you're in Simple",
+      "Today: a side panel on wide screens (Missing with Catch up, today's plan, Starred, From your teachers); on phones, small chips at the top",
+      "Up next isn't repeated in the side panel, and every starred count matches: starred work that's still to do",
+      "\"Graded\" and \"New comment\" badges on the assignments they belong to",
+      "Assignment and task windows: one main button, details folded until you use them, and notes tools that show up once you've written something",
+      "Calendar: Show and Plan are one ••• menu, and Day view's side panel lists the week's deadlines",
+      "Grades: What to know shows the two notes that matter most, one short line each",
+      "One window at a time from your first visit: the Terms come first, and the tour waits its turn",
+      "Smoother motion everywhere: windows, rows and the side panel glide instead of jumping",
+      "Settings > Features > Pages: turn off pages you don't use and they leave More, search and the sidebar",
+      "A shorter account menu, a calmer Canvas banner, the daily quote off by default, and a three-step tour",
+      "Leaving the league asks first",
+    ],
+  },
+  {
     version: "3.23.4",
     date: "2026-12-16",
     title: "The right school, first",

@@ -4,11 +4,10 @@ import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
-import { ArrowRight, BookOpen, CalendarDays, Clock, Palmtree, CalendarClock, CheckCircle2 } from "@/components/icons";
+import { ArrowRight, BookOpen, CalendarDays, Clock, Palmtree, CheckCircle2 } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { openUi, useUiEvent } from "@/lib/ui-bus";
+import { useUiEvent } from "@/lib/ui-bus";
 import { useAssignmentActions, useTasks } from "@/lib/hooks";
 import { useWorkItems } from "@/lib/use-work-items";
 import { useRewards } from "@/lib/use-rewards";
@@ -100,26 +99,6 @@ function WorkloadDialog({ open: isOpen, onClose, load, today, onPick, onTool }: 
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** Calendar's Plan menu. */
-export function PlanMenu() {
-  const item = "flex items-center gap-2.5";
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button type="button" data-tour="plan-menu" aria-label="Plan" className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground hover:bg-overlay-hover sm:px-3.5">
-          <CalendarClock className="size-4" /> <span className="hidden sm:inline">Plan</span>
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[220px]">
-        <DropdownMenuItem className={item} onSelect={() => openUi("planner-workload")}><CalendarDays className="size-4" /> Next two weeks</DropdownMenuItem>
-        <DropdownMenuItem className={item} onSelect={() => openUi("planner-time")}><Clock className="size-4" /> Got 20 minutes?</DropdownMenuItem>
-        <DropdownMenuItem className={item} onSelect={() => openUi("planner-study")}><BookOpen className="size-4" /> Study for a test</DropdownMenuItem>
-        <DropdownMenuItem className={item} onSelect={() => openUi("planner-break")}><Palmtree className="size-4" /> Break mode</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 

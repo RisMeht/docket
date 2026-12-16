@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { Suspense, useEffect, useState } from "react";
 import { useUiEvent } from "@/lib/ui-bus";
 import { useMe } from "@/lib/hooks";
+import { useFun } from "@/lib/use-fun";
 
 /*
  * Pop-ups that are closed on almost every visit: the tours, tips, recaps,
@@ -22,6 +23,7 @@ const RewardsTour = dynamic(() => import("@/components/rewards/tour").then((m) =
 const HolidayWelcome = dynamic(() => import("@/components/rewards/holiday-welcome").then((m) => m.HolidayWelcome), { ssr: false });
 const AnnouncementPopup = dynamic(() => import("@/components/announcement-popup").then((m) => m.AnnouncementPopup), { ssr: false });
 const Broadcasts = dynamic(() => import("@/components/broadcasts").then((m) => m.Broadcasts), { ssr: false });
+const ModeSheet = dynamic(() => import("@/components/settings/mode-sheet").then((m) => m.ModeSheet), { ssr: false });
 const AdminMessageSheet = dynamic(() => import("@/components/admin-message-sheet").then((m) => m.AdminMessageSheet), { ssr: false });
 
 /** The Rewards tour (and the avatar art it draws) loads when it's asked for. */
@@ -55,15 +57,17 @@ function useIdle() {
 
 export function DeferredOverlays() {
   const ready = useIdle();
+  const { fun, ask } = useFun();
   return (
     <>
-      <RewardsTourGate />
+      {fun && <RewardsTourGate />}
       {ready && <>
       <SpotlightTour />
+      {ask && <ModeSheet />}
       <MissingWorkTip />
       <WeekRecap />
       <GuideCeremonyGate />
-      <HolidayWelcome />
+      {fun && <HolidayWelcome />}
       <AnnouncementPopup />
       <Broadcasts />
       <Suspense>

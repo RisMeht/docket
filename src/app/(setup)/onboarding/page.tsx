@@ -24,6 +24,8 @@ import { FeedDemo } from "@/components/onboarding/v2/feed-demo";
 import { BuildPanel, type BuildPhase } from "@/components/onboarding/v2/build-step";
 import { FloatingTags, PlannerAssembly, SchoolVisual, TodayPreview, classColor, type PreviewRow } from "@/components/onboarding/v2/visuals";
 import { BuildStage, OnboardingLight } from "@/components/onboarding/v2/feel";
+import { ModePicker } from "@/components/settings/mode-picker";
+import { useFun } from "@/lib/use-fun";
 import { importLine, useCanvasImport } from "@/lib/canvas/import-runner";
 import { useCanvasBuild } from "@/components/onboarding/v2/use-canvas-build";
 import "@/components/onboarding/v2/onboarding.css";
@@ -80,7 +82,10 @@ export default function OnboardingPage() {
   const picked = useSyncExternalStore(noSubscribe, readPickedSchool, () => undefined);
   // The Canvas classmates with the same school email use (2+), when known.
   const { data: learned } = useSWR<{ host: string | null }>(me?.user ? "/api/canvas/school-guess" : null, fetcher, { revalidateOnFocus: false });
-  const guess = schoolSearchFor(picked, me?.user?.email, learned?.host);
+  // The email's school guess, until a search for it comes back empty.
+  const [guessMissed, setGuessMissed] = useState(false);
+  const onGuessMiss = useCallback(() => setGuessMissed(true), []);
+  const guess = guessMissed ? null : schoolSearchFor(picked, me?.user?.email, learned?.host);
   const [school, setSchool] = useState<{ host: string; name: string } | null>(null);
 
   // Back after leaving part way: pick up on the School or Connect step.
@@ -216,16 +221,19 @@ export default function OnboardingPage() {
 
   // Done.
   const [leaving, setLeaving] = useState(false);
+  const funMode = useFun();
   useEffect(() => { if (job?.state === "done") funnel("token_saved"); }, [job?.state]);
   const finish = useCallback(() => {
     setLeaving(true);
+    // Not picked: Simple, saved so the one-time sheet doesn't ask again.
+    if (!funMode.chosen) void funMode.choose(false).catch(() => {});
     try {
       localStorage.removeItem(RESUME_KEY);
     } catch { /* storage can be off */ }
     // Today opens the full tour on its own for a new account
     // (components/onboarding/tour-context.tsx, first 3 days).
     void markSetup("connected").finally(() => { router.push("/today"); router.refresh(); });
-  }, [router]);
+  }, [router, funMode]);
   const [skipping, setSkipping] = useState(false);
   async function skip(later = false) {
     setSkipping(true);
@@ -329,7 +337,7 @@ export default function OnboardingPage() {
                 </>
               )}
               {step === 1 && me && (
-                <SchoolStep guess={guess} picked={school} onPick={pickSchool} onConfirm={() => { if (school) go(2); }} />
+                <SchoolStep guess={guess} picked={school} onPick={pickSchool} onConfirm={() => { if (school) go(2); }} onGuessMiss={onGuessMiss} />
               )}
               {step === 2 && host && (
                 <>
@@ -352,6 +360,12 @@ export default function OnboardingPage() {
                 <>
                   <div className="ob2-phone-visual" data-optional="">
                     <TodayPreview name={first} rows={previewRows.slice(0, 2)} plan={plan?.text} />
+                  </div>
+                  {/* Simple or Fun, asked once (lib/fun-mode.ts). Opening
+                      Docket without picking keeps Simple. */}
+                  <div className="ob2-rise mb-4" style={{ animationDelay: "120ms" }}>
+                    <p className="mb-2 text-[14px] font-semibold text-foreground">How do you want Docket?</p>
+                    <ModePicker compact />
                   </div>
                   <motion.button layoutId="ob2-cta" layout="position" transition={SHARED} type="button" onClick={finish} disabled={leaving} autoFocus className="glass-tint ob2-cta">Open Docket <ArrowRight className="size-4" /></motion.button>
                   {job?.via === "feed" && <p className="mt-2.5 text-center text-[12.5px] text-foreground-subtle">Grades and turning in come with a fuller connection. Add it any time in Settings.</p>}

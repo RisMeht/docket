@@ -8,12 +8,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { DocketWordmark } from "@/components/logo";
-import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Lightbulb, Palette, Sun, Moon, ShieldCheck, Keyboard, SidebarIcon } from "@/components/icons";
+import { Search, Plus, RefreshCw, LogOut, Settings, HelpCircle, Palette, Sun, Moon, ShieldCheck, SidebarIcon } from "@/components/icons";
 import { GuideMark, GuideTag, TIER_LOOK } from "@/components/rewards/guide-mark";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/reward-avatar";
-import { Flame } from "@/components/rewards/art";
-import { useRewards } from "@/lib/use-rewards";
+import { useFun } from "@/lib/use-fun";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -38,9 +37,7 @@ import { NotificationCenter } from "@/components/app-shell/notification-center";
 import { relativeSyncLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { RotatingHint, SHORT_HINTS } from "@/components/app-shell/rotating-hint";
-import { useInviteGems } from "@/lib/use-invite-gems";
-import useSWR, { useSWRConfig } from "swr";
-import { fetcher } from "@/lib/types";
+import { useSWRConfig } from "swr";
 import dynamic from "next/dynamic";
 import { useIdlePreload, useOpenedOnce } from "@/lib/lazy";
 
@@ -52,6 +49,9 @@ const loadQuickAdd = () => import("@/components/app-shell/quick-add-dialog");
 const loadBug = () => import("@/components/app-shell/report-bug-dialog");
 const loadCustomize = () => import("@/components/dashboard/customize-dialog");
 const loadPlanner = () => import("@/components/today/planner-tools");
+// Fun only (lib/fun-mode.ts): the reward avatar, streak row and Friends.
+const FunAvatar = dynamic(() => import("@/components/app-shell/fun-account").then((m) => m.FunAvatar));
+const FunMenuRows = dynamic(() => import("@/components/app-shell/fun-account").then((m) => m.FunMenuRows));
 const CommandPalette = dynamic(() => loadPalette().then((m) => m.CommandPalette), { ssr: false });
 const QuickAddDialog = dynamic(() => loadQuickAdd().then((m) => m.QuickAddDialog), { ssr: false });
 const ReportBugDialog = dynamic(() => loadBug().then((m) => m.ReportBugDialog), { ssr: false });
@@ -311,11 +311,9 @@ export function TopBar() {
     router.refresh();
   }
 
-  const rewards = useRewards();
+  const { fun } = useFun();
   const xmas = useChristmas();
   const [xmasOpen, setXmasOpen] = useState(false);
-  const inviteGems = useInviteGems().gems;
-  const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>("/api/friends?count=1", fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
   // Blank (not "?") while the account loads.
   const initials = (me?.user?.name ?? "")
     .split(" ")
@@ -388,10 +386,8 @@ export function TopBar() {
           {/* Customize and the bell share one capsule, like a macOS toolbar
               group. Christmas mode, the streak and the level live in the
               account menu. */}
+          {/* The bell. Customize lives in the account menu (simplify pass). */}
           <div className="toolbar-group flex items-center rounded-full p-0.5 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none">
-            <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="size-8 max-sm:hidden">
-              <Palette className="size-[17px]" weight="duotone" />
-            </Button>
             <NotificationCenter timezone={tz} />
           </div>
 
@@ -400,7 +396,7 @@ export function TopBar() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="relative ml-1 grid place-items-center max-lg:size-11 max-lg:ml-0 max-lg:[&>.reward-avatar]:size-9" data-tour="themes" aria-label="Your account">
-                <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} avatar={rewards.enabled ? rewards.picture : null} />
+                {fun ? <FunAvatar initials={initials} /> : <RewardAvatar initials={initials} icon={null} frame={null} />}
                 {me?.user?.isGuide && <GuideMark tier={me.user.guideTier ?? "guide"} />}
               </button>
             </DropdownMenuTrigger>
@@ -414,57 +410,32 @@ export function TopBar() {
                 <span className="text-[12px] font-normal text-foreground-subtle">{me?.user?.email}</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {rewards.enabled && rewards.progress && (
-                <>
-                  <DropdownMenuItem onClick={() => router.push("/rewards")} className="flex-col items-stretch gap-1.5 py-2.5" aria-label={`Rewards: ${rewards.progress.streak} day streak, level ${rewards.progress.level}`}>
-                    <span className="flex items-center gap-1.5">
-                      <Flame state={rewards.progress.streak === 0 ? "out" : rewards.progress.streakAtRisk ? "risk" : "lit"} className="h-4 w-3.5" />
-                      <span className="t-num font-semibold">{rewards.progress.streak} day streak</span>
-                      <span className="t-num ml-auto text-[12px] text-foreground-muted">{rewards.progress.levelTitle} · Level {rewards.progress.level}</span>
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <span className="h-1 flex-1 overflow-hidden rounded-full bg-overlay-hover-strong">
-                        <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.max(4, Math.min(100, ((rewards.progress.earned - rewards.progress.levelFrom) / Math.max(1, rewards.progress.levelTo - rewards.progress.levelFrom)) * 100))}%` }} />
-                      </span>
-                      <span className="t-num text-[11px] text-foreground-subtle">{rewards.progress.earned - rewards.progress.levelFrom} / {rewards.progress.levelTo - rewards.progress.levelFrom} XP</span>
-                    </span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>
-              )}
-              <p className="px-2.5 pb-1.5 text-[11px] text-foreground-subtle">
+              {fun && <FunMenuRows />}
+              {/* Tap the sync line to sync now. */}
+              <DropdownMenuItem onClick={handleSync} disabled={syncing} className="py-1.5 text-[12px] text-foreground-subtle">
+                <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} />
                 {me?.canvasConnection ? relativeSyncLabel(me.canvasConnection.lastSyncedAt) : "Canvas not connected"}
-              </p>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              {/* On phones the header only has room for the essentials; the rest lives here. */}
-              <div>
-                <DropdownMenuItem onClick={handleSync} disabled={syncing}>
-                  <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} /> Sync with Canvas
+              <DropdownMenuItem data-tour="themes-item" onClick={() => customize()}>
+                <Palette className="size-3.5" /> Customize Docket
+              </DropdownMenuItem>
+              {fun && xmas.season && (
+                <DropdownMenuItem onClick={() => setXmasOpen(true)}>
+                  <span className="-m-0.5 grid size-[18px] place-items-center"><ChristmasTree /></span> Christmas mode
+                  <span className="ml-auto pl-3 text-[12px] text-foreground-subtle">{xmas.on ? "On" : "Off"}</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem data-tour="themes-item" onClick={() => customize()}>
-                  <Palette className="size-3.5" /> Customize Docket
-                </DropdownMenuItem>
-                {xmas.season && (
-                  <DropdownMenuItem onClick={() => setXmasOpen(true)}>
-                    <span className="-m-0.5 grid size-[18px] place-items-center"><ChristmasTree /></span> Christmas mode
-                    <span className="ml-auto pl-3 text-[12px] text-foreground-subtle">{xmas.on ? "On" : "Off"}</span>
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onClick={toggleTheme}>
-                  {theme === "dark" ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />} {theme === "dark" ? "Light mode" : "Dark mode"}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-              </div>
+              )}
+              <DropdownMenuItem onClick={toggleTheme}>
+                {theme === "dark" ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />} {theme === "dark" ? "Light mode" : "Dark mode"}
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="size-3.5" /> Settings
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push("/rewards?tab=invite")}>
-                <UserPlus className="size-3.5 text-accent" /> Friends
-                {friendCount?.requests || friendCount?.messages ? (
-                  <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{(friendCount.requests ?? 0) + (friendCount.messages ?? 0)}</span>
-                ) : (
-                  <span className="ml-auto pl-3 text-[12px] font-semibold text-accent">+{inviteGems} gems an invite</span>
-                )}
+              {/* Report a problem, Suggest a feature, Keyboard shortcuts and
+                  the tour all live on Settings > Help. */}
+              <DropdownMenuItem onClick={() => router.push("/settings?tab=help")}>
+                <HelpCircle className="size-3.5" /> Help and feedback
               </DropdownMenuItem>
               {me?.user?.isGuide && (
                 <DropdownMenuItem onClick={() => router.push("/guide")}>
@@ -480,15 +451,7 @@ export function TopBar() {
                   <ShieldCheck className="size-3.5" /> Admin
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onClick={() => openUi("shortcuts")} className="max-lg:hidden">
-                <Keyboard className="size-3.5" /> Keyboard shortcuts <kbd className="ml-auto pl-3 text-[11px] text-foreground-subtle">?</kbd>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openFeedback("bug")}>
-                <Bug className="size-3.5" /> Report a bug
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openFeedback("idea")}>
-                <Lightbulb className="size-3.5" /> Suggest a feature
-              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="text-danger">
                 <LogOut className="size-3.5" /> Log out
               </DropdownMenuItem>
@@ -501,7 +464,7 @@ export function TopBar() {
       {paletteMounted && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />}
       {quickAddMounted && <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />}
       <KeyboardShortcutsDialog />
-      {xmas.season && <ChristmasDialog open={xmasOpen} onOpenChange={setXmasOpen} />}
+      {fun && xmas.season && <ChristmasDialog open={xmasOpen} onOpenChange={setXmasOpen} />}
       <PlannerHub />
       {bugMounted && <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} initialTab={feedbackTab} />}
     </>

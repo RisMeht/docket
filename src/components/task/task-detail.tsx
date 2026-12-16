@@ -10,10 +10,11 @@ import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { Bell, BookOpen, CalendarClock, Check, ChevronDown, Clock, Copy, Flag, GripVertical, ListChecks, NotebookPen, Pause, Play, PlayCircle, Plus, Repeat, Star, Target, Trash2, X } from "@/components/icons";
+import { Bell, BookOpen, CalendarClock, Check, ChevronDown, Clock, Copy, Flag, GripVertical, ListChecks, MoreHorizontal, Pause, Play, PlayCircle, Plus, Repeat, Star, Target, Trash2, X } from "@/components/icons";
 import { AskMark } from "@/components/ui/ask-mark";
 import { playEquippedFx } from "@/lib/rewards/fx";
-import { CompleteButton, DialogClose, DueTile, IconButton, PropChip, SectionLabel, SmoothHeight } from "@/components/detail/parts";
+import { CompleteButton, DialogClose, DueTile, IconButton, MoreDetailsButton, PropChip, SectionLabel, SmoothHeight, useMoreDetails } from "@/components/detail/parts";
+import { Collapse } from "@/components/motion/presence";
 import { RichNotes } from "@/components/detail/rich-notes";
 import { LinksEditor } from "@/components/task/task-links";
 import { openFocusRoom } from "@/components/focus/focus-room";
@@ -199,12 +200,19 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.description ?? "");
   const [savedNotes, setSavedNotes] = useState(task.description ?? "");
-  const [pane, setPane] = useState<"steps" | "notes">(task.subtasks.length || !task.description ? "steps" : "notes");
+  // "Break it into steps" lives in the ••• menu; the steps list runs it.
+  const suggestSteps = useRef<(() => void) | null>(null);
+  const [more, toggleMore] = useMoreDetails();
+  const focusRunning = useFocus()?.taskId === task.id;
+  const detailsFilled = task.status === "doing" || !!task.priority || !!task.courseId || !!task.listId || !!task.repeat || !!task.estimateMinutes;
+  const linksFilled = task.links.length > 0;
+  const reminderFilled = !!task.reminderAt;
   const course = courses.find((c) => c.id === task.courseId);
   const color = course?.color ?? "var(--accent)";
   const steps = task.subtasks;
   const doneSteps = steps.filter((s) => s.done).length;
   const focused = task.focusMinutes ?? 0;
+  const focusFilled = focused > 0 || focusRunning;
   const due = task.dueAt ? DateTime.fromISO(task.dueAt).setZone(timezone) : null;
   const overdue = !!due && !task.completed && due < DateTime.now();
   const dueRelative = due && !task.completed ? `${overdue ? "Was due" : "Due"} ${due.toRelative({ style: "long" })}` : null;
@@ -249,6 +257,32 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
             <IconButton label={task.starred ? "Unstar" : "Star"} onClick={() => save({ starred: !task.starred })} className={task.starred ? "text-warning" : undefined}>
               <Star className={cn("size-[17px] transition-transform duration-300", task.starred && "scale-110 fill-warning")} />
             </IconButton>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="More" title="More" className="flex size-9 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,transform,scale] duration-200 hover:bg-overlay-hover hover:text-foreground active:scale-90">
+                  <MoreHorizontal className="size-[18px]" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {!task.completed && (
+                  <DropdownMenuItem onClick={() => suggestSteps.current?.()}>
+                    <ListChecks className="size-4" /> {steps.length ? "Suggest more steps" : "Break it into steps"}
+                  </DropdownMenuItem>
+                )}
+                {!task.completed && (
+                  <DropdownMenuItem onClick={() => openFocusRoom("task", task.id)}>
+                    <Clock className="size-4" /> Focus timer
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={duplicate}>
+                  <Copy className="size-4" /> Duplicate
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={remove} className="text-danger focus:text-danger">
+                  <Trash2 className="size-4" /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <DialogClose />
           </div>
         </div>
@@ -323,52 +357,42 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
 
       <div className="flex flex-col lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 overflow-x-hidden px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain">
-          <div className="mb-4">
-            <SlidingSegment
-              size="sm"
-              value={pane}
-              onChange={setPane}
-              options={[
-                { value: "steps", label: <span className="flex items-center gap-1.5">Steps{steps.length > 0 && <span className="text-[11px] tabular-nums text-foreground-subtle">{doneSteps}/{steps.length}</span>}</span> },
-                { value: "notes", label: <span className="flex items-center gap-1.5">Notes{notes.trim() && <span className="size-1.5 rounded-full bg-accent" />}</span> },
-              ]}
-            />
-          </div>
-          {pane === "steps" && (
-            <div className="desc-in">
-              <StepsSection task={task} title={title} notes={notes} save={save} complete={complete} />
+          <StepsSection task={task} title={title} notes={notes} save={save} complete={complete} suggestRef={suggestSteps} />
+          {/* Notes under the steps, on the same page. */}
+          <section className="mt-8">
+            <div className="mb-3 flex min-h-8 items-center">
+              <SectionLabel>Notes</SectionLabel>
             </div>
-          )}
-          {pane === "notes" && (
-            <section className="desc-in">
-              <RichNotes
-                title={title}
-                value={notes}
-                onChange={(v) => {
-                  setNotes(v);
-                  queue({ description: v.trim() ? v : null });
-                }}
-                onBlur={flush}
-                saved={(notes.trim() ? notes : "") === (savedNotes ?? "")}
-                placeholder={"Details, links, what to bring…\n[ ] First thing"}
-              />
-            </section>
-          )}
+            <RichNotes
+              title={title}
+              value={notes}
+              onChange={(v) => {
+                setNotes(v);
+                queue({ description: v.trim() ? v : null });
+              }}
+              onBlur={flush}
+              saved={(notes.trim() ? notes : "") === (savedNotes ?? "")}
+              placeholder={"Details, links, what to bring…\n[ ] First thing"}
+            />
+          </section>
         </div>
 
         <aside className="flex flex-col gap-5 border-t border-border bg-overlay-hover/40 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:px-6">
           <WhenSection task={task} due={due} timezone={timezone} color={color} overdue={overdue} relative={dueRelative} save={save} />
 
-          {!task.completed && (
-            <section className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => openFocusRoom("task", task.id)} className="glass-control flex h-11 items-center gap-2 rounded-[14px] px-3 text-left text-[13px] font-semibold text-foreground active:scale-[0.98]"><Clock className="size-4 text-accent" /> Focus mode</button>
-              <button type="button" onClick={() => setPane("notes")} className="glass-control flex h-11 items-center gap-2 rounded-[14px] px-3 text-left text-[13px] font-semibold text-foreground active:scale-[0.98]"><NotebookPen className="size-4 text-accent" /> Take notes</button>
-            </section>
+          {/* The rest is folded away until it's used: anything filled in
+              stays in view. */}
+          {!(detailsFilled && linksFilled && reminderFilled && focusFilled) && (
+            <MoreDetailsButton open={more} onClick={toggleMore} className="-my-2" />
           )}
-
+          <AnimatePresence initial={false}>
+          {(more || detailsFilled) && (
+          <Collapse key="details">
           <section className="glass-control flex flex-col gap-1 rounded-[var(--radius-xl)] p-4">
           <h3 className="text-[15px] font-semibold text-foreground">Details</h3>
-          {!task.completed && (
+          {/* Folded, only what's filled in shows (3.25.7); More details
+              opens every row. */}
+          {!task.completed && (more || task.status === "doing") && (
             <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
               <span className="shrink-0 text-foreground-subtle">Status</span>
               <SlidingSegment
@@ -383,6 +407,7 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
               />
             </div>
           )}
+          {(more || !!task.priority) && (
           <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
             <span className="shrink-0 text-foreground-subtle">Priority</span>
             <SlidingSegment
@@ -402,9 +427,14 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
               }))}
             />
           </div>
+          )}
 
-          <DetailRows task={task} save={save} />
+          <DetailRows task={task} save={save} all={more} />
           </section>
+          </Collapse>
+          )}
+          {(more || linksFilled) && (
+          <Collapse key="links">
           <section className="glass-control rounded-[var(--radius-xl)] p-4 pb-2">
             <h3 className="mb-1.5 flex items-baseline gap-2 text-[15px] font-semibold text-foreground">
               Links
@@ -412,17 +442,11 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
             </h3>
             <LinksEditor links={task.links} onChange={(links) => save({ links })} />
           </section>
-          <ReminderCard task={task} due={due} timezone={timezone} save={save} />
-          <FocusCard task={task} save={save} />
-
-          <div className="mt-auto flex items-center gap-1 pt-1">
-            <button onClick={duplicate} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
-              <Copy className="size-4" /> Duplicate
-            </button>
-            <button onClick={remove} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-subtle transition-colors hover:bg-danger/10 hover:text-danger">
-              <Trash2 className="size-4" /> Delete
-            </button>
-          </div>
+          </Collapse>
+          )}
+          {(more || reminderFilled) && <Collapse key="reminder"><ReminderCard task={task} due={due} timezone={timezone} save={save} /></Collapse>}
+          {(more || focusFilled) && <Collapse key="focus"><FocusCard task={task} save={save} /></Collapse>}
+          </AnimatePresence>
         </aside>
       </div>
     </>
@@ -431,7 +455,7 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
 
 /* ---------------------------------------------------------------- Steps */
 
-function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; title: string; notes: string; save: Save; complete: () => void }) {
+function StepsSection({ task, title, notes, save, complete, suggestRef }: { task: TaskDTO; title: string; notes: string; save: Save; complete: () => void; suggestRef: React.MutableRefObject<(() => void) | null> }) {
   // Steps are edited locally and saved as a whole list. A fresh copy from the
   // server replaces the local one (reset while rendering, not in an effect).
   const [items, setItems] = useState<Step[]>(task.subtasks);
@@ -515,6 +539,9 @@ function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; t
       setAi({ loading: false, steps: null });
     }
   }
+  useEffect(() => {
+    suggestRef.current = () => { if (!ai.loading) void suggest(); };
+  });
   function takeSuggestion(i: number) {
     const s = ai.steps?.[i];
     if (!s) return;
@@ -542,15 +569,6 @@ function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; t
             )}
           </SectionLabel>
         </div>
-        <button
-          type="button"
-          onClick={suggest}
-          disabled={ai.loading}
-          className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
-        >
-          <ListChecks className="size-3.5" />
-          {real.length ? "Suggest more steps" : "Break it into steps"}
-        </button>
       </div>
 
       <AnimatePresence initial={false}>
@@ -799,6 +817,8 @@ function ProgressRing({ value, size = 22 }: { value: number; size?: number }) {
 
 function WhenSection({ task, due, timezone, color, overdue, relative, save }: { task: TaskDTO; due: DateTime | null; timezone: string; color: string; overdue: boolean; relative: string | null; save: Save }) {
   const [picking, setPicking] = useState(false);
+  // The quick dates show when you tap the date (and close once one is picked).
+  const [editing, setEditing] = useState(false);
   const now = DateTime.now().setZone(timezone);
   // Quick dates keep the time you already chose; otherwise a sensible one.
   const at = (d: DateTime, h: number, m: number) => (due ? d.set({ hour: due.hour, minute: due.minute }) : d.set({ hour: h, minute: m }));
@@ -812,14 +832,21 @@ function WhenSection({ task, due, timezone, color, overdue, relative, save }: { 
   ];
   return (
     <section>
-      <DueTile due={due} color={color} overdue={overdue} relative={relative} empty="No due date yet" />
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <button type="button" aria-expanded={editing} onClick={() => { setEditing((v) => !v); setPicking(false); }} className="flex w-full rounded-[18px] text-left transition-[scale] active:scale-[0.99]">
+        <DueTile due={due} color={color} overdue={overdue} relative={relative} empty="No due date yet. Tap to add one.">
+          <ChevronDown className={cn("mr-1 size-4 shrink-0 text-foreground-subtle transition-transform duration-200", editing && "rotate-180")} />
+        </DueTile>
+      </button>
+      <AnimatePresence initial={false}>
+      {editing && (
+      <Collapse key="dates">
+      <div className="flex flex-wrap gap-1.5 pt-3">
         {quick.map((q) => {
           const on = !!due && due.hasSame(q.when, "day") && (q.label !== "Tonight" || due.hour === 21);
           return (
             <button
               key={q.label}
-              onClick={() => save({ dueAt: iso(q.when) })}
+              onClick={() => { save({ dueAt: iso(q.when) }); setEditing(false); }}
               className={cn(
                 "h-8 rounded-full px-3 text-[13px] font-semibold transition-colors",
                 on ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted hover:bg-overlay-hover-strong hover:text-foreground"
@@ -836,7 +863,7 @@ function WhenSection({ task, due, timezone, color, overdue, relative, save }: { 
           <CalendarClock className="size-3.5" /> Pick
         </button>
         {due && (
-          <button onClick={() => save({ dueAt: null })} className="h-8 rounded-full px-2.5 text-[13px] font-semibold text-foreground-subtle hover:text-danger">
+          <button onClick={() => { save({ dueAt: null }); setEditing(false); }} className="h-8 rounded-full px-2.5 text-[13px] font-semibold text-foreground-subtle hover:text-danger">
             Clear
           </button>
         )}
@@ -853,6 +880,9 @@ function WhenSection({ task, due, timezone, color, overdue, relative, save }: { 
           </motion.div>
         )}
       </AnimatePresence>
+      </Collapse>
+      )}
+      </AnimatePresence>
       {task.repeat && <p className="mt-2 text-[12px] text-foreground-subtle">{due ? "When you finish it, the next one appears on its next date." : "Give it a due date so it knows when to come back."}</p>}
     </section>
   );
@@ -860,7 +890,7 @@ function WhenSection({ task, due, timezone, color, overdue, relative, save }: { 
 
 /* -------------------------------------------------------------- Details */
 
-function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
+function DetailRows({ task, save, all }: { task: TaskDTO; save: Save; all: boolean }) {
   const { courses } = useCourses();
   const { lists } = useLists();
   const course = courses.find((c) => c.id === task.courseId);
@@ -868,7 +898,7 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
   const stepTotal = task.subtasks.reduce((n, s) => n + (s.minutes ?? 0), 0);
   return (
     <section className="flex flex-col">
-      <Row icon={BookOpen} label="Class" value={course ? <span className="flex min-w-0 items-center gap-1.5"><span className="size-2 shrink-0 rounded-full" style={{ background: course.color }} /><span className="truncate">{course.courseCode ?? course.name}</span></span> : "None"}>
+      {(all || !!task.courseId) && <Row icon={BookOpen} label="Class" value={course ? <span className="flex min-w-0 items-center gap-1.5"><span className="size-2 shrink-0 rounded-full" style={{ background: course.color }} /><span className="truncate">{course.courseCode ?? course.name}</span></span> : "None"}>
         <DropdownMenuItem onSelect={() => save({ courseId: null })}>No class</DropdownMenuItem>
         <DropdownMenuSeparator />
         {courses
@@ -880,8 +910,8 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
               {c.id === task.courseId && <Check className="ml-auto size-3.5" />}
             </DropdownMenuItem>
           ))}
-      </Row>
-      <Row icon={ListChecks} label="List" value={list?.name ?? "None"}>
+      </Row>}
+      {(all || !!task.listId) && <Row icon={ListChecks} label="List" value={list?.name ?? "None"}>
         <DropdownMenuItem onSelect={() => save({ listId: null })}>No list</DropdownMenuItem>
         {lists.length > 0 && <DropdownMenuSeparator />}
         {lists.map((l) => (
@@ -890,8 +920,8 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
             {l.id === task.listId && <Check className="ml-auto size-3.5" />}
           </DropdownMenuItem>
         ))}
-      </Row>
-      <Row icon={Repeat} label="Repeat" value={task.repeat ? REPEAT_LABEL[task.repeat] : "Never"}>
+      </Row>}
+      {(all || !!task.repeat) && <Row icon={Repeat} label="Repeat" value={task.repeat ? REPEAT_LABEL[task.repeat] : "Never"}>
         <DropdownMenuItem onSelect={() => save({ repeat: null })}>Doesn&apos;t repeat</DropdownMenuItem>
         <DropdownMenuSeparator />
         {(Object.keys(REPEAT_LABEL) as RepeatRule[]).map((r) => (
@@ -900,8 +930,8 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
             {r === task.repeat && <Check className="ml-auto size-3.5" />}
           </DropdownMenuItem>
         ))}
-      </Row>
-      <Row icon={Target} label="Time it takes" value={task.estimateMinutes ? formatMinutes(task.estimateMinutes) : "Not set"}>
+      </Row>}
+      {(all || !!task.estimateMinutes) && <Row icon={Target} label="Time it takes" value={task.estimateMinutes ? formatMinutes(task.estimateMinutes) : "Not set"}>
         {stepTotal > 0 && stepTotal !== task.estimateMinutes && (
           <>
             <DropdownMenuItem onSelect={() => save({ estimateMinutes: Math.min(stepTotal, 24 * 60) })}>
@@ -922,7 +952,7 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
             <DropdownMenuItem onSelect={() => save({ estimateMinutes: null })}>No estimate</DropdownMenuItem>
           </>
         ) : null}
-      </Row>
+      </Row>}
     </section>
   );
 }

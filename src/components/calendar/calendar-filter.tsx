@@ -1,18 +1,25 @@
 "use client";
 
-import { SlidersHorizontal } from "@/components/icons";
+import { BookOpen, CalendarDays, Clock, MoreHorizontal, Palmtree, SlidersHorizontal } from "@/components/icons";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { openUi } from "@/lib/ui-bus";
 import { setCalendarPrefs, toggleShown, type CalendarPrefs, type DuePlacement } from "@/lib/calendar-prefs";
 import { cn } from "@/lib/utils";
+
+const ITEM = "flex items-center gap-2.5";
 
 const KINDS = [
   { key: "assignment", label: "Assignments" },
@@ -23,9 +30,11 @@ const KINDS = [
 ] as const;
 
 /**
- * The Show menu: pick what the Calendar shows (assignments, tasks, each
- * linked calendar, finished work) and where assignments sit in Day and
- * Week. Remembered on this device.
+ * Calendar's one "•••" menu (3.25.4; was two buttons, Show and Plan): the
+ * planning tools first, then "What to show" (assignments, tasks, each
+ * linked calendar, finished work, and where assignments sit in Day and
+ * Week; remembered on this device). A dot on the button while something
+ * is hidden.
  */
 export function CalendarFilter({ prefs, calendars, kinds }: { prefs: CalendarPrefs; calendars: { name: string; color: string }[]; kinds: Set<string> }) {
   const hiding = prefs.off.length > 0 || !prefs.showDone;
@@ -35,15 +44,25 @@ export function CalendarFilter({ prefs, calendars, kinds }: { prefs: CalendarPre
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="What to show"
-          className={cn("glass-control relative flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold hover:bg-overlay-hover", hiding ? "text-accent" : "text-foreground")}
+          data-tour="plan-menu"
+          aria-label="Plan and what to show"
+          className="glass-control relative grid size-9 place-items-center rounded-full text-foreground hover:bg-overlay-hover"
         >
-          <SlidersHorizontal className="size-4" />
-          <span className="hidden sm:inline">Show</span>
-          {hiding && <span aria-hidden className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-accent" />}
+          <MoreHorizontal className="size-[18px]" />
+          {hiding && <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-accent" />}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-[min(70vh,560px)] min-w-[250px] overflow-y-auto">
+      <DropdownMenuContent align="end" className="min-w-[230px]">
+        <DropdownMenuItem className={ITEM} onSelect={() => openUi("planner-workload")}><CalendarDays className="size-4" /> Next two weeks</DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} onSelect={() => openUi("planner-time")}><Clock className="size-4" /> Got 20 minutes?</DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} onSelect={() => openUi("planner-study")}><BookOpen className="size-4" /> Study for a test</DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} onSelect={() => openUi("planner-break")}><Palmtree className="size-4" /> Break mode</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className={cn(ITEM, hiding && "text-accent")}>
+            <SlidersHorizontal className="size-4" /> What to show
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-h-[min(70vh,560px)] min-w-[250px] overflow-y-auto">
         <DropdownMenuLabel>Show on the calendar</DropdownMenuLabel>
         {KINDS.filter((k) => kinds.has(k.key) || prefs.off.includes(k.key) || k.key === "assignment").map((k) => (
           <DropdownMenuCheckboxItem key={k.key} checked={!prefs.off.includes(k.key)} onSelect={keep} onCheckedChange={() => toggleShown(k.key)}>
@@ -93,6 +112,8 @@ export function CalendarFilter({ prefs, calendars, kinds }: { prefs: CalendarPre
             </button>
           </>
         )}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
       </DropdownMenuContent>
     </DropdownMenu>
   );

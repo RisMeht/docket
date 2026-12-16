@@ -99,7 +99,7 @@ export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boo
       window.clearTimeout(settle);
       for (const p of ["translate", "transition", "will-change"]) sheet.style.removeProperty(p);
       sheet.removeAttribute("data-dragging");
-      if (overlay) for (const p of ["opacity", "transition"]) overlay.style.removeProperty(p);
+      if (overlay) for (const p of ["opacity", "transition", "animation-duration"]) overlay.style.removeProperty(p);
       for (const p of ["--scrim", "--scrim-t"]) wrapper?.style.removeProperty(p);
     };
     const springBack = () => {
@@ -186,10 +186,14 @@ export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boo
       }
       // Leave from where the finger let go, at the speed it was moving,
       // decelerating to a stop just below the screen edge.
-      const distance = sheet.offsetHeight + 40;
-      const remaining = Math.max(0, distance - dy);
+      // Far enough that the top edge and its shadow end below the screen,
+      // wherever the sheet sits (above the home bar or the keyboard).
+      const top = sheet.getBoundingClientRect().top;
+      const remaining = Math.max(0, window.innerHeight - top + 48);
+      const distance = dy + remaining;
       const ms = Math.round(Math.min(300, Math.max(160, remaining / Math.max(velocity, 1.2))));
-      sheet.removeAttribute("data-dragging");
+      // Keeps the drag's solid fill while it flies off: switching back to
+      // live blur mid-throw flashed the material.
       imp(sheet, "transition", `translate ${ms}ms cubic-bezier(.2,.75,.3,1)`);
       imp(sheet, "translate", `0 ${distance}px`);
       // Hold the close transform and keyframes still (the drag owns the
@@ -197,11 +201,14 @@ export function useSheetDrag(inside: RefObject<HTMLElement | null>, enabled: boo
       imp(sheet, "transform", "none");
       imp(sheet, "animation-duration", `${ms}ms`);
       scrimTo(0, `opacity ${ms}ms ease-out`);
+      // The dim stays mounted exactly as long as it fades.
+      if (overlay) imp(overlay, "animation-duration", `${ms}ms`);
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
       // The dialog chose to stay open (unsaved work, a confirm step).
       window.setTimeout(() => {
         if (sheet.isConnected && sheet.getAttribute("data-state") === "open") {
           for (const p of ["transform", "animation-duration"]) sheet.style.removeProperty(p);
+          overlay?.style.removeProperty("animation-duration");
           springBack();
         }
       }, 80);

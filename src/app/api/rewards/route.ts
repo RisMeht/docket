@@ -7,6 +7,7 @@ import { holidayPreview } from "@/lib/holiday-preview";
 import { loadShop, readPopular } from "@/lib/rewards/shop-config-server";
 import { publicShopConfig } from "@/lib/rewards/shop-config";
 import { monoColor } from "@/lib/rewards/avatar";
+import { resolveMode } from "@/lib/fun-mode";
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 const id = z.string().max(40);
@@ -55,7 +56,7 @@ export async function GET() {
     const [stored, shop, popular] = await Promise.all([readState(user.id), loadShop(), readPopular()]);
     let state = stored ? await grantWeekly(user.id, await refundRetired(user.id, stored)) : null;
     if (state && event) state = await ensureEvent(user.id, user.timezone, state);
-    return NextResponse.json({ state, shared: false, shop: publicShopConfig(shop), popular, event });
+    return NextResponse.json({ state, shared: false, shop: publicShopConfig(shop), popular, event, mode: resolveMode(state?.prefs, user.createdAt) });
   } catch (err) {
     return handleApiError(err);
   }

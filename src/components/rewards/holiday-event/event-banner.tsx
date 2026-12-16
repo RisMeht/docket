@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { preload } from "react-dom";
 import useSWR from "swr";
@@ -12,6 +13,8 @@ import { fetcher } from "@/lib/types";
 import type { RewardsState } from "@/lib/use-rewards";
 import "./holiday.css";
 import { useBannerTurn } from "@/lib/today-banners";
+
+const noop = () => () => {};
 
 /** The small festive way in, on Today and Rewards. Dismissible (saved). */
 export function EventBanner({ earned, onOpen, onHide }: { earned?: number; onOpen: () => void; onHide: () => void }) {
@@ -50,7 +53,11 @@ export function TodayEventBanner() {
   const { data, mutate } = useSWR<Payload>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
   const w = data?.state?.prefs.winter;
   const today = new Date().toLocaleDateString("en-CA");
-  const on = !!data?.event && !data.shared && !!w && !w.bannerHidden && data.state?.prefs.enabled !== false && eventOn(today);
+  // Not during hydration: the server never has the rewards payload, and
+  // claiming a banner place there would put a "1 more" row in the first
+  // client render that the server's HTML doesn't have (hydration error).
+  const hydrated = useSyncExternalStore(noop, () => true, () => false);
+  const on = hydrated && !!data?.event && !data.shared && !!w && !w.bannerHidden && data.state?.prefs.enabled !== false && eventOn(today);
   const turn = useBannerTurn("holiday", on);
   if (!on || !turn) return null;
   const hide = () => {
