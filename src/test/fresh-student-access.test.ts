@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { googleTasksFlagAllows } from "@/lib/google-tasks-flag";
 import { prisma } from "@/lib/prisma";
 import { isAdminEmail } from "@/lib/admin";
 import { ROLLOUT_KEYS } from "@/lib/rollouts";
@@ -32,8 +33,13 @@ describe("a fresh non-admin student", () => {
     expect(user.workspaceEmoji).toBeNull();
   });
 
-  it("only Canvas emails and the (off) connect reminders have rollout switches", () => {
-    expect(ROLLOUT_KEYS).toEqual(["canvas-emails", "connect-reminders"]);
+  it("only Canvas emails, the (off) connect reminders and the (off) Google Tasks import have rollout switches", () => {
+    expect(ROLLOUT_KEYS).toEqual(["canvas-emails", "connect-reminders", "google-tasks"]);
+  });
+
+  it("doesn't get Google Tasks until it's switched on (Google hasn't verified the app)", () => {
+    expect(googleTasksFlagAllows(null, [user.email, user.notificationEmail])).toBe(false);
+    expect(googleTasksFlagAllows(JSON.stringify({ everyone: true }), [user.email, user.notificationEmail])).toBe(true);
   });
 
   it("gets Canvas emails once the switch is on for everyone, with the default mix", () => {

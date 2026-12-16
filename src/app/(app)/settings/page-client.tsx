@@ -510,6 +510,8 @@ function SettingsForm() {
                 </AnimatePresence>
               </Panel>
 
+              {/* Behind the google-tasks flag until Google verifies the app. */}
+              {me?.user?.googleTasks && (
               <Panel
                 id="set-gtasks"
                 icon={ListChecks}
@@ -518,6 +520,7 @@ function SettingsForm() {
               >
                 <GoogleTasksPanel />
               </Panel>
+              )}
 
               <div id="set-ics" className="rounded-[var(--radius-xl)]">
                 <ExternalCalendarsCard index={1} />
@@ -743,7 +746,8 @@ function useRowDetail(p: NavProps) {
 }
 
 function SearchSettings({ query, onQuery, onPick }: { query: string; onQuery: (q: string) => void; onPick: (id: SectionId, anchor?: string) => void }) {
-  const results = searchSettings(query);
+  const { data: me } = useMe();
+  const results = searchSettings(query).filter((e) => e.anchor !== "set-gtasks" || me?.user?.googleTasks);
   return (
     <>
       <label className="glass-field flex h-9 items-center gap-2 rounded-[11px] px-3">

@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { getHomeContext } from "@/lib/workspace-access";
 import { parseAppearance } from "@/lib/workspace-appearance";
 import { hiddenTipsOf } from "@/lib/account-state";
+import { googleTasksAllowed } from "@/lib/google-tasks-flag";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -67,6 +68,8 @@ export async function GET() {
       workspaceAppearance: parseAppearance(user.workspaceEmoji),
       inWorkspaceGroup: Boolean(user.workspaceGroupId),
       lookOwners,
+      // Google Tasks import, until Google verifies the app (lib/google-tasks-flag).
+      googleTasks: await googleTasksAllowed(user),
       createdAt: user.createdAt,
       look: lookFromJson(user.workspaceEmoji),
       hiddenTips: hiddenTipsOf(user.workspaceEmoji),

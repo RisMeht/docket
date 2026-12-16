@@ -35,6 +35,7 @@ export function useMe() {
       inWorkspaceGroup: boolean;
       /** Ids that are this same person (lib/look-owner.ts); the first is stored. */
       lookOwners?: string[];
+      googleTasks?: boolean;
       createdAt?: string;
       look?: import("@/lib/saved-look").SavedLook | null;
       sharedViewer?: { id: string; name: string } | null;

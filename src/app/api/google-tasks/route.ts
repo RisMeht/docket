@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { disconnectGoogleTasks, googleTasksStatus, setGoogleListOn } from "@/lib/google-tasks";
+import { googleTasksAllowed } from "@/lib/google-tasks-flag";
 
 export async function GET() {
   try {
     const user = await requireUser();
+    if (!(await googleTasksAllowed(user))) return NextResponse.json({ configured: false, connected: false });
     return NextResponse.json(await googleTasksStatus(user.id));
   } catch (err) {
     return handleApiError(err);
@@ -18,6 +20,7 @@ const patch = z.object({ listId: z.string().min(1).max(200), on: z.boolean() });
 export async function PATCH(request: NextRequest) {
   try {
     const user = await requireUser();
+    if (!(await googleTasksAllowed(user))) return NextResponse.json({ error: "Not available" }, { status: 404 });
     const body = patch.parse(await request.json());
     await setGoogleListOn(user.id, body.listId, body.on);
     return NextResponse.json(await googleTasksStatus(user.id));
