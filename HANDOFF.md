@@ -1,7 +1,7 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
-## Session log: ready to ship the simplify batch as 3.26.0 (2026-12-16, late)
-**Waiting on Rishaan's "ship". Nothing is on main yet.**
+## Session log: simplify batch shipped as 3.26.0 (2026-12-16, late)
+**Shipped to production:** "Ship: 3.26.0 A calmer Docket (simplify batch)" (`main` d07d1414, merged into `test` too). Vercel deployment dpl_…yH7dRZ7L Ready and aliased to docketplanner.me at 15:16 PST; prod logs since: only 200s and redirects, no errors. SIMPLE_MODE_SINCE = 2026-12-16T23:12Z (the merge). Not done (needs a click on prod): marking Avi's league report Fixed; waiting on Rishaan's OK.
 - **Starred, one set everywhere:** Today's side panel, chips, More's tile and the Starred page all count/list starred work that's still to do (`isOpenStarredAssignment` / `isOpenStarredTask` in lib/counts). Done starred work drops out and stays in Done. The panel's count includes the Up next item even though its row is skipped.
 - **Google Tasks behind the `google-tasks` SiteFlag** (lib/google-tasks-flag.ts, in Admin > Site > Switches): off for everyone except ADMIN_EMAIL and listed emails until Google verifies the app. Gated: /api/google-tasks (GET/PATCH/sync), /connect, the cron sync, the Settings panel and settings search. Turn it on with the switch, then delete the flag.
 - **SIMPLE_MODE_SINCE = 2026-12-16T22:00Z.** Restamp to the exact merge time on ship (accounts made between that and the ship never saw the Simple/Fun onboarding step, so they'd start Simple without being asked; a few hours at most).
