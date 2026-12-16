@@ -1,6 +1,7 @@
 "use client";
 
 import { DailyQuote } from "@/components/today/daily-quote";
+import { cn } from "@/lib/utils";
 import { useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useFun } from "@/lib/use-fun";
@@ -48,15 +49,18 @@ export function TodayHero({
   return (
     <header className="today-hero page-heading has-glow glass relative overflow-hidden rounded-[var(--r-xl)] px-5 pb-5 pt-4 sm:px-7 sm:pb-6 sm:pt-5">
       <GlowLight />
-      <div className="flex items-center justify-between gap-3">
+      {/* Fixed height: the streak pill is 36px on touch screens. */}
+      <div className="flex h-9 items-center justify-between gap-3">
         {/* Clock-based lines (date, greeting, countdown) can tick over between
             the server render and hydration; accept that instead of repainting. */}
-        <p className="min-w-0 truncate text-[14px] font-medium text-foreground-muted" suppressHydrationWarning>
+        <p className={cn("min-w-0 truncate text-[14px] font-medium text-foreground-muted", fun && "pr-20")} suppressHydrationWarning>
           {dateLine}
           {countdown && <span className="max-sm:hidden" suppressHydrationWarning> · {countdown}</span>}
         </p>
-        <div className="-mr-2 flex shrink-0 items-center gap-1">
-          {fun && <StreakPill />}
+        {/* The streak pill (Fun) loads a moment later: it hangs off the
+            left of the ••• button, so nothing already drawn moves for it. */}
+        <div className="relative -mr-2 flex h-9 shrink-0 items-center">
+          {fun && <span className="absolute right-full top-1/2 mr-1 -translate-y-1/2"><StreakPill /></span>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" aria-label="Today tools" data-tour="plan-menu" className="lg-hit grid size-8 place-items-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">

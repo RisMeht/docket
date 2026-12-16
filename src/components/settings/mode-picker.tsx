@@ -89,7 +89,8 @@ function SimpleArt() {
 function FunArt() {
   return (
     <span className="flex flex-col gap-1.5">
-      <span className="flex items-center gap-1.5">
+      {/* Same height as the Simple picture's title bar, so both cards line up. */}
+      <span className="flex h-[9px] items-center gap-1.5">
         <Bar w="50%" h={9} />
         <span className="ml-auto flex items-center gap-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-300"><Flame className="size-3" weight="bold" />4</span>
       </span>
