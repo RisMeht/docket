@@ -1,5 +1,35 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Session log: Canvas connect hotfix + sidebar + first visit (2026-12-16)
+**Shipped to production:** 3.23.3 "Ship: connect hotfix" (`main` 449e93d7, Vercel Ready, docketplanner.me serves the new bookmark script and `/api/canvas/import`; no `Illegal invocation` or connect errors in the logs after deploy). Merged main into `test`.
+
+**Root causes (from prod logs + admin, read-only):**
+- Key way spinning forever: TokenGuide's check effect depended on `classifyPaste(value)` (a new object each render), so setting "checking" re-ran the effect, its cleanup marked the request dead, and the OK answer was dropped. token-check returned 200 but `/api/canvas/connect` was never called (Dec 16 13:05-14:23 UTC: many token-checks, zero connects). Plus big schedules (Providence: 25-33 classes, ~1,500 assignments) ran the whole first sync in one request and hit Vercel's 60 s limit (4 times this week).
+- Bookmark: `giveUpAfter` called `setTimeout` unbound ("Illegal invocation"), crashing the bookmark/extension step since 3.8.2 (16 client errors Dec 13-16). Also likely: managed Chromebooks block `javascript:` bookmarks (no `/connect-docket.js` loads on Dec 16; inferred, not proven).
+
+**Fix:** key saved in ~2 s, then a resumable chunked import (`lib/canvas/import.ts`, SyncLog as cursor + lease, `/api/canvas/import`, client runner + "Importing your classes: X of Y" pill); 20 s timeouts and Try again / Email us everywhere; Canvas requests time out at 20 s and retry on 429/403 throttling; bookmark pings when it runs, no ping in 20 s → key way; Chromebooks start on the key way; vanity domains follow the redirect; funnel steps + `[connect]` log lines. Tested locally on a fake 33-class / 1,485-assignment Canvas (29.5 s import) and throttled (connect 2.9 s, current classes in 24 s, all done in ~90 s with 429s).
+
+**Reply draft for Christopher (not sent; admin Reply box):**
+> Hi Christopher, thank you for writing in. Your message helped us find two bugs. Pasting an access token could get stuck on "Checking with Canvas" forever, and the Connect Docket bookmark could crash after you opened Canvas. Both are fixed now. Connecting with a token takes a few seconds, and your classes keep loading in the background with a progress line. On school Chromebooks that block bookmarks, Docket now goes straight to the token steps. Your classmates can try again now (refresh the page first). If anything still gets stuck, reply here and I'll take a look.
+
+**Avi's league confirmation:** NOT marked Fixed. "Leaving the league asks first" is in 3.25.0, which is on `test` only, not production. Mark it Fixed when web/simplify ships to main.
+
+**Sidebar (web/simplify):** back to main's exactly (customize pencil, workspace card always, Rewards row logic); only kept: Pages switches filter (Settings > Features) and Fun-only Rewards/Friends via `useFun()`. Phone tab bar's Today badge removal (simplify) left as is; say if you want that back too.
+
+**Terms first:** `prompt-queue.ts` has a "first" kind; the Terms window takes the turn at once, an open window steps aside and comes back after. Verified: Terms → Reconnect Canvas → mode sheet, one at a time.
+
+**3.25.2 new-student pass (fresh account, desktop + phone):** tour waits for its turn (was opening over the mode sheet); tour skips assignment steps with no assignments (was "1 of 4" pointing at nothing, then "3 of 4"); mode sheet worded for new accounts; school step no longer says "couldn't find" before typing; school rows were stacked (a duplicate `.ob2-choice` rule; **also broken on production**); welcome preview tag "Turned in" instead of "7 day streak".
+
+**Perf:** CLS 0.000 on every route/profile. Today desktop 184→190, phone-slow 674→655; More 714→693, 618→611.
+
+**Found, not fixed (questions):**
+1. Shared browsers: `LookSync` uploads the browser's saved look to any account without one, so a new student on a shared computer inherits the last person's theme/scene/display prefs. Fix = remember which account the local look belongs to.
+2. School search "Providence" lists providence.instructure.com first; the district is providencepsd.instructure.com (the email guess gets it right).
+3. Hydration mismatch on Today (boot-cookie prefs vs client; React #418 also in prod logs, ~2/day).
+4. The `.ob2-choice` row fix could go to main as a tiny hotfix.
+
+Note: I reverted the main checkout's uncommitted `tsconfig.json` (the `next dev` auto-rewrite); `next dev` re-adds it.
+
 ## Overnight log (Dec 15–16 2026, `web/simplify` → `test`; `main` untouched)
 **Shipped to test:** 3.25.0 (Focus rail, glass windows back, one Details section, Pages switches, starred first, calmer Canvas banner, league leave check, Google Tasks) and 3.25.1 (smoother closes). Details in the sections below and `docs/simplify/MOTION_AUDIT.md`.
 
