@@ -12,6 +12,8 @@ import "./globals.css";
 import "../styles/liquid-glass.css";
 // Each wallpaper's accent and tint, after the system so they win.
 import "../styles/themes.css";
+// The Dec 2026 visual refresh (rounder, calmer, hero headings).
+import "../styles/refresh.css";
 // Phones: safe areas, the live viewport and sheet presentation.
 import "../styles/mobile.css";
 import { ViewportSync } from "@/components/viewport-sync";
