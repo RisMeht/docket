@@ -8,6 +8,7 @@ import { AskMark } from "@/components/ui/ask-mark";
 import { GraduationCap, Lock, MessagesSquare, ShieldCheck } from "@/components/icons";
 import { AgreeRow } from "@/components/legal/agree-row";
 import { TERMS_VERSION } from "@/lib/legal";
+import { usePromptTurn } from "@/lib/prompt-queue";
 
 const POINTS = [
   { icon: GraduationCap, title: "Canvas is still the official record", body: "Docket isn't made by Instructure or your school. Check Canvas for what's due and what counts." },
@@ -20,7 +21,8 @@ const POINTS = [
  * The one-time Terms window. Shows before the planner for any account that
  * hasn't accepted the current version (older accounts once, and everyone
  * again when the Terms change). It can't be closed without agreeing; the
- * only other way out is signing out.
+ * only other way out is signing out. While it's up, every other pop-up
+ * waits its turn behind it.
  */
 export function TermsGate({ returning }: { returning: boolean }) {
   const router = useRouter();
@@ -29,6 +31,9 @@ export function TermsGate({ returning }: { returning: boolean }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // Holds the one-at-a-time turn (lib/prompt-queue.ts) so no other window
+  // opens over it; they wait until it's agreed to. It shows either way.
+  usePromptTurn("terms", !done, "first");
 
   async function accept() {
     if (!agreed) return setAttention((n) => n + 1);

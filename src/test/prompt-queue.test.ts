@@ -39,4 +39,28 @@ describe("prompt queue", () => {
     q.requestPrompt("canvas", "urgent");
     expect(q.currentPrompt()).toBe("canvas");
   });
+
+  it("the Terms go first: an open window steps aside and comes back after", async () => {
+    const q = await import("@/lib/prompt-queue");
+    q.requestPrompt("welcome", "nice");
+    q.requestPrompt("canvas", "urgent");
+    expect(q.currentPrompt()).toBe("welcome");
+    q.requestPrompt("terms", "first");
+    expect(q.currentPrompt()).toBe("terms");
+    q.requestPrompt("broadcast", "urgent");
+    expect(q.currentPrompt()).toBe("terms");
+    q.releasePrompt("terms");
+    vi.advanceTimersByTime(800);
+    // The window that was open gets its turn back, even though it is "nice".
+    expect(q.currentPrompt()).toBe("welcome");
+  });
+
+  it("nothing opens while the Terms wait to be agreed to", async () => {
+    const q = await import("@/lib/prompt-queue");
+    q.requestPrompt("terms", "first");
+    q.requestPrompt("canvas", "urgent");
+    q.holdPrompt("tour");
+    vi.advanceTimersByTime(5000);
+    expect(q.currentPrompt()).toBe("terms");
+  });
 });

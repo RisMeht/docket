@@ -8,18 +8,19 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 import { usePathname } from "next/navigation";
-import { Sun, LayoutGrid, Settings, ChevronDown, SidebarIcon } from "@/components/icons";
+import { Sun, LayoutGrid, Settings, ChevronDown, Pencil, SidebarIcon } from "@/components/icons";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { applySidebarCollapsed, isSidebarCollapsed, skipNextSidebarSlide } from "@/lib/sidebar-collapse";
 import { useModKey } from "@/components/app-shell/keyboard-shortcuts";
 import { cn } from "@/lib/utils";
-import { useCourses, useAssignments, useTasks, useMe, useWorkspaces } from "@/lib/hooks";
+import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { countDueToday } from "@/lib/counts";
 import { DocketWordmark } from "@/components/logo";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
 import { useSidebarPreferences } from "@/lib/sidebar-prefs";
 import { SIDEBAR_PAGES, orderSidebarClasses } from "@/lib/sidebar-settings";
+import { openUi } from "@/lib/ui-bus";
 import { SIDEBAR_ICONS } from "@/components/app-shell/sidebar-editor";
 import { SlidingPill } from "@/components/motion/sliding-pill";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
@@ -136,20 +137,16 @@ export function Sidebar() {
   const tz = timezone ?? "America/New_York";
   const { unreadCount } = useInboxFeed();
   const unseenUpdate = useUnseenUpdate();
-  // Rewards and Friends are Fun only (lib/fun-mode.ts). The mode comes with
-  // the page's first data, so the row never appears late.
+  // Rewards and Friends are Fun only (lib/fun-mode.ts); useFun reads the same
+  // preloaded /api/rewards answer, so the row doesn't appear late.
   const { fun: showRewards } = useFun();
   const { data: friendCount } = useSWR<{ friends: number; requests: number; messages?: number }>(showRewards ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
-  // The workspace card only once there's more than one to switch between
-  // (or you're looking at someone else's); Settings > Workspaces makes one.
-  const { data: me } = useMe();
-  const { workspaces, shared: sharedSpaces } = useWorkspaces();
-  const showWorkspaces = workspaces.length + sharedSpaces.length > 1 || !!me?.user?.sharedViewer;
   const counts: Record<string, number> = {
     "/today": countDueToday(assignments.filter((assignment) => !assignment.hidden), tasks, tz),
     "/inbox": unreadCount,
     "/friends": (friendCount?.requests ?? 0) + (friendCount?.messages ?? 0),
   };
+  // Pages turned off in Settings > Features leave the sidebar too.
   const [display] = useDisplayPreferences();
   const NAV = prefs.shortcuts.map(id => SIDEBAR_PAGES.find(page => page.id === id)!).filter(page => !isPageHidden(page.href, display.hiddenPages)).map(page => ({ href: page.href, label: page.label, icon: SIDEBAR_ICONS[page.icon], tourId: "tourId" in page ? page.tourId : undefined }));
   const path = current.split("?")[0];
@@ -203,8 +200,8 @@ export function Sidebar() {
     <>
     <aside aria-label="Sidebar" onClickCapture={onNav} className="app-sidebar relative z-10 hidden shrink-0 py-3 pl-3 lg:flex">
       <div className="sidebar-panel glass material-chrome flex flex-col rounded-[var(--r-xl)] py-4">
-      <div className="flex items-center justify-between gap-2 pb-3 pl-5 pr-3"><IntentLink href="/today"><DocketWordmark size={26} /></IntentLink><div className="flex items-center"><button type="button" data-sidebar-toggle aria-label="Hide sidebar" title={`Hide sidebar (${mod === "⌘" ? "⌘\\" : "Ctrl \\"})`} onClick={() => updatePrefs({ collapsed: true })} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"><SidebarIcon className="size-4" /></button></div></div>
-      {showWorkspaces && <WorkspaceSwitcher />}
+      <div className="flex items-center justify-between gap-2 pb-3 pl-5 pr-3"><IntentLink href="/today"><DocketWordmark size={26} /></IntentLink><div className="flex items-center"><button type="button" aria-label="Customize sidebar" title="Customize sidebar" onClick={() => openUi("sidebar")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"><Pencil className="size-3.5" /></button><button type="button" data-sidebar-toggle aria-label="Hide sidebar" title={`Hide sidebar (${mod === "⌘" ? "⌘\\" : "Ctrl \\"})`} onClick={() => updatePrefs({ collapsed: true })} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"><SidebarIcon className="size-4" /></button></div></div>
+      <WorkspaceSwitcher />
 
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2 pt-2">
         <NavGroup watch={`${selected}|${coursesOpen}|${activeCourses.map(course => course.id).join()}|${prefs.shortcuts.join()}|${prefs.classesFirst}`}>
