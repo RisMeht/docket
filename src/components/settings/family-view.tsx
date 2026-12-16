@@ -36,7 +36,6 @@ export function FamilyPanel() {
   if (!f) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-[13px] leading-relaxed text-foreground-muted">Give a parent or guardian a private page with your grades, what&apos;s due and what&apos;s missing. They can only look. Nothing on it can change anything.</p>
         <div>
           <Button size="sm" onClick={() => void call("POST")} disabled={busy}>
             Create a family link

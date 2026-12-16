@@ -390,7 +390,9 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
           <Collapse key="details">
           <section className="glass-control flex flex-col gap-1 rounded-[var(--radius-xl)] p-4">
           <h3 className="text-[15px] font-semibold text-foreground">Details</h3>
-          {!task.completed && (
+          {/* Folded, only what's filled in shows (3.25.7); More details
+              opens every row. */}
+          {!task.completed && (more || task.status === "doing") && (
             <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
               <span className="shrink-0 text-foreground-subtle">Status</span>
               <SlidingSegment
@@ -405,6 +407,7 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
               />
             </div>
           )}
+          {(more || !!task.priority) && (
           <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
             <span className="shrink-0 text-foreground-subtle">Priority</span>
             <SlidingSegment
@@ -424,8 +427,9 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
               }))}
             />
           </div>
+          )}
 
-          <DetailRows task={task} save={save} />
+          <DetailRows task={task} save={save} all={more} />
           </section>
           </Collapse>
           )}
@@ -886,7 +890,7 @@ function WhenSection({ task, due, timezone, color, overdue, relative, save }: { 
 
 /* -------------------------------------------------------------- Details */
 
-function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
+function DetailRows({ task, save, all }: { task: TaskDTO; save: Save; all: boolean }) {
   const { courses } = useCourses();
   const { lists } = useLists();
   const course = courses.find((c) => c.id === task.courseId);
@@ -894,7 +898,7 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
   const stepTotal = task.subtasks.reduce((n, s) => n + (s.minutes ?? 0), 0);
   return (
     <section className="flex flex-col">
-      <Row icon={BookOpen} label="Class" value={course ? <span className="flex min-w-0 items-center gap-1.5"><span className="size-2 shrink-0 rounded-full" style={{ background: course.color }} /><span className="truncate">{course.courseCode ?? course.name}</span></span> : "None"}>
+      {(all || !!task.courseId) && <Row icon={BookOpen} label="Class" value={course ? <span className="flex min-w-0 items-center gap-1.5"><span className="size-2 shrink-0 rounded-full" style={{ background: course.color }} /><span className="truncate">{course.courseCode ?? course.name}</span></span> : "None"}>
         <DropdownMenuItem onSelect={() => save({ courseId: null })}>No class</DropdownMenuItem>
         <DropdownMenuSeparator />
         {courses
@@ -906,8 +910,8 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
               {c.id === task.courseId && <Check className="ml-auto size-3.5" />}
             </DropdownMenuItem>
           ))}
-      </Row>
-      <Row icon={ListChecks} label="List" value={list?.name ?? "None"}>
+      </Row>}
+      {(all || !!task.listId) && <Row icon={ListChecks} label="List" value={list?.name ?? "None"}>
         <DropdownMenuItem onSelect={() => save({ listId: null })}>No list</DropdownMenuItem>
         {lists.length > 0 && <DropdownMenuSeparator />}
         {lists.map((l) => (
@@ -916,8 +920,8 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
             {l.id === task.listId && <Check className="ml-auto size-3.5" />}
           </DropdownMenuItem>
         ))}
-      </Row>
-      <Row icon={Repeat} label="Repeat" value={task.repeat ? REPEAT_LABEL[task.repeat] : "Never"}>
+      </Row>}
+      {(all || !!task.repeat) && <Row icon={Repeat} label="Repeat" value={task.repeat ? REPEAT_LABEL[task.repeat] : "Never"}>
         <DropdownMenuItem onSelect={() => save({ repeat: null })}>Doesn&apos;t repeat</DropdownMenuItem>
         <DropdownMenuSeparator />
         {(Object.keys(REPEAT_LABEL) as RepeatRule[]).map((r) => (
@@ -926,8 +930,8 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
             {r === task.repeat && <Check className="ml-auto size-3.5" />}
           </DropdownMenuItem>
         ))}
-      </Row>
-      <Row icon={Target} label="Time it takes" value={task.estimateMinutes ? formatMinutes(task.estimateMinutes) : "Not set"}>
+      </Row>}
+      {(all || !!task.estimateMinutes) && <Row icon={Target} label="Time it takes" value={task.estimateMinutes ? formatMinutes(task.estimateMinutes) : "Not set"}>
         {stepTotal > 0 && stepTotal !== task.estimateMinutes && (
           <>
             <DropdownMenuItem onSelect={() => save({ estimateMinutes: Math.min(stepTotal, 24 * 60) })}>
@@ -948,7 +952,7 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
             <DropdownMenuItem onSelect={() => save({ estimateMinutes: null })}>No estimate</DropdownMenuItem>
           </>
         ) : null}
-      </Row>
+      </Row>}
     </section>
   );
 }

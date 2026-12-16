@@ -46,6 +46,17 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.25.7",
+    date: "2026-12-16",
+    title: "Quieter task windows",
+    summary: "Task windows show what you've filled in, and nothing that can't be used yet.",
+    items: [
+      "With More details folded, a task shows only the details you've set, not every empty row; More details still opens them all",
+      "Make flashcards and Copy appear under your notes once there's something written, instead of sitting there greyed out",
+      "Family view in Settings is explained in one line",
+    ],
+  },
+  {
     version: "3.25.6",
     date: "2026-12-16",
     title: "A smoother side panel",

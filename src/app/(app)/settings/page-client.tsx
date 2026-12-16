@@ -363,7 +363,7 @@ function SettingsForm() {
                   </SettingRow>
                 </div>
               </Panel>
-              <Panel id="set-family" icon={Users} title="Family view" description="A read-only page and weekly email for a parent or guardian.">
+              <Panel id="set-family" icon={Users} title="Family view" description="A private page and weekly email for a parent or guardian with your grades, what's due and what's missing. They can only look.">
                 <FamilyPanel />
               </Panel>
 

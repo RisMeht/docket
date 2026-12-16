@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, CheckCheck, Copy, Layers, ListChecks, NotebookPen } from "@/components/icons";
@@ -74,8 +75,16 @@ export function RichNotes({ value, onChange, onBlur, saved, placeholder, title }
       </label>
       <div className="flex flex-wrap items-center gap-1.5">
         <button type="button" onClick={addCheck} className="glass-control flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground"><CheckCheck className="size-3.5" /> Add a checklist item</button>
-        <button type="button" onClick={toFlashcards} disabled={!value.trim()} className="glass-control flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground disabled:opacity-50"><Layers className="size-3.5" /> Make flashcards{cards ? ` (${cards})` : ""}</button>
-        <button type="button" disabled={!value.trim()} onClick={() => { void navigator.clipboard?.writeText(value).then(() => toast.success("Notes copied")); }} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground disabled:opacity-50"><Copy className="size-3.5" /> Copy</button>
+        {/* Only once there's something to use them on (3.25.7): two
+            disabled buttons under empty notes were just noise. */}
+        <AnimatePresence initial={false}>
+          {value.trim() && (
+            <motion.span key="tools" className="flex items-center gap-1.5" initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -4 }} transition={{ duration: 0.18, ease: [0.4, 0, 0.2, 1] }}>
+              <button type="button" onClick={toFlashcards} className="glass-control flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground"><Layers className="size-3.5" /> Make flashcards{cards ? ` (${cards})` : ""}</button>
+              <button type="button" onClick={() => { void navigator.clipboard?.writeText(value).then(() => toast.success("Notes copied")); }} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground"><Copy className="size-3.5" /> Copy</button>
+            </motion.span>
+          )}
+        </AnimatePresence>
         <span className="ml-auto flex items-center gap-1.5 text-[12px] text-foreground-subtle">
           <NotebookPen className="size-3.5" />
           {words ? `${words} ${words === 1 ? "word" : "words"} · ` : ""}{saved ? "Saved" : "Saving…"}
