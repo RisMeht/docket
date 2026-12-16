@@ -5,7 +5,7 @@ import { CALM_EASE } from "@/lib/motion";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { TodayHero, type HeroFigure } from "@/components/today/today-hero";
-import { WhatsNext } from "@/components/today/whats-next";
+import { WhatsNext, useUpNext, upNextKey as keyOfPick } from "@/components/today/whats-next";
 import { NeedsYou, useUpdates } from "@/components/today/needs-you";
 import { TodayRail, TodayCols, type RailActions, type PlanRow } from "@/components/today/focus-rail";
 import { gradeLabel, useNewGrades } from "@/lib/seen-grades";
@@ -537,7 +537,10 @@ export default function TodayPage() {
   );
   // What Up next is showing ("assignment:id" / "task:id"): the rail leaves it
   // out of Starred and the plan, so one item isn't three places at once.
-  const [upNextKey, setUpNextKey] = useState<string | null>(null);
+  // Worked out here, before the first paint, so returning to Today never
+  // shows a frame with the item in the rail (it used to arrive by effect).
+  const upNext = useUpNext();
+  const upNextKey = noCanvas ? null : keyOfPick(upNext.pick);
   const railStarred = useMemo(() => (upNextKey ? starredAssignments.filter((a) => `assignment:${a.id}` !== upNextKey) : starredAssignments), [starredAssignments, upNextKey]);
   const railStarredTasks = useMemo(() => (upNextKey ? starredTasks.filter((t) => `task:${t.id}` !== upNextKey) : starredTasks), [starredTasks, upNextKey]);
   const railPlan = useMemo(() => (upNextKey ? planRows.filter((r) => `${r.kind}:${r.item.id}` !== upNextKey) : planRows), [planRows, upNextKey]);
@@ -625,7 +628,7 @@ export default function TodayPage() {
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />
 
         <div className="mt-4">
-        {!noCanvas && <WhatsNextCard onPick={setUpNextKey} />}
+        {!noCanvas && <WhatsNextCard upNext={upNext} />}
         <TodayTabsCard
           jump={jump}
           onTab={setListTab}

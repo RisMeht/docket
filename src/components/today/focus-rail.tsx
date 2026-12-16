@@ -22,7 +22,7 @@ import { openUi } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 
-/** The list and the rail. While the rail slides in or out (280ms), the grid
+/** The list and the rail. While the rail slides in or out (320ms), the grid
  * clips sideways so the half-open rail never pokes past the page; settled,
  * nothing is clipped, so the glass keeps its shadow. */
 export function TodayCols({ hasSide, children }: { hasSide: boolean; children: React.ReactNode }) {
@@ -34,7 +34,7 @@ export function TodayCols({ hasSide, children }: { hasSide: boolean; children: R
   }
   useEffect(() => {
     if (!moving) return;
-    const t = window.setTimeout(() => setMoving(false), 340);
+    const t = window.setTimeout(() => setMoving(false), 380);
     return () => window.clearTimeout(t);
   }, [moving]);
   return (
@@ -86,7 +86,7 @@ export const TodayRail = memo(function TodayRail({
     <aside className={cn("today-rail order-2 flex min-h-0 flex-col gap-4 @max-[68rem]/today:empty:hidden @min-[68rem]/today:sticky @min-[68rem]/today:top-6 @min-[68rem]/today:max-h-[calc(100dvh-3rem)]", !sideOthers && "@max-[68rem]/today:hidden")}>
       <AnimatePresence initial={false}>
       {hasSide && (
-      <motion.div key="side" className="lg-fade flex min-h-0 flex-col" initial={{ "--lg-fade": 0 }} animate={{ "--lg-fade": 1 }} exit={{ "--lg-fade": 0 }} transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}>
+      <motion.div key="side" className="lg-fade flex min-h-0 flex-col" initial={{ "--lg-fade": 0 }} animate={{ "--lg-fade": 1 }} exit={{ "--lg-fade": 0 }} transition={{ duration: 0.32, ease: [0.4, 0, 0.2, 1] }}>
       <div className="glass flex min-h-0 flex-col overflow-hidden rounded-[var(--radius-xl)] [&>*+*]:border-t [&>*+*]:border-[var(--hairline)]">
       <AnimatePresence initial={false}>
         {showMissing && (

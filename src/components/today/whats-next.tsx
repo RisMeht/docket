@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Clock, Moon, MoreHorizontal, Plus, RefreshCw } from "@/components/icons";
@@ -24,12 +24,17 @@ import { cn } from "@/lib/utils";
  * in. Everything else (why this one, asking Docket, planning the night,
  * another suggestion) waits in the "•••" menu, so the card stays quiet.
  */
-export function WhatsNext({ className, onPick }: { className?: string; onPick?: (key: string | null) => void }) {
+export type UpNext = { picks: NextPick[]; pick: NextPick | null; now: DateTime; another: () => void };
+
+/** Up next's pick, worked out once in the page (3.25.6): the card shows it
+ * and Today's rail leaves it out, both from the first frame. Computed here
+ * rather than in the card, so the rail never draws a frame with the item
+ * before the card reports it. */
+export function useUpNext(): UpNext {
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
   const { courses } = useCourses();
   const { items: planEntries } = usePlan();
-  const reduce = useReducedMotion();
   const tz = timezone ?? "America/New_York";
 
   // A minute clock, so "in 40 min" stays true while the page is open.
@@ -92,12 +97,20 @@ export function WhatsNext({ className, onPick }: { className?: string; onPick?: 
   const key = (p: NextPick) => `${p.item.kind}:${p.item.id}`;
   const at = Math.max(0, picks.findIndex((p) => key(p) === chosen));
   const pick = picks[at] ?? null;
-  // Today's rail skips whatever this card is showing, so it isn't on
-  // screen twice beside it.
-  const pickKey = pick ? key(pick) : null;
-  useEffect(() => onPick?.(pickKey), [onPick, pickKey]);
-  const another = () => picks.length > 1 && setChosen(key(picks[(at + 1) % picks.length]));
+  const nextKey = picks.length > 1 ? key(picks[(at + 1) % picks.length]) : null;
+  const another = useCallback(() => nextKey && setChosen(nextKey), [nextKey]);
+  return useMemo(() => ({ picks, pick, now, another }), [picks, pick, now, another]);
+}
 
+export const upNextKey = (p: NextPick | null) => (p ? `${p.item.kind}:${p.item.id}` : null);
+
+
+/**
+ * Up next: one card that answers "what should I do now?" (see useUpNext).
+ */
+export function WhatsNext({ className, upNext }: { className?: string; upNext: UpNext }) {
+  const { picks, pick, now, another } = upNext;
+  const reduce = useReducedMotion();
   const open = (x: NextCandidate) => (x.kind === "assignment" ? openAssignment(x.id) : openTask(x.id));
   const swap = reduce
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
@@ -135,7 +148,7 @@ export function WhatsNext({ className, onPick }: { className?: string; onPick?: 
               <Moon className="size-3.5" /> Plan tonight
             </DropdownMenuItem>
             {picks.length > 1 && (
-              <DropdownMenuItem onSelect={another}>
+              <DropdownMenuItem onSelect={() => another()}>
                 <RefreshCw className="size-3.5" /> Something else
               </DropdownMenuItem>
             )}
@@ -144,7 +157,7 @@ export function WhatsNext({ className, onPick }: { className?: string; onPick?: 
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={pick ? key(pick) : "clear"} {...swap} transition={{ duration: 0.22, ease: CALM_EASE }}>
+        <motion.div key={upNextKey(pick) ?? "clear"} {...swap} transition={{ duration: 0.22, ease: CALM_EASE }}>
           {pick ? (
             <>
               <h2 className="mt-1 text-[22px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground">

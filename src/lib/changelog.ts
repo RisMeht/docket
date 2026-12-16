@@ -46,6 +46,16 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.25.6",
+    date: "2026-12-16",
+    title: "A smoother side panel",
+    summary: "Today's side panel and your list now glide together.",
+    items: [
+      "When the side panel comes or goes, your list widens or narrows in the same smooth motion, instead of jumping most of the way at once",
+      "Coming back to Today, the side panel no longer flashes the item that Up next is already showing",
+    ],
+  },
+  {
     version: "3.25.5",
     date: "2026-12-16",
     title: "Calmer Calendar and Grades",

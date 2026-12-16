@@ -6337,12 +6337,15 @@ html[data-sidebar-anim] main.app-main > * { position: relative; left: 50%; width
 /* Today's right rail: slides in from the right while the list's column
    glides narrower (one grid-template-columns transition on the grid, not a
    width on every row). The rail keeps a fixed width so nothing inside it
-   reflows mid-slide; the glass fades through --lg-fade (Motion, page.tsx). */
+   reflows mid-slide; the glass fades through --lg-fade (Motion, focus-rail).
+   One curve and length for all three (3.25.6): a gentle ease-in-out over
+   320ms. The old strong ease-out did ~95% of the width in the first 120ms,
+   which read as a snap. */
 @container today (min-width: 68rem) {
-  .today-cols { grid-template-columns: minmax(0, 1fr) 0px; column-gap: 0; transition: grid-template-columns 280ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .today-cols { grid-template-columns: minmax(0, 1fr) 0px; column-gap: 0; transition: grid-template-columns 320ms cubic-bezier(0.4, 0, 0.2, 1); }
   .today-cols.has-rail { grid-template-columns: minmax(0, 1fr) 360px; }
   .today-cols[data-moving] { overflow-x: clip; }
-  .today-rail { width: 360px; padding-left: 20px; transform: translate3d(40px, 0, 0); pointer-events: none; transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .today-rail { width: 360px; padding-left: 20px; transform: translate3d(40px, 0, 0); pointer-events: none; transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1); }
   .has-rail > .today-rail { transform: none; pointer-events: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
