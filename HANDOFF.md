@@ -1,5 +1,25 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Overnight log (Dec 15–16 2026, `web/simplify` → `test`; `main` untouched)
+**Shipped to test:** 3.25.0 (Focus rail, glass windows back, one Details section, Pages switches, starred first, calmer Canvas banner, league leave check, Google Tasks) and 3.25.1 (smoother closes). Details in the sections below and `docs/simplify/MOTION_AUDIT.md`.
+
+**Perf:** CLS 0.000 on every route and profile in both rounds. 3.25.1 vs 3.25.0 LCP: Today 224→211 desktop, 166→153 phone, 651→647 slow phone; More flat (933→936, 335→339, 2625→2622).
+
+**Decisions I made:** Google Tasks reuses the Google Calendar callback (no new redirect URI) and stores its data in two runtime tables (no migration). Deleted in Google means deleted in Docket; tasks already finished in Google aren't imported. Disconnect asks whether to keep the imported tasks. The Focus rail follows Today's width (≥66rem), not the window's. Windows no longer "shrink" on close (the optimizer was stripping `scale` anyway); they fade and drop 4px together.
+
+**Waiting on you:**
+1. Google Cloud for Google Tasks: enable the Tasks API, add the `tasks.readonly` scope, submit verification (`docs/GOOGLE_TASKS.md` has the steps, video script and justification). Until then, people see Google's "unverified app" screen.
+2. Stacked windows: with an account that hasn't accepted the new terms, the terms window, Reconnect Canvas and other sheets can all open on top of each other (the terms gate isn't in the one-at-a-time queue). Want it in the queue (terms first, everything else waits)?
+
+**Morning checklist (test.docketplanner.me):**
+- Today at 1440 and 1920: Missing / Starred / From teachers in the right panel; on a phone, the chips at the top.
+- Star a task: it moves to the top of its day with a glide.
+- Open an assignment and a task: glass windows; assignment Details is one section (no turn-in facts on work with nothing to turn in).
+- Settings > Features > Pages: turn Notes off; it leaves More, search and the sidebar.
+- Settings > Calendars > Google Tasks (works after step 1 above).
+- On your iPhone: open Report a glitch from More, close it with X, by tapping outside, and by swiping down (hard and gently). It should leave in one motion with nothing resting at the bottom.
+- Rewards (Fun) > League: "Leave the league" asks first.
+
 ## Session log: 3.24.0 feedback + remaining phases (2026-12-15 night, `web/simplify`)
 Rishaan's feedback on 3.24.0: Today wastes wide screens; windows lost liquid glass; two Details cards that contradict themselves; no animation when chips/rows change; starred + missing must come first.
 Answers (2026-12-15):
