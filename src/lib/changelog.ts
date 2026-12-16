@@ -46,6 +46,18 @@ const overhaul = (r: Omit<Release, "items"> & { areas: ReleaseArea[] }): Release
 
 export const RELEASES: Release[] = [
   {
+    version: "3.25.1",
+    date: "2026-12-16",
+    title: "Smoother closes",
+    summary: "Sheets and windows leave in one smooth motion, with no pause at the bottom of the screen.",
+    items: [
+      "iPhone sheets slide all the way off the screen when they close, instead of stopping at the bottom and then vanishing",
+      "Throwing a sheet away keeps the same look the whole way down",
+      "Windows like Report a glitch fade and drop together, with the dim right behind, instead of jumping first",
+      "Phone menus close the same way as sheets",
+    ],
+  },
+  {
     version: "3.25.0",
     date: "2026-12-16",
     title: "Room to breathe, and Google Tasks",

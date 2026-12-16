@@ -80,11 +80,22 @@ html[data-keyboard] { --sheet-lift: 8px; }
       transform: translate3d(0, calc(100% + 24px), 0);
     }
   }
+  /* Closing travels all the way out: its own height, the gap it sits above
+     the edge (--sheet-lift, and the keyboard if it's up) and room for its
+     shadow. It used to stop at 100% + 24px, which left the edge and shadow
+     resting at (or, with the keyboard up, well above) the bottom until the
+     sheet unmounted: the "hangs at the bottom, then flashes" close. */
   .dialog-surface[data-phone="sheet"]:not([data-panel]):not([data-instant]):not([data-vaul-drawer])[data-state="closed"] {
     opacity: 1 !important;
     scale: 1 !important;
-    transform: translate3d(0, calc(100% + 24px), 0);
+    transform: translate3d(0, calc(100% + var(--kb, 0px) + var(--sheet-lift) + 48px), 0);
     transition: transform 300ms cubic-bezier(.32, .72, 0, 1) !important;
+    animation: dialog-retain 300ms linear both !important;
+  }
+  /* The dim leaves with the sheet, on the same curve and time (it used to be
+     gone at 180ms while the sheet was still on screen). */
+  html .dialog-overlay:not([data-instant]):not([data-vaul-overlay])[data-state="closed"] {
+    transition: opacity 300ms cubic-bezier(.32, .72, 0, 1) !important;
     animation: dialog-retain 300ms linear both !important;
   }
 
@@ -96,6 +107,22 @@ html[data-keyboard] { --sheet-lift: 8px; }
     transition-property: transform;
     will-change: transform;
     touch-action: pan-y;
+    /* vaul slides in from and out to this. Its default (100%) stopped the
+       sheet with its top edge and shadow still on screen, because the sheet
+       sits above the home bar (--sheet-lift) or the keyboard: it hung at the
+       bottom, then vanished on unmount (Phase 4). Now it leaves completely. */
+    --initial-transform: calc(100% + var(--kb, 0px) + var(--sheet-lift) + 48px);
+  }
+  /* Closing (tap outside, X, or a throw) is quicker than opening, and the dim
+     fades on the same curve and time, so both are gone together. */
+  .dialog-surface.vaul-sheet[data-vaul-drawer][data-vaul-snap-points="false"][data-state="closed"] { animation-duration: 380ms; }
+  .vaul-overlay[data-vaul-overlay][data-state="closed"] { animation-duration: 380ms; }
+  /* While a finger drags the sheet, a dense fill instead of the live blur
+     (as ui/use-sheet-drag.ts does for the other sheets). */
+  .dialog-surface.vaul-sheet.vaul-dragging {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: color-mix(in srgb, var(--lg-base) 96%, transparent) !important;
   }
   .dialog-surface.vaul-sheet[data-detents] {
     height: calc(var(--app-h) - var(--sat) - 10px - var(--sheet-lift)) !important;
@@ -269,16 +296,17 @@ html[data-keyboard] .mobile-dock { translate: 0 calc(100% + var(--tabbar-gap) + 
     animation: none !important;
   }
   @starting-style {
-    [data-radix-popper-content-wrapper] > .menu-surface[data-state="open"]:not([data-anchored]) { transform: translate3d(0, calc(100% + 32px), 0); }
+    [data-radix-popper-content-wrapper] > .menu-surface[data-state="open"]:not([data-anchored]) { transform: translate3d(0, calc(100% + var(--kb, 0px) + var(--sheet-lift) + 48px), 0); }
   }
   /* Slides back down: quick off the mark, settling as it leaves, the
-     same curve as the windows' sheets (vaul). */
+     same curve and the same full exit as the windows' sheets (vaul), so
+     nothing rests on the bottom edge before it unmounts. */
   [data-radix-popper-content-wrapper] > .menu-surface[data-state="closed"]:not([data-anchored]) {
-    transform: translate3d(0, calc(100% + 32px), 0);
+    transform: translate3d(0, calc(100% + var(--kb, 0px) + var(--sheet-lift) + 48px), 0);
     transition: transform 300ms cubic-bezier(.32, .72, 0, 1) !important;
     animation: menu-retain 300ms linear both !important;
   }
-  [data-radix-popper-content-wrapper]:has(> .menu-surface[data-state="closed"]:not([data-anchored]))::before { transition-duration: 260ms; }
+  [data-radix-popper-content-wrapper]:has(> .menu-surface[data-state="closed"]:not([data-anchored]))::before { transition: opacity 300ms cubic-bezier(.32, .72, 0, 1); }
 
   /* The grabber, and room for it. Pushing up on a short sheet stretches it
      a little; the drag owns vertical moves that start on it. */
