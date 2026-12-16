@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { googleTasksAllowed } from "@/lib/google-tasks-flag";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { refreshGoogleAccessToken, type GoogleCalendarTokens } from "@/lib/google-calendar";
@@ -326,7 +327,9 @@ export async function syncAllGoogleTasks() {
   let ok = 0;
   for (let i = 0; i < links.length; i += 6) {
     const batch = links.slice(i, i + 6);
-    const users = await prisma.user.findMany({ where: { id: { in: batch.map((l) => l.userId) } }, select: { id: true, timezone: true } });
+    const found = await prisma.user.findMany({ where: { id: { in: batch.map((l) => l.userId) } }, select: { id: true, timezone: true, email: true, notificationEmail: true } });
+    // Only accounts the google-tasks flag lets in (until Google verifies the app).
+    const users = (await Promise.all(found.map(async (u) => ((await googleTasksAllowed(u)) ? u : null)))).filter((u) => u !== null);
     const done = await Promise.allSettled(users.map((u) => syncGoogleTasks(u.id, u.timezone, { ifOlderThanMs: GOOGLE_TASKS_EVERY_MS })));
     ok += done.filter((d) => d.status === "fulfilled").length;
   }

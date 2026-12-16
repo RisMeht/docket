@@ -1,5 +1,16 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## Session log: ready to ship the simplify batch as 3.26.0 (2026-12-16, late)
+**Waiting on Rishaan's "ship". Nothing is on main yet.**
+- **Starred, one set everywhere:** Today's side panel, chips, More's tile and the Starred page all count/list starred work that's still to do (`isOpenStarredAssignment` / `isOpenStarredTask` in lib/counts). Done starred work drops out and stays in Done. The panel's count includes the Up next item even though its row is skipped.
+- **Google Tasks behind the `google-tasks` SiteFlag** (lib/google-tasks-flag.ts, in Admin > Site > Switches): off for everyone except ADMIN_EMAIL and listed emails until Google verifies the app. Gated: /api/google-tasks (GET/PATCH/sync), /connect, the cron sync, the Settings panel and settings search. Turn it on with the switch, then delete the flag.
+- **SIMPLE_MODE_SINCE = 2026-12-16T22:00Z.** Restamp to the exact merge time on ship (accounts made between that and the ship never saw the Simple/Fun onboarding step, so they'd start Simple without being asked; a few hours at most).
+- **What's new:** 3.24.0 to 3.25.7 (test-only) folded into one 3.26.0 "A calmer Docket" entry.
+- **Fixed on the way:** the hydration error on Today for Fun accounts (holiday banner claimed a banner place during hydration). It was on production too.
+- **Checks:** tsc clean; eslint 0 errors (7 old warnings in untouched files); vitest 1132/1132; perf main vs 3.26.0 (5 runs, desktop + slow phone, Today/Calendar/Grades/More/Settings): CLS 0.000 everywhere, LCP better on 9 of 10 (phone Calendar 604 to 607ms, noise).
+- **Fresh non-admin walkthrough (local, 127.0.0.1 so the other tab's login wasn't touched):** sign up, onboarding (skipped Canvas), Simple Today with the three-step tour, quick-add task, star (panel slides in, Starred 1), check off (panel slides out, More Starred 0), Settings without Google Tasks, What's new 3.26.0, Calendar ••• menu, Grades empty state, Fun on (lights, streak, Rewards), phone layout.
+- **Ship steps when he says "ship":** restamp SIMPLE_MODE_SINCE and the 3.26.0 date, merge web/simplify into main, push, watch the deploy and logs (look-only on production).
+
 ## Session log: rail motion + stale-frame fix, task window (2026-12-16, night)
 **Rail behavior kept:** full-width Today when the rail is empty; it narrows when something appears (never "always there").
 - **Stale flash on return (fixed, 3.25.6):** cause = the rail learned Up next's item from an effect after the first paint, so the first frame back on Today showed that starred item, then it vanished. Up next's pick now comes from `useUpNext()` in today-client and is passed to both the card and the rail. Recorded Calendar/Grades → Today 4+3 times (DOM snapshot per React commit): first Today commit already has the rail without the item, no rail flips. Reverting the fix reproduced it (`Starred 11*`).
